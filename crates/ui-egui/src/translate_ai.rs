@@ -13,6 +13,7 @@ use coursecraft_ai::{
     translate_request, translation_problem,
 };
 use coursecraft_course::{Course, is_language_tag_valid, language_own_name, same_language_tag};
+use coursecraft_format::languages::{TextState, language_texts};
 use coursecraft_format::xliff::{fill_xliff, translation_units};
 use coursecraft_render::{CONTROL_COMPACT, SIZE_BODY, SIZE_SMALL, palette};
 use egui::{Button, Id, Key, Label, Modifiers, RichText, ScrollArea, TextEdit, Ui, vec2};
@@ -74,7 +75,14 @@ pub struct TranslateState {
     /// Opened from the Translations window, for this language of the course.
     /// It is not typed, and closing goes back to that window.
     pub(crate) from_translations: bool,
-    /// Units known when the window opened, for the consent count.
+    /// The further language of the course the texts go into; `None` when they
+    /// replace the main texts. It can go while the window is open.
+    pub(crate) language: Option<String>,
+    /// Send the texts the language already has a translation of too.
+    pub(crate) with_finished: bool,
+    /// The course revision the units were collected at.
+    units_revision: u64,
+    /// What the next run sends, for the consent count.
     pub units: Vec<UnitIn>,
     /// Review rows, filled when a run starts.
     pub rows: Vec<TranslateRow>,
@@ -107,6 +115,9 @@ impl Default for TranslateState {
             target_language: "fr".to_string(),
             made_for: "fr".to_string(),
             from_translations: false,
+            language: None,
+            with_finished: false,
+            units_revision: 0,
             units: Vec::new(),
             rows: Vec::new(),
             queue: Vec::new(),
@@ -129,6 +140,11 @@ impl TranslateState {
     pub fn is_running(&self) -> bool {
         self.running
     }
+
+    /// A run is active, or its rows are not applied yet.
+    fn is_busy(&self) -> bool {
+        self.open && (self.running || !self.rows.is_empty())
+    }
 }
 
 impl Editor {
@@ -143,29 +159,35 @@ impl Editor {
         } else {
             "fr".to_string()
         };
-        let units = collect_units(&self.session.course, &target);
+        let language = known_language(&self.session.course, &target);
         self.ui.translate = TranslateState {
             open: true,
             made_for: target.clone(),
             target_language: target,
-            units,
+            language,
             revision: self.session.revision,
             course_epoch: self.course_epoch,
             ..TranslateState::default()
         };
+        collect_units(self);
     }
 
     /// Open Translate with AI for a further language of the course. Closing it
-    /// goes back to the texts of that language in the Translations window.
+    /// goes back to the texts of that language in the Translations window. Rows
+    /// not applied yet stay, and keep another language out.
     pub(crate) fn translate_language_with_ai(&mut self, tag: &str) {
-        if !self.ui.translate.running {
-            tag.clone_into(&mut self.ui.translate.target_language);
+        if busy_with_another(self, tag).is_some() {
+            return;
         }
-        self.open_translate_dialog();
+        let state = &mut self.ui.translate;
+        tag.clone_into(&mut state.target_language);
+        if !state.is_busy() {
+            self.open_translate_dialog();
+        }
         self.ui.translate.from_translations = true;
     }
 
-    /// Start a translation run for every string in the course.
+    /// Start a translation run for every text the window counts.
     pub fn start_translation(&mut self) -> bool {
         if self.ui.translate.running {
             return false;
@@ -175,11 +197,17 @@ impl Editor {
             self.ui.translate.notice = Some("Use a tag such as fr, en-GB or pt-BR.".to_string());
             return false;
         }
-        let units = collect_units(&self.session.course, &target);
+        if !same_language_tag(&target, &self.ui.translate.made_for) {
+            self.ui.translate.language = known_language(&self.session.course, &target);
+        }
+        if language_is_gone(self) {
+            return false;
+        }
+        collect_units(self);
+        let units = self.ui.translate.units.clone();
         if units.is_empty() {
             self.ui.translate.rows.clear();
-            self.ui.translate.units = units;
-            self.ui.translate.notice = Some("This course has no text to translate.".to_string());
+            self.ui.translate.notice = Some(nothing_to_send(self).to_owned());
             return false;
         }
         let rows: Vec<TranslateRow> = units
@@ -199,7 +227,6 @@ impl Editor {
         let state = &mut self.ui.translate;
         state.made_for.clone_from(&target);
         state.target_language = target;
-        state.units = units;
         state.rows = rows;
         state.queue = queue;
         state.pending = None;
@@ -283,14 +310,80 @@ pub fn consume_escape(editor: &mut Editor, ctx: &egui::Context) {
     }
 }
 
-fn collect_units(course: &Course, target_language: &str) -> Vec<UnitIn> {
-    translation_units(course, target_language)
-        .into_iter()
-        .map(|unit| UnitIn {
-            id: unit.id,
-            text: unit.source,
-        })
-        .collect()
+fn known_language(course: &Course, tag: &str) -> Option<String> {
+    course
+        .course_language(tag)
+        .map(|language| language.tag.clone())
+}
+
+/// The course lost the language the window works on. Its texts must not go
+/// into the main language instead.
+fn language_is_gone(editor: &Editor) -> bool {
+    editor
+        .ui
+        .translate
+        .language
+        .as_deref()
+        .is_some_and(|tag| editor.session.course.course_language(tag).is_none())
+}
+
+/// Why Translate with AI cannot open for `tag` now: it works on another
+/// language, and its rows would be lost.
+pub(crate) fn busy_with_another(editor: &Editor, tag: &str) -> Option<String> {
+    let state = &editor.ui.translate;
+    if !state.is_busy() || same_language_tag(&state.made_for, tag) {
+        return None;
+    }
+    let name = editor
+        .session
+        .course
+        .course_language(&state.made_for)
+        .map(|language| language.display_name())
+        .or_else(|| language_own_name(&state.made_for))
+        .unwrap_or(&state.made_for);
+    Some(crate::i18n::translate_with(
+        "Apply or close the AI translation into {language} first",
+        &[("language", name)],
+    ))
+}
+
+/// Collect what the next run sends. For a language of the course these are the
+/// texts it shows the main language for, and the finished ones when asked for;
+/// a label the player already has in that language is never one of them.
+fn collect_units(editor: &mut Editor) {
+    let course = &editor.session.course;
+    let state = &mut editor.ui.translate;
+    state.units = match &state.language {
+        Some(tag) => language_texts(course, tag)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|text| state.with_finished || text.state != TextState::Translated)
+            .map(|text| UnitIn {
+                id: text.id,
+                text: text.source,
+            })
+            .collect(),
+        None => translation_units(course, &state.made_for)
+            .into_iter()
+            .map(|unit| UnitIn {
+                id: unit.id,
+                text: unit.source,
+            })
+            .collect(),
+    };
+    state.units_revision = editor.session.revision;
+}
+
+/// Why there is nothing to send, as a sentence.
+fn nothing_to_send(editor: &Editor) -> &'static str {
+    let done = editor.ui.translate.language.as_deref().is_some_and(|tag| {
+        language_texts(&editor.session.course, tag).is_some_and(|texts| !texts.is_empty())
+    });
+    if done {
+        crate::tl!("Every text is translated.")
+    } else {
+        crate::tl!("This course has no text to translate.")
+    }
 }
 
 fn start_next(editor: &mut Editor) {
@@ -409,13 +502,14 @@ fn retarget(editor: &mut Editor) {
     if editor.ui.translate.running {
         cancel_run(editor);
     }
-    let units = collect_units(&editor.session.course, &target);
+    let language = known_language(&editor.session.course, &target);
     let state = &mut editor.ui.translate;
     state.made_for = target;
-    state.units = units;
+    state.language = language;
     state.rows.clear();
     state.changed = false;
     state.notice = None;
+    collect_units(editor);
 }
 
 /// Close the window, back to the Translations window when it came from there.
@@ -545,16 +639,16 @@ pub fn show_translate_window(
             cancel_run(editor);
         }
     }
+    if editor.ui.translate.units_revision != editor.session.revision {
+        collect_units(editor);
+    }
     refresh_problems(editor);
+    let gone = language_is_gone(editor);
 
     let _screen = ctx.content_rect();
     let max_height = crate::dialog::dialog_area(ctx).height().max(300.0);
     let ready = editor.ai_ready();
-    let units_count = if editor.ui.translate.rows.is_empty() {
-        editor.ui.translate.units.len()
-    } else {
-        editor.ui.translate.rows.len()
-    };
+    let units_count = editor.ui.translate.units.len();
     let translated = translated_count(editor);
     let attention = attention_count(editor);
     let table_height = (max_height - 380.0).max(160.0);
@@ -576,6 +670,8 @@ pub fn show_translate_window(
     let mut apply = false;
     let mut save = false;
     let mut open_settings = false;
+    let mut recount = false;
+    let gone_reason = crate::tl!("The course no longer has this language.");
 
     let frame = Dialog::new(
         crate::tl!("Translate with AI"),
@@ -613,7 +709,7 @@ pub fn show_translate_window(
 
                 ui.label(
                     RichText::new(crate::tl!(
-                        "CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import."
+                        "The translations are shown here first. Nothing changes until you click Apply."
                     ))
                     .size(SIZE_SMALL)
                     .color(p.text_secondary),
@@ -654,8 +750,23 @@ pub fn show_translate_window(
                 }
                 ui.add_space(4.0);
 
-                if units_count == 0 {
-                    ui.label(crate::tl!("This course has no text to translate."));
+                if editor.ui.translate.language.is_some()
+                    && !gone
+                    && crate::widgets::checkbox_enabled(
+                        ui,
+                        !editor.ui.translate.running,
+                        &mut editor.ui.translate.with_finished,
+                        crate::tl!("Also texts already translated"),
+                        crate::tl!("Wait for translation to finish"),
+                    )
+                    .changed()
+                {
+                    recount = true;
+                }
+                if gone {
+                    ui.label(RichText::new(gone_reason).color(p.danger));
+                } else if units_count == 0 {
+                    ui.label(nothing_to_send(editor));
                 } else {
                     ui.label(
                         RichText::new(consent_line(editor, units_count))
@@ -668,7 +779,7 @@ pub fn show_translate_window(
                     ui.add_space(4.0);
                     ui.label(RichText::new(notice).color(p.danger));
                 }
-                if editor.ui.translate.changed {
+                if editor.ui.translate.changed && !gone {
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new(crate::tl!("The course changed. Translate again."))
@@ -703,9 +814,11 @@ pub fn show_translate_window(
                 } else {
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        let can_translate = valid && units_count > 0;
-                        let translate_reason = if units_count == 0 {
-                            crate::tl!("This course has no text to translate")
+                        let can_translate = valid && !gone && units_count > 0;
+                        let translate_reason = if gone {
+                            gone_reason
+                        } else if units_count == 0 {
+                            nothing_to_send(editor)
                         } else {
                             crate::tl!("Enter a valid BCP-47 language tag (for example, fr or pt-BR)")
                         };
@@ -827,11 +940,14 @@ pub fn show_translate_window(
             let valid_count = valid_targets(editor).len();
             let valid = is_language_tag_valid(editor.ui.translate.target_language.trim());
             let can_apply = valid
+                && !gone
                 && !editor.ui.translate.running
                 && !editor.ui.translate.changed
                 && valid_count > 0;
             let apply_reason = if !valid {
                 crate::tl!("Enter a valid BCP-47 language tag (for example, fr or pt-BR)")
+            } else if gone {
+                gone_reason
             } else if editor.ui.translate.changed {
                 crate::tl!("The course changed; translate again first")
             } else if editor.ui.translate.running {
@@ -875,6 +991,9 @@ pub fn show_translate_window(
         editor.open_ai_settings();
         return;
     }
+    if recount {
+        collect_units(editor);
+    }
     if cancel {
         cancel_run(editor);
         return;
@@ -916,8 +1035,22 @@ fn apply_translation(editor: &mut Editor) {
             return;
         }
     };
-    match editor.run("course.import_xliff", serde_json::json!({ "xliff": xliff })) {
-        Some(report) => {
+    // The language is named: without it a file for a course that lost the
+    // language would replace the main texts.
+    let mut params = serde_json::json!({ "xliff": xliff });
+    if let Some(tag) = &editor.ui.translate.language {
+        params["language"] = serde_json::json!(tag);
+    }
+    match editor.run("course.import_xliff", params) {
+        Some(mut report) => {
+            // A text that was not sent is not missing from the answer.
+            let rows = &editor.ui.translate.rows;
+            if let Some(missing) = report
+                .get_mut("missing_target")
+                .and_then(serde_json::Value::as_array_mut)
+            {
+                missing.retain(|id| rows.iter().any(|row| id.as_str() == Some(row.id.as_str())));
+            }
             let text = crate::translation::import_report_text(&report);
             close(editor);
             editor.set_translation_report(text);

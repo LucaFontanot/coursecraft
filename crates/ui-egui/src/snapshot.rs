@@ -346,9 +346,10 @@ pub const WINDOWS: &[WindowSpec] = &[
     }),
     window!("translations-edit", "Name learners see", |e| {
         open_translations(e, TranslationsCategory::Languages);
-        let first = e.session.course.languages.first();
-        e.ui.languages.chosen = first.map(|language| language.tag.clone());
-        e.ui.languages.show_change_form();
+        if let Some(first) = e.session.course.languages.first() {
+            let tag = first.tag.clone();
+            e.ui.languages.edit_language(&tag);
+        }
     }),
     window!("translations-texts", "To translate", |e| {
         open_translations(e, TranslationsCategory::Texts);

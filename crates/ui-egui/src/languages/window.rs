@@ -8,21 +8,21 @@ use coursecraft_course::{
     is_language_tag_valid, known_languages, language_own_name, same_language_tag,
 };
 use coursecraft_format::languages::{
-    LanguageMedia, LanguageStatus, LanguageText, TextState, language_media, language_status,
+    LanguageMedia, LanguageStatus, LanguageText, TextState, language_status,
 };
 use coursecraft_render::{CONTROL_COMPACT, Icon};
 use egui::{Button, Label, RichText, ScrollArea, TextEdit, Ui, vec2};
 
 use super::{
-    Edit, LanguagesList, LanguagesUi, TranslationsCategory, apply, choose, may_close, store_drafts,
-    text_row,
+    Closing, Edit, LanguagesList, LanguagesUi, TranslationsCategory, apply, choose,
+    forget_gone_texts, settle, store_drafts, text_row,
 };
 use crate::dialog::{self, Action, Actions, Category, Dialog, Form};
 use crate::i18n::{format_integer, translate_with};
 use crate::{Editor, EditorRequest};
 
 /// Height of one text of the list: its place, the main text and the field.
-const TEXT_ROW: f32 = 76.0;
+pub(crate) const TEXT_ROW: f32 = 78.0;
 /// Height of one file of the list: its place, the main file and the choice.
 const FILE_ROW: f32 = 60.0;
 /// Height of one language of the list: its name, and what is translated in it.
@@ -165,6 +165,16 @@ fn part_help(part: LanguagePart) -> &'static str {
     }
 }
 
+/// A part inside a sentence.
+fn part_word(part: LanguagePart) -> &'static str {
+    match part {
+        LanguagePart::Slides => crate::tl!("slide texts"),
+        LanguagePart::Media => crate::tl!("pictures and media"),
+        LanguagePart::Player => crate::tl!("player"),
+        LanguagePart::Captions => crate::tl!("captions"),
+    }
+}
+
 /// What is translated in a language, as a phrase: "Player, captions".
 fn parts_in_words(parts: &BTreeSet<LanguagePart>) -> String {
     if parts.len() == LanguagePart::ALL.len() {
@@ -173,12 +183,9 @@ fn parts_in_words(parts: &BTreeSet<LanguagePart>) -> String {
     let words: Vec<&str> = parts
         .iter()
         .enumerate()
-        .map(|(index, part)| match part {
-            _ if index == 0 => part_label(*part),
-            LanguagePart::Slides => crate::tl!("slide texts"),
-            LanguagePart::Media => crate::tl!("pictures and media"),
-            LanguagePart::Player => crate::tl!("player"),
-            LanguagePart::Captions => crate::tl!("captions"),
+        .map(|(index, part)| match index {
+            0 => part_label(*part),
+            _ => part_word(*part),
         })
         .collect();
     crate::i18n::join_list_str(&words)
@@ -225,7 +232,13 @@ pub(crate) fn show_translations_window(
         let languages = &mut editor.ui.course.languages;
         to_translate(&languages.texts(&editor.session.course, revision, &tag))
     };
-    let texts_label = if open_texts == 0 {
+    let unstored = editor.ui.languages.unstored(&editor.session.course);
+    let texts_label = if unstored > 0 {
+        translate_with(
+            "Texts: {count} not stored",
+            &[("count", &format_integer(unstored))],
+        )
+    } else if open_texts == 0 {
         crate::tl!("Texts").to_owned()
     } else {
         translate_with("Texts ({count})", &[("count", &format_integer(open_texts))])
@@ -257,7 +270,9 @@ pub(crate) fn show_translations_window(
         egui::Id::unique(("coursecraft_dialog", "Translations")),
     )
     .open(&mut open)
-    .close_on_escape(editor.ui.languages.removing.is_none())
+    .close_on_escape(
+        editor.ui.languages.removing.is_none() && editor.ui.languages.closing.is_none(),
+    )
     .width(dialog::DIALOG_LARGE)
     .height(dialog::DIALOG_LARGE_HEIGHT)
     .show_with_footer(ctx, |dialog| {
@@ -321,7 +336,17 @@ fn finish(
             language: chosen.then(|| tag.to_owned()),
         });
     }
-    if !(asked.export || asked.ai || close) || !may_close(editor, tag) {
+    if !(asked.export || asked.ai || close) {
+        return;
+    }
+    let settled = settle(editor, tag);
+    if close {
+        forget_gone_texts(editor);
+        if !settled || editor.ui.languages.unstored(&editor.session.course) > 0 {
+            editor.ui.languages.closing = Some(Closing::Window);
+            return;
+        }
+    } else if !settled {
         return;
     }
     editor.ui.languages.open = false;
@@ -414,7 +439,7 @@ fn languages_list(
     language_line(
         ui,
         main_name(course),
-        None,
+        (None, 0),
         crate::tl!("Main language"),
         |ui| {
             if show_button(ui, shown.is_none(), true) {
@@ -427,7 +452,8 @@ fn languages_list(
             .percent
             .map(|percent| translate_with("{percent}%", &[("percent", &format_integer(percent))]));
         let parts = parts_in_words(&row.parts);
-        language_line(ui, &row.name, percent.as_deref(), &parts, |ui| {
+        let marks = (percent.as_deref(), state.unstored_in(&row.tag));
+        language_line(ui, &row.name, marks, &parts, |ui| {
             // The last button first: they are laid out from the end of the row.
             let remove = ui
                 .add_enabled(row.in_course, Button::new(crate::tl!("Remove…")))
@@ -452,16 +478,18 @@ fn languages_list(
     add_button(course, state, ui);
 }
 
-/// One language: its name and how far it is, what is translated under it, and
+/// One language: its name, how far it is and how many typed texts were refused, what is translated under it, and
 /// its buttons at the end of the row.
 fn language_line(
     ui: &mut Ui,
     name: &str,
-    percent: Option<&str>,
+    (percent, unstored): (Option<&str>, usize),
     words: &str,
     buttons: impl FnOnce(&mut Ui),
 ) {
     let p = coursecraft_render::palette(ui.ctx());
+    let unstored = (unstored > 0)
+        .then(|| crate::i18n::trn_count(unstored, "{n} text not stored", "{n} texts not stored"));
     ui.allocate_ui_with_layout(
         vec2(ui.available_width(), LANGUAGE_ROW),
         crate::i18n::trailing_layout(),
@@ -476,7 +504,8 @@ fn language_line(
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.horizontal(|ui| {
                         // The name gives way, not the number after it.
-                        let reserved = if percent.is_some() { 48.0 } else { 0.0 };
+                        let reserved = if percent.is_some() { 48.0 } else { 0.0 }
+                            + if unstored.is_some() { 130.0 } else { 0.0 };
                         ui.scope(|ui| {
                             ui.set_max_width((ui.available_width() - reserved).max(40.0));
                             ui.add(
@@ -489,6 +518,9 @@ fn language_line(
                         });
                         if let Some(percent) = percent {
                             ui.label(percent);
+                        }
+                        if let Some(unstored) = unstored {
+                            ui.label(coursecraft_render::small(unstored).color(p.danger));
                         }
                     });
                     ui.add(
@@ -694,9 +726,9 @@ fn change_form(
     }
     dialog::section(ui, crate::tl!("What do you want to translate?"));
     if let Some((part, on)) = part_boxes(ui, &row.parts, true, state.refused.as_ref()) {
-        edits.push(Edit::SetPart {
+        edits.push(Edit::SetParts {
             language: row.tag.clone(),
-            part,
+            parts: vec![part],
             on,
         });
     }
@@ -755,32 +787,46 @@ fn language_choice<R>(
     })
 }
 
-/// Say that the category's part is off, with the way to switch it on. `true`
-/// when it is on.
-fn part_is_on(
+/// Say which of the category's parts are off, with the way to switch them on.
+/// `true` when all are on.
+fn say_what_is_off(
     course: &Course,
     state: &LanguagesUi,
     ui: &mut Ui,
-    (tag, part): (&str, LanguagePart),
+    (tag, parts): (&str, &[LanguagePart]),
     edits: &mut Vec<Edit>,
 ) -> bool {
-    if course
-        .course_language(tag)
-        .is_none_or(|language| language.translates(part))
-    {
+    let Some(language) = course.course_language(tag) else {
         return true;
-    }
-    let text = if part == LanguagePart::Media {
-        "The pictures and media stay in {language}."
-    } else {
-        "The slides stay in {language}."
+    };
+    let off: Vec<LanguagePart> = parts
+        .iter()
+        .copied()
+        .filter(|part| !language.translates(*part))
+        .collect();
+    let main = ("language", main_name(course));
+    let text = match off.as_slice() {
+        [] => return true,
+        [LanguagePart::Slides] => translate_with("The slides stay in {language}.", &[main]),
+        [LanguagePart::Media] => {
+            translate_with("The pictures and media stay in {language}.", &[main])
+        }
+        [LanguagePart::Player] => translate_with("The player stays in {language}.", &[main]),
+        [LanguagePart::Captions] => translate_with("The captions stay in {language}.", &[main]),
+        several => {
+            let words: Vec<&str> = several.iter().map(|part| part_word(*part)).collect();
+            translate_with(
+                "These stay in {language}: {parts}.",
+                &[main, ("parts", &crate::i18n::join_list_str(&words))],
+            )
+        }
     };
     ui.horizontal(|ui| {
-        ui.label(translate_with(text, &[("language", main_name(course))]));
+        ui.label(text);
         if ui.button(crate::tl!("Translate it")).clicked() {
-            edits.push(Edit::SetPart {
+            edits.push(Edit::SetParts {
                 language: tag.to_owned(),
-                part,
+                parts: off,
                 on: true,
             });
         }
@@ -794,6 +840,7 @@ fn part_is_on(
 /// The texts of the chosen language. `true` when Translate with AI is asked
 /// for.
 fn texts_body(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>) -> bool {
+    let busy = crate::translate_ai::busy_with_another(editor, tag);
     let course = &editor.session.course;
     let state = &mut editor.ui.course.languages;
     if tag.is_empty() {
@@ -801,17 +848,27 @@ fn texts_body(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>
         return false;
     }
     let texts = state.texts(course, editor.session.revision, tag);
+    let no_ai = if texts.is_empty() {
+        Some(crate::tl!("This language has no texts to translate").to_owned())
+    } else {
+        busy
+    };
     let ai = language_choice(course, ui, tag, edits, |ui| {
         ui.add_enabled(
-            !texts.is_empty(),
+            no_ai.is_none(),
             Button::new(crate::tl!("Translate with AI…")),
         )
-        .on_disabled_hover_text(crate::tl!("This language has no texts to translate"))
+        .on_disabled_hover_text(no_ai.unwrap_or_default())
         .clicked()
     });
-    let slides_on = part_is_on(course, state, ui, (tag, LanguagePart::Slides), edits);
+    let parts = [
+        LanguagePart::Slides,
+        LanguagePart::Player,
+        LanguagePart::Captions,
+    ];
+    let all_on = say_what_is_off(course, state, ui, (tag, &parts), edits);
     if texts.is_empty() {
-        if slides_on {
+        if all_on {
             dialog::intro(ui, crate::tl!("This course has no text to translate."));
         }
         return ai;
@@ -837,7 +894,10 @@ fn texts_body(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>
         .iter()
         // A text being typed stays in the list until it is stored.
         .filter(|text| {
-            all || text.state != TextState::Translated || state.drafts.contains_key(&text.id)
+            all || text.state != TextState::Translated
+                || state
+                    .drafts
+                    .contains_key(&(tag.to_owned(), text.id.clone()))
         })
         .collect();
     if listed.is_empty() {
@@ -854,7 +914,7 @@ fn texts_body(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>
                 ui.allocate_ui(vec2(ui.available_width(), TEXT_ROW), |ui| {
                     ui.set_min_height(TEXT_ROW);
                     let place = crate::translate_ai::unit_location(course, &text.id);
-                    text_row(ui, state, &place, text, edits);
+                    text_row(ui, state, (tag, &place), text, edits);
                 });
             }
         });
@@ -897,16 +957,17 @@ fn media_body(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>
         return;
     }
     language_choice(course, ui, tag, edits, |_| ());
-    let media_on = part_is_on(course, state, ui, (tag, LanguagePart::Media), edits);
-    let slots: Vec<_> = language_media(course, tag)
-        .unwrap_or_default()
-        .into_iter()
+    let parts = [LanguagePart::Media, LanguagePart::Captions];
+    let all_on = say_what_is_off(course, state, ui, (tag, &parts), edits);
+    let media = state.media(course, editor.session.revision, tag);
+    let slots: Vec<&LanguageMedia> = media
+        .iter()
         .filter(|slot| {
             !slot.source.is_empty() || slot.src.is_some() || slot.role == MediaRole::Caption
         })
         .collect();
     if slots.is_empty() {
-        if media_on {
+        if all_on {
             dialog::intro(
                 ui,
                 crate::tl!("The course has no pictures, sound, video or files."),

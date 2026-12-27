@@ -9,9 +9,9 @@ use coursecraft_course::{
     Course, CourseLanguage, LanguagePart, ObjectKind, Slide, apply_caption_parts, same_language_tag,
 };
 use coursecraft_format::languages::{
-    LanguageText, TextState, component_text_prefix, course_for_language_file,
+    LanguageMedia, LanguageText, TextState, component_text_prefix, course_for_language_file,
     course_for_language_package, course_in_language, editable_text, first_language_problem,
-    from_editable, language_problem, language_texts, plain_text,
+    from_editable, language_media, language_problem, language_texts, plain_text,
 };
 use coursecraft_render::SlideTransform;
 use egui::{Label, Rect, RichText, ScrollArea, TextEdit, Ui, pos2, vec2};
@@ -20,6 +20,9 @@ use serde_json::json;
 use crate::{Editor, dialog};
 
 mod window;
+
+#[cfg(test)]
+pub(crate) use window::TEXT_ROW;
 
 use window::{LanguageForm, LanguageRow, language_rows};
 pub(crate) use window::{export_prompt_closed, show_translations_window};
@@ -65,11 +68,54 @@ struct ShownCourse {
     course: Arc<Course>,
 }
 
+/// Lists of the course as it is now, one for each language that is shown. The
+/// window and the canvas can show different ones at once.
 #[derive(Debug)]
-struct ShownTexts {
+struct ByLanguage<T> {
     revision: u64,
-    tag: String,
-    texts: Arc<Vec<LanguageText>>,
+    lists: BTreeMap<String, Arc<Vec<T>>>,
+}
+
+impl<T> Default for ByLanguage<T> {
+    fn default() -> Self {
+        Self {
+            revision: 0,
+            lists: BTreeMap::new(),
+        }
+    }
+}
+
+impl<T> ByLanguage<T> {
+    fn get(&mut self, revision: u64, tag: &str, collect: impl FnOnce() -> Vec<T>) -> Arc<Vec<T>> {
+        if self.revision != revision {
+            self.lists.clear();
+            self.revision = revision;
+        }
+        if let Some(list) = self.lists.get(tag) {
+            return Arc::clone(list);
+        }
+        let list = Arc::new(collect());
+        self.lists.insert(tag.to_owned(), Arc::clone(&list));
+        list
+    }
+}
+
+/// A text in one further language: the language's tag and the text's id.
+type TextKey = (String, String);
+
+/// Why a typed text could not be stored, and the main text it was typed for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Problem {
+    source: String,
+    reason: String,
+}
+
+/// What closes once the author has answered about the texts it would lose.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Closing {
+    Window,
+    /// The translations open on the canvas.
+    Canvas,
 }
 
 #[derive(Debug)]
@@ -103,14 +149,16 @@ pub struct LanguagesUi {
     other_language: bool,
     /// The export prompt was opened from the window, which comes back after it.
     exporting: bool,
-    /// Typed texts not stored yet, by text id.
-    drafts: BTreeMap<String, String>,
-    /// Why a typed text could not be stored, by text id.
-    problems: BTreeMap<String, String>,
-    /// A refused text already kept its field open once.
-    warned: bool,
+    /// Typed texts not stored yet. One that was refused stays here until it is
+    /// stored, or the author agrees to lose it.
+    drafts: BTreeMap<TextKey, String>,
+    /// The typed texts that could not be stored.
+    problems: BTreeMap<TextKey, Problem>,
+    /// What closes when the author agrees to lose the refused texts.
+    closing: Option<Closing>,
     shown_course: Option<ShownCourse>,
-    shown_texts: Option<ShownTexts>,
+    shown_texts: ByLanguage<LanguageText>,
+    shown_media: ByLanguage<LanguageMedia>,
     shown_rows: Option<ShownRows>,
 }
 
@@ -140,20 +188,47 @@ impl LanguagesUi {
         Some(shown)
     }
 
-    fn texts(&mut self, course: &Course, revision: u64, tag: &str) -> Arc<Vec<LanguageText>> {
-        if let Some(shown) = &self.shown_texts
-            && shown.revision == revision
-            && shown.tag == tag
-        {
-            return Arc::clone(&shown.texts);
-        }
-        let texts = Arc::new(language_texts(course, tag).unwrap_or_default());
-        self.shown_texts = Some(ShownTexts {
-            revision,
-            tag: tag.to_owned(),
-            texts: Arc::clone(&texts),
-        });
-        texts
+    /// The texts of a further language.
+    pub(crate) fn texts(
+        &mut self,
+        course: &Course,
+        revision: u64,
+        tag: &str,
+    ) -> Arc<Vec<LanguageText>> {
+        self.shown_texts.get(revision, tag, || {
+            language_texts(course, tag).unwrap_or_default()
+        })
+    }
+
+    /// The files of a further language.
+    pub(crate) fn media(
+        &mut self,
+        course: &Course,
+        revision: u64,
+        tag: &str,
+    ) -> Arc<Vec<LanguageMedia>> {
+        self.shown_media.get(revision, tag, || {
+            language_media(course, tag).unwrap_or_default()
+        })
+    }
+
+    /// How many typed texts could not be stored, in the languages the course
+    /// has now.
+    fn unstored(&self, course: &Course) -> usize {
+        self.problems
+            .keys()
+            .filter(|(tag, _)| course.course_language(tag).is_some())
+            .count()
+    }
+
+    fn unstored_in(&self, tag: &str) -> usize {
+        self.problems.keys().filter(|(of, _)| of == tag).count()
+    }
+
+    /// Forget what was typed in some of the texts.
+    fn forget(&mut self, gone: impl Fn(&TextKey) -> bool) {
+        self.drafts.retain(|key, _| !gone(key));
+        self.problems.retain(|key, _| !gone(key));
     }
 
     /// Show the form of a new language.
@@ -162,9 +237,9 @@ impl LanguagesUi {
         self.refused = None;
     }
 
-    /// Show the form that changes the chosen language.
-    pub(crate) fn show_change_form(&mut self) {
-        self.form = self.chosen.clone().map(LanguageForm::Change);
+    /// Show the form that changes one language.
+    pub(crate) fn edit_language(&mut self, tag: &str) {
+        self.form = Some(LanguageForm::Change(tag.to_owned()));
         self.name = None;
         self.refused = None;
     }
@@ -240,10 +315,10 @@ enum Edit {
         language: String,
         name: String,
     },
-    /// Switch one part of a language on or off.
-    SetPart {
+    /// Switch parts of a language on or off, in one step.
+    SetParts {
         language: String,
-        part: LanguagePart,
+        parts: Vec<LanguagePart>,
         on: bool,
     },
     Remove(String),
@@ -256,7 +331,7 @@ impl Edit {
     fn moves_on(&self) -> bool {
         matches!(
             self,
-            Self::Choose(_) | Self::Show(_) | Self::Add { .. } | Self::SetPart { .. }
+            Self::Choose(_) | Self::Show(_) | Self::Add { .. } | Self::SetParts { .. }
         )
     }
 }
@@ -273,9 +348,9 @@ impl Editor {
         self.flush_pending_edits();
         close_translation(self);
         if self.ui.languages.open {
-            // A text that is refused stays in its field.
+            // A name that is refused stays in its field.
             let chosen = self.ui.languages.chosen.clone().unwrap_or_default();
-            if !may_close(self, &chosen) {
+            if !settle(self, &chosen) {
                 return;
             }
         }
@@ -293,6 +368,7 @@ impl Editor {
         state.name = None;
         state.removing = None;
         state.refused = None;
+        state.closing = None;
     }
 
     /// Show the canvas, and Preview, in one of the course's further languages;
@@ -476,12 +552,12 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
             );
         }
         Edit::Choose(other) => {
-            if may_close(editor, tag) {
+            if settle(editor, tag) {
                 choose(&mut editor.ui.languages, Some(other));
             }
         }
         Edit::Show(category) => {
-            if may_close(editor, tag) {
+            if settle(editor, tag) {
                 let state = &mut editor.ui.languages;
                 state.category = category;
                 state.form = None;
@@ -497,15 +573,24 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
                 choose(state, Some(language));
             }
         }
-        Edit::Rename { language, name } => rename(editor, &language, &name),
-        Edit::SetPart { language, part, on } => set_part(editor, tag, &language, part, on),
+        Edit::Rename { language, name } => {
+            rename(editor, &language, &name);
+        }
+        Edit::SetParts {
+            language,
+            parts,
+            on,
+        } => set_parts(editor, tag, &language, &parts, on),
         Edit::Remove(language) => {
             if editor
                 .run("language.remove", json!({ "language": language }))
                 .is_some()
-                && same_language_tag(&language, tag)
             {
-                choose(&mut editor.ui.languages, None);
+                let state = &mut editor.ui.languages;
+                state.forget(|(of, _)| *of == language);
+                if same_language_tag(&language, tag) {
+                    choose(state, None);
+                }
             }
         }
         Edit::ShowOnCanvas(tag) => editor.show_canvas_language(tag.as_deref()),
@@ -515,8 +600,6 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
 fn choose(state: &mut LanguagesUi, tag: Option<String>) {
     state.chosen = tag;
     state.refused = None;
-    state.drafts.clear();
-    state.problems.clear();
 }
 
 /// Run a command on a language of the course, and keep the reason in the
@@ -543,36 +626,40 @@ fn last_error(editor: &Editor) -> String {
 }
 
 /// Give a language the name learners see. A name that says what it said
-/// changes nothing. One known only from caption tracks is added with it.
-fn rename(editor: &mut Editor, language: &str, name: &str) {
-    editor.ui.languages.name = None;
+/// changes nothing. One known only from caption tracks is added with it. A
+/// refused one stays in its field: `false`.
+fn rename(editor: &mut Editor, language: &str, name: &str) -> bool {
     let revision = editor.session.revision;
     let rows = editor
         .ui
         .course
         .languages
         .rows(&editor.session.course, revision);
-    let Some(row) = rows.iter().find(|row| row.tag == language) else {
-        return;
-    };
+    let row = rows.iter().find(|row| row.tag == language);
     let name = name.trim();
-    if name == row.name || (name.is_empty() && !row.in_course) {
-        return;
+    let done = match row {
+        Some(row) if name != row.name && (row.in_course || !name.is_empty()) => {
+            if row.in_course {
+                let params = json!({ "language": language, "name": name });
+                change_language(editor, "language.update", params, None)
+            } else {
+                let params = json!({ "language": language, "name": name, "parts": row.parts });
+                change_language(editor, "language.add", params, None)
+            }
+        }
+        _ => true,
+    };
+    if done {
+        editor.ui.languages.name = None;
     }
-    if row.in_course {
-        let params = json!({ "language": language, "name": name });
-        change_language(editor, "language.update", params, None);
-    } else {
-        let params = json!({ "language": language, "name": name, "parts": row.parts });
-        change_language(editor, "language.add", params, None);
-    }
+    done
 }
 
-/// Switch a part of a language on or off, once what is typed is stored: a text
-/// of a part that goes off would have no field any more. One known only from
-/// caption tracks is added with what is on now.
-fn set_part(editor: &mut Editor, tag: &str, language: &str, part: LanguagePart, on: bool) {
-    if !may_close(editor, tag) {
+/// Switch parts of a language on or off, once what is typed is stored: a text
+/// of a part that goes off has no field any more. One known only from caption
+/// tracks is added with what is on now.
+fn set_parts(editor: &mut Editor, tag: &str, language: &str, changed: &[LanguagePart], on: bool) {
+    if !settle(editor, tag) {
         return;
     }
     let revision = editor.session.revision;
@@ -586,19 +673,20 @@ fn set_part(editor: &mut Editor, tag: &str, language: &str, part: LanguagePart, 
     };
     let mut parts = row.parts.clone();
     if on {
-        parts.insert(part);
+        parts.extend(changed);
     } else {
-        parts.remove(&part);
+        parts.retain(|part| !changed.contains(part));
     }
+    let first = changed.first().copied();
     if row.in_course {
         let params = json!({ "language": language, "parts": parts });
-        change_language(editor, "language.update", params, Some(part));
+        change_language(editor, "language.update", params, first);
     } else {
         let mut params = json!({ "language": language, "parts": parts });
         if let (Some(name), Some(map)) = (&row.track_name, params.as_object_mut()) {
             map.insert("name".to_owned(), json!(name));
         }
-        change_language(editor, "language.add", params, Some(part));
+        change_language(editor, "language.add", params, first);
     }
 }
 
@@ -645,14 +733,26 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
         .course
         .languages
         .texts(&editor.session.course, revision, tag);
+    let key = (tag.to_owned(), id.to_owned());
+    let state = &mut editor.ui.languages;
     let Some(text) = texts.iter().find(|text| text.id == id) else {
-        editor.ui.languages.drafts.remove(id);
+        // A refused text waits for its part to be on again.
+        if !state.problems.contains_key(&key) {
+            state.drafts.remove(&key);
+        }
         return;
     };
+    // The same words for the same main text are refused again.
+    if state
+        .problems
+        .get(&key)
+        .is_some_and(|problem| problem.source == text.source)
+    {
+        return;
+    }
     let typed = (!typed.trim().is_empty()).then(|| from_editable(&text.source, typed));
     if typed == text.text {
-        editor.ui.languages.drafts.remove(id);
-        editor.ui.languages.problems.remove(id);
+        state.forget(|known| *known == key);
         return;
     }
     let title = title_too(&editor.session.course, &texts, text, typed.as_deref());
@@ -669,38 +769,149 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
         }
     };
     if stored {
-        editor.ui.languages.drafts.remove(id);
-        editor.ui.languages.problems.remove(id);
+        editor.ui.languages.forget(|known| *known == key);
     } else {
-        let reason = last_error(editor);
-        editor.ui.languages.problems.insert(id.to_owned(), reason);
+        let problem = Problem {
+            source: text.source.clone(),
+            // Its place is beside it in plain words.
+            reason: last_error(editor).replacen(&format!("{id}: "), "", 1),
+        };
+        editor.ui.languages.problems.insert(key, problem);
     }
 }
 
-/// Store every text still in its field.
+/// Store every text of a language still in its field.
 fn store_drafts(editor: &mut Editor, tag: &str) {
-    for (id, typed) in editor.ui.languages.drafts.clone() {
-        store_text(editor, tag, &id, &typed);
+    for ((of, id), typed) in editor.ui.languages.drafts.clone() {
+        if of == tag {
+            store_text(editor, tag, &id, &typed);
+        }
     }
 }
 
-/// Store what is typed before its fields close. `false` the first time a text
-/// is refused, so the author sees why; closing again drops it.
-fn may_close(editor: &mut Editor, tag: &str) -> bool {
+/// Store what is typed before its fields go. A refused text is kept with its
+/// reason. `false` when the name of a language is refused: its field stays.
+fn settle(editor: &mut Editor, tag: &str) -> bool {
     store_drafts(editor, tag);
-    if let Some(LanguageForm::Change(language)) = editor.ui.languages.form.clone()
-        && let Some(name) = editor.ui.languages.name.take()
+    let state = &editor.ui.languages;
+    if let Some(LanguageForm::Change(language)) = state.form.clone()
+        && let Some(name) = state.name.clone()
     {
-        rename(editor, &language, &name);
+        return rename(editor, &language, &name);
     }
-    let state = &mut editor.ui.languages;
-    let refused = !state.problems.is_empty() && !state.warned;
-    state.warned = refused;
-    if !refused {
-        state.drafts.clear();
-        state.problems.clear();
+    true
+}
+
+/// Forget the refused texts the course does not have any more: they have no
+/// field to go back to, also with every part on.
+fn forget_gone_texts(editor: &mut Editor) {
+    let state = &mut editor.ui.course.languages;
+    if state.problems.is_empty() {
+        return;
     }
-    !refused
+    let mut course = editor.session.course.clone();
+    for language in &mut course.languages {
+        language.off.clear();
+    }
+    let known: BTreeSet<TextKey> = course
+        .languages
+        .iter()
+        .filter(|language| state.unstored_in(&language.tag) > 0)
+        .flat_map(|language| {
+            let texts = language_texts(&course, &language.tag).unwrap_or_default();
+            let tag = language.tag.clone();
+            texts.into_iter().map(move |text| (tag.clone(), text.id))
+        })
+        .collect();
+    state.forget(|key| !known.contains(key));
+}
+
+/// Ask before refused texts are lost with the window, or with the translations
+/// open on the canvas.
+pub(crate) fn ask_before_closing(editor: &mut Editor, ctx: &egui::Context) {
+    let Some(closing) = editor.ui.languages.closing else {
+        return;
+    };
+    let count = match closing {
+        Closing::Window => {
+            let state = &editor.ui.languages;
+            let name = usize::from(state.name.is_some());
+            state.unstored(&editor.session.course).saturating_add(name)
+        }
+        Closing::Canvas => canvas_unstored(editor).len(),
+    };
+    if count == 0 {
+        editor.ui.languages.closing = None;
+        return;
+    }
+    let answer = dialog::confirm_blocking(
+        ctx,
+        egui::Id::unique("lose_translations"),
+        crate::tl!("Texts not stored"),
+        &crate::i18n::trn_count(
+            count,
+            "{n} text could not be stored. Close and lose it?",
+            "{n} texts could not be stored. Close and lose them?",
+        ),
+        dialog::Actions::new()
+            .cancel(crate::tl!("Keep editing"))
+            .danger(crate::tl!("Close and lose")),
+    );
+    let Some(answer) = answer else {
+        return;
+    };
+    let lost = canvas_unstored(editor);
+    let state = &mut editor.ui.course.languages;
+    state.closing = None;
+    match (answer == dialog::Action::Primary, closing) {
+        (true, Closing::Window) => {
+            state.drafts.clear();
+            state.problems.clear();
+            state.name = None;
+            state.form = None;
+            state.open = false;
+        }
+        (true, Closing::Canvas) => {
+            state.forget(|key| lost.contains(key));
+            close_translation(editor);
+        }
+        (false, Closing::Window) => {
+            // Back to a text that needs the author, unless one is in view.
+            let in_view = state.name.is_some()
+                || state.category == TranslationsCategory::Texts
+                    && state
+                        .chosen
+                        .as_deref()
+                        .is_some_and(|tag| state.unstored_in(tag) > 0);
+            let tag = state
+                .problems
+                .keys()
+                .map(|(tag, _)| tag)
+                .find(|tag| editor.session.course.course_language(tag).is_some())
+                .cloned();
+            if !in_view && let Some(tag) = tag {
+                editor.open_translations_at(TranslationsCategory::Texts, Some(&tag));
+            }
+        }
+        (false, Closing::Canvas) => {}
+    }
+}
+
+/// The refused texts of the translations open on the canvas.
+fn canvas_unstored(editor: &Editor) -> BTreeSet<TextKey> {
+    let state = &editor.ui.languages;
+    let (Some(open), Some(tag)) = (
+        &state.translating,
+        state.canvas_language(&editor.session.course),
+    ) else {
+        return BTreeSet::new();
+    };
+    state
+        .problems
+        .keys()
+        .filter(|(of, id)| of == tag && id.starts_with(&open.prefix))
+        .cloned()
+        .collect()
 }
 
 fn state_label(state: TextState) -> Option<&'static str> {
@@ -716,14 +927,18 @@ fn state_label(state: TextState) -> Option<&'static str> {
 fn text_row(
     ui: &mut Ui,
     state: &mut LanguagesUi,
-    place: &str,
+    (tag, place): (&str, &str),
     text: &LanguageText,
     edits: &mut Vec<Edit>,
 ) {
     let p = coursecraft_render::palette(ui.ctx());
+    let key = (tag.to_owned(), text.id.clone());
     ui.horizontal(|ui| {
         ui.add(Label::new(RichText::new(place).strong()).truncate());
-        if let Some(label) = state_label(text.state) {
+        if let Some(problem) = state.problems.get(&key) {
+            let reason = coursecraft_render::small(&problem.reason).color(p.danger);
+            ui.add(Label::new(reason).truncate());
+        } else if let Some(label) = state_label(text.state) {
             ui.label(coursecraft_render::small(crate::tl!(label)).color(p.warning));
         }
         if text.state == TextState::OutOfDate
@@ -752,28 +967,38 @@ fn text_row(
         let stored = text.text.as_deref().unwrap_or_default();
         let mut typed = state
             .drafts
-            .get(&text.id)
+            .get(&key)
             .cloned()
             .unwrap_or_else(|| editable_text(&text.source, stored));
-        let field = crate::widgets::text_field_sized(
-            ui,
-            [half, FIELD_HEIGHT],
-            TextEdit::multiline(&mut typed)
-                .id_salt(("course_language_text", &text.id))
-                .hint_text(crate::tl!("Translation")),
-        );
+        // Two rows high: a longer text scrolls in its field.
+        let field = ScrollArea::vertical()
+            .id_salt(("course_language_field", &key))
+            .max_width(half)
+            .max_height(FIELD_HEIGHT)
+            .min_scrolled_height(FIELD_HEIGHT)
+            .show(ui, |ui| {
+                crate::widgets::text_field_sized(
+                    ui,
+                    [half, FIELD_HEIGHT],
+                    TextEdit::multiline(&mut typed)
+                        .id_salt(("course_language_text", &key))
+                        .desired_rows(2)
+                        .hint_text(crate::tl!("Translation")),
+                )
+            })
+            .inner;
         if field.changed() {
-            state.problems.remove(&text.id);
-            state.drafts.insert(text.id.clone(), typed.clone());
+            state.problems.remove(&key);
+            state.drafts.insert(key.clone(), typed.clone());
         }
-        if field.lost_focus() && state.drafts.contains_key(&text.id) {
+        if field.lost_focus() && state.drafts.contains_key(&key) {
             edits.push(Edit::Text {
                 id: text.id.clone(),
                 typed,
             });
         }
-        if let Some(problem) = state.problems.get(&text.id) {
-            field.on_hover_text(RichText::new(problem).color(p.danger));
+        if let Some(problem) = state.problems.get(&key) {
+            field.on_hover_text(RichText::new(&problem.reason).color(p.danger));
         }
     });
 }
@@ -837,7 +1062,8 @@ pub(crate) fn translate_in_place(
     true
 }
 
-/// Store and close the translations open on the canvas.
+/// Store and close the translations open on the canvas. A refused text is kept
+/// for the next time its field shows, here or in the window.
 fn close_translation(editor: &mut Editor) {
     if editor.ui.languages.translating.take().is_none() {
         return;
@@ -845,8 +1071,6 @@ fn close_translation(editor: &mut Editor) {
     if let Some(tag) = editor.ui.languages.canvas.clone() {
         store_drafts(editor, &tag);
     }
-    editor.ui.languages.drafts.clear();
-    editor.ui.languages.problems.clear();
 }
 
 /// Mark the objects of the slide with a text that shows the main language.
@@ -940,7 +1164,7 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
                 ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                     for text in texts.iter().filter(|t| t.id.starts_with(&open.prefix)) {
                         let place = crate::translate_ai::unit_location(course, &text.id);
-                        text_row(ui, state, &place, text, &mut edits);
+                        text_row(ui, state, (&tag, &place), text, &mut edits);
                     }
                 });
             });
@@ -960,8 +1184,13 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
         if let Some(open) = &mut editor.ui.languages.translating {
             open.pass = pass;
         }
-    } else if (escape || outside) && may_close(editor, &tag) {
-        close_translation(editor);
+    } else if (escape || outside) && editor.ui.languages.closing.is_none() {
+        store_drafts(editor, &tag);
+        if canvas_unstored(editor).is_empty() {
+            close_translation(editor);
+        } else {
+            editor.ui.languages.closing = Some(Closing::Canvas);
+        }
     }
 }
 

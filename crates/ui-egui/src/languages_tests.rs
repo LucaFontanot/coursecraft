@@ -3,7 +3,7 @@
 use crate::EditorRequest;
 use crate::languages::{LanguagesList, TranslationsCategory};
 use crate::test_harness::TestHarness;
-use coursecraft_course::{Course, LanguagePart, language_part};
+use coursecraft_course::{Course, LanguagePart, MAX_COURSE_LANGUAGES, language_part};
 use coursecraft_format::languages::{TextState, language_texts};
 use serde_json::json;
 
@@ -309,7 +309,7 @@ fn a_part_that_is_off_offers_to_switch_it_on() {
     h.editor
         .run(
             "language.update",
-            json!({ "language": "it", "parts": ["captions"] }),
+            json!({ "language": "it", "parts": ["player", "captions"] }),
         )
         .expect("updates");
     for (category, says, part) in [
@@ -836,4 +836,289 @@ fn a_language_is_done_only_when_nothing_is_missing_or_out_of_date() {
     h.editor.replace_course(course);
     show(&mut h, TranslationsCategory::Languages);
     assert!(h.find_text("100%").is_none(), "the main picture changed");
+}
+
+/// A course in English, Italian and French with two texts that hold a
+/// variable: a translation without it is refused.
+fn with_variables() -> TestHarness {
+    let mut value: serde_json::Value = serde_json::from_str(HELLO_COURSE).expect("json");
+    value["title"] = json!("Hello %learner%");
+    value["scenes"][0]["title"] = json!("Bye %learner%");
+    let course = Course::from_json(&value.to_string()).expect("the course");
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    for tag in ["it", "fr"] {
+        h.editor
+            .run("language.add", json!({ "language": tag }))
+            .expect("adds");
+    }
+    show(&mut h, TranslationsCategory::Texts);
+    h
+}
+
+const REFUSED: [&str; 2] = ["Close", "Close and lose"];
+
+#[test]
+fn refused_texts_stay_through_every_change_of_the_window() {
+    let mut h = with_variables();
+    type_a_translation(&mut h, "Ciao");
+    click(&mut h, "Pictures and media");
+    assert_eq!(h.editor.ui.languages.category, TranslationsCategory::Media);
+    assert!(h.find_text("Texts: 1 not stored").is_some());
+
+    // The next refused text, after one was refused before.
+    click(&mut h, "Texts: 1 not stored");
+    assert!(h.find_text("Ciao").is_some(), "back in its field");
+    assert!(
+        h.find_text("the translation must keep every %name% and {name}")
+            .is_some(),
+        "with its reason"
+    );
+    type_a_translation(&mut h, "Addio");
+    h.pick_combo("Italiano", "Français");
+    assert_eq!(h.editor.ui.languages.chosen.as_deref(), Some("fr"));
+    assert!(h.find_text("Ciao").is_none(), "the drafts are of Italian");
+    type_a_translation(&mut h, "Salut");
+    click(&mut h, "Languages");
+    assert_eq!(h.find_texts("2 texts not stored").len(), 1);
+    assert_eq!(h.find_texts("1 text not stored").len(), 1);
+
+    // A part goes off and on again.
+    h.editor
+        .open_translations_at(TranslationsCategory::Languages, Some("it"));
+    h.idle_frame();
+    click(&mut h, "Edit…");
+    click(&mut h, "Player");
+    click(&mut h, "Player");
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("it"));
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("Ciao").is_some());
+    assert!(h.find_text("Addio").is_some());
+}
+
+#[test]
+fn closing_with_refused_texts_asks_every_time() {
+    let mut h = with_variables();
+    type_a_translation(&mut h, "Ciao");
+    click(&mut h, "Close");
+    let one = "1 text could not be stored. Close and lose it?";
+    assert!(h.find_text(one).is_some());
+    click(&mut h, "Keep editing");
+    assert!(h.editor.ui.languages.open);
+    assert!(h.find_text("Ciao").is_some());
+    type_a_translation(&mut h, "Addio");
+    h.pick_combo("Italiano", "Français");
+    for _ in 0..2 {
+        click(&mut h, REFUSED[0]);
+        assert!(
+            h.find_text("2 texts could not be stored. Close and lose them?")
+                .is_some()
+        );
+        let keep = h.find_text("Keep editing").expect("Keep editing");
+        let lose = h.find_text(REFUSED[1]).expect("Close and lose");
+        assert!(keep.x < lose.x, "Keep editing comes first");
+        click(&mut h, "Keep editing");
+        assert!(h.editor.ui.languages.open);
+    }
+    click(&mut h, "Close");
+    click(&mut h, REFUSED[1]);
+    assert!(!h.editor.ui.languages.open);
+    show(&mut h, TranslationsCategory::Texts);
+    assert!(h.find_text_containing("not stored").is_none());
+}
+
+#[test]
+fn a_draft_on_the_canvas_never_shows_in_another_language() {
+    let (mut h, _) = harness();
+    h.editor
+        .run("language.add", json!({ "language": "fr" }))
+        .expect("adds");
+    let slide = h.editor.selection.slide.clone();
+    let added = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "text", "text": "Hello %learner%" },
+                "frame": { "x": 300, "y": 400, "w": 400, "h": 80 }
+            }),
+        )
+        .expect("adds a text");
+    let words = added["id"].as_str().expect("id").to_owned();
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    assert!(crate::languages::translate_in_place(
+        &mut h.editor,
+        &words,
+        None
+    ));
+    h.idle_frame();
+    h.idle_frame();
+    type_a_translation(&mut h, "Ciao");
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+    assert!(
+        h.find_text("1 text could not be stored. Close and lose it?")
+            .is_some()
+    );
+    // The keys of the canvas wait for the answer.
+    h.press(egui::Key::Delete, egui::Modifiers::NONE);
+    h.idle_frame();
+    let slide = h.editor.session.course.slide(&slide).expect("the slide");
+    assert!(slide.object(&words).is_some());
+    click(&mut h, "Keep editing");
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.editor.ui.languages.list = LanguagesList::AllTexts;
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("Ciao").is_none());
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("it"));
+    h.idle_frame();
+    assert!(h.find_text("Texts: 1 not stored").is_some());
+}
+
+#[test]
+fn texts_and_files_are_collected_once_for_each_language() {
+    let (mut h, _) = harness();
+    h.editor
+        .run("language.add", json!({ "language": "fr" }))
+        .expect("adds");
+    let revision = h.editor.session.revision;
+    let course = h.editor.session.course.clone();
+    let state = &mut h.editor.ui.course.languages;
+    let italian = state.texts(&course, revision, "it");
+    let french = state.texts(&course, revision, "fr");
+    assert!(std::sync::Arc::ptr_eq(
+        &italian,
+        &state.texts(&course, revision, "it")
+    ));
+    assert!(std::sync::Arc::ptr_eq(
+        &french,
+        &state.texts(&course, revision, "fr")
+    ));
+    let italian = state.media(&course, revision, "it");
+    let french = state.media(&course, revision, "fr");
+    assert!(std::sync::Arc::ptr_eq(
+        &italian,
+        &state.media(&course, revision, "it")
+    ));
+    assert!(std::sync::Arc::ptr_eq(
+        &french,
+        &state.media(&course, revision, "fr")
+    ));
+    let next = state.media(&course, revision + 1, "it");
+    assert!(!std::sync::Arc::ptr_eq(&italian, &next), "a new revision");
+}
+
+#[test]
+fn the_rows_of_the_texts_stand_as_far_apart_as_the_list_scrolls() {
+    let (mut h, _) = harness();
+    let slide = h.editor.selection.slide.clone();
+    let title = json!({ "language": "it", "id": format!("slide/{slide}/title"), "text": "Ciao" });
+    h.editor
+        .run("language.set_text", title)
+        .expect("translates");
+    let title = json!({ "slide": slide, "title": "Another title" });
+    h.editor.run("slide.update", title).expect("renames");
+    show(&mut h, TranslationsCategory::Texts);
+    let step = crate::languages::TEXT_ROW + crate::dialog::ROW_GAP;
+    let steps = |h: &mut TestHarness| {
+        let rows = h.find_texts("Translation");
+        assert!(rows.len() > 2);
+        let steps: Vec<f32> = rows
+            .windows(2)
+            .map(|pair| (pair[1].y - pair[0].y) / step)
+            .collect();
+        for step in &steps {
+            assert!((step - step.round()).abs() < 0.01, "{steps:?}");
+        }
+    };
+    steps(&mut h);
+    assert!(h.find_text("Still right").is_some(), "a row with a button");
+    // A text longer than its field, in the second row.
+    let second = h.find_texts("Translation")[1];
+    h.click_at(second);
+    h.type_text("one\ntwo\nthree\nfour\nfive");
+    h.idle_frame();
+    steps(&mut h);
+}
+
+#[test]
+fn a_refused_name_stays_in_its_field() {
+    let mut h = with_italian_track();
+    let tags = coursecraft_course::known_languages()
+        .map(|(tag, _)| tag.to_owned())
+        .filter(|tag| !tag.starts_with("en") && !tag.starts_with("it"))
+        .take(MAX_COURSE_LANGUAGES)
+        .collect::<Vec<_>>();
+    assert_eq!(tags.len(), MAX_COURSE_LANGUAGES);
+    for tag in tags {
+        h.editor
+            .run("language.add", json!({ "language": tag }))
+            .expect("adds");
+    }
+    show(&mut h, TranslationsCategory::Languages);
+    h.editor.ui.languages.edit_language("it");
+    h.idle_frame();
+    let field = h.find_text_last("Italiano").expect("the name");
+    h.set_field(field, "Italian");
+    h.idle_frame();
+    assert_eq!(
+        h.editor.session.course.languages.len(),
+        MAX_COURSE_LANGUAGES
+    );
+    assert!(h.find_text("Italian").is_some(), "what was typed is there");
+}
+
+#[test]
+fn texts_and_media_name_every_part_that_is_off() {
+    let (mut h, _) = harness();
+    let parts = |h: &mut TestHarness, parts: &[&str]| {
+        h.editor
+            .run(
+                "language.update",
+                json!({ "language": "it", "parts": parts }),
+            )
+            .expect("updates");
+    };
+    for (on, category, says) in [
+        (
+            vec!["slides", "media", "captions"],
+            TranslationsCategory::Texts,
+            "The player stays in English.",
+        ),
+        (
+            vec!["slides", "media", "player"],
+            TranslationsCategory::Texts,
+            "The captions stay in English.",
+        ),
+        (
+            vec!["slides", "media", "player"],
+            TranslationsCategory::Media,
+            "The captions stay in English.",
+        ),
+        (
+            vec!["media"],
+            TranslationsCategory::Texts,
+            "These stay in English: slide texts, player, captions.",
+        ),
+        (
+            vec!["player"],
+            TranslationsCategory::Media,
+            "These stay in English: pictures and media, captions.",
+        ),
+    ] {
+        parts(&mut h, &on);
+        show(&mut h, category);
+        assert!(h.find_text(says).is_some(), "{says}");
+        let undo = h.editor.undo_len_for_test();
+        click(&mut h, "Translate it");
+        assert!(h.find_text(says).is_none(), "{says}");
+        assert!(h.find_text("Translate it").is_none());
+        assert_eq!(h.editor.undo_len_for_test(), undo + 1, "one undo step");
+    }
 }

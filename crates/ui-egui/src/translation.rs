@@ -13,6 +13,7 @@ pub fn show_translation_windows(
     requests: &mut Vec<EditorRequest>,
 ) {
     crate::languages::show_translations_window(editor, ctx, requests);
+    crate::languages::ask_before_closing(editor, ctx);
     show_export_prompt(editor, ctx, requests);
     show_report(editor, ctx);
 }

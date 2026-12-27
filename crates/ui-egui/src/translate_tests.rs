@@ -763,3 +763,169 @@ fn from_the_translations_window_the_language_is_given_and_apply_goes_back() {
     assert_eq!(languages.category, TranslationsCategory::Texts);
     assert_eq!(languages.chosen.as_deref(), Some("fr"));
 }
+
+/// The small course with French and Italian, in the AI window for French.
+fn french_window() -> TestHarness {
+    use crate::languages::TranslationsCategory;
+    let mut h = harness(small_course());
+    for tag in ["fr", "it"] {
+        h.editor
+            .run("language.add", json!({ "language": tag }))
+            .expect("adds");
+    }
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.idle_frame();
+    click_label(&mut h, "Translate with AI…");
+    assert!(h.editor.ui.translate.open);
+    h
+}
+
+fn click_label(h: &mut TestHarness, label: &str) -> Vec<EditorRequest> {
+    let at = h
+        .find_text_last(label)
+        .unwrap_or_else(|| panic!("{label:?} is not shown"));
+    let requests = click_for_requests(h, at);
+    h.idle_frame();
+    requests
+}
+
+fn why(h: &mut TestHarness, label: &str) -> String {
+    h.hover_at(egui::pos2(4.0, 4.0));
+    h.advance_time(2.0);
+    h.idle_frame();
+    let at = h.find_text_last(label).expect("a button");
+    h.probe_tooltip(at).unwrap_or_default()
+}
+
+#[test]
+fn a_language_that_is_gone_never_gives_its_texts_to_the_main_one() {
+    let mut h = harness(small_course());
+    h.editor
+        .run("language.add", json!({ "language": "fr" }))
+        .expect("adds");
+    h.editor.translate_language_with_ai("fr");
+    h.idle_frame();
+    h.editor.session.undo().expect("undo");
+    h.idle_frame();
+    let before = h.editor.session.course.clone();
+    assert!(before.languages.is_empty());
+    let reason = why(&mut h, "Translate");
+    assert!(reason.contains("no longer"), "{reason:?}");
+    assert!(first_chat(&click_translate(&mut h)).is_none());
+    assert!(!h.editor.start_translation());
+
+    // It goes while its rows are reviewed.
+    h.editor.session.redo().expect("redo");
+    h.idle_frame();
+    translate_all(&mut h);
+    let count = h.editor.ui.translate.rows.len();
+    h.editor.session.undo().expect("undo");
+    h.idle_frame();
+    let apply = format!("Apply {count}");
+    let reason = why(&mut h, &apply);
+    assert!(reason.contains("no longer"), "{reason:?}");
+    click_label(&mut h, &apply);
+    assert_eq!(h.editor.session.course, before);
+}
+
+#[test]
+fn only_what_is_to_translate_is_sent() {
+    let mut h = french_window();
+    let texts = |h: &TestHarness| {
+        coursecraft_format::languages::language_texts(&h.editor.session.course, "fr")
+            .expect("French")
+    };
+    let all = texts(&h);
+    assert!(all.iter().all(|text| !text.id.starts_with("chrome/")));
+    let first = &all[1];
+    h.editor
+        .run(
+            "language.set_text",
+            json!({ "language": "fr", "id": first.id, "text": "Fait" }),
+        )
+        .expect("sets");
+    h.idle_frame();
+    let consent = |count: usize| {
+        format!(
+            "This sends {count} pieces of text from this course to localhost, on this computer."
+        )
+    };
+    assert!(h.find_text(&consent(all.len() - 1)).is_some());
+    click_label(&mut h, "Also texts already translated");
+    assert!(h.find_text(&consent(all.len())).is_some());
+    click_label(&mut h, "Also texts already translated");
+    let requests = click_translate(&mut h);
+    let (purpose, request) = first_chat(&requests).expect("a batch");
+    let sent = batch_of(request);
+    assert_eq!(sent.len(), all.len() - 1);
+    assert!(!sent.iter().any(|unit| unit["id"] == json!(first.id)));
+    answer(&mut h, purpose, answer_for(request, None));
+    h.idle_frame();
+    click_label(&mut h, &format!("Apply {}", sent.len()));
+    let report = h.editor.ui.translation_report.clone().expect("a report");
+    assert!(!report.contains("Missing target"), "{report}");
+
+    // All done: nothing to send, unless asked for.
+    h.editor.ui.translation_report = None;
+    h.editor.translate_language_with_ai("fr");
+    h.idle_frame();
+    assert!(h.find_text("Every text is translated.").is_some());
+    let reason = why(&mut h, "Translate");
+    assert!(reason.contains("translated"), "{reason:?}");
+    assert!(first_chat(&click_translate(&mut h)).is_none());
+    click_label(&mut h, "Also texts already translated");
+    assert!(first_chat(&click_translate(&mut h)).is_some());
+}
+
+#[test]
+fn the_first_line_says_what_happens_in_plain_words() {
+    let mut h = french_window();
+    assert!(
+        h.find_text(
+            "The translations are shown here first. Nothing changes until you click Apply."
+        )
+        .is_some()
+    );
+}
+
+#[test]
+fn reviewed_rows_survive_a_second_way_into_the_window() {
+    use crate::languages::TranslationsCategory;
+    let mut h = french_window();
+    translate_all(&mut h);
+    let rows = h.editor.ui.translate.rows.clone();
+    assert!(!rows.is_empty());
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("it"));
+    h.idle_frame();
+    let reason = why(&mut h, "Translate with AI…");
+    assert!(reason.contains("Français"), "{reason:?}");
+    click_label(&mut h, "Translate with AI…");
+    assert_eq!(h.editor.ui.translate.rows, rows);
+    assert_eq!(h.editor.ui.translate.made_for, "fr");
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.idle_frame();
+    click_label(&mut h, "Translate with AI…");
+    assert_eq!(h.editor.ui.translate.rows, rows);
+    assert!(!h.editor.ui.languages.open);
+}
+
+#[test]
+fn an_undo_of_the_language_keeps_the_main_texts() {
+    let mut h = harness(small_course());
+    h.editor
+        .run("language.add", json!({ "language": "fr" }))
+        .expect("adds");
+    h.editor.translate_language_with_ai("fr");
+    h.idle_frame();
+    h.editor.session.undo().expect("undo");
+    h.idle_frame();
+    translate_all(&mut h);
+    let count = h.editor.ui.translate.rows.len();
+    if let Some(apply) = h.find_text(&format!("Apply {count}")) {
+        h.click_at(apply);
+    }
+    assert_eq!(h.editor.session.course.title, "Hello %learner%");
+}
