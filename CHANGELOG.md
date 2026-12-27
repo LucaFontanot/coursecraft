@@ -8,6 +8,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - Held quiz outcomes and ALL-mode completion state now persist in `cc3:` suspend data (while courses without them keep writing `cc2:`) and report safely across SCORM 1.2, SCORM 2004, cmi5 (`CompletedAndPassed`), xAPI, LTI 1.3 (`InProgress`/`Pending`), and the Preview LMS panel without finishing early or losing a held pass.
 - Added the `videos_watched` Next rule in the course model, validation, runtime (tracking contiguous playthrough across trims, cuts, speed, stalls, and revisits while unlocking on failed or unreachable videos), `cc3:` suspend data, and LMS suspend flushing.
 - Added the `chart` object model (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), validation, localization/string/theme/contrast/audit/export support, and `chart.insert`, `chart.set_data`, `chart.set_options`, and `chart.set_series_color` engine commands.
+- Charts now render through one shared painter across the canvas, Preview, players, thumbnails, PDF, Word, and MP4 export (with `f64` axis scaling, optional patterns, line markers, direct pie/doughnut labels, high-contrast ink, RTL mirroring, and thinned labels), and expose a semantic HTML `<table>` with summary or alt text for screen readers.
 
 ## 0.21.0
 

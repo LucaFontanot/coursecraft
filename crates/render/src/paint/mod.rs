@@ -9,6 +9,7 @@ mod picture_fx;
 mod shapes;
 mod three_d;
 
+pub use charts_tables::{AxisScale, compute_axis_scale};
 pub(crate) use charts_tables::{cell_text_rect, fraction_rect, table_owner_grid};
 pub use controls::{MarkerCardLayout, fill_marker_card_rects, layout_marker_card};
 pub use controls::{
@@ -33,7 +34,9 @@ use crate::layout::SlideTransform;
 use crate::media::{MediaCache, MediaSource, MediaView};
 use crate::shape_geometry::shape_text_rect;
 
-use charts_tables::{draw_draw_card, draw_image_placeholder, draw_web_placeholder, paint_table};
+use charts_tables::{
+    draw_draw_card, draw_image_placeholder, draw_web_placeholder, paint_chart, paint_table,
+};
 use controls::{
     paint_answer_visual, paint_drag_mark, paint_input_visual, paint_marker_card, paint_marker_dot,
     paint_progress_meter, paint_review_mark, paint_review_outline, paint_scroll_panel, paint_timer,
@@ -2256,6 +2259,47 @@ fn paint_single_item(
                 op,
                 theme_text_color,
                 item.show_table_overflow,
+            );
+        }
+        Visual::Chart(chart) => {
+            if let Some(shadow) = &item.shadow {
+                paint_shape_effect(
+                    &item_painter,
+                    screen_rect,
+                    ShapeKind::Rectangle,
+                    &[],
+                    shadow.color,
+                    (shadow.offset_x * scale, shadow.offset_y * scale),
+                    shadow.blur * scale,
+                    false,
+                    item.dimmed,
+                    op,
+                );
+            }
+            if let Some(glow) = &item.glow {
+                paint_shape_effect(
+                    &item_painter,
+                    screen_rect,
+                    ShapeKind::Rectangle,
+                    &[],
+                    glow.color,
+                    (0.0, 0.0),
+                    glow.size * scale,
+                    true,
+                    item.dimmed,
+                    op,
+                );
+            }
+            let slide_bg =
+                slide_bg_rgba.map(|c| Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a));
+            paint_chart(
+                &item_painter,
+                screen_rect,
+                scale,
+                chart,
+                slide_bg,
+                item.dimmed,
+                op,
             );
         }
         Visual::Image {

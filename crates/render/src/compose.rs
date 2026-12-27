@@ -229,7 +229,7 @@ pub fn link_group_corners(item: &DrawItem, index: usize) -> Option<[egui::Pos2; 
         rect.right_bottom(),
         rect.left_bottom(),
     ];
-    if matches!(item.visual, Visual::Table(_)) {
+    if matches!(item.visual, Visual::Table(_) | Visual::Chart(_)) {
         return Some(corners.map(|corner| {
             let corner = rotate_point(corner, centre, item.rotation);
             flip_point(corner, centre, item.flip_h, item.flip_v)
@@ -371,6 +371,42 @@ pub struct ResolvedTableCell {
 pub struct ResolvedTableRow {
     pub height: f32,
     pub cells: Vec<ResolvedTableCell>,
+}
+
+/// One resolved data series ready for chart painting.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedChartSeries {
+    pub name: String,
+    pub values: Vec<Option<f64>>,
+    pub color: egui::Color32,
+    pub point_colors: Vec<egui::Color32>,
+}
+
+/// A resolved chart ready for drawing.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedChart {
+    pub chart_kind: coursecraft_course::ChartKind,
+    pub title: Option<String>,
+    pub categories: Vec<String>,
+    pub series: Vec<ResolvedChartSeries>,
+    pub legend: coursecraft_course::ChartLegendPosition,
+    pub category_axis_title: Option<String>,
+    pub value_axis_title: Option<String>,
+    pub show_values: bool,
+    pub patterns: bool,
+    pub number_format: coursecraft_course::ChartNumberFormat,
+    pub prefix: Option<String>,
+    pub suffix: Option<String>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub font: Option<String>,
+    pub text_size: Option<f32>,
+    pub text_color: egui::Color32,
+    pub background: Option<egui::Color32>,
+    pub rtl: bool,
+    pub no_positive_label: String,
+    /// Theme accent fallback colours for pie/doughnut slices lacking `point_colors[i]`.
+    pub slice_palette: Vec<egui::Color32>,
 }
 
 /// A resolved table ready for drawing.
@@ -791,6 +827,8 @@ pub enum Visual {
     Icon(ResolvedIcon),
     /// A grid of rich-text cells with fills and borders.
     Table(ResolvedTable),
+    /// A data chart (column, stacked column, bar, stacked bar, line, pie, doughnut).
+    Chart(Box<ResolvedChart>),
     /// A spotlight's veil over the whole slide (`slide`, in slide coordinates)
     /// with its holes. Never hit: clicks pass through to what is below.
     Spotlight {
@@ -1409,6 +1447,114 @@ fn cell_margin(value: f32) -> f32 {
 /// Resolve a table. With a style, cells without a fill or edge of their own
 /// take the style's; without one the header row is bold and unfilled header
 /// cells get a faint accent wash, unless the table keeps a plain header.
+#[allow(clippy::too_many_arguments)]
+fn resolve_chart(
+    chart_kind: coursecraft_course::ChartKind,
+    title: &Option<String>,
+    categories: &[String],
+    series: &[coursecraft_course::ChartSeries],
+    legend: coursecraft_course::ChartLegendPosition,
+    category_axis_title: &Option<String>,
+    value_axis_title: &Option<String>,
+    show_values: bool,
+    patterns: bool,
+    number_format: coursecraft_course::ChartNumberFormat,
+    prefix: &Option<String>,
+    suffix: &Option<String>,
+    min: Option<f64>,
+    max: Option<f64>,
+    font: &Option<String>,
+    text_size: Option<f32>,
+    text_color: &Option<coursecraft_course::Color>,
+    background: &Option<coursecraft_course::Color>,
+    default_txt_color: egui::Color32,
+    theme: Option<&coursecraft_course::Theme>,
+) -> ResolvedChart {
+    let default_theme;
+    let effective_theme = match theme {
+        Some(t) => t,
+        None => {
+            default_theme = coursecraft_course::Theme::default();
+            &default_theme
+        }
+    };
+    let slice_palette = (0..6)
+        .map(|i| {
+            let color = coursecraft_course::chart_default_series_color(effective_theme, i);
+            parse_color(&color).unwrap_or(FALLBACK_GREY)
+        })
+        .collect();
+    let resolved_series = series
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let fallback = parse_color(&coursecraft_course::chart_default_series_color(
+                effective_theme,
+                i,
+            ))
+            .unwrap_or(FALLBACK_GREY);
+            ResolvedChartSeries {
+                name: s.name.clone(),
+                values: s.values.clone(),
+                color: parse_color(&s.color).unwrap_or(fallback),
+                point_colors: s
+                    .point_colors
+                    .iter()
+                    .enumerate()
+                    .map(|(pi, c)| {
+                        parse_color(c).unwrap_or_else(|| {
+                            let d =
+                                coursecraft_course::chart_default_series_color(effective_theme, pi);
+                            parse_color(&d).unwrap_or(FALLBACK_GREY)
+                        })
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    let resolved_text_color = text_color
+        .as_ref()
+        .and_then(parse_color)
+        .unwrap_or(default_txt_color);
+    let resolved_background = background.as_ref().and_then(parse_color);
+    let resolved_font = font
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| theme.map(|t| t.font.clone()));
+    ResolvedChart {
+        chart_kind,
+        title: title.clone(),
+        categories: categories.to_vec(),
+        series: resolved_series,
+        legend,
+        category_axis_title: category_axis_title.clone(),
+        value_axis_title: value_axis_title.clone(),
+        show_values,
+        patterns,
+        number_format,
+        prefix: prefix.clone().filter(|s| !s.is_empty()),
+        suffix: suffix.clone().filter(|s| !s.is_empty()),
+        min,
+        max,
+        font: resolved_font,
+        text_size,
+        text_color: resolved_text_color,
+        background: resolved_background,
+        rtl: false,
+        no_positive_label: coursecraft_course::chrome_string_default("chartNoPositiveData")
+            .unwrap_or("No positive values")
+            .to_owned(),
+        slice_palette,
+    }
+}
+
+fn stamp_authoring_chart_context(course: &Course, item: &mut DrawItem) {
+    if let Visual::Chart(chart) = &mut item.visual {
+        chart.rtl = crate::chrome::course_is_rtl(course);
+        chart.no_positive_label = course.chrome_string("chartNoPositiveData").to_owned();
+    }
+}
+
 fn resolve_table(
     columns: &[f32],
     rows: &[coursecraft_course::TableRow],
@@ -2159,7 +2305,9 @@ pub fn item_link_at(item: &DrawItem, point: egui::Pos2) -> Option<&ResolvedLinkR
     // Text is never mirrored (the painter only turns it, by the opposite angle
     // under one flip), so undo exactly that transform, not the object's own.
     // A table is transformed whole (rotate, then mirror), like any other item.
-    let point = if (item.flip_h || item.flip_v) && !matches!(item.visual, Visual::Table(_)) {
+    let point = if (item.flip_h || item.flip_v)
+        && !matches!(item.visual, Visual::Table(_) | Visual::Chart(_))
+    {
         let centre = item.rect.center();
         let turn = if item.flip_h == item.flip_v {
             -item.rotation
@@ -3467,7 +3615,48 @@ fn compose_object_opts(
         },
         // A spotlight's veil follows the player's clock: `spotlight_item`
         // draws it at play time.
-        ObjectKind::Spotlight { .. } | ObjectKind::Chart { .. } => return None,
+        ObjectKind::Spotlight { .. } => return None,
+        ObjectKind::Chart {
+            chart_kind,
+            title,
+            categories,
+            series,
+            legend,
+            category_axis_title,
+            value_axis_title,
+            show_values,
+            patterns,
+            number_format,
+            prefix,
+            suffix,
+            min,
+            max,
+            font,
+            text_size,
+            text_color,
+            background,
+        } => Visual::Chart(Box::new(resolve_chart(
+            *chart_kind,
+            title,
+            categories,
+            series,
+            *legend,
+            category_axis_title,
+            value_axis_title,
+            *show_values,
+            *patterns,
+            *number_format,
+            prefix,
+            suffix,
+            *min,
+            *max,
+            font,
+            *text_size,
+            text_color,
+            background,
+            default_txt_color,
+            theme,
+        ))),
         ObjectKind::Hotspot {
             shape,
             points,
@@ -5006,6 +5195,7 @@ fn push_one_master_items(
             if matches!(item.visual, Visual::Audio { .. }) {
                 continue;
             }
+            stamp_authoring_chart_context(course, &mut item);
             item.hit = Hit::None;
             item.dimmed = dimmed || obj.initial_state == "hidden";
             items.push(item);
@@ -5035,6 +5225,7 @@ fn push_one_master_items(
             if matches!(item.visual, Visual::Audio { .. }) {
                 continue;
             }
+            stamp_authoring_chart_context(course, &mut item);
             item.hit = Hit::None;
             item.dimmed = dimmed;
             items.push(item);
@@ -6075,6 +6266,28 @@ fn fill_item_variables(player: &Player<'_>, item: &mut DrawItem) {
                 }
             }
         }
+        Visual::Chart(chart) => {
+            if let Some(title) = &mut chart.title {
+                *title = player.display_text(title);
+            }
+            if let Some(axis) = &mut chart.category_axis_title {
+                *axis = player.display_text(axis);
+            }
+            if let Some(axis) = &mut chart.value_axis_title {
+                *axis = player.display_text(axis);
+            }
+            for cat in &mut chart.categories {
+                *cat = player.display_text(cat);
+            }
+            for series in &mut chart.series {
+                series.name = player.display_text(&series.name);
+            }
+            chart.rtl = crate::chrome::player_is_rtl(player);
+            chart.no_positive_label = player
+                .course()
+                .chrome_string("chartNoPositiveData")
+                .to_owned();
+        }
         Visual::Prompt { text, .. } => *text = player.display_text(text),
         Visual::ChoiceRow { text, .. } => *text = player.display_text(text),
         Visual::SequenceRow { text, .. } => *text = player.display_text(text),
@@ -6601,15 +6814,20 @@ fn compose_authoring_object(
     let state = active_state
         .filter(|(id, _)| *id == obj.id)
         .map_or(obj.initial_state.as_str(), |(_, st)| st);
-    if let Some((style, target_ids)) = text_style
+    let mut items = if let Some((style, target_ids)) = text_style
         && matches!(obj.kind, ObjectKind::Text { .. })
         && target_ids.iter().any(|id| id == &obj.id)
     {
         let mut temp = obj.clone();
         coursecraft_course::apply_named_style(&mut temp.kind, style, false);
-        return compose_object_items(&temp, state, theme, course_input_value(course, &temp));
+        compose_object_items(&temp, state, theme, course_input_value(course, &temp))
+    } else {
+        compose_object_items(obj, state, theme, course_input_value(course, obj))
+    };
+    for item in &mut items {
+        stamp_authoring_chart_context(course, item);
     }
-    compose_object_items(obj, state, theme, course_input_value(course, obj))
+    items
 }
 
 /// Like [`compose_authoring_layers`], with `show_base` controlling whether the
