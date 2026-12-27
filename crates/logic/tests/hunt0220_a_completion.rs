@@ -89,7 +89,7 @@ fn hunt0220_a_pinned_build_looser_any_rule_resume_completes() {
     p.handle(&Input::Start);
     p.handle(&Input::Next); // visited s1, s2
     let saved = encode_suspend(&old, p.state());
-    assert!(saved.starts_with("cc2:"), "{saved}");
+    assert!(saved.starts_with("cc3:"), "{saved}");
 
     // Republished with the same pinned build id: Any mode, 2 slides now suffice.
     let mut new = old.clone();
@@ -275,5 +275,149 @@ fn hunt0220_a_partial_preview_tracking_required_not_zero() {
     assert_ne!(
         required, 0,
         "partial preview must not show a required slide count of 0"
+    );
+}
+
+#[test]
+fn m112_f5_a1_cc2_without_section_11_keeps_seeding() {
+    let mut c = plain(3);
+    c.build_id = Some("pinned-cc2-0001".into());
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::Any,
+        slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
+        quiz: None,
+        variable: None,
+    };
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next); // visited s1, s2
+    let saved = encode_suspend(&c, p.state());
+    assert!(
+        saved.starts_with("cc2:"),
+        "mode: any with no tracking state stays cc2: {saved}"
+    );
+    let decoded = decode_suspend(&c, &saved).expect("decode");
+    assert!(!decoded.suspend_has_tracking_flags);
+    let mut pn = Player::resume(&c, decoded).expect("resume");
+    let fx = pn.handle(&Input::Start);
+    assert!(
+        !fx.iter().any(|e| matches!(e, Effect::Completion { .. })),
+        "legacy cc2 same-build resume keeps existing seeding: {fx:?}"
+    );
+}
+
+#[test]
+fn m112_f5_a2_a3_held_quiz_upgrades_and_drops_when_max_changes() {
+    let old = all_quiz_course(
+        80,
+        vec![
+            quiz_slide("q1", 10),
+            quiz_slide("q2", 10),
+            serde_json::json!({"id": "end", "title": "End", "duration_ms": 1000}),
+        ],
+    );
+    let mut p = Player::new(&old).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("sub-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("sub-q2"));
+    assert_eq!(
+        p.state().held_quiz.expect("held").status,
+        CompletionStatus::Failed
+    );
+    let saved = encode_suspend(&old, p.state());
+
+    // Lower pass mark from 80% to 40%: held Failed becomes Passed.
+    let mut lower_pass = old.clone();
+    lower_pass.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    lower_pass.quiz = Some(QuizSettings {
+        passing_percent: 40,
+    });
+    let decoded = decode_suspend(&lower_pass, &saved).expect("import");
+    assert_eq!(
+        decoded.held_quiz.expect("kept").status,
+        CompletionStatus::Passed
+    );
+
+    // Changing question points (max changes) drops held quiz and keeps answers.
+    let mut different_max = old.clone();
+    different_max.build_id = Some("33333333-3333-4333-8333-333333333333".into());
+    let q3: coursecraft_course::Slide = serde_json::from_value(quiz_slide("q3", 5)).expect("q3");
+    different_max.scenes[0].slides.insert(2, q3);
+    let decoded = decode_suspend(&different_max, &saved).expect("import");
+    assert!(decoded.held_quiz.is_none());
+    assert!(decoded.answers.contains_key("q1"));
+    assert!(decoded.answers.contains_key("q2"));
+}
+
+#[test]
+fn m112_f5_a4_draw_placeholder_reports_after_all_drawn_submitted() {
+    let c = Course::from_json(
+        r#"{
+        "schema_version": 1,
+        "id": "m112-f5-a4",
+        "title": "Draw Multi",
+        "quiz": { "passing_percent": 50 },
+        "tracking": {
+            "mode": "all",
+            "slides_viewed": { "mode": "all" },
+            "quiz": { "slide": "draw1" }
+        },
+        "banks": [{
+            "id": "b1", "title": "B1",
+            "slides": [
+                { "id": "q1", "title": "Q1", "question": { "kind": "multiple_choice", "prompt": "P1", "choices": [
+                    { "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }
+                ], "points": 10, "attempts": 1 }, "objects": [{
+                    "id": "sub1", "kind": { "type": "button", "label": "Submit" }, "frame": { "x": 1, "y": 1, "w": 50, "h": 20 }
+                }], "triggers": [{ "when": { "event": "click", "object": "sub1" }, "action": { "action": "submit_question" } }] },
+                { "id": "q2", "title": "Q2", "question": { "kind": "multiple_choice", "prompt": "P2", "choices": [
+                    { "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }
+                ], "points": 10, "attempts": 1 }, "objects": [{
+                    "id": "sub2", "kind": { "type": "button", "label": "Submit" }, "frame": { "x": 1, "y": 1, "w": 50, "h": 20 }
+                }], "triggers": [{ "when": { "event": "click", "object": "sub2" }, "action": { "action": "submit_question" } }] }
+            ]
+        }],
+        "scenes": [{
+            "id": "sc1", "title": "S1",
+            "slides": [
+                { "id": "draw1", "title": "Draw", "draw": { "bank": "b1", "count": 2 } }
+            ]
+        }]
+    }"#,
+    )
+    .expect("course");
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let first_sub = if p.current_slide().expect("cur").id == "q1" {
+        "sub1"
+    } else {
+        "sub2"
+    };
+    let mut fx1 = p.handle(&Input::SelectChoice { choice: "a".into() });
+    fx1.extend(p.handle(&click(first_sub)));
+    assert!(
+        !fx1.iter().any(|e| matches!(e, Effect::Score { .. })),
+        "must wait until every drawn question is submitted: {fx1:?}"
+    );
+    p.handle(&Input::Next);
+    let second_sub = if p.current_slide().expect("cur").id == "q1" {
+        "sub1"
+    } else {
+        "sub2"
+    };
+    let mut fx2 = p.handle(&Input::SelectChoice { choice: "a".into() });
+    fx2.extend(p.handle(&click(second_sub)));
+    assert!(
+        fx2.iter().any(|e| matches!(
+            e,
+            Effect::Score {
+                status: CompletionStatus::Passed,
+                ..
+            }
+        )),
+        "must report once every drawn question is submitted: {fx2:?}"
     );
 }

@@ -3070,7 +3070,9 @@ fn paint_vertical_cartesian(
                                 seg.center().x - g.size().x * 0.5,
                                 seg.center().y - g.size().y * 0.5,
                             );
-                            painter.galley(pos, g, ink);
+                            if guard.try_place(Rect::from_min_size(pos, g.size())) {
+                                painter.galley(pos, g, ink);
+                            }
                         }
                     }
                 }
@@ -3740,7 +3742,9 @@ fn paint_horizontal_bars(
                                 seg.center().x - g.size().x * 0.5,
                                 seg.center().y - g.size().y * 0.5,
                             );
-                            painter.galley(pos, g, ink);
+                            if guard.try_place(Rect::from_min_size(pos, g.size())) {
+                                painter.galley(pos, g, ink);
+                            }
                         }
                     }
                 }

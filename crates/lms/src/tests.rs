@@ -3875,3 +3875,76 @@ fn hunt0220_b_lms_watched_commit() {
         "watched progress must be committed to the LMS, not only written with LMSSetValue"
     );
 }
+
+#[test]
+fn m112_f5_b6_lms_commits_once_when_video_becomes_watched() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "vg-lms-commit-once",
+        "title": "Video Guard Commit Once",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Watch",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "v1",
+                    "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+
+    let mut player = Player::new(&course).expect("player");
+    let start_fx = player.handle(&Input::Start);
+    bridge.after_input(&mut api, &course, player.state(), &start_fx, 0);
+    let commits_start = api.calls.iter().filter(|c| **c == Call::Commit).count();
+
+    // Intermediate reports do not commit.
+    for t in [1000.0, 2000.0, 3000.0] {
+        let fx = player.handle(&Input::MediaTime {
+            object: "v1".into(),
+            at_ms: t,
+            duration_ms: Some(5000),
+            since_ms: Some(1000),
+        });
+        bridge.after_input(&mut api, &course, player.state(), &fx, t as u64);
+    }
+    assert_eq!(
+        api.calls.iter().filter(|c| **c == Call::Commit).count(),
+        commits_start,
+        "intermediate MediaTime reports must not commit"
+    );
+
+    // Completing the video commits once.
+    let fx_done = player.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 4800.0,
+        duration_ms: Some(5000),
+        since_ms: Some(1800),
+    });
+    bridge.after_input(&mut api, &course, player.state(), &fx_done, 4800);
+    let commits_after_done = api.calls.iter().filter(|c| **c == Call::Commit).count();
+    assert_eq!(commits_after_done, commits_start + 1);
+
+    // Further time reports after already watched do not commit again.
+    let fx_extra = player.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 4900.0,
+        duration_ms: Some(5000),
+        since_ms: Some(100),
+    });
+    bridge.after_input(&mut api, &course, player.state(), &fx_extra, 4900);
+    assert_eq!(
+        api.calls.iter().filter(|c| **c == Call::Commit).count(),
+        commits_after_done
+    );
+}

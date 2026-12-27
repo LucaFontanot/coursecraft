@@ -22242,9 +22242,9 @@ fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
     // 4. Hostile cc3: payloads (reserved flag bits, invalid tag, percent > 100, non-zero section 12, trailing byte).
     let raw = crate::suspend::decode_base64url_for_test(saved.strip_prefix("cc3:").expect("cc3"));
     let prefix_len = raw.len() - 5; // flags + raw + max + percent + videos_count=0
-    // Reserved flag bit set (0x10).
+    // Reserved flag bit set (0x40).
     let mut bad_flag = raw.clone();
-    bad_flag[prefix_len] |= 0x10;
+    bad_flag[prefix_len] |= 0x40;
     assert_eq!(
         decode_suspend(
             &a,
@@ -22312,6 +22312,7 @@ fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
 #[test]
 fn m112_s2_cc3_compact_under_scorm12_4096_limit() {
     let mut c = tr_plain_course(40);
+    c.build_id = Some("11111111-1111-4111-8111-111111111111".into());
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
     for _ in 0..39 {
@@ -23508,7 +23509,7 @@ fn m112_f1_3_all_non_quiz_looser_republish_completes() {
     st.variables.insert("done".into(), Value::Bool(true));
     assert!(!st.all_tracking_reported);
     let saved = encode_suspend(&a, &st);
-    assert!(saved.starts_with(crate::SUSPEND_PREFIX)); // cc2:
+    assert!(saved.starts_with(crate::SUSPEND_PREFIX_V3)); // cc3: section 11 always written in mode: all
 
     // Republish removing s3 so slides_viewed: All is now already met.
     let mut b = a.clone();

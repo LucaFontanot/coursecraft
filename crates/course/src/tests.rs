@@ -14217,7 +14217,7 @@ fn m112_s3_videos_watched_warns_on_unstartable_video() {
         serde_json::from_value(v).expect("video object")
     };
 
-    // Unstartable: no autoplay, no controls, no new_window, no play_media trigger -> warns.
+    // Plain video with no author click trigger is click-to-play -> does NOT warn (B5).
     let mut c = Course::from_json(HELLO).expect("hello");
     c.player.next_requires = NextRequirement::VideosWatched;
     c.scenes[0].slides[0]
@@ -14225,15 +14225,33 @@ fn m112_s3_videos_watched_warns_on_unstartable_video() {
         .push(make_video(serde_json::json!({})));
     let issues = c.validate();
     assert!(
-        issues.iter().any(|i| {
-            i.severity == Severity::Warning
-                && i.message.contains("Intro Video")
-                && i.message.contains("cannot be started")
-        }),
-        "expected unstartable video warning, got: {issues:?}"
+        !issues
+            .iter()
+            .any(|i| i.message.contains("cannot be started")),
+        "click-to-play video must not warn as unstartable, got: {issues:?}"
     );
 
-    // Disabled play_media trigger still warns.
+    // An enabled author click trigger that does not play/toggle it blocks click-to-play -> warns.
+    let mut intercepted = c.clone();
+    intercepted.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::Click {
+            object: "v1".into(),
+        },
+        condition: None,
+        action: Action::JumpToSlide {
+            target: crate::SlideTarget::Next,
+        },
+        disabled: false,
+    });
+    assert!(
+        intercepted
+            .validate()
+            .iter()
+            .any(|i| i.severity == Severity::Warning && i.message.contains("cannot be started")),
+        "expected unstartable video warning when click trigger intercepts click"
+    );
+
+    // Disabled play_media trigger on timeline_starts leaves click-to-play working -> no warning.
     let mut disabled_trig = c.clone();
     disabled_trig.scenes[0].slides[0].triggers.push(Trigger {
         when: Event::TimelineStarts { layer: None },
@@ -14244,7 +14262,7 @@ fn m112_s3_videos_watched_warns_on_unstartable_video() {
         disabled: true,
     });
     assert!(
-        disabled_trig
+        !disabled_trig
             .validate()
             .iter()
             .any(|i| i.severity == Severity::Warning && i.message.contains("cannot be started"))
@@ -14396,4 +14414,103 @@ fn m112_f2_5_disabled_video_without_enable_or_play_warns() {
             .iter()
             .any(|i| i.message.contains("starts disabled"))
     );
+}
+
+#[test]
+fn m112_f5_b3_free_nav_menu_note_only_when_menu_shown_and_free() {
+    use crate::{NavMode, NextRequirement};
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    c.player.show_menu = true;
+    c.player.navigation = NavMode::Free;
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Note
+                && i.message == "Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this."
+        }),
+        "expected free navigation note, got: {issues:?}"
+    );
+
+    c.player.navigation = NavMode::Restricted;
+    assert!(
+        !c.validate()
+            .iter()
+            .any(|i| i.message.contains("Set navigation to Restricted"))
+    );
+
+    c.player.navigation = NavMode::Free;
+    c.player.show_menu = false;
+    assert!(
+        !c.validate()
+            .iter()
+            .any(|i| i.message.contains("Set navigation to Restricted"))
+    );
+}
+
+#[test]
+fn m112_f5_b4_guard_videos_helper_includes_master_and_drawn_respecting_overrides() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "m112-f5-b4",
+            "title": "B4",
+            "masters": [{
+                "id": "m1",
+                "title": "Master",
+                "objects": [{
+                    "id": "mv",
+                    "kind": { "type": "video", "src": "assets/m.mp4" },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }],
+            "banks": [{
+                "id": "b1",
+                "title": "Bank",
+                "slides": [{
+                    "id": "bq1",
+                    "title": "BQ1",
+                    "objects": [{
+                        "id": "bv1",
+                        "kind": { "type": "video", "src": "assets/b1.mp4" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                }, {
+                    "id": "bq2",
+                    "title": "BQ2 overridden",
+                    "player": { "next_requires": { "kind": "nothing" } },
+                    "objects": [{
+                        "id": "bv2",
+                        "kind": { "type": "video", "src": "assets/b2.mp4" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                }]
+            }],
+            "scenes": [{
+                "id": "sc1",
+                "title": "S",
+                "slides": [{
+                    "id": "s_master",
+                    "title": "Master slide",
+                    "master": "m1"
+                }, {
+                    "id": "s_draw",
+                    "title": "Draw slide",
+                    "draw": { "bank": "b1", "count": 1 }
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("course");
+
+    let mv = c.guard_videos_for_slide(&c.scenes[0].slides[0]);
+    assert_eq!(mv.len(), 1);
+    assert_eq!(mv[0].object.id, "mv");
+    assert_eq!(mv[0].source, crate::GuardVideoSource::Master);
+
+    let dv = c.guard_videos_for_slide(&c.scenes[0].slides[1]);
+    assert_eq!(dv.len(), 1);
+    assert_eq!(dv[0].object.id, "bv1");
+    assert_eq!(dv[0].source, crate::GuardVideoSource::DrawnQuestion);
 }

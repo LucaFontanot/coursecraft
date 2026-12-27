@@ -113,9 +113,10 @@ pub(super) fn is_none_or_empty(opt: &Option<String>) -> bool {
 
 /// Format a single chart numeric value deterministically.
 ///
-/// Non-finite values render as `"—"`. Very large (`|v| >= 1e12`, or `>= 1e9`
-/// for `Auto`/`Percent`) and tiny non-zero (`0 < |v| < 1e-4` for `Auto`) values
-/// use compact scientific notation so strings never grow unboundedly.
+/// Non-finite values render as `"—"`. Very large (`|v| >= 1e15` for `Auto`,
+/// `>= 1e12` for `Integer`/`Decimal`, `>= 1e9` for `Percent`) and tiny non-zero
+/// (`0 < |v| < 1e-4` for `Auto`/`Percent`) values use compact scientific notation
+/// so strings never grow unboundedly.
 /// Optional `prefix` and `suffix` are wrapped around the formatted magnitude,
 /// with a leading `-` placed before `prefix` (e.g. `-₹1,250`).
 #[must_use]
@@ -132,10 +133,10 @@ pub fn format_chart_value(
     let abs = value.abs();
 
     let (body, is_percent) = match fmt {
-        ChartNumberFormat::Auto => (format_auto(abs), false),
+        ChartNumberFormat::Auto => (format_auto_with_max(abs, 1e15), false),
         ChartNumberFormat::Integer => (format_integer(abs), false),
         ChartNumberFormat::Decimal => (format_decimal(abs), false),
-        ChartNumberFormat::Percent => (format_auto(abs), true),
+        ChartNumberFormat::Percent => (format_auto_with_max(abs, 1e9), true),
     };
 
     let is_zero = body == "0" || body == "0.00" || body == "0.0";
@@ -206,15 +207,15 @@ fn format_decimal(abs: f64) -> String {
     }
 }
 
-fn format_auto(abs: f64) -> String {
+fn format_auto_with_max(abs: f64, sci_max: f64) -> String {
     if abs == 0.0 {
         return "0".to_owned();
     }
-    if !(1e-4..1e9).contains(&abs) {
+    if !(1e-4..sci_max).contains(&abs) {
         return format_sci(abs);
     }
     let rounded_int = abs.round();
-    if (abs - rounded_int).abs() <= 1e-9 * abs.max(1.0) && rounded_int < 1e9 {
+    if (abs - rounded_int).abs() <= 1e-9 * abs.max(1.0) && rounded_int < sci_max {
         let digits = format!("{rounded_int:.0}");
         return group_thousands(&digits);
     }
@@ -267,9 +268,8 @@ pub fn format_chart_tick(
     let use_sci = match fmt {
         ChartNumberFormat::Integer => max_abs >= 1e12,
         ChartNumberFormat::Decimal => max_abs >= 1e12 || (max_abs > 0.0 && max_abs < 1e-6),
-        ChartNumberFormat::Auto | ChartNumberFormat::Percent => {
-            max_abs >= 1e9 || (max_abs > 0.0 && max_abs < 1e-4)
-        }
+        ChartNumberFormat::Auto => max_abs >= 1e15 || (max_abs > 0.0 && max_abs < 1e-4),
+        ChartNumberFormat::Percent => max_abs >= 1e9 || (max_abs > 0.0 && max_abs < 1e-4),
     };
 
     let (body, is_percent) = if use_sci {

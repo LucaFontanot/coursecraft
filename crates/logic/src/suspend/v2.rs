@@ -449,7 +449,10 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     let held = st
         .held_quiz
         .filter(|h| !matches!(h.status, CompletionStatus::Incomplete));
-    let is_v3 = held.is_some() || st.all_tracking_reported || !watched_entries.is_empty();
+    let is_v3 = course.tracking.mode == TrackingMode::All
+        || held.is_some()
+        || st.all_tracking_reported
+        || !watched_entries.is_empty();
     if is_v3 {
         // Section 11: tracking flags + optional held quiz.
         let held_tag: u8 = match held.map(|h| h.status) {
@@ -459,7 +462,10 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
             Some(CompletionStatus::Completed) => 3,
             Some(CompletionStatus::Incomplete) => 0,
         };
-        let flags = u8::from(st.all_tracking_reported) | (held_tag << 1);
+        let flags = u8::from(st.all_tracking_reported)
+            | (held_tag << 1)
+            | (u8::from(st.slides_tracking_reported) << 4)
+            | (u8::from(st.variable_tracking_reported) << 5);
         buf.push(flags);
         if let Some(held) = held {
             encode_varint(u64::from(held.raw), &mut buf);
@@ -499,6 +505,8 @@ struct Saved {
     answers: Vec<(usize, u16, Answer)>,
     all_tracking_reported: bool,
     held_quiz: Option<HeldQuiz>,
+    /// Slides and variable rules already reported under `mode: any` (`cc3:` only).
+    any_rules_reported: (bool, bool),
     videos_watched: Vec<SavedVideosWatched>,
 }
 
@@ -628,13 +636,15 @@ fn read_saved(raw: &[u8], is_v3: bool) -> Result<Saved, SuspendError> {
         ));
     }
 
+    let mut any_rules_reported = (false, false);
     let (all_tracking_reported, held_quiz, videos_watched) = if is_v3 {
         // Section 11: tracking flags + optional held quiz.
         let flags = c.read_byte()?;
-        if (flags & 0xf0) != 0 {
+        if (flags & 0xc0) != 0 {
             return Err(SuspendError::CorruptData);
         }
         let all_reported = (flags & 0x01) != 0;
+        any_rules_reported = ((flags & 0x10) != 0, (flags & 0x20) != 0);
         let held_status = match (flags >> 1) & 0x07 {
             0 => None,
             1 => Some(CompletionStatus::Passed),
@@ -694,6 +704,7 @@ fn read_saved(raw: &[u8], is_v3: bool) -> Result<Saved, SuspendError> {
         answers,
         all_tracking_reported,
         held_quiz,
+        any_rules_reported,
         videos_watched,
     })
 }
@@ -728,6 +739,37 @@ fn align(saved: &[u16], current: &[u16]) -> Vec<Option<usize>> {
         out.push(pick);
     }
     out
+}
+
+fn resolve_held_quiz(
+    course: &Course,
+    slides: &[&Slide],
+    saved: Option<HeldQuiz>,
+    answers_dropped: usize,
+    strict: bool,
+) -> Option<HeldQuiz> {
+    let mut held = saved?;
+    if answers_dropped != 0
+        || (course.tracking.mode != TrackingMode::All && course.tracking.quiz.is_none())
+    {
+        return None;
+    }
+    if strict {
+        return Some(held);
+    }
+    let new_graded_max: u32 = slides
+        .iter()
+        .filter_map(|s| s.question.as_ref().filter(|q| !q.practice))
+        .fold(0u32, |acc, q| acc.saturating_add(q.max_points()));
+    if held.max != new_graded_max {
+        return None;
+    }
+    held.status = match course.quiz {
+        Some(qz) if held.percent >= qz.passing_percent => CompletionStatus::Passed,
+        Some(_) => CompletionStatus::Failed,
+        None => CompletionStatus::Completed,
+    };
+    Some(held)
 }
 
 /// Decode a `cc2:` or `cc3:` payload (after the prefix) for `course`.
@@ -845,12 +887,19 @@ pub(super) fn decode(
         }
     }
 
-    st.all_tracking_reported = saved.all_tracking_reported;
-    if report.answers_dropped == 0
-        && (course.tracking.mode == TrackingMode::All || course.tracking.quiz.is_some())
-    {
-        st.held_quiz = saved.held_quiz;
+    st.suspend_has_tracking_flags = is_v3;
+    // Only on the same build: a changed course reports what its rules now find met.
+    if strict {
+        (st.slides_tracking_reported, st.variable_tracking_reported) = saved.any_rules_reported;
     }
+    st.all_tracking_reported = saved.all_tracking_reported;
+    st.held_quiz = resolve_held_quiz(
+        course,
+        &slides,
+        saved.held_quiz,
+        report.answers_dropped,
+        strict,
+    );
 
     for (i, key, mask) in saved.videos_watched {
         let Some(slide) = mapped(i).and_then(|j| slides.get(j)) else {

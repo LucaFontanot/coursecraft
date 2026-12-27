@@ -1593,7 +1593,7 @@ pub struct PlayerState {
     #[serde(skip)]
     pub visited_links: std::collections::HashSet<Link>,
     /// Runtime-only: whether automatic `slides_viewed` tracking has already reported completion.
-    /// Never written to suspend data.
+    /// Written to suspend data only in `cc3:` (section 11 flag bit 4).
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
     /// Runtime-only: whether automatic `tracking.variable` tracking has already reported completion.
@@ -1631,6 +1631,10 @@ pub struct PlayerState {
     /// from another build of the course (different `build_id`). Never serialized.
     #[serde(skip)]
     pub suspend_imported: bool,
+    /// Runtime-only: true when this state was decoded from `cc3:` suspend data
+    /// carrying section 11 tracking flags. Never serialized.
+    #[serde(skip)]
+    pub suspend_has_tracking_flags: bool,
 }
 
 /// A quiz result waiting for other `tracking.mode = all` rules to be met.
@@ -1655,6 +1659,9 @@ pub enum QuizRuleStatus {
 pub struct TrackingRuleStatus {
     /// `(visited, required, met)` when `tracking.slides_viewed` is enabled.
     pub slides_viewed: Option<(usize, usize, bool)>,
+    /// True when `tracking.slides_viewed` is enabled in a partial-slide preview
+    /// where the slides rule is not counted.
+    pub slides_viewed_excluded: bool,
     /// Quiz status when `tracking.quiz` is enabled.
     pub quiz: Option<QuizRuleStatus>,
     /// Whether `tracking.variable` is currently met when enabled.
@@ -2160,7 +2167,8 @@ impl<'c> Player<'c> {
             p.st.timeline_completed.extend(earlier);
         }
         if !p.st.started && p.st.reviewing_from.is_none() && !p.st.visited.is_empty() {
-            if !p.st.suspend_imported
+            if !p.st.suspend_has_tracking_flags
+                && !p.st.suspend_imported
                 && p.course.tracking.mode == coursecraft_course::TrackingMode::Any
             {
                 if let Some(threshold) = p.slides_viewed_threshold()
@@ -2191,25 +2199,29 @@ impl<'c> Player<'c> {
         Ok(p)
     }
 
-    pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {
-        if self.preview_subset.is_some() || self.slides.is_empty() {
+    fn slides_viewed_threshold_for_total(&self, total: usize) -> Option<usize> {
+        if total == 0 {
             return None;
         }
         match self.course.tracking.slides_viewed? {
-            coursecraft_course::SlidesViewedTracking::All => Some(self.slides.len()),
-            coursecraft_course::SlidesViewedTracking::AtLeast { count } => Some(
-                usize::try_from(count)
-                    .unwrap_or(usize::MAX)
-                    .clamp(1, self.slides.len()),
-            ),
+            coursecraft_course::SlidesViewedTracking::All => Some(total),
+            coursecraft_course::SlidesViewedTracking::AtLeast { count } => {
+                Some(usize::try_from(count).unwrap_or(usize::MAX).clamp(1, total))
+            }
             coursecraft_course::SlidesViewedTracking::Percent { percent } => Some(
-                self.slides
-                    .len()
+                total
                     .saturating_mul(usize::from(percent))
                     .div_ceil(100)
-                    .clamp(1, self.slides.len()),
+                    .clamp(1, total),
             ),
         }
+    }
+
+    pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {
+        if self.preview_subset.is_some() {
+            return None;
+        }
+        self.slides_viewed_threshold_for_total(self.slides.len())
     }
 
     fn is_valid_course_condition(cond: &coursecraft_course::Condition, depth: usize) -> bool {
@@ -2274,14 +2286,22 @@ impl<'c> Player<'c> {
     /// Read-only status of each configured course-level completion rule.
     #[must_use]
     pub fn tracking_status(&self) -> TrackingRuleStatus {
-        let slides_viewed = if self.course.tracking.slides_viewed.is_some() {
-            let visited = self.visited_play_slides();
-            let required = self.slides_viewed_threshold().unwrap_or(0);
-            let met = required > 0 && visited >= required;
-            Some((visited, required, met))
-        } else {
-            None
-        };
+        let (slides_viewed, slides_viewed_excluded) =
+            if self.course.tracking.slides_viewed.is_some() {
+                let visited = self.visited_play_slides();
+                if self.preview_subset.is_some() {
+                    let required = self
+                        .slides_viewed_threshold_for_total(self.course.play_slide_count())
+                        .unwrap_or(0);
+                    (Some((visited, required, false)), true)
+                } else {
+                    let required = self.slides_viewed_threshold().unwrap_or(0);
+                    let met = required > 0 && visited >= required;
+                    (Some((visited, required, met)), false)
+                }
+            } else {
+                (None, false)
+            };
         let quiz = if self.course.tracking.quiz.is_some() {
             if let Some(held) = self.st.held_quiz {
                 Some(QuizRuleStatus::Held(held.status))
@@ -2301,6 +2321,7 @@ impl<'c> Player<'c> {
             .then(|| self.tracking_variable_met());
         TrackingRuleStatus {
             slides_viewed,
+            slides_viewed_excluded,
             quiz,
             variable,
             mode: self.course.tracking.mode,
@@ -3052,15 +3073,109 @@ impl<'c> Player<'c> {
         self.next_locked_reason().is_none()
     }
 
+    /// Whether a visible layer can close by itself (`hide_when_timeline_ends`)
+    /// or be closed by an enabled `hide_layer` trigger reachable while it is open.
+    fn layer_can_close(slide: &Slide, visible_layers: &[String], layer_id: &str) -> bool {
+        let Some(layer) = slide.layer(layer_id) else {
+            return false;
+        };
+        if layer.hide_when_timeline_ends {
+            return true;
+        }
+        let is_hide_this = |t: &coursecraft_course::Trigger, owner_layer: Option<&str>| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    coursecraft_course::Action::HideLayer { layer: target }
+                        if target.as_deref() == Some(layer_id)
+                            || (target.is_none() && owner_layer == Some(layer_id))
+                )
+        };
+        if layer
+            .triggers
+            .iter()
+            .any(|t| is_hide_this(t, Some(layer_id)))
+        {
+            return true;
+        }
+        let dialog_open = visible_layers
+            .iter()
+            .rev()
+            .find_map(|id| slide.layer(id).filter(|l| l.is_dialog()))
+            .map(|l| l.id.as_str());
+        let is_pointer_event = |ev: &coursecraft_course::Event| {
+            matches!(
+                ev,
+                coursecraft_course::Event::Click { .. }
+                    | coursecraft_course::Event::DoubleClick { .. }
+                    | coursecraft_course::Event::ClickOutside { .. }
+                    | coursecraft_course::Event::HoverStart { .. }
+                    | coursecraft_course::Event::HoverEnd { .. }
+                    | coursecraft_course::Event::DroppedOn { .. }
+            )
+        };
+        let base_blocked = visible_layers
+            .iter()
+            .any(|id| slide.layer(id).is_some_and(|l| l.prevents_base_clicks()));
+        if slide
+            .triggers
+            .iter()
+            .any(|t| is_hide_this(t, None) && (!base_blocked || !is_pointer_event(&t.when)))
+        {
+            return true;
+        }
+        for lid in visible_layers {
+            if lid == layer_id {
+                continue;
+            }
+            let Some(other) = slide.layer(lid) else {
+                continue;
+            };
+            let other_blocked = dialog_open.is_some_and(|d| d != lid.as_str());
+            if other.triggers.iter().any(|t| {
+                is_hide_this(t, Some(lid.as_str()))
+                    && (!other_blocked || !is_pointer_event(&t.when))
+            }) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// True when base seeking is blocked only by visible layers that can all
+    /// close by themselves or be closed by an enabled trigger.
+    fn base_seek_unblockable_by_closing_layers(&self, slide: &Slide) -> bool {
+        let mut any_blocking = false;
+        for lid in &self.st.visible_layers {
+            let Some(layer) = slide.layer(lid) else {
+                continue;
+            };
+            let blocks_base = layer.is_dialog()
+                || layer.pause_base_timeline
+                || layer.allow_seek != coursecraft_course::SeekMode::Auto;
+            if blocks_base {
+                any_blocking = true;
+                if !Self::layer_can_close(slide, &self.st.visible_layers, lid) {
+                    return false;
+                }
+            }
+        }
+        any_blocking
+    }
+
     /// Whether any reachable, non-hidden, unwatched, non-failed `ObjectKind::Video`
     /// on the current slide's base layer or currently visible layers holds Next.
     fn has_unwatched_guard_video(&self, slide: &Slide) -> bool {
         let watched = self.st.videos_watched.get(&slide.id);
         let failed = self.st.video_guard_failed.get(&slide.id);
-        let seek_unlocked = !self.seekbar_locked()
+        let seek_bar_ok = !self.seekbar_locked()
             && !self.is_reviewing()
             && self.effective_player().seekbar_available();
         let seek_target = self.seek_target();
+        let seek_allowed_now = self.seek_allowed();
+        let base_can_seek_back = seek_bar_ok
+            && ((seek_allowed_now && seek_target == SeekTarget::Base)
+                || self.base_seek_unblockable_by_closing_layers(slide));
         let holds = |obj: &coursecraft_course::Object,
                      clock_ms: u32,
                      duration_ms: u32,
@@ -3097,12 +3212,13 @@ impl<'c> Player<'c> {
             {
                 return false;
             }
-            let can_seek_back = if !seek_unlocked {
+            let can_seek_back = if !seek_bar_ok {
                 false
             } else if is_base {
-                true
+                base_can_seek_back
             } else {
-                matches!(&seek_target, SeekTarget::Layer(tid) if Some(tid.as_str()) == layer_id)
+                seek_allowed_now
+                    && matches!(&seek_target, SeekTarget::Layer(tid) if Some(tid.as_str()) == layer_id)
             };
             // A passed timing window or finished exit releases Next only when
             // the learner cannot seek back to the video.

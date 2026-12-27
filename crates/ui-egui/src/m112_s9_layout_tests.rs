@@ -1158,3 +1158,51 @@ fn m112_s9_write_review_pictures() {
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
+
+#[test]
+fn m112_f5_g2_chart_data_grid_keeps_four_rows_with_paste_open() {
+    for locale in ["en", "ar", "hi"] {
+        let (course, chart_id) = make_chart_course(ChartKind::Column, 2);
+        let mut h = new_harness(course, (1024.0, 640.0), ThemeMode::Dark, locale);
+        let sid = h.editor.selection.slide.clone();
+        crate::chart_data::open(&mut h.editor, &sid, &chart_id);
+        if let Some(grid) = h.editor.ui.chart_data.as_mut() {
+            grid.paste_box_open = true;
+            // Ensure at least 6 data rows exist so we can measure 4 visible rows.
+            let theme = h.editor.session.course.theme.clone();
+            while grid.categories.len() < 6 {
+                grid.add_category(&theme);
+            }
+        }
+        h.idle_frame();
+        let raw = h.next_raw_input(Vec::new());
+        let out = h.ctx.run_ui(raw, |ui| {
+            let _ = h.editor.show(ui);
+        });
+        let widgets = extract_widget_nodes(out.platform_output.accesskit_update.as_ref());
+        out.drop_without_applying_deltas();
+        let move_up_label = crate::i18n::strip_rlm(crate::tl!("Move category up"));
+        // Locate the visible dialog footer ("Apply") to find the bottom of the grid viewport.
+        let apply_label = crate::i18n::strip_rlm(crate::tl!("Apply"));
+        let apply_top = widgets
+            .iter()
+            .find(|w| w.label.as_deref().map(crate::i18n::strip_rlm) == Some(apply_label.clone()))
+            .map_or(640.0, |w| w.bounds.top());
+        let row_rects: Vec<_> = widgets
+            .iter()
+            .filter(|w| {
+                w.label.as_deref().map(crate::i18n::strip_rlm) == Some(move_up_label.clone())
+            })
+            .map(|w| (w.bounds.top(), w.bounds.bottom()))
+            .collect();
+        let visible_rows = row_rects
+            .iter()
+            .filter(|&&(t, b)| b <= apply_top && t >= 0.0 && b > t)
+            .count();
+        assert!(
+            visible_rows >= 4,
+            "{locale}: expected at least 4 visible rows above footer (apply_top={apply_top}) at 1024x640 with paste box open, got {visible_rows}"
+        );
+    }
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+}

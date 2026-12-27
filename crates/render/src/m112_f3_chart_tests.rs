@@ -1002,3 +1002,70 @@ fn m112_f3_5_4_master_chart_still_draws_without_crash() {
     let (prims, _) = paint_course_prims(&course, 1280);
     assert!(!prims.is_empty());
 }
+
+#[test]
+fn m112_f5_g1_auto_billion_grouped_and_stacked_labels_do_not_overlap() {
+    for kind in [ChartKind::ColumnStacked, ChartKind::BarStacked] {
+        let mut course = simple_course(None);
+        let mut obj = chart_obj(
+            "sc",
+            kind,
+            vec!["A"],
+            vec![
+                ChartSeries {
+                    name: "S1".to_owned(),
+                    values: vec![Some(1_234_567_890.0)],
+                    color: coursecraft_course::Color("#2F6FEB".into()),
+                    point_colors: Vec::new(),
+                },
+                ChartSeries {
+                    name: "S2".to_owned(),
+                    values: vec![Some(1_234_567_890.0)],
+                    color: coursecraft_course::Color("#E05D44".into()),
+                    point_colors: Vec::new(),
+                },
+                ChartSeries {
+                    name: "S3".to_owned(),
+                    values: vec![Some(1_234_567_890.0)],
+                    color: coursecraft_course::Color("#2EA043".into()),
+                    point_colors: Vec::new(),
+                },
+            ],
+        );
+        if let ObjectKind::Chart { show_values, .. } = &mut obj.kind {
+            *show_values = true;
+        }
+        obj.frame.w = 240.0;
+        obj.frame.h = 160.0;
+        course.scenes[0].slides[0].objects.push(obj);
+
+        let (_, shapes) = paint_course_prims(&course, 1280);
+        let mut texts = Vec::new();
+        let mut stack: Vec<egui::Shape> = shapes.into_iter().map(|s| s.shape).collect();
+        while let Some(shape) = stack.pop() {
+            match shape {
+                egui::Shape::Text(t) => {
+                    texts.push((t.visual_bounding_rect(), t.galley.text().to_owned()))
+                }
+                egui::Shape::Vec(v) => stack.extend(v),
+                _ => {}
+            }
+        }
+        assert!(
+            !texts.iter().any(|(_, s)| s.contains("e9")),
+            "{kind:?}: Auto format must not show exponent below 1e15: {texts:?}"
+        );
+        for i in 0..texts.len() {
+            for j in (i + 1)..texts.len() {
+                if texts[i].1 == "1,234,567,890" && texts[j].1 == "1,234,567,890" {
+                    assert!(
+                        !texts[i].0.intersects(texts[j].0),
+                        "{kind:?}: overlapping stacked value labels {:?} vs {:?}",
+                        texts[i],
+                        texts[j]
+                    );
+                }
+            }
+        }
+    }
+}

@@ -1123,6 +1123,33 @@ impl<'c> Player<'c> {
         )
     }
 
+    fn draw_placeholder_all_questions_locked(&self, target_id: &str, slice: &[Effect]) -> bool {
+        let drawn_answered = slice.iter().any(|e| {
+            matches!(
+                e,
+                Effect::QuestionAnswered { slide, .. }
+                    if crate::draw::draw_origin(self.course, self.st.draw_seed, slide)
+                        .is_some_and(|o| o.id == target_id)
+            )
+        });
+        if !drawn_answered {
+            return false;
+        }
+        let mut has_question = false;
+        for s in &self.slides {
+            if crate::draw::draw_origin(self.course, self.st.draw_seed, &s.id)
+                .is_some_and(|o| o.id == target_id)
+                && s.question.is_some()
+            {
+                has_question = true;
+                if !self.question_locked_on_slide(s) {
+                    return false;
+                }
+            }
+        }
+        has_question
+    }
+
     fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return;
@@ -1162,6 +1189,13 @@ impl<'c> Player<'c> {
                             self.results(out);
                         }
                     }
+                } else if self
+                    .course
+                    .play_slide(target_id)
+                    .is_some_and(|s| s.draw.is_some())
+                    && self.draw_placeholder_all_questions_locked(target_id, slice)
+                {
+                    self.results(out);
                 }
             } else {
                 let graded_answered = slice.iter().any(|e| {
@@ -5551,6 +5585,9 @@ impl<'c> Player<'c> {
                 && end_ms <= limit_ms
                 && self.st.media_playback.remove(&o.id).is_some()
             {
+                if matches!(o.kind, ObjectKind::Video { .. }) {
+                    self.record_video_watch_window_ended(o, end_ms);
+                }
                 self.st.held_media_ends.remove(&o.id);
                 self.st.media_cut_seek.remove(&o.id);
                 self.st.media_clocks.remove(&o.id);
@@ -6575,6 +6612,38 @@ impl<'c> Player<'c> {
                 .entry(slide_id)
                 .or_default()
                 .insert(object.to_owned());
+        }
+    }
+
+    fn record_video_watch_window_ended(&mut self, obj: &coursecraft_course::Object, end_ms: u32) {
+        if self.next_rule() != coursecraft_course::NextRequirement::VideosWatched {
+            return;
+        }
+        let Some(slide_id) = self.slide().map(|s| s.id.clone()) else {
+            return;
+        };
+        let window_ms = f64::from(end_ms.saturating_sub(obj.timing.start_ms));
+        if window_ms <= 0.0 {
+            return;
+        }
+        let watched = self
+            .st
+            .video_watch_progress
+            .get(&slide_id)
+            .and_then(|m| m.get(&obj.id))
+            .is_some_and(|entry| {
+                let playable_len = entry
+                    .known_clip_len_ms
+                    .or_else(|| clip_map_of(obj, None).clip_length_ms().map(|l| l as f64))
+                    .map_or(window_ms, |clip_len| clip_len.min(window_ms));
+                is_clip_watched_at_furthest(entry.furthest_clip_ms, playable_len)
+            });
+        if watched {
+            self.st
+                .videos_watched
+                .entry(slide_id)
+                .or_default()
+                .insert(obj.id.clone());
         }
     }
 

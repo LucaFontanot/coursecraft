@@ -2068,6 +2068,7 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                         format!("quiz tracking slide {id:?} does not exist in play order"),
                     );
                 } else if let Some(slide) = course.play_slide(id)
+                    && slide.draw.is_none()
                     && !course.slide_submits_results(slide)
                     && slide.question.is_none()
                 {
@@ -2448,16 +2449,33 @@ fn slide_has_enable_trigger(course: &Course, slide: &Slide, video_id: &str) -> b
         })
 }
 
+/// Whether any enabled trigger on the slide, its layers, or its kept master
+/// triggers intercepts clicks on `video_id`.
+fn slide_has_click_trigger(course: &Course, slide: &Slide, video_id: &str) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .chain(course.kept_master_triggers(slide))
+        .any(|t| {
+            !t.disabled && matches!(&t.when, crate::Event::Click { object } if object == video_id)
+        })
+}
+
 /// Warnings for slides guarded by `NextRequirement::VideosWatched`.
 fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
-    if course.player_for(slide).next_requires != crate::NextRequirement::VideosWatched {
+    let effective = course.player_for(slide);
+    if effective.next_requires != crate::NextRequirement::VideosWatched {
         return;
     }
     let explicit_override = slide.player.as_ref().and_then(|p| p.next_requires.as_ref())
         == Some(&crate::NextRequirement::VideosWatched);
 
     let mut video_count = 0usize;
-    let check_obj = |cx: &mut Ctx<'_>, obj: &crate::Object, video_count: &mut usize| {
+    let check_obj = |cx: &mut Ctx<'_>,
+                     trigger_slide: &Slide,
+                     obj: &crate::Object,
+                     video_count: &mut usize| {
         let name = if obj.name.is_empty() {
             obj.id.as_str()
         } else {
@@ -2482,13 +2500,18 @@ fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
                 let starts_disabled = obj.start_state() == "disabled";
                 if !obj.editor_hidden
                     && !autoplay
-                    && !slide_has_play_media_trigger(course, slide, &obj.id)
+                    && !slide_has_play_media_trigger(course, trigger_slide, &obj.id)
                 {
-                    if starts_disabled && !slide_has_enable_trigger(course, slide, &obj.id) {
+                    if starts_disabled && !slide_has_enable_trigger(course, trigger_slide, &obj.id)
+                    {
                         cx.warn(format!(
                             "Video \u{201C}{name}\u{201D} starts disabled on this guarded slide and has no autoplay, Play Media trigger, or trigger that enables it."
                         ));
-                    } else if !starts_disabled && !new_window && controls.is_none() {
+                    } else if !starts_disabled
+                        && !new_window
+                        && controls.is_none()
+                        && slide_has_click_trigger(course, trigger_slide, &obj.id)
+                    {
                         cx.warn(format!(
                             "Video \u{201C}{name}\u{201D} cannot be started on this guarded slide: it has no autoplay, no learner controls, and no Play Media trigger."
                         ));
@@ -2499,21 +2522,34 @@ fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
         }
     };
 
-    for (oi, obj) in slide.objects.iter().enumerate() {
-        cx.with_field_index("objects", oi, |cx| check_obj(cx, obj, &mut video_count));
-        if cx.should_stop() {
-            return;
-        }
-    }
-    for (li, layer) in slide.layers.iter().enumerate() {
-        cx.with_field_index("layers", li, |cx| {
-            for (oi, obj) in layer.objects.iter().enumerate() {
-                cx.with_field_index("objects", oi, |cx| check_obj(cx, obj, &mut video_count));
-                if cx.should_stop() {
-                    return;
-                }
+    for gv in course.guard_videos_for_slide(slide) {
+        let trigger_slide = match gv.source {
+            crate::GuardVideoSource::DrawnQuestion => gv.owner,
+            crate::GuardVideoSource::Slide
+            | crate::GuardVideoSource::Layer(_)
+            | crate::GuardVideoSource::Master => slide,
+        };
+        match gv.source {
+            crate::GuardVideoSource::Slide => {
+                cx.with_field_index("objects", gv.object_index, |cx| {
+                    check_obj(cx, trigger_slide, gv.object, &mut video_count);
+                });
             }
-        });
+            crate::GuardVideoSource::Layer(li) => {
+                cx.with_field_index("layers", li, |cx| {
+                    cx.with_field_index("objects", gv.object_index, |cx| {
+                        check_obj(cx, trigger_slide, gv.object, &mut video_count);
+                    });
+                });
+            }
+            crate::GuardVideoSource::Master | crate::GuardVideoSource::DrawnQuestion => {
+                cx.with_field("player", |cx| {
+                    cx.with_field("next_requires", |cx| {
+                        check_obj(cx, trigger_slide, gv.object, &mut video_count);
+                    });
+                });
+            }
+        }
         if cx.should_stop() {
             return;
         }
@@ -2523,6 +2559,13 @@ fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
         cx.warn_at(
             "player/next_requires",
             "This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.",
+        );
+    }
+
+    if effective.menu_available() && course.player.navigation == crate::NavMode::Free {
+        cx.note_at(
+            "player/next_requires",
+            "Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.",
         );
     }
 }

@@ -741,7 +741,13 @@ pub(super) fn show_slide_tab(
             let Some(slide) = editor.session.course.slide(&slide_id) else {
                 return;
             };
-            show_slide_player_chrome_controls(slide, ui, &bool_names, actions_to_run);
+            show_slide_player_chrome_controls(
+                &editor.session.course,
+                slide,
+                ui,
+                &bool_names,
+                actions_to_run,
+            );
             show_slide_swipe_controls(slide, ui, actions_to_run);
         });
     }
@@ -1148,6 +1154,7 @@ fn show_slide_background_controls(
 }
 
 fn show_slide_player_chrome_controls(
+    course: &coursecraft_course::Course,
     slide: &coursecraft_course::Slide,
     ui: &mut Ui,
     bool_names: &[String],
@@ -1180,14 +1187,10 @@ fn show_slide_player_chrome_controls(
         == Some(&coursecraft_course::NextRequirement::VideosWatched)
     {
         let p = coursecraft_render::palette(ui.ctx());
-        let all_objects = slide
-            .objects
-            .iter()
-            .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()));
         let mut video_count = 0usize;
         let mut has_web_video = false;
-        for obj in all_objects {
-            match &obj.kind {
+        for gv in course.guard_videos_for_slide(slide) {
+            match &gv.object.kind {
                 coursecraft_course::ObjectKind::Video { .. } => {
                     video_count += 1;
                 }
@@ -1222,6 +1225,21 @@ fn show_slide_player_chrome_controls(
                     ))
                     .size(coursecraft_render::SIZE_SMALL)
                     .color(p.warning)
+                    .line_height(small_lh),
+                )
+                .wrap(),
+            );
+        }
+        if course.player_for(slide).menu_available()
+            && course.player.navigation == coursecraft_course::NavMode::Free
+        {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::tl!(
+                        "Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this."
+                    ))
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.text_secondary)
                     .line_height(small_lh),
                 )
                 .wrap(),

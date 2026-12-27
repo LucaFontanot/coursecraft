@@ -1433,11 +1433,12 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
     let mut dialog_open = true;
     let _ = Dialog::new(tl!("Chart data"), egui::Id::unique("chart_data_dialog"))
         .open(&mut dialog_open)
-        .default_size(vec2(720.0, 480.0))
+        .default_size(vec2(720.0, 700.0))
         .resizable(true)
         .fills()
         .show_with_footer(ctx, |d| {
             d.body(|ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
                 if edit_blocked {
                     ui.label(
                         egui::RichText::new(blocked_reason)
@@ -1498,8 +1499,9 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                     });
 
                     if state.paste_box_open {
-                        ui.add_space(6.0);
+                        let compact = ui.available_height() < 380.0;
                         ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 4.0;
                             ui.label(
                                 egui::RichText::new(tl!(
                                     "Paste tab-separated or CSV rows below, then choose Replace grid"
@@ -1510,7 +1512,7 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                             crate::widgets::text_field(
                                 ui,
                                 TextEdit::multiline(&mut state.paste_text)
-                                    .desired_rows(3)
+                                    .desired_rows(if compact { 2 } else { 3 })
                                     .desired_width(f32::INFINITY)
                                     .id_salt("chart_data_paste_input"),
                             );
@@ -1540,8 +1542,6 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                             );
                         });
                     }
-
-                    ui.add_space(6.0);
 
                     // Keep inline errors and status messages above the scrolling grid so they
                     // remain visible even on small windows or when the paste box is open.
@@ -1589,8 +1589,6 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                         );
                     }
 
-                    ui.add_space(6.0);
-
                     // Grid rows (plain horizontal rows avoid egui::Grid's RTL panic).
                     let mut move_cat: Option<(usize, isize)> = None;
                     let mut del_cat: Option<usize> = None;
@@ -1609,6 +1607,9 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                         .id_salt("chart_data_grid_scroll")
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
+                            // `add_space(4.0)` below supplies the row gap; drop Dialog's
+                            // extra ROW_GAP so rows stay compact.
+                            ui.spacing_mut().item_spacing.y = 0.0;
                             let row_h = CONTROL_COMPACT;
                             let total_w = ROW_CTRL_W
                                 + COL_GAP

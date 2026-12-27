@@ -535,3 +535,40 @@ fn m112_s2_pretend_lms_all_close_and_reopen_and_open_rules() {
         assert_pretend_lms_all_standard(&course, standard);
     }
 }
+
+#[test]
+fn m112_f5_a5_partial_preview_shows_not_counted_in_preview() {
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "m112-f5-a5",
+            "title": "A5",
+            "tracking": { "mode": "any", "slides_viewed": { "mode": "all" } },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [
+                    { "id": "s1", "title": "S1", "duration_ms": 1000 },
+                    { "id": "s2", "title": "S2", "duration_ms": 1000 }
+                ]
+            }]
+        }"#,
+    )
+    .expect("course");
+    let subset = vec!["s1".to_owned()];
+    let mut player = Player::with_preview_subset(&course, 0, &subset).expect("preview");
+    let fx = player.handle(&Input::Start);
+    assert!(player.tracking_status().slides_viewed_excluded);
+
+    let mut session = PretendLmsSession::new(LmsTestStandard::Scorm12, &course);
+    session.on_effects(&course, &player, &fx, 100);
+    let snap = session.snapshot(&course);
+    let rule = snap
+        .tracking_status
+        .rules
+        .iter()
+        .find(|r| r.kind == "slides_viewed")
+        .expect("slides_viewed rule");
+    assert_eq!(rule.detail, "not counted in this preview");
+    assert!(!rule.met);
+}

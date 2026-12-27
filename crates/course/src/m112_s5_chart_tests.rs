@@ -129,7 +129,7 @@ fn m112_s5_chart_format_value_edge_cases() {
     );
 
     let huge = format_chart_value(1.5e12, ChartNumberFormat::Auto, None, None);
-    assert!(huge.contains("e12") && huge.len() < 16, "got {huge}");
+    assert_eq!(huge, "1,500,000,000,000", "got {huge}");
 
     let huge_int = format_chart_value(2.5e12, ChartNumberFormat::Integer, None, None);
     assert!(
@@ -137,10 +137,13 @@ fn m112_s5_chart_format_value_edge_cases() {
         "got {huge_int}"
     );
 
-    let billion_auto = format_chart_value(1.2e9, ChartNumberFormat::Auto, None, None);
+    let billion_auto = format_chart_value(1_234_567_890.0, ChartNumberFormat::Auto, None, None);
+    assert_eq!(billion_auto, "1,234,567,890", "got {billion_auto}");
+
+    let quadrillion_auto = format_chart_value(1.5e15, ChartNumberFormat::Auto, None, None);
     assert!(
-        billion_auto.contains("e9") && billion_auto.len() < 16,
-        "got {billion_auto}"
+        quadrillion_auto.contains("e15") && quadrillion_auto.len() < 16,
+        "got {quadrillion_auto}"
     );
 }
 
@@ -450,7 +453,7 @@ fn m112_f3_1_1_format_chart_tick_distinct_and_consistent() {
         .collect();
     assert_eq!(t_auto, vec!["100", "100.01", "100.02", "100.03", "100.04"]);
 
-    let t_sci: Vec<String> = [999_000_000.0, 1_000_000_000.0, 1_001_000_000.0]
+    let t_grouped: Vec<String> = [999_000_000.0, 1_000_000_000.0, 1_001_000_000.0]
         .iter()
         .map(|&v| {
             crate::format_chart_tick(
@@ -463,7 +466,16 @@ fn m112_f3_1_1_format_chart_tick_distinct_and_consistent() {
             )
         })
         .collect();
-    assert_eq!(t_sci, vec!["0.999e9", "1e9", "1.001e9"]);
+    assert_eq!(
+        t_grouped,
+        vec!["999,000,000", "1,000,000,000", "1,001,000,000"]
+    );
+
+    let t_sci: Vec<String> = [999e12, 1e15, 1.001e15]
+        .iter()
+        .map(|&v| crate::format_chart_tick(v, 1e12, 1.001e15, ChartNumberFormat::Auto, None, None))
+        .collect();
+    assert_eq!(t_sci, vec!["0.999e15", "1e15", "1.001e15"]);
 }
 
 #[test]

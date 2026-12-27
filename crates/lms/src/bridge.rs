@@ -858,6 +858,9 @@ impl LmsBridge {
         let current_watched = watched_count(state);
         if current_watched != self.last_watched_count {
             durable_changed = true;
+            if current_watched > self.last_watched_count {
+                needs_commit = true;
+            }
         }
         if durable_changed {
             self.write_suspend_data(api, course, state, &mut warnings);

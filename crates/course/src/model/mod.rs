@@ -21,6 +21,7 @@ pub use chart::{
     ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, chart_default_series_color,
     format_chart_share, format_chart_tick, format_chart_value, pie_slice_weights,
 };
+pub use masters_play::{GuardVideo, GuardVideoSource};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,

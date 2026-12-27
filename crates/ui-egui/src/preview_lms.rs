@@ -152,6 +152,13 @@ fn quiz_status_glyph(raw: &str, p: &Palette) -> (Icon, egui::Color32) {
 fn format_rule_status(rule: &RuleStatusItem, p: &Palette) -> (Icon, egui::Color32, String) {
     match rule.kind {
         "slides_viewed" => {
+            if rule.detail == "not counted in this preview" {
+                return (
+                    Icon::Clock,
+                    p.text_secondary,
+                    tl!("Slides viewed: not counted in this preview").to_owned(),
+                );
+            }
             let text = rule
                 .detail
                 .strip_suffix(" slides")

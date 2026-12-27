@@ -76,7 +76,8 @@ fn find_text<'a>(files: &'a [PackageFile], name: &str) -> &'a str {
 #[test]
 fn m112_s10_sample_course_validates_cleanly_and_simulates_pass_and_fail() {
     let (course, media) = load_sample();
-    let issues = course.validate();
+    let mut issues = course.validate();
+    issues.retain(|i| i.severity != coursecraft_course::Severity::Note);
     assert!(
         issues.is_empty(),
         "sample course must validate with 0 errors and 0 warnings, got: {issues:?}"

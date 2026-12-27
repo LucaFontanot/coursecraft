@@ -815,11 +815,19 @@ fn tracking_progress_view(status: TrackingRuleStatus) -> TrackingProgressView {
     .to_owned();
     let mut rules = Vec::new();
     if let Some((visited, required, met)) = status.slides_viewed {
-        rules.push(RuleStatusItem {
-            kind: "slides_viewed",
-            met,
-            detail: format!("{visited}/{required} slides"),
-        });
+        if status.slides_viewed_excluded {
+            rules.push(RuleStatusItem {
+                kind: "slides_viewed",
+                met: false,
+                detail: "not counted in this preview".to_owned(),
+            });
+        } else {
+            rules.push(RuleStatusItem {
+                kind: "slides_viewed",
+                met,
+                detail: format!("{visited}/{required} slides"),
+            });
+        }
     }
     if let Some(quiz) = status.quiz {
         let (met, detail) = match quiz {
