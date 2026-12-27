@@ -3827,3 +3827,51 @@ fn m112_s3_lms_flushes_videos_watched_immediately() {
             .is_some_and(|s| s.contains("v1"))
     );
 }
+
+#[test]
+fn hunt0220_b_lms_watched_commit() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "vg-lms-commit",
+        "title": "Video Guard Commit",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Watch",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "v1",
+                    "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+
+    let mut player = Player::new(&course).expect("player");
+    let start_fx = player.handle(&Input::Start);
+    bridge.after_input(&mut api, &course, player.state(), &start_fx, 0);
+    let commits_before = api.calls.iter().filter(|c| **c == Call::Commit).count();
+
+    // Watch the video to completion with a MediaTime that emits no effects.
+    let fx = player.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 4800.0,
+        duration_ms: Some(5000),
+        since_ms: Some(4800),
+    });
+    assert!(fx.is_empty(), "watching to completion emits no effects");
+    bridge.after_input(&mut api, &course, player.state(), &fx, 4800);
+    let commits_after = api.calls.iter().filter(|c| **c == Call::Commit).count();
+    assert!(
+        commits_after > commits_before,
+        "watched progress must be committed to the LMS, not only written with LMSSetValue"
+    );
+}
