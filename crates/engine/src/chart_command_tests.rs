@@ -334,3 +334,86 @@ fn new_data_keeps_colours_that_are_not_named() {
         [None, Some(Color("#112233".into()))]
     );
 }
+
+#[test]
+fn what_a_pie_says_is_stored_in_as_few_fields_as_it_takes() {
+    let labels = |s: &Session| {
+        let kind = &s
+            .course
+            .slide("slide1")
+            .unwrap()
+            .object("c1")
+            .unwrap()
+            .0
+            .kind;
+        let kind = serde_json::to_value(kind).unwrap();
+        (
+            kind.get("slice_labels").cloned(),
+            kind.get("show_values").cloned(),
+        )
+    };
+    let mut s = session();
+    run(&mut s, "chart.set_options", json!({ "chart_kind": "pie" })).unwrap();
+    let before = labels(&s);
+    for (labels_param, stored) in [
+        ("none", (Some(json!("none")), None)),
+        ("value", (Some(json!("value")), Some(json!(true)))),
+        ("percent", (None, None)),
+        ("value_percent", (None, Some(json!(true)))),
+    ] {
+        run(
+            &mut s,
+            "chart.set_options",
+            json!({ "slice_labels": labels_param }),
+        )
+        .unwrap();
+        assert_eq!(labels(&s), stored, "{labels_param}");
+    }
+    // The option of earlier releases alone means what it meant in them.
+    run(
+        &mut s,
+        "chart.set_options",
+        json!({ "slice_labels": "none" }),
+    )
+    .unwrap();
+    run(&mut s, "chart.set_options", json!({ "show_values": false })).unwrap();
+    assert_eq!(labels(&s), before);
+    assert!(
+        run(
+            &mut s,
+            "chart.set_options",
+            json!({ "slice_labels": "all" })
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn bold_and_italic_are_set_and_undone() {
+    let mut s = session();
+    let before = s.course.clone();
+    run(
+        &mut s,
+        "chart.set_options",
+        json!({ "bold": true, "italic": true }),
+    )
+    .unwrap();
+    let kind = &s
+        .course
+        .slide("slide1")
+        .unwrap()
+        .object("c1")
+        .unwrap()
+        .0
+        .kind;
+    assert!(matches!(
+        kind,
+        ObjectKind::Chart {
+            bold: true,
+            italic: true,
+            ..
+        }
+    ));
+    s.undo().unwrap();
+    assert_eq!(s.course, before);
+}

@@ -438,7 +438,7 @@ pub fn selected(editor: &Editor, op: ContextOp) -> bool {
         ContextOp::TableValign(v) => table(editor).is_some_and(|t| t.valign == Some(v)),
         ContextOp::ChartType(want) => selected_chart(editor).is_some_and(|c| c.chart_kind == want),
         ContextOp::ChartLegend(want) => selected_chart(editor).is_some_and(|c| c.legend == want),
-        ContextOp::ChartShowValues => selected_chart(editor).is_some_and(|c| c.show_values),
+        ContextOp::ChartShowValues => selected_chart(editor).is_some_and(|c| c.shows_values()),
         ContextOp::ChartPatterns => selected_chart(editor).is_some_and(|c| c.patterns),
         ContextOp::ChartNumberFormat(want) => {
             selected_chart(editor).is_some_and(|c| c.number_format == want)
@@ -1799,8 +1799,17 @@ struct SelectedChart {
     chart_kind: coursecraft_course::ChartKind,
     legend: coursecraft_course::ChartLegendPosition,
     show_values: bool,
+    /// What a pie or doughnut says on its slices; `None` for other charts.
+    slice_labels: Option<coursecraft_course::ChartSliceLabels>,
     patterns: bool,
     number_format: coursecraft_course::ChartNumberFormat,
+}
+
+impl SelectedChart {
+    fn shows_values(&self) -> bool {
+        self.slice_labels
+            .map_or(self.show_values, |labels| labels.has_value())
+    }
 }
 
 fn selected_chart(editor: &Editor) -> Option<SelectedChart> {
@@ -1810,6 +1819,7 @@ fn selected_chart(editor: &Editor) -> Option<SelectedChart> {
             chart_kind,
             legend,
             show_values,
+            slice_labels,
             patterns,
             number_format,
             ..
@@ -1819,6 +1829,9 @@ fn selected_chart(editor: &Editor) -> Option<SelectedChart> {
             chart_kind: *chart_kind,
             legend: *legend,
             show_values: *show_values,
+            slice_labels: chart_kind
+                .is_pie_like()
+                .then(|| coursecraft_course::ChartSliceLabels::of(*slice_labels, *show_values)),
             patterns: *patterns,
             number_format: *number_format,
         }),
@@ -1848,7 +1861,22 @@ fn run_chart(editor: &mut Editor, op: ContextOp) {
             json!({ "slide": c.slide, "object": c.object, "legend": legend })
         }
         ContextOp::ChartShowValues => {
-            json!({ "slide": c.slide, "object": c.object, "show_values": !c.show_values })
+            use coursecraft_course::ChartSliceLabels as Labels;
+            match c.slice_labels {
+                // The shares of a pie stay as they are.
+                Some(now) => {
+                    let next = match now {
+                        Labels::None => Labels::Value,
+                        Labels::Value => Labels::None,
+                        Labels::Percent => Labels::ValuePercent,
+                        Labels::ValuePercent => Labels::Percent,
+                    };
+                    json!({ "slide": c.slide, "object": c.object, "slice_labels": next })
+                }
+                None => {
+                    json!({ "slide": c.slide, "object": c.object, "show_values": !c.show_values })
+                }
+            }
         }
         ContextOp::ChartPatterns => {
             json!({ "slide": c.slide, "object": c.object, "patterns": !c.patterns })

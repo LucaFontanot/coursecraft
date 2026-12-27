@@ -8,8 +8,9 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 
 use coursecraft_course::{
-    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, Course, Object, ObjectKind,
-    Slide, TextRun, format_chart_share, format_chart_value, pie_slice_weights,
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, ChartNumberMarks, Course,
+    Object, ObjectKind, Slide, TextRun, format_chart_share_in, format_chart_value_in,
+    pie_slice_weights,
 };
 use coursecraft_render::{
     MediaSource, RenderMode, RenderOptions, SystemFontProvider, render_slide_rgba_with_provider,
@@ -229,17 +230,21 @@ fn build_page(
     } else {
         String::new()
     };
+    let marks = ChartNumberMarks::of(course.slides_language());
     let text = if options.include_text {
         let mut texts = match layer {
-            Some(id) => slide.layer(id).map(layer_texts).unwrap_or_default(),
-            None => slide_texts(slide),
+            Some(id) => slide
+                .layer(id)
+                .map(|layer| layer_texts(layer, marks))
+                .unwrap_or_default(),
+            None => slide_texts(slide, marks),
         };
         let budget = MAX_TEXT_CHARS.saturating_sub(notes.chars().count());
         cap_texts(&mut texts, budget);
         texts
     } else {
         let budget = MAX_TEXT_CHARS.saturating_sub(notes.chars().count());
-        let mut texts = scrolling_texts(slide, layer);
+        let mut texts = scrolling_texts(slide, layer, marks);
         cap_texts(&mut texts, budget);
         texts
     };
@@ -268,10 +273,10 @@ fn encode_jpeg(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Export
 }
 
 /// The base layer's text, top to bottom, then the question.
-fn slide_texts(slide: &Slide) -> Vec<String> {
+fn slide_texts(slide: &Slide, marks: ChartNumberMarks) -> Vec<String> {
     let mut positioned: Vec<(f32, String)> = Vec::new();
     for object in &slide.objects {
-        for text in object_texts(object) {
+        for text in object_texts(object, marks) {
             positioned.push((object.frame.y, text));
         }
     }
@@ -293,7 +298,7 @@ fn slide_texts(slide: &Slide) -> Vec<String> {
 
 /// The text of the boxes that scroll: the picture shows only its beginning, so it is listed even
 /// when the slide's text is left out.
-fn scrolling_texts(slide: &Slide, layer: Option<&str>) -> Vec<String> {
+fn scrolling_texts(slide: &Slide, layer: Option<&str>, marks: ChartNumberMarks) -> Vec<String> {
     let objects = match layer {
         Some(id) => slide
             .layer(id)
@@ -304,15 +309,15 @@ fn scrolling_texts(slide: &Slide, layer: Option<&str>) -> Vec<String> {
     objects
         .iter()
         .filter(|object| object.scrolls_text())
-        .flat_map(object_texts)
+        .flat_map(|object| object_texts(object, marks))
         .collect()
 }
 
 /// A layer's text, top to bottom.
-fn layer_texts(layer: &coursecraft_course::Layer) -> Vec<String> {
+fn layer_texts(layer: &coursecraft_course::Layer, marks: ChartNumberMarks) -> Vec<String> {
     let mut positioned: Vec<(f32, String)> = Vec::new();
     for object in &layer.objects {
-        for text in object_texts(object) {
+        for text in object_texts(object, marks) {
             positioned.push((object.frame.y, text));
         }
     }
@@ -328,8 +333,8 @@ fn runs_or_plain(text: &str, runs: &[TextRun]) -> String {
     }
 }
 
-/// The object's words, a chart's numbers included.
-pub(crate) fn object_texts(object: &Object) -> Vec<String> {
+/// The object's words, a chart's numbers included, written with `marks`.
+pub(crate) fn object_texts(object: &Object, marks: ChartNumberMarks) -> Vec<String> {
     match &object.kind {
         ObjectKind::Text { text, runs, .. } => non_empty(&runs_or_plain(text, runs)),
         ObjectKind::Shape {
@@ -352,7 +357,7 @@ pub(crate) fn object_texts(object: &Object) -> Vec<String> {
             .flat_map(|row| row.cells.iter())
             .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
-        ObjectKind::Chart { .. } => chart_lines(&object.kind),
+        ObjectKind::Chart { .. } => chart_lines(&object.kind, marks),
         _ => Vec::new(),
     }
 }
@@ -361,7 +366,7 @@ pub(crate) fn object_texts(object: &Object) -> Vec<String> {
 /// chart writes them: `North: 12 (2025), 15 (2026)`. A pie or doughnut draws the
 /// positive values of its first series, so only those are listed, with their share:
 /// `North: 12 (2025), 40%`.
-fn chart_lines(kind: &ObjectKind) -> Vec<String> {
+fn chart_lines(kind: &ObjectKind, marks: ChartNumberMarks) -> Vec<String> {
     let ObjectKind::Chart {
         chart_kind,
         title,
@@ -383,7 +388,13 @@ fn chart_lines(kind: &ObjectKind) -> Vec<String> {
         text.get(..end).unwrap_or_default().trim().to_owned()
     };
     let number = |value: f64, name: &str| {
-        let text = format_chart_value(value, *number_format, prefix.as_deref(), suffix.as_deref());
+        let text = format_chart_value_in(
+            value,
+            *number_format,
+            prefix.as_deref(),
+            suffix.as_deref(),
+            marks,
+        );
         if name.is_empty() {
             text
         } else {
@@ -414,7 +425,10 @@ fn chart_lines(kind: &ObjectKind) -> Vec<String> {
         let name = label(&first.name);
         let (slices, total) = pie_slice_weights(&first.values, categories.len());
         lines.extend(slices.into_iter().filter_map(|(index, value, weight)| {
-            let values = [number(value, &name), format_chart_share(weight, total)];
+            let values = [
+                number(value, &name),
+                format_chart_share_in(weight, total, marks),
+            ];
             Some(line(categories.get(index)?, &values))
         }));
     } else {
@@ -495,6 +509,9 @@ mod tests {
                 category_axis_title: Some("Quarter".to_owned()),
                 value_axis_title: Some("Revenue".to_owned()),
                 show_values: false,
+                slice_labels: None,
+                bold: false,
+                italic: false,
                 patterns: false,
                 number_format: ChartNumberFormat::Integer,
                 prefix: Some("₹".to_owned()),
@@ -542,7 +559,7 @@ mod tests {
             phone: None,
             backdrop: None,
         };
-        let texts = object_texts(&obj);
+        let texts = object_texts(&obj, ChartNumberMarks::default());
         assert_eq!(
             texts,
             [
@@ -587,6 +604,9 @@ mod tests {
                 category_axis_title: None,
                 value_axis_title: None,
                 show_values: true,
+                slice_labels: None,
+                bold: false,
+                italic: false,
                 patterns: false,
                 number_format: coursecraft_course::ChartNumberFormat::Auto,
                 prefix: None,
@@ -634,12 +654,27 @@ mod tests {
             phone: None,
             backdrop: None,
         };
-        let texts = object_texts(&obj);
+        let texts = object_texts(&obj, ChartNumberMarks::default());
         assert_eq!(texts.len(), 3, "{texts:?}");
         assert_eq!(texts[0], "Mix");
         for (line, name) in texts[1..].iter().zip(["Keep: ", "Keep2: "]) {
             assert!(line.starts_with(name), "{line}");
             assert!(line.ends_with(" (First), 50%"), "{line}");
         }
+    }
+
+    #[test]
+    fn chart_numbers_follow_the_language_and_a_pie_lists_one_series() {
+        let mut kind = serde_json::json!({
+            "type": "chart", "chart_kind": "column", "categories": ["North"],
+            "series": [{ "name": "A", "values": [1.5] }, { "name": "B", "values": [2] }]
+        });
+        let lines = |kind: &serde_json::Value, language: &str| {
+            let kind: ObjectKind = serde_json::from_value(kind.clone()).unwrap();
+            chart_lines(&kind, ChartNumberMarks::of(Some(language)))
+        };
+        assert_eq!(lines(&kind, "it"), ["North: 1,5 (A), 2 (B)"]);
+        kind["chart_kind"] = "pie".into();
+        assert_eq!(lines(&kind, "en"), ["North: 1.5 (A), 100%"]);
     }
 }

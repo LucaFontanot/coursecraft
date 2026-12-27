@@ -86,6 +86,126 @@ impl ChartNumberFormat {
     }
 }
 
+/// What a pie or doughnut chart writes on its slices.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChartSliceLabels {
+    None,
+    /// The value, as other charts write it.
+    Value,
+    /// The share of the whole.
+    #[default]
+    Percent,
+    /// The value above the share.
+    ValuePercent,
+}
+
+impl ChartSliceLabels {
+    /// What the slices say, from the two fields a chart stores. Without `slice_labels`
+    /// they have their share, and `show_values` adds the value.
+    #[must_use]
+    pub const fn of(slice_labels: Option<Self>, show_values: bool) -> Self {
+        match (slice_labels, show_values) {
+            (Some(labels), _) => labels,
+            (None, true) => Self::ValuePercent,
+            (None, false) => Self::Percent,
+        }
+    }
+
+    /// The `slice_labels` and `show_values` to store: the first only where the second
+    /// cannot say it alone.
+    #[must_use]
+    pub const fn stored(self) -> (Option<Self>, bool) {
+        match self {
+            Self::None => (Some(Self::None), false),
+            Self::Value => (Some(Self::Value), true),
+            Self::Percent => (None, false),
+            Self::ValuePercent => (None, true),
+        }
+    }
+
+    #[must_use]
+    pub const fn has_value(self) -> bool {
+        matches!(self, Self::Value | Self::ValuePercent)
+    }
+
+    #[must_use]
+    pub const fn has_percent(self) -> bool {
+        matches!(self, Self::Percent | Self::ValuePercent)
+    }
+}
+
+/// The marks a language writes numbers with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChartNumberMarks {
+    pub decimal: char,
+    /// Between groups of three digits.
+    pub group: char,
+}
+
+impl Default for ChartNumberMarks {
+    fn default() -> Self {
+        Self {
+            decimal: '.',
+            group: ',',
+        }
+    }
+}
+
+impl ChartNumberMarks {
+    /// The marks of a course language (a BCP-47 tag). Without a language, and in one that
+    /// writes a decimal point, they are `1,234.5`.
+    #[must_use]
+    pub fn of(language: Option<&str>) -> Self {
+        if !super::language_uses_decimal_comma(language) {
+            return Self::default();
+        }
+        let primary = language
+            .and_then(|tag| tag.split(['-', '_']).next())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let spaced = matches!(
+            primary.as_str(),
+            "af" | "be"
+                | "bg"
+                | "cs"
+                | "et"
+                | "fi"
+                | "fr"
+                | "hu"
+                | "lt"
+                | "lv"
+                | "nb"
+                | "nn"
+                | "no"
+                | "pl"
+                | "ru"
+                | "sk"
+                | "sq"
+                | "sv"
+                | "uk"
+        );
+        Self {
+            decimal: ',',
+            group: if spaced { '\u{a0}' } else { '.' },
+        }
+    }
+
+    /// `body`, digits written `1,234.5`, with these marks.
+    fn apply(self, body: String) -> String {
+        if self == Self::default() {
+            return body;
+        }
+        body.chars()
+            .map(|c| match c {
+                '.' => self.decimal,
+                ',' => self.group,
+                other => other,
+            })
+            .collect()
+    }
+}
+
 /// One data series in a chart.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -132,6 +252,18 @@ pub fn format_chart_value(
     prefix: Option<&str>,
     suffix: Option<&str>,
 ) -> String {
+    format_chart_value_in(value, fmt, prefix, suffix, ChartNumberMarks::default())
+}
+
+/// [`format_chart_value`] with the number `marks` of a language.
+#[must_use]
+pub fn format_chart_value_in(
+    value: f64,
+    fmt: ChartNumberFormat,
+    prefix: Option<&str>,
+    suffix: Option<&str>,
+    marks: ChartNumberMarks,
+) -> String {
     if !value.is_finite() {
         return "\u{2014}".to_owned();
     }
@@ -153,7 +285,7 @@ pub fn format_chart_value(
     if let Some(p) = prefix.filter(|s| !s.is_empty()) {
         out.push_str(p);
     }
-    out.push_str(&body);
+    out.push_str(&marks.apply(body));
     if is_percent {
         out.push('%');
     }
@@ -255,6 +387,21 @@ pub fn format_chart_tick(
     prefix: Option<&str>,
     suffix: Option<&str>,
 ) -> String {
+    let marks = ChartNumberMarks::default();
+    format_chart_tick_in(value, step, max_abs, fmt, prefix, suffix, marks)
+}
+
+/// [`format_chart_tick`] with the number `marks` of a language.
+#[must_use]
+pub fn format_chart_tick_in(
+    value: f64,
+    step: f64,
+    max_abs: f64,
+    fmt: ChartNumberFormat,
+    prefix: Option<&str>,
+    suffix: Option<&str>,
+    marks: ChartNumberMarks,
+) -> String {
     if !value.is_finite() {
         return "\u{2014}".to_owned();
     }
@@ -309,7 +456,7 @@ pub fn format_chart_tick(
     if let Some(p) = prefix.filter(|s| !s.is_empty()) {
         out.push_str(p);
     }
-    out.push_str(&body);
+    out.push_str(&marks.apply(body));
     if is_percent {
         out.push('%');
     }
@@ -448,6 +595,12 @@ pub fn pie_slice_weights(values: &[Option<f64>], limit: usize) -> (Vec<(usize, f
 /// Format a share percentage from scaled `weight` and `total_weight`.
 #[must_use]
 pub fn format_chart_share(weight: f64, total_weight: f64) -> String {
+    format_chart_share_in(weight, total_weight, ChartNumberMarks::default())
+}
+
+/// [`format_chart_share`] with the number `marks` of a language.
+#[must_use]
+pub fn format_chart_share_in(weight: f64, total_weight: f64, marks: ChartNumberMarks) -> String {
     if !weight.is_finite() || !total_weight.is_finite() || total_weight <= 0.0 || weight < 0.0 {
         return "0%".to_owned();
     }
@@ -459,6 +612,6 @@ pub fn format_chart_share(weight: f64, total_weight: f64) -> String {
     if (pct - rounded).abs() < 0.05 {
         format!("{rounded:.0}%")
     } else {
-        format!("{pct:.1}%")
+        marks.apply(format!("{pct:.1}%"))
     }
 }

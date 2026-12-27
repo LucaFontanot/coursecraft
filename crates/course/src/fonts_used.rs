@@ -265,10 +265,15 @@ fn collect_object_faces(out: &mut Used<'_>, obj: &Object) {
             collect_runs_faces(out, style, &[]);
         }
         ObjectKind::Chart {
-            font: Some(family), ..
+            font: Some(family),
+            bold,
+            italic,
+            ..
         } => {
-            push_used_face(out, family, 400, false);
-            push_used_face(out, family, 700, false);
+            if !bold {
+                push_used_face(out, family, 400, *italic);
+            }
+            push_used_face(out, family, 700, *italic);
         }
         _ => {}
     }

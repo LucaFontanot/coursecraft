@@ -302,3 +302,110 @@ fn a_title_being_typed_is_stored_when_the_editor_moves_on() {
     };
     assert_eq!(title.as_deref(), Some("Sales"));
 }
+
+#[test]
+fn the_data_window_writes_and_reads_numbers_as_the_slides_do() {
+    let mut course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    course.language = Some("it".to_owned());
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    crate::toolbar::insert_chart(&mut h.editor, ChartKind::Column);
+    let (slide, id) = {
+        let selection = &h.editor.selection;
+        (
+            selection.slide.clone(),
+            selection.object.clone().expect("chart"),
+        )
+    };
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({
+            "slide": slide, "object": id, "categories": ["A", "B"],
+            "series": [{ "name": "S", "values": [1.5, 1234.25] }]
+        }),
+    );
+    crate::chart_data::open(&mut h.editor, &slide, &id);
+    let mut state = h.editor.ui.chart_data.take().expect("window");
+    assert_eq!(state.series[0].cells, ["1,5", "1234,25"]);
+    assert!(state.can_apply());
+
+    // Written by hand, and pasted in either way.
+    state.series[0].cells[0] = "2,75".to_owned();
+    state.series[0].cells[1] = "2.75".to_owned();
+    let values = |state: &crate::chart_data::ChartDataEditor| {
+        state.to_command_params().expect("valid")["series"][0]["values"].clone()
+    };
+    assert_eq!(values(&state), serde_json::json!([2.75, 2.75]));
+    let theme = h.editor.session.course.theme.clone();
+    state.paste_block(1, 1, "1.234,5\n7", true, &theme);
+    assert_eq!(state.series[0].cells, ["1234,5", "7"]);
+    assert_eq!(values(&state), serde_json::json!([1234.5, 7.0]));
+    let parsed = crate::chart_data::parse_spreadsheet_paste_in("\tS\nA\t0,5\nB\tx\n", true);
+    assert!(state.apply_paste(parsed, &theme));
+    assert_eq!(state.series[0].cells, ["0,5", "x"]);
+    assert!(state.cell_is_invalid(1, 0));
+}
+
+#[test]
+fn a_series_colour_goes_back_to_automatic_in_properties() {
+    let mut h = with_chart();
+    let id = h.editor.selection.object.clone().expect("chart");
+    let slide = h.editor.selection.slide.clone();
+    h.editor.run(
+        "chart.set_series_color",
+        serde_json::json!({ "slide": slide, "object": id, "series": 0, "color": "#AA0000" }),
+    );
+    panels::open_at(&mut h.editor, Panel::Properties, Some(Section::ObjectChart));
+    h.collapse_sections_except(&[Section::ObjectChart]);
+    let press_auto = |h: &mut TestHarness| {
+        let head = h.scroll_right_panel_to("Series colours").expect("colours");
+        let at = h
+            .find_texts("Auto")
+            .into_iter()
+            .filter(|at| at.y > head.y)
+            .min_by(|a, b| a.y.total_cmp(&b.y))
+            .expect("the switch of the first series");
+        h.click_at(at);
+        frames(h, 2);
+        chart(h).2[0].color.clone()
+    };
+    assert_eq!(press_auto(&mut h), None);
+    // Off, the author keeps the colour on the slide.
+    let shown = press_auto(&mut h).expect("a stored colour");
+    assert_eq!(shown, h.editor.session.course.theme.accent);
+    h.editor.session.undo().expect("undo");
+    assert_eq!(chart(&h).2[0].color, None);
+}
+
+#[test]
+fn value_labels_of_a_pie_keep_its_shares() {
+    use coursecraft_course::ChartSliceLabels as Labels;
+    let mut h = with_chart();
+    let id = h.editor.selection.object.clone().expect("chart");
+    let slide = h.editor.selection.slide.clone();
+    h.editor.run(
+        "chart.set_options",
+        serde_json::json!({ "slide": slide, "object": id, "chart_kind": "pie" }),
+    );
+    let labels = |h: &TestHarness| {
+        let course = &h.editor.session.course;
+        match &course
+            .slide(&slide)
+            .and_then(|s| s.object(&id))
+            .expect("chart")
+            .0
+            .kind
+        {
+            ObjectKind::Chart {
+                slice_labels,
+                show_values,
+                ..
+            } => Labels::of(*slice_labels, *show_values),
+            _ => panic!("not a chart"),
+        }
+    };
+    assert_eq!(labels(&h), Labels::Percent);
+    for wanted in [Labels::ValuePercent, Labels::Percent] {
+        dispatch(&mut h, UiAction::Context(ContextOp::ChartShowValues));
+        assert_eq!(labels(&h), wanted);
+    }
+}

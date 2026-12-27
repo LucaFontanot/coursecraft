@@ -7717,7 +7717,7 @@ fn show_object_properties(
         && let Ok(Some(state)) = crate::chart_data::open_state(
             course_epoch,
             editor.session.revision,
-            &editor.session.course.theme,
+            &editor.session.course,
             state_edit_locked,
             slide.id.clone(),
             obj,

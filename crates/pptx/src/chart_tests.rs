@@ -5,7 +5,8 @@
 use std::io::Write as _;
 
 use coursecraft_course::{
-    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Object, ObjectKind,
+    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, ChartSliceLabels, Object,
+    ObjectKind,
 };
 
 use crate::{Imported, SkipKind, import_pptx};
@@ -508,4 +509,56 @@ fn a_chart_on_a_layout_is_left_out_and_reported() {
     let notes = notes(&imported, SkipKind::Chart);
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes[0].contains("layout"), "{notes:?}");
+}
+
+fn labels(imported: &Imported) -> (Option<ChartSliceLabels>, bool) {
+    match &object(imported).kind {
+        ObjectKind::Chart {
+            slice_labels,
+            show_values,
+            ..
+        } => (*slice_labels, *show_values),
+        other => panic!("expected a chart, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_pie_says_what_the_deck_shows_on_its_slices() {
+    for (shown, wanted) in [
+        ("", (Some(ChartSliceLabels::None), false)),
+        (
+            r#"<c:showVal val="1"/>"#,
+            (Some(ChartSliceLabels::Value), true),
+        ),
+        (r#"<c:showPercent val="1"/>"#, (None, false)),
+        (
+            r#"<c:showVal val="1"/><c:showPercent val="1"/>"#,
+            (None, true),
+        ),
+    ] {
+        let extra = format!("<c:dLbls>{shown}</c:dLbls>");
+        let plots = format!("<c:pieChart>{}</c:pieChart>", series("A", &["1"], &extra));
+        assert_eq!(labels(&import(&part(&plots, ""))), wanted, "{shown}");
+        // Other charts have no shares to show.
+        let plots = plots.replace("pieChart", "barChart");
+        let (slices, values) = labels(&import(&part(&plots, "")));
+        assert_eq!((slices, values), (None, shown.contains("showVal")));
+    }
+}
+
+#[test]
+fn bold_and_italic_come_from_the_text_of_the_whole_chart() {
+    let plots = format!("<c:barChart>{}</c:barChart>", series("A", &["1"], ""));
+    let look = |attributes: &str| {
+        let text = format!(
+            r#"</c:chart><c:txPr><a:p><a:pPr><a:defRPr {attributes}/></a:pPr></a:p></c:txPr>"#
+        );
+        match &object(&import(&part(&plots, "").replace("</c:chart>", &text))).kind {
+            ObjectKind::Chart { bold, italic, .. } => (*bold, *italic),
+            other => panic!("expected a chart, got {other:?}"),
+        }
+    };
+    assert_eq!(look(""), (false, false));
+    assert_eq!(look(r#"b="1""#), (true, false));
+    assert_eq!(look(r#"b="0" i="1""#), (false, true));
 }

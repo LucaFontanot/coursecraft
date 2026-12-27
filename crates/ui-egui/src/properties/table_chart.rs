@@ -2230,6 +2230,16 @@ fn chart_format_label(fmt: coursecraft_course::ChartNumberFormat) -> &'static st
     }
 }
 
+fn chart_slice_labels_label(labels: coursecraft_course::ChartSliceLabels) -> &'static str {
+    use coursecraft_course::ChartSliceLabels;
+    match labels {
+        ChartSliceLabels::None => crate::tl!("None"),
+        ChartSliceLabels::Value => crate::tl!("Value"),
+        ChartSliceLabels::Percent => crate::tl!("Percent"),
+        ChartSliceLabels::ValuePercent => crate::tl!("Value and percent"),
+    }
+}
+
 /// What the author is typing in the Chart section, and the chart it belongs to.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct ChartPropDrafts {
@@ -2395,7 +2405,7 @@ pub(super) fn show_chart_controls(
     actions: &mut Vec<(&'static str, Json)>,
 ) -> bool {
     use coursecraft_course::{
-        CHART_MAX_AFFIX_CHARS, ChartKind, ChartLegendPosition, ChartNumberFormat,
+        CHART_MAX_AFFIX_CHARS, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSliceLabels,
     };
     let (theme, slide_id) = (&course.theme, slide.id.as_str());
 
@@ -2408,6 +2418,7 @@ pub(super) fn show_chart_controls(
         category_axis_title,
         value_axis_title,
         show_values,
+        slice_labels,
         patterns,
         number_format,
         prefix,
@@ -2416,6 +2427,8 @@ pub(super) fn show_chart_controls(
         max,
         font,
         text_size,
+        bold,
+        italic,
         text_color,
         background,
     } = &obj.kind
@@ -2627,6 +2640,38 @@ pub(super) fn show_chart_controls(
 
         // Value labels & Patterns
         inspector_row(ui, crate::tl!("Value labels"), |ui| {
+            // A pie can say its shares too, so one choice holds what other charts have
+            // as a switch.
+            if chart_kind.is_pie_like() {
+                let now = ChartSliceLabels::of(*slice_labels, *show_values);
+                egui::ComboBox::from_id_salt(("chart_slice_labels_combo", object_id))
+                    .width(ui.available_width().max(80.0))
+                    .selected_text(chart_slice_labels_label(now))
+                    .show_ui(ui, |ui| {
+                        for labels in [
+                            ChartSliceLabels::None,
+                            ChartSliceLabels::Value,
+                            ChartSliceLabels::Percent,
+                            ChartSliceLabels::ValuePercent,
+                        ] {
+                            if ui
+                                .selectable_label(now == labels, chart_slice_labels_label(labels))
+                                .clicked()
+                                && now != labels
+                            {
+                                actions.push((
+                                    "chart.set_options",
+                                    json!({
+                                        "slide": slide_id,
+                                        "object": object_id,
+                                        "slice_labels": labels,
+                                    }),
+                                ));
+                            }
+                        }
+                    });
+                return;
+            }
             let mut show = *show_values;
             if crate::widgets::checkbox(ui, &mut show, "").changed() {
                 actions.push((
@@ -2698,7 +2743,7 @@ pub(super) fn show_chart_controls(
                     .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_prefix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
-                    .hint_text(crate::widgets::hint_text(ui, "₹"))
+                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("None")))
                     .desired_width(f32::INFINITY),
             );
             if is_committed(&r, ui) && drafts.prefix != model_prefix {
@@ -2724,7 +2769,7 @@ pub(super) fn show_chart_controls(
                     .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_suffix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
-                    .hint_text(crate::widgets::hint_text(ui, crate::tl!(" kg")))
+                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("None")))
                     .desired_width(f32::INFINITY),
             );
             if is_committed(&r, ui) && drafts.suffix != model_suffix {
@@ -3083,6 +3128,30 @@ pub(super) fn show_chart_controls(
                     "chart.set_options",
                     json!({ "slide": slide_id, "object": object_id, "text_size": v }),
                 ));
+            }
+        });
+
+        inspector_row(ui, "Style", |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            for (key, on, label, tip) in [
+                (
+                    "bold",
+                    *bold,
+                    RichText::new("B").strong(),
+                    crate::tl!("Bold"),
+                ),
+                (
+                    "italic",
+                    *italic,
+                    RichText::new("I").italics(),
+                    crate::tl!("Italic"),
+                ),
+            ] {
+                if crate::widgets::mixed_toggle(ui, label, Some(on), tip).clicked() {
+                    let mut params = json!({ "slide": slide_id, "object": object_id });
+                    params[key] = json!(!on);
+                    actions.push(("chart.set_options", params));
+                }
             }
         });
 

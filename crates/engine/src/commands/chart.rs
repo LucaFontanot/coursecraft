@@ -2,9 +2,9 @@
 
 use coursecraft_course::{
     CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
-    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
-    MAX_TEXT_SIZE, Object, ObjectKind, Rect, chart_own_colors, language_uses_decimal_comma,
-    parse_chart_cells,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries,
+    ChartSliceLabels, Color, MAX_TEXT_SIZE, Object, ObjectKind, Rect, chart_own_colors,
+    language_uses_decimal_comma, parse_chart_cells,
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -53,6 +53,7 @@ struct ChartMut<'a> {
     category_axis_title: &'a mut Option<String>,
     value_axis_title: &'a mut Option<String>,
     show_values: &'a mut bool,
+    slice_labels: &'a mut Option<ChartSliceLabels>,
     patterns: &'a mut bool,
     number_format: &'a mut ChartNumberFormat,
     prefix: &'a mut Option<String>,
@@ -61,6 +62,8 @@ struct ChartMut<'a> {
     max: &'a mut Option<f64>,
     font: &'a mut Option<String>,
     text_size: &'a mut Option<f32>,
+    bold: &'a mut bool,
+    italic: &'a mut bool,
     text_color: &'a mut Option<Color>,
     background: &'a mut Option<Color>,
 }
@@ -83,6 +86,7 @@ fn chart_mut<'a>(
             category_axis_title,
             value_axis_title,
             show_values,
+            slice_labels,
             patterns,
             number_format,
             prefix,
@@ -91,6 +95,8 @@ fn chart_mut<'a>(
             max,
             font,
             text_size,
+            bold,
+            italic,
             text_color,
             background,
         } => Ok(ChartMut {
@@ -102,6 +108,7 @@ fn chart_mut<'a>(
             category_axis_title,
             value_axis_title,
             show_values,
+            slice_labels,
             patterns,
             number_format,
             prefix,
@@ -110,6 +117,8 @@ fn chart_mut<'a>(
             max,
             font,
             text_size,
+            bold,
+            italic,
             text_color,
             background,
         }),
@@ -270,6 +279,19 @@ fn default_sample_values(seed: &[f64], len: usize) -> Vec<Option<f64>> {
         .collect()
 }
 
+/// The `slice_labels` and `show_values` a command stores, or `None` when it names
+/// neither. `slice_labels` alone decides when it is there; `show_values` alone asks for
+/// the labels of a chart without it, so a pie has its shares and the value beside them.
+fn labels_param(cmd: &'static str, p: &Json) -> Result<Option<(Option<ChartSliceLabels>, bool)>> {
+    let slices: Option<ChartSliceLabels> = opt(cmd, p, "slice_labels")?;
+    let values: Option<bool> = opt(cmd, p, "show_values")?;
+    Ok(match (slices, values) {
+        (Some(labels), _) => Some(labels.stored()),
+        (None, Some(values)) => Some((None, values)),
+        (None, None) => None,
+    })
+}
+
 pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.insert";
     let was_valid = s.is_playable();
@@ -292,7 +314,9 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
         check_label(C, "value_axis_title", t)?;
     }
     let legend: ChartLegendPosition = opt(C, p, "legend")?.unwrap_or_default();
-    let show_values: bool = opt(C, p, "show_values")?.unwrap_or(false);
+    let (slice_labels, show_values) = labels_param(C, p)?.unwrap_or_default();
+    let bold: bool = opt(C, p, "bold")?.unwrap_or(false);
+    let italic: bool = opt(C, p, "italic")?.unwrap_or(false);
     let patterns: bool = opt(C, p, "patterns")?.unwrap_or(false);
     let number_format: ChartNumberFormat = opt(C, p, "number_format")?.unwrap_or_default();
     let prefix = normalize_opt_string(opt(C, p, "prefix")?);
@@ -410,6 +434,7 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
             category_axis_title,
             value_axis_title,
             show_values,
+            slice_labels,
             patterns,
             number_format,
             prefix,
@@ -418,6 +443,8 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
             max,
             font,
             text_size,
+            bold,
+            italic,
             text_color,
             background,
         },
@@ -555,7 +582,9 @@ pub(super) fn chart_set_options(s: &mut Session, p: &Json) -> Result<Json> {
 
     let chart_kind: Option<ChartKind> = opt(C, p, "chart_kind")?;
     let legend: Option<ChartLegendPosition> = opt(C, p, "legend")?;
-    let show_values: Option<bool> = opt(C, p, "show_values")?;
+    let labels = labels_param(C, p)?;
+    let bold: Option<bool> = opt(C, p, "bold")?;
+    let italic: Option<bool> = opt(C, p, "italic")?;
     let patterns: Option<bool> = opt(C, p, "patterns")?;
     let number_format: Option<ChartNumberFormat> = opt(C, p, "number_format")?;
 
@@ -679,10 +708,23 @@ pub(super) fn chart_set_options(s: &mut Session, p: &Json) -> Result<Json> {
         *chart.value_axis_title = v;
         changed = true;
     }
-    if let Some(v) = show_values
-        && *chart.show_values != v
+    if let Some((slice_labels, show_values)) = labels
+        && (*chart.slice_labels, *chart.show_values) != (slice_labels, show_values)
     {
-        *chart.show_values = v;
+        *chart.slice_labels = slice_labels;
+        *chart.show_values = show_values;
+        changed = true;
+    }
+    if let Some(v) = bold
+        && *chart.bold != v
+    {
+        *chart.bold = v;
+        changed = true;
+    }
+    if let Some(v) = italic
+        && *chart.italic != v
+    {
+        *chart.italic = v;
         changed = true;
     }
     if let Some(v) = patterns

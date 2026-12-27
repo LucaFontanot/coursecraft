@@ -558,3 +558,88 @@ fn the_two_colours_of_a_new_chart_differ_at_a_glance() {
         assert!(distance >= 0.18, "{colors:?}: {distance:.3}");
     }
 }
+
+#[test]
+fn numbers_take_the_marks_of_a_language() {
+    use crate::{ChartNumberFormat as Format, ChartNumberMarks as Marks};
+    let shown = |language: Option<&str>, value: f64| {
+        crate::format_chart_value_in(
+            value,
+            Format::Auto,
+            Some("v."),
+            Some(",-"),
+            Marks::of(language),
+        )
+    };
+    // The author's own words around the number stay as they are.
+    assert_eq!(shown(None, -1234.5), "-v.1,234.5,-");
+    assert_eq!(shown(Some("en-GB"), 1234.5), "v.1,234.5,-");
+    assert_eq!(shown(Some("it"), -1234.5), "-v.1.234,5,-");
+    assert_eq!(shown(Some("de-AT"), 1_234_567.0), "v.1.234.567,-");
+    assert_eq!(shown(Some("fr"), 1234.5), "v.1\u{a0}234,5,-");
+    assert_eq!(shown(Some("it"), f64::NAN), "\u{2014}");
+    let it = Marks::of(Some("it"));
+    let tick = crate::format_chart_tick_in(0.5, 0.5, 2.0, Format::Auto, None, None, it);
+    assert_eq!(tick, "0,5");
+    assert_eq!(crate::format_chart_share_in(1.0, 3.0, it), "33,3%");
+    assert_eq!(crate::format_chart_share(1.0, 3.0), "33.3%");
+}
+
+#[test]
+fn slices_say_what_is_stored_and_store_only_what_is_needed() {
+    use crate::ChartSliceLabels as Labels;
+    // A pie of an earlier release.
+    assert_eq!(Labels::of(None, false), Labels::Percent);
+    assert_eq!(Labels::of(None, true), Labels::ValuePercent);
+    for labels in [
+        Labels::None,
+        Labels::Value,
+        Labels::Percent,
+        Labels::ValuePercent,
+    ] {
+        let (slices, values) = labels.stored();
+        assert_eq!(Labels::of(slices, values), labels);
+        assert_eq!(values, labels.has_value());
+        assert_eq!(
+            slices.is_some(),
+            matches!(labels, Labels::None | Labels::Value)
+        );
+    }
+}
+
+#[test]
+fn a_bold_or_italic_chart_asks_for_those_faces() {
+    let faces = |more: &Json| {
+        let course = course(more);
+        let mut found = std::collections::BTreeSet::new();
+        crate::strings::visit_text_runs(&course, |at, _, _, weight, italic| {
+            if at.object.as_deref() == Some("chart") {
+                found.insert((weight, italic));
+            }
+        });
+        found.into_iter().collect::<Vec<_>>()
+    };
+    assert_eq!(faces(&json!({})), [(400, false), (700, false)]);
+    assert_eq!(faces(&json!({ "bold": true })), [(700, false)]);
+    assert_eq!(
+        faces(&json!({ "italic": true })),
+        [(400, true), (700, true)]
+    );
+}
+
+#[test]
+fn unused_options_are_left_out_of_the_file() {
+    let written = |more: &Json| {
+        let course = course(more);
+        serde_json::to_value(&course.scenes[0].slides[0].objects[0].kind).unwrap()
+    };
+    let plain = written(&json!({}));
+    for key in ["slice_labels", "bold", "italic", "show_values"] {
+        assert!(plain.get(key).is_none(), "{key}");
+    }
+    let set = json!({ "slice_labels": "none", "bold": true, "italic": true });
+    let kept = written(&set);
+    for key in ["slice_labels", "bold", "italic"] {
+        assert_eq!(kept[key], set[key]);
+    }
+}

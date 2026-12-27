@@ -147,14 +147,14 @@ trait StringSink {
         location: Location,
         label: impl FnOnce() -> String,
         text: &str,
-        _font: Option<&str>,
+        _face: ChartFace<'_>,
     ) {
         self.emit(location, label, text);
     }
 
     /// What a chart writes besides its words: the numbers, and the line that takes
     /// the place of an empty pie. Only font coverage needs it.
-    fn visit_chart_numbers(&mut self, _location: Location, _font: Option<&str>) {}
+    fn visit_chart_numbers(&mut self, _location: Location, _face: ChartFace<'_>) {}
 
     fn emit_runs(
         &mut self,
@@ -163,6 +163,22 @@ trait StringSink {
         text: &str,
         runs: &[TextRun],
     );
+}
+
+/// The look of a chart's text.
+#[derive(Clone, Copy)]
+struct ChartFace<'a> {
+    /// `None` for the font of the theme.
+    font: Option<&'a str>,
+    bold: bool,
+    italic: bool,
+}
+
+impl ChartFace<'_> {
+    /// The weights a chart draws in: its headings are bold in any case.
+    fn weights(self) -> &'static [u16] {
+        if self.bold { &[700] } else { &[400, 700] }
+    }
 }
 
 /// Visit visible strings before joining runs, preserving resolved font families and weights.
@@ -365,18 +381,20 @@ pub fn visit_text_runs(course: &Course, visit: impl FnMut(&Location, &str, &str,
             loc: Location,
             _: impl FnOnce() -> String,
             text: &str,
-            font: Option<&str>,
+            face: ChartFace<'_>,
         ) {
-            let family = self.env.resolve_family(font.unwrap_or_default(), false);
-            for weight in [400, 700] {
-                (self.visit)(&loc, text, family, weight, false);
+            let family = self
+                .env
+                .resolve_family(face.font.unwrap_or_default(), false);
+            for weight in face.weights() {
+                (self.visit)(&loc, text, family, *weight, face.italic);
             }
         }
 
-        fn visit_chart_numbers(&mut self, loc: Location, font: Option<&str>) {
+        fn visit_chart_numbers(&mut self, loc: Location, face: ChartFace<'_>) {
             let empty = self.env.course.chrome_string("chartNoPositiveData");
-            for text in ["0123456789-.,%e", empty] {
-                self.emit_chart(loc.clone(), String::new, text, font);
+            for text in ["0123456789-.,\u{a0}%e", empty] {
+                self.emit_chart(loc.clone(), String::new, text, face);
             }
         }
     }
@@ -1367,12 +1385,18 @@ fn walk_chart_strings<S: StringSink>(
         categories,
         series,
         font,
+        bold,
+        italic,
         ..
     } = kind
     else {
         return;
     };
-    let font = font.as_deref();
+    let face = ChartFace {
+        font: font.as_deref(),
+        bold: *bold,
+        italic: *italic,
+    };
     for (field, label_suffix, opt_text) in [
         ("title", "Chart title", title),
         (
@@ -1389,7 +1413,7 @@ fn walk_chart_strings<S: StringSink>(
                 at(field.to_owned()),
                 || format!("{object_place} › {label_suffix}"),
                 value,
-                font,
+                face,
             );
         }
     }
@@ -1398,7 +1422,7 @@ fn walk_chart_strings<S: StringSink>(
             at(format!("categories/{index}")),
             || format!("{object_place} › Category {}", index.saturating_add(1)),
             label,
-            font,
+            face,
         );
     }
     for (index, item) in series.iter().enumerate() {
@@ -1406,10 +1430,10 @@ fn walk_chart_strings<S: StringSink>(
             at(format!("series/{index}/name")),
             || format!("{object_place} › Series {}", index.saturating_add(1)),
             &item.name,
-            font,
+            face,
         );
     }
-    out.visit_chart_numbers(at("chart/numbers".to_owned()), font);
+    out.visit_chart_numbers(at("chart/numbers".to_owned()), face);
 }
 
 fn table_string_target<'a>(kind: &'a mut ObjectKind, rest: &str) -> Option<StringTarget<'a>> {

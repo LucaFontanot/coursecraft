@@ -3,7 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::chart::{
-    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, is_none_or_empty,
+    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, ChartSliceLabels,
+    is_none_or_empty,
 };
 use super::theme::{
     Baseline, Color, TextCaps, TextInsets, TextStyle, UnderlineStyle,
@@ -3375,6 +3376,10 @@ pub enum ObjectKind {
         value_axis_title: Option<String>,
         #[serde(default, skip_serializing_if = "is_false")]
         show_values: bool,
+        /// What the slices of a pie or doughnut say, where `show_values` cannot tell it.
+        /// Other charts keep it unused.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        slice_labels: Option<ChartSliceLabels>,
         #[serde(default, skip_serializing_if = "is_false")]
         patterns: bool,
         #[serde(default, skip_serializing_if = "ChartNumberFormat::is_default")]
@@ -3391,6 +3396,11 @@ pub enum ObjectKind {
         font: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         text_size: Option<f32>,
+        /// All the text bold. The title, the axis titles and the value labels always are.
+        #[serde(default, skip_serializing_if = "is_false")]
+        bold: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        italic: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         text_color: Option<Color>,
         #[serde(default, skip_serializing_if = "Option::is_none")]

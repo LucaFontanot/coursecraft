@@ -3,8 +3,8 @@
 
 use coursecraft_course::{
     CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
-    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
-    MAX_TEXT_SIZE, Object, ObjectKind, Rect, Timing,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries,
+    ChartSliceLabels, Color, MAX_TEXT_SIZE, Object, ObjectKind, Rect, Timing,
 };
 
 use crate::SkipKind;
@@ -13,7 +13,7 @@ use crate::archive::is_safe_relative_path;
 use crate::master_layout::{GroupTransform, clamp_object_frame};
 use crate::shapes::{normalized_pptx_rotation, xfrm_rotation};
 use crate::theme::{ThemePalette, resolve_solid_fill};
-use crate::xml_tree::{XmlNode, parse_emu, parse_emu_offset, parse_xml_tree};
+use crate::xml_tree::{XmlNode, attr_flag, parse_emu, parse_emu_offset, parse_xml_tree};
 
 /// Kinds of chart with no counterpart, and their names in the report.
 const UNSUPPORTED_CHART_ELEMENTS: &[(&str, &str)] = &[
@@ -471,11 +471,20 @@ fn chart_from_part(
     let category_axis_title = axis_title(category_axis);
     let value_axis_title = axis_title(plot_area.child("valAx"));
     let text = text_look(root, theme, font_scale);
+    let shows = |what: &str| plots.iter().any(|plot| shows_label(plot.node, what));
+    let (slice_labels, show_values) = match (pie_like, shows("showVal"), shows("showPercent")) {
+        (false, value, _) => (None, value),
+        (true, false, false) => ChartSliceLabels::None.stored(),
+        (true, true, false) => ChartSliceLabels::Value.stored(),
+        (true, false, true) => ChartSliceLabels::Percent.stored(),
+        (true, true, true) => ChartSliceLabels::ValuePercent.stored(),
+    };
     Ok(ObjectKind::Chart {
         chart_kind: kind,
         title: chart_title(chart_node, &series),
         legend: legend_position(chart_node),
-        show_values: plots.iter().any(|plot| shows_values(plot.node)),
+        show_values,
+        slice_labels,
         categories,
         series,
         category_axis_title,
@@ -488,6 +497,8 @@ fn chart_from_part(
         max,
         font: Some(text.font),
         text_size: text.size,
+        bold: text.bold,
+        italic: text.italic,
         text_color: text.color,
         background: None,
     })
@@ -519,13 +530,13 @@ fn legend_position(chart_node: &XmlNode) -> ChartLegendPosition {
 }
 
 /// Whether the plot group or one of its series writes its values.
-fn shows_values(plot: &XmlNode) -> bool {
+fn shows_label(plot: &XmlNode, what: &str) -> bool {
     std::iter::once(plot)
         .chain(plot.children_named("ser"))
         .filter_map(|holder| holder.child("dLbls"))
         .any(|labels| {
             !labels.child("delete").is_some_and(chart_bool_val)
-                && labels.child("showVal").is_some_and(chart_bool_val)
+                && labels.child(what).is_some_and(chart_bool_val)
         })
 }
 
@@ -534,6 +545,8 @@ struct TextLook {
     font: String,
     size: Option<f32>,
     color: Option<Color>,
+    bold: bool,
+    italic: bool,
 }
 
 /// The font is the deck's own when the chart names none; a size or a colour left
@@ -559,6 +572,8 @@ fn text_look(root: &XmlNode, theme: &ThemePalette, font_scale: f64) -> TextLook 
             .to_owned(),
         size,
         color: run.and_then(|run| resolve_solid_fill(run, theme)),
+        bold: run.is_some_and(|run| attr_flag(run, "b")),
+        italic: run.is_some_and(|run| attr_flag(run, "i")),
     }
 }
 

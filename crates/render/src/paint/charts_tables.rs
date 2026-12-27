@@ -503,8 +503,8 @@ pub(crate) fn cell_text_rect(rect: Rect, margins: [f32; 4], scale: f32) -> Rect 
 
 use coursecraft_course::{
     CHART_MAX_CATEGORIES, CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat,
-    Rgba, button_label_color, contrast_ratio, format_chart_share, format_chart_tick,
-    format_chart_value, pie_slice_weights, relative_luminance,
+    ChartSliceLabels, Rgba, button_label_color, contrast_ratio, format_chart_share_in,
+    format_chart_tick_in, format_chart_value_in, pie_slice_weights, relative_luminance,
 };
 use egui::epaint::{Mesh, Vertex};
 
@@ -1122,11 +1122,12 @@ fn pie_slice_color(chart: &ResolvedChart, index: usize) -> Color32 {
 }
 
 fn fmt_val(chart: &ResolvedChart, v: f64) -> String {
-    format_chart_value(
+    format_chart_value_in(
         v,
         chart.number_format,
         chart.prefix.as_deref(),
         chart.suffix.as_deref(),
+        chart.number_marks,
     )
 }
 
@@ -1140,13 +1141,14 @@ fn fmt_tick(chart: &ResolvedChart, axis: &AxisScale, v: f64) -> String {
         .fold(0.0_f64, f64::max)
         .max(axis.min.abs())
         .max(axis.max.abs());
-    format_chart_tick(
+    format_chart_tick_in(
         v,
         axis.step,
         max_abs,
         chart.number_format,
         chart.prefix.as_deref(),
         chart.suffix.as_deref(),
+        chart.number_marks,
     )
 }
 
@@ -1224,8 +1226,8 @@ fn chart_font_id(painter: &Painter, chart: &ResolvedChart, bold: bool, size: f32
     crate::font::slide_font_named(
         painter.ctx(),
         chart.font.as_deref(),
-        bold,
-        false,
+        bold || chart.bold,
+        chart.italic,
         size.max(1.0),
     )
 }
@@ -4144,7 +4146,9 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
     }
 
     // Direct labels carry meaning without colour alone; draw only where they fit without overlapping.
-    let show_direct_labels = !st.is_tiny && radius >= 34.0 * st.scale;
+    let labels = chart.slice_labels;
+    let show_direct_labels =
+        labels != ChartSliceLabels::None && !st.is_tiny && radius >= 34.0 * st.scale;
     if show_direct_labels {
         let ring_thickness = if is_doughnut {
             radius - inner_r
@@ -4200,10 +4204,12 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
                 st.dimmed,
                 st.opacity,
             );
-            let p_str = format_chart_share(weight, total_weight);
-            let candidate_sets: Vec<Vec<(String, bool)>> = if st.show_value_labels {
+            let p_str = format_chart_share_in(weight, total_weight, chart.number_marks);
+            let candidate_sets: Vec<Vec<(String, bool)>> = if labels.has_value() {
                 let v_str = fmt_val(chart, val);
-                if v_str == p_str {
+                if !labels.has_percent() {
+                    vec![vec![(v_str, true)]]
+                } else if v_str == p_str {
                     vec![vec![(p_str, false)]]
                 } else {
                     vec![

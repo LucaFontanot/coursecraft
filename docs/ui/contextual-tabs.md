@@ -184,7 +184,7 @@ shows a further language, double-clicking opens the translations of the chart's 
 | Type ↘ | Chart Type ▾ | LS | `chart.set_options` `{chart_kind}` | ✅ | menu only: Column chart, Stacked column chart, Bar chart, Stacked bar chart, Line chart, Pie chart, Doughnut chart |
 | Data ↘ | Edit Data… | L | `ContextOp::ChartEditData` | ✅ | opens the Chart Data Grid modal (plain labels and numbers, paste TSV/CSV, add/delete/reorder, single `chart.set_data` undo step) |
 | Elements ↘ | Legend ▾ | SS | `chart.set_options` `{legend}` | ✅ | menu only: Bottom, Top, Left, Right, None |
-| | Value Labels | T | `chart.set_options` `{show_values}` | ✅ | toggles data values on bars, points and slices |
+| | Value Labels | T | `chart.set_options` `{show_values}`, for a pie or doughnut `{slice_labels}` | ✅ | toggles data values on bars, points and slices; the percentages of a pie stay as they are (Properties › Chart chooses None, Value, Percent or both) |
 | | Patterns | T | `chart.set_options` `{patterns}` | ✅ | draws distinct patterns on bars to help people who cannot tell the colours apart |
 | | Number Format ▾ | SS | `chart.set_options` `{number_format}` | ✅ | menu only: Auto, Integer, Decimal, Percent (optional prefix and suffix live in Properties › Chart) |
 | Size and Position ↘ | Position X/Y, Size W/H | N | `object.set_frame` | ✅ | reuses `SIZE_AND_POSITION`; ↘ opens Properties › Object › Size and Position |

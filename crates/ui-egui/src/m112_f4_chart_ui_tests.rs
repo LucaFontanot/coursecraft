@@ -829,6 +829,7 @@ fn m112_f4_6_3_default_names_use_translate_with() {
     assert_eq!(parsed.series_names, vec!["Series 1", "Series 2"]);
 
     let mut editor = ChartDataEditor {
+        decimal_comma: false,
         course_epoch: 0,
         last_revision: 0,
         dirty: false,

@@ -2,8 +2,9 @@
 //! columns and each category heads its row, so a value is read with both.
 
 use coursecraft_course::{
-    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, ChartKind, ChartSeries, Course,
-    Object, ObjectKind, fill, format_chart_share, format_chart_value, pie_slice_weights,
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, ChartKind, ChartNumberMarks,
+    ChartSeries, Course, Object, ObjectKind, fill, format_chart_share_in, format_chart_value_in,
+    pie_slice_weights,
 };
 use coursecraft_logic::Player;
 use egui::{Rect, pos2};
@@ -180,6 +181,7 @@ pub(super) fn push_chart_nodes(
     let size = (categories.len().saturating_add(1), header.len());
     push_row(nodes, key, frame, size, 0, header);
 
+    let marks = ChartNumberMarks::of(course.slides_language());
     let no_data = course.chrome_string("chartNoData");
     // The slices come in the order of the categories.
     let mut slices = slices.into_iter().peekable();
@@ -189,7 +191,13 @@ pub(super) fn push_chart_nodes(
             value_at(one, category).map_or_else(
                 || no_data.to_owned(),
                 |value| {
-                    format_chart_value(value, *number_format, prefix.as_deref(), suffix.as_deref())
+                    format_chart_value_in(
+                        value,
+                        *number_format,
+                        prefix.as_deref(),
+                        suffix.as_deref(),
+                        marks,
+                    )
                 },
             )
         }));
@@ -198,7 +206,7 @@ pub(super) fn push_chart_nodes(
             let slice = slices.next_if(|(place, ..)| *place == category);
             let value = series.first().and_then(|one| value_at(one, category));
             cells.push(match (slice, value) {
-                (Some((_, _, weight)), _) => format_chart_share(weight, whole),
+                (Some((_, _, weight)), _) => format_chart_share_in(weight, whole, marks),
                 (None, Some(_)) => NO_SHARE.to_owned(),
                 (None, None) => no_data.to_owned(),
             });

@@ -2777,10 +2777,13 @@ struct Look {
 struct ChartLook {
     legend: coursecraft_course::ChartLegendPosition,
     show_values: bool,
+    slice_labels: Option<coursecraft_course::ChartSliceLabels>,
     patterns: bool,
     number_format: coursecraft_course::ChartNumberFormat,
     font: Option<String>,
     text_size: Option<f32>,
+    bold: bool,
+    italic: bool,
     text_color: Option<Color>,
     background: Option<Color>,
     series_colors: Vec<Option<Color>>,
@@ -2925,10 +2928,13 @@ fn look_of(object: &Object) -> Look {
         ObjectKind::Chart {
             legend,
             show_values,
+            slice_labels,
             patterns,
             number_format,
             font,
             text_size,
+            bold,
+            italic,
             text_color,
             background,
             series,
@@ -2937,10 +2943,13 @@ fn look_of(object: &Object) -> Look {
             look.chart_look = Some(ChartLook {
                 legend: *legend,
                 show_values: *show_values,
+                slice_labels: *slice_labels,
                 patterns: *patterns,
                 number_format: *number_format,
                 font: font.clone(),
                 text_size: *text_size,
+                bold: *bold,
+                italic: *italic,
                 text_color: text_color.clone(),
                 background: background.clone(),
                 series_colors: series.iter().map(|s| s.color.clone()).collect(),
@@ -3012,10 +3021,13 @@ fn apply_look_to_chart(kind: &mut ObjectKind, look: &Look) {
     let ObjectKind::Chart {
         legend,
         show_values,
+        slice_labels,
         patterns,
         number_format,
         font,
         text_size,
+        bold,
+        italic,
         text_color,
         background,
         series,
@@ -3027,10 +3039,13 @@ fn apply_look_to_chart(kind: &mut ObjectKind, look: &Look) {
     if let Some(chart) = &look.chart_look {
         *legend = chart.legend;
         *show_values = chart.show_values;
+        *slice_labels = chart.slice_labels;
         *patterns = chart.patterns;
         *number_format = chart.number_format;
         font.clone_from(&chart.font);
         *text_size = chart.text_size;
+        *bold = chart.bold;
+        *italic = chart.italic;
         text_color.clone_from(&chart.text_color);
         background.clone_from(&chart.background);
         for (dst, src_color) in series.iter_mut().zip(&chart.series_colors) {
@@ -3039,6 +3054,8 @@ fn apply_look_to_chart(kind: &mut ObjectKind, look: &Look) {
     } else if let Some(src) = &look.text_style {
         *font = (!src.font.is_empty()).then(|| src.font.clone());
         *text_color = Some(src.color.clone());
+        *bold = coursecraft_course::effective_weight(src.bold, src.weight) >= 600;
+        *italic = src.italic;
     }
 }
 

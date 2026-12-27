@@ -396,14 +396,20 @@ pub struct ResolvedChart {
     pub category_axis_title: Option<String>,
     pub value_axis_title: Option<String>,
     pub show_values: bool,
+    /// What the slices of a pie or doughnut say.
+    pub slice_labels: coursecraft_course::ChartSliceLabels,
     pub patterns: bool,
     pub number_format: coursecraft_course::ChartNumberFormat,
+    /// The decimal and grouping marks of the slides' language.
+    pub number_marks: coursecraft_course::ChartNumberMarks,
     pub prefix: Option<String>,
     pub suffix: Option<String>,
     pub min: Option<f64>,
     pub max: Option<f64>,
     pub font: Option<String>,
     pub text_size: Option<f32>,
+    pub bold: bool,
+    pub italic: bool,
     pub text_color: egui::Color32,
     pub background: Option<egui::Color32>,
     pub rtl: bool,
@@ -1513,6 +1519,7 @@ fn resolve_chart(
     category_axis_title: &Option<String>,
     value_axis_title: &Option<String>,
     show_values: bool,
+    slice_labels: Option<coursecraft_course::ChartSliceLabels>,
     patterns: bool,
     number_format: coursecraft_course::ChartNumberFormat,
     prefix: &Option<String>,
@@ -1521,6 +1528,7 @@ fn resolve_chart(
     max: Option<f64>,
     font: &Option<String>,
     text_size: Option<f32>,
+    (bold, italic): (bool, bool),
     text_color: &Option<coursecraft_course::Color>,
     background: &Option<coursecraft_course::Color>,
     default_txt_color: egui::Color32,
@@ -1610,14 +1618,18 @@ fn resolve_chart(
             .as_deref()
             .map(|t| truncate_utf8_bytes(t, coursecraft_course::CHART_MAX_LABEL_BYTES)),
         show_values,
+        slice_labels: coursecraft_course::ChartSliceLabels::of(slice_labels, show_values),
         patterns,
         number_format,
+        number_marks: coursecraft_course::ChartNumberMarks::default(),
         prefix: prefix.clone().filter(|s| !s.is_empty()),
         suffix: suffix.clone().filter(|s| !s.is_empty()),
         min,
         max,
         font: resolved_font,
         text_size,
+        bold,
+        italic,
         text_color: resolved_text_color,
         background: resolved_background,
         rtl: false,
@@ -1761,10 +1773,12 @@ fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> String {
     s.get(..end).unwrap_or_default().to_owned()
 }
 
-/// Stamp course-level RTL direction and localized empty-pie text onto a composed chart item.
+/// Stamp what a chart takes from its course onto a composed chart item: the direction,
+/// the number marks and the text of an empty pie.
 pub fn stamp_authoring_chart_context(course: &Course, item: &mut DrawItem) {
     if let Visual::Chart(chart) = &mut item.visual {
         chart.rtl = crate::chrome::course_is_rtl(course);
+        chart.number_marks = coursecraft_course::ChartNumberMarks::of(course.slides_language());
         chart.no_positive_label = course.chrome_string("chartNoPositiveData").to_owned();
     }
 }
@@ -3874,6 +3888,7 @@ fn compose_object_opts(
             category_axis_title,
             value_axis_title,
             show_values,
+            slice_labels,
             patterns,
             number_format,
             prefix,
@@ -3882,6 +3897,8 @@ fn compose_object_opts(
             max,
             font,
             text_size,
+            bold,
+            italic,
             text_color,
             background,
         } => Visual::Chart(Box::new(resolve_chart(
@@ -3893,6 +3910,7 @@ fn compose_object_opts(
             category_axis_title,
             value_axis_title,
             *show_values,
+            *slice_labels,
             *patterns,
             *number_format,
             prefix,
@@ -3901,6 +3919,7 @@ fn compose_object_opts(
             *max,
             font,
             *text_size,
+            (*bold, *italic),
             text_color,
             background,
             default_txt_color,
@@ -6757,6 +6776,8 @@ fn fill_item_variables(player: &Player<'_>, item: &mut DrawItem) {
                 series.name = player.display_text(&series.name);
             }
             chart.rtl = crate::chrome::player_is_rtl(player);
+            chart.number_marks =
+                coursecraft_course::ChartNumberMarks::of(player.course().slides_language());
             chart.no_positive_label = player
                 .course()
                 .chrome_string("chartNoPositiveData")

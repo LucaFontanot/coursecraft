@@ -55,6 +55,7 @@ fn assert_chart_preserved_and_styled(obj: &coursecraft_course::Object) {
         text_size,
         text_color,
         background,
+        ..
     } = &obj.kind
     else {
         panic!("expected chart");

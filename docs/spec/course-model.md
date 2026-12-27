@@ -169,7 +169,7 @@ For freeform dragging, validation warns at each `drag.targets` entry that names 
 | `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
 | `chart` | `chart` (`column`, `bar`, `line` or `pie`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?}]`, `legend?`, `labels?`, `style?` |
 | `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `plain_header?`, `total_row?`, `first_column?`, `last_column?`, `banded_rows?`, `banded_columns?`, `style?` |
-| `chart` | `chart_kind` (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?, point_colors?}]`, `legend?` (`bottom` default, `top`, `left`, `right`, `none`), `category_axis_title?`, `value_axis_title?`, `show_values?`, `patterns?`, `number_format?` (`auto` default, `integer`, `decimal`, `percent`), `prefix?`, `suffix?`, `min?`, `max?`, `font?`, `text_size?`, `text_color?`, `background?` (see [Charts](#charts)) |
+| `chart` | `chart_kind` (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?, point_colors?}]`, `legend?` (`bottom` default, `top`, `left`, `right`, `none`), `category_axis_title?`, `value_axis_title?`, `show_values?`, `slice_labels?` (`none`, `value`, `percent`, `value_percent`), `patterns?`, `number_format?` (`auto` default, `integer`, `decimal`, `percent`), `prefix?`, `suffix?`, `min?`, `max?`, `font?`, `text_size?`, `bold?`, `italic?`, `text_color?`, `background?` (see [Charts](#charts)) |
 | `hotspot` | `shape?` (`rect` default, `oval`, `freeform`), `points? [{x,y}]` (`0..=1` fractions, `freeform` only), `label?` (accessible name) (see [Hotspots](#hotspots)) |
 
 `style.direction` is `horizontal` (the default, omitted), `vertical` (all text turned 90° clockwise), `vertical270` or `stacked`: upright letters one under the other, each paragraph in its own column, columns from left to right. With `wrap`, a column higher than the box goes on in the next one. As for turned text, `align` places the letters along their own direction (`left` at the top, `right` at the bottom) and `valign` across it (`top` at the left edge, `bottom` at the right). Bullets, indents, tab stops and `columns` do not apply to stacked text, and a box with `autofit: grow` keeps its size. Stacked text shows its first 4,000 letters; validation warns about more.
@@ -664,10 +664,22 @@ A `chart` object stores editable series data and display options (`chart_kind`: 
 - `title`, `category_axis_title`, and `value_axis_title`: optional strings, each at most 256 bytes.
 - `show_values` (default `false`, omitted) and `patterns` (default `false`, omitted) control
   value labels and optional bar fill patterns.
+- `slice_labels` (omitted when the default applies) is what the slices of a pie or doughnut say:
+  `none`, `value`, `percent` or `value_percent`. It wins there over `show_values`; other charts
+  ignore it. Left out, a slice says its share, and its value too when `show_values` is `true`.
+  `chart.insert` and `chart.set_options` write both fields from `slice_labels`, in as few as it
+  takes: `none` is `"slice_labels": "none"`, `value` is `"show_values": true, "slice_labels":
+  "value"`, `percent` is neither and `value_percent` is `"show_values": true`. `show_values` alone
+  drops a stored `slice_labels`.
 - `min` and `max`: optional finite axis bounds; when both are set, `min < max`.
 - `font`, `text_size` (slide pixels, positive and at most `MAX_TEXT_SIZE`, omitted for automatic
   sizing from the frame), `text_color` (`#RRGGBB` or `#RRGGBBAA`), and `background`: optional
-  styling overrides.
+  styling overrides. `bold` and `italic` (default `false`, omitted) apply to all the text of the
+  chart; the title, the axis titles and the value labels are bold either way.
+- Numbers are written with the marks of the language the slides are shown in, on the slide, in the
+  table for screen readers and in the text of page exports: `1.234,5` where the decimal sign is a
+  comma and thousands take a point, `1 234,5` with a no-break space where thousands take a space,
+  else `1,234.5`. `prefix` and `suffix` stay as typed. The file always holds plain JSON numbers.
 - Validation warns when a pie or doughnut chart contains negative values or more than one series.
 - For screen readers, every chart emits a semantic `<table>` whose accessible label is
   `object.description` (with variable substitution) when non-empty, or a generated summary of the

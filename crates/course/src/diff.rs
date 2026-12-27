@@ -1257,8 +1257,9 @@ fn kind_part(key: &str) -> &'static str {
         | "autoplay" | "crop" | "source" | "loop" | "speed" | "narration" => "media",
         "style" | "autofit" | "outline" | "shape" | "adjust" | "columns" | "borders"
         | "header_row" | "color" | "icon" | "format" | "bar" | "chart_kind" | "legend"
-        | "number_format" | "show_values" | "patterns" | "prefix" | "suffix" | "min" | "max"
-        | "font" | "text_size" | "text_color" | "background" => "style",
+        | "number_format" | "show_values" | "slice_labels" | "bold" | "italic" | "patterns"
+        | "prefix" | "suffix" | "min" | "max" | "font" | "text_size" | "text_color"
+        | "background" => "style",
         _ => "settings",
     }
 }

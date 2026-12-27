@@ -206,3 +206,98 @@ fn automatic_colours_follow_a_change_of_theme() {
     assert_eq!(after[0].0, "#B00020");
     assert_ne!(before[0], after[0]);
 }
+
+/// The texts painted for the chart of a course.
+fn painted(course: &Course) -> Vec<String> {
+    fn walk(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(text) => out.push(text.galley.text().to_owned()),
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|one| walk(one, out)),
+            _ => {}
+        }
+    }
+    let slide = &course.scenes[0].slides[0];
+    let items = crate::compose_authoring(course, slide, None);
+    let ctx = egui::Context::default();
+    crate::font::install_course_fonts(&ctx, course, &NoMedia);
+    let mut out = Vec::new();
+    for _ in 0..3 {
+        out.clear();
+        let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let whole = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 360.0));
+            let at = crate::SlideTransform::fit(whole, course.slide_size).expect("fit");
+            crate::paint(
+                ui.painter(),
+                &at,
+                &items,
+                crate::Highlight::default(),
+                None,
+                Some(&course.theme),
+                None,
+            );
+        });
+        for clipped in &output.shapes {
+            walk(&clipped.shape, &mut out);
+        }
+        output.drop_without_applying_deltas();
+    }
+    out
+}
+
+fn pie(more: serde_json::Value) -> Course {
+    let mut kind = serde_json::json!({
+        "type": "chart", "chart_kind": "pie", "categories": ["One", "Two"], "legend": "none",
+        "series": [{ "name": "Share", "values": [1.5, 2.5] }]
+    });
+    if let (Some(kind), serde_json::Value::Object(more)) = (kind.as_object_mut(), more) {
+        kind.extend(more);
+    }
+    course(kind)
+}
+
+#[test]
+fn the_slices_say_what_the_author_chose() {
+    for (more, wanted) in [
+        // As in earlier releases.
+        (serde_json::json!({}), vec!["37.5%", "62.5%"]),
+        (
+            serde_json::json!({ "show_values": true }),
+            vec!["1.5", "37.5%", "2.5", "62.5%"],
+        ),
+        (serde_json::json!({ "slice_labels": "none" }), vec![]),
+        (
+            serde_json::json!({ "show_values": true, "slice_labels": "value" }),
+            vec!["1.5", "2.5"],
+        ),
+    ] {
+        assert_eq!(painted(&pie(more.clone())), wanted, "{more}");
+    }
+}
+
+#[test]
+fn a_chart_is_drawn_with_the_numbers_of_the_slides() {
+    let mut course = pie(serde_json::json!({ "show_values": true }));
+    course.language = Some("it".to_owned());
+    assert_eq!(painted(&course), ["1,5", "37,5%", "2,5", "62,5%"]);
+    course.shown = Some(coursecraft_course::ShownLanguage {
+        tag: "en".to_owned(),
+        slides: "en".to_owned(),
+        captions: "en".to_owned(),
+    });
+    assert_eq!(painted(&course), ["1.5", "37.5%", "2.5", "62.5%"]);
+}
+
+#[test]
+fn bold_and_italic_change_the_letters() {
+    let look = |more: serde_json::Value| {
+        let mut kind = chart("column");
+        if let (Some(kind), serde_json::Value::Object(more)) = (kind.as_object_mut(), more) {
+            kind.extend(more);
+        }
+        render(&course(kind)).pixels
+    };
+    let plain = look(serde_json::json!({}));
+    let bold = look(serde_json::json!({ "bold": true }));
+    let italic = look(serde_json::json!({ "italic": true }));
+    assert!(plain != bold && plain != italic && bold != italic);
+}

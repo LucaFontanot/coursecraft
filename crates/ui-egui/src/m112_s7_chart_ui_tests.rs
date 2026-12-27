@@ -236,6 +236,7 @@ fn assert_pie_reordered(h: &TestHarness, chart_id: &str, c1: &Option<Color>, c0:
 
 fn single_cell_editor(object_id: String) -> ChartDataEditor {
     ChartDataEditor {
+        decimal_comma: false,
         course_epoch: 0,
         last_revision: 0,
         dirty: false,

@@ -244,7 +244,7 @@ pub(crate) fn review_sections(
         && layer.is_none()
         && let Some(question) = &slide.question
     {
-        answer_lines(slide, question, &mut sink);
+        answer_lines(slide, question, course.slides_language(), &mut sink);
         close("Answers", &mut sink);
     }
     if options.include_alt_text {
@@ -405,7 +405,7 @@ fn choice_words(choice: &Choice) -> &str {
         .unwrap_or(&choice.id)
 }
 
-fn answer_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
+fn answer_lines(slide: &Slide, question: &Question, language: Option<&str>, sink: &mut Sink) {
     if let Some(prompt) = non_blank(&question.prompt) {
         sink.add(&["Question: ", prompt]);
     }
@@ -477,7 +477,7 @@ fn answer_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
         }
         QuestionKind::ShortAnswer | QuestionKind::Essay => sink.add(&["Not graded."]),
     }
-    feedback_lines(slide, question, sink);
+    feedback_lines(slide, question, language, sink);
 }
 
 fn numeric_words(answer: &coursecraft_course::NumericAnswer) -> String {
@@ -502,7 +502,8 @@ fn numeric_words(answer: &coursecraft_course::NumericAnswer) -> String {
 
 /// The words on each feedback layer the question shows. Buttons are left out.
 /// A layer several answers share is read once.
-fn feedback_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
+fn feedback_lines(slide: &Slide, question: &Question, language: Option<&str>, sink: &mut Sink) {
+    let marks = coursecraft_course::ChartNumberMarks::of(language);
     let mut layers: HashMap<&str, String> = HashMap::new();
     let mut add = |sink: &mut Sink, label: &[&str], id: &str| {
         if !sink.room() {
@@ -517,7 +518,7 @@ fn feedback_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
                     .objects
                     .iter()
                     .filter(|o| !matches!(o.kind, ObjectKind::Button { .. }))
-                    .flat_map(crate::pages::object_texts),
+                    .flat_map(|o| crate::pages::object_texts(o, marks)),
                 " / ",
                 sink.left.saturating_add(1),
             )

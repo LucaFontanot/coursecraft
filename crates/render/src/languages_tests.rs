@@ -138,7 +138,6 @@ fn a_rendered_slide_is_in_the_language_of_the_slides() {
 }
 
 #[test]
-#[ignore = "chart numbers do not follow the language of the slides yet"]
 fn a_chart_is_read_with_the_numbers_of_the_slides() {
     let mut course = course("it", "en", "en");
     course.scenes[0].slides[0].objects = serde_json::from_value(json!([{

@@ -58,6 +58,9 @@ pub struct ChartDataEditor {
     pub dirty: bool,
     /// Course theme used to fill default colours when adding/moving/deleting categories.
     pub theme: Theme,
+    /// Whether the cells are written and read with a decimal comma, as the slides were
+    /// when the window opened.
+    pub decimal_comma: bool,
     pub slide_id: String,
     pub object_id: String,
     pub chart_kind: ChartKind,
@@ -507,6 +510,25 @@ pub fn parse_chart_number_with_mode(
 /// `Err(InvalidNumber)`.
 pub fn parse_cell(raw: &str) -> Result<Option<f64>, InvalidNumber> {
     parse_chart_number_with_mode(raw, false)
+}
+
+/// [`parse_cell`] for slides that write a decimal comma when `decimal_comma` is set:
+/// `1.234` is then a thousand. A decimal point that cannot part thousands still counts.
+fn read_cell(raw: &str, decimal_comma: bool) -> Result<Option<f64>, InvalidNumber> {
+    if !decimal_comma {
+        return parse_cell(raw);
+    }
+    parse_chart_number_with_mode(raw, true).or_else(|_| parse_cell(raw))
+}
+
+/// A number as a cell shows it, which [`read_cell`] reads back exactly.
+fn write_cell(value: f64, decimal_comma: bool) -> String {
+    let text = format_num_for_cell(Some(value));
+    if decimal_comma {
+        text.replace('.', ",")
+    } else {
+        text
+    }
 }
 
 /// True when a cell clearly uses a comma as its decimal separator.
@@ -1110,6 +1132,7 @@ impl ChartDataEditor {
             last_revision: 0,
             dirty: false,
             theme: Theme::default(),
+            decimal_comma: false,
             slide_id,
             object_id,
             chart_kind: *chart_kind,
@@ -1122,6 +1145,20 @@ impl ChartDataEditor {
             paste_text: String::new(),
             status_note: None,
         })
+    }
+
+    /// Write the numbers of the cells with a decimal comma, or with a point. Text that is
+    /// no number stays as it is.
+    fn write_numbers(&mut self, decimal_comma: bool) {
+        let before = std::mem::replace(&mut self.decimal_comma, decimal_comma);
+        for series in &mut self.series {
+            for (index, cell) in series.cells.iter_mut().enumerate() {
+                let refused = series.rejected.get(index).copied().unwrap_or(false);
+                if !refused && let Ok(Some(value)) = read_cell(cell, before) {
+                    *cell = write_cell(value, decimal_comma);
+                }
+            }
+        }
     }
 
     /// True if a category or series label exceeds [`CHART_MAX_LABEL_BYTES`].
@@ -1159,7 +1196,9 @@ impl ChartDataEditor {
         if ser.rejected.get(row).copied().unwrap_or(false) {
             return true;
         }
-        ser.cells.get(row).is_some_and(|c| parse_cell(c).is_err())
+        ser.cells
+            .get(row)
+            .is_some_and(|c| read_cell(c, self.decimal_comma).is_err())
     }
 
     /// True if every value cell parses as either blank (`None`) or a finite `f64`
@@ -1260,6 +1299,8 @@ impl ChartDataEditor {
                 }
             })
             .collect();
+        let decimal_comma = std::mem::take(&mut self.decimal_comma);
+        self.write_numbers(decimal_comma);
         self.status_note = trimmed_note(parsed.truncated_rows, parsed.truncated_cols);
         true
     }
@@ -1320,7 +1361,12 @@ impl ChartDataEditor {
                         };
                         let (value, refused) = pasted_value(cell, decimal_comma_mode);
                         if let Some(slot) = series.cells.get_mut(at) {
-                            *slot = value;
+                            *slot = match parse_cell(&value) {
+                                Ok(Some(number)) if !refused && self.decimal_comma => {
+                                    write_cell(number, true)
+                                }
+                                _ => value,
+                            };
                         }
                         if let Some(flag) = series.rejected.get_mut(at) {
                             *flag = refused;
@@ -1345,7 +1391,7 @@ impl ChartDataEditor {
                 values: s
                     .cells
                     .iter()
-                    .map(|cell| parse_cell(cell).ok().flatten())
+                    .map(|cell| read_cell(cell, self.decimal_comma).ok().flatten())
                     .collect(),
                 color: s.color.clone(),
                 point_colors: Vec::new(),
@@ -1518,7 +1564,7 @@ impl ChartDataEditor {
             let mut values = Vec::with_capacity(cat_len);
             for i in 0..cat_len {
                 let raw = s.cells.get(i).map(String::as_str).unwrap_or("");
-                let v = parse_cell(raw).ok()?;
+                let v = read_cell(raw, self.decimal_comma).ok()?;
                 values.push(v);
             }
             let mut obj = serde_json::Map::new();
@@ -1545,7 +1591,7 @@ impl ChartDataEditor {
 pub(crate) fn open_state(
     course_epoch: u64,
     revision: u64,
-    theme: &Theme,
+    course: &coursecraft_course::Course,
     state_edit_locked: bool,
     slide_id: String,
     object: &coursecraft_course::Object,
@@ -1560,7 +1606,8 @@ pub(crate) fn open_state(
         ChartDataEditor::from_object(slide_id, object.id.clone(), &object.kind).map(|mut state| {
             state.course_epoch = course_epoch;
             state.last_revision = revision;
-            state.theme = theme.clone();
+            state.theme = course.theme.clone();
+            state.write_numbers(crate::properties::decimal_comma(course));
             state
         }),
     )
@@ -1582,7 +1629,7 @@ pub fn open(editor: &mut Editor, slide_id: &str, object_id: &str) {
     match open_state(
         editor.course_epoch(),
         editor.session.revision,
-        &editor.session.course.theme,
+        &editor.session.course,
         state_edit_locked,
         slide_id.to_owned(),
         object,
@@ -1609,6 +1656,7 @@ fn format_affix_badge(
     number_format: ChartNumberFormat,
     prefix: Option<&str>,
     suffix: Option<&str>,
+    marks: coursecraft_course::ChartNumberMarks,
 ) -> String {
     let sample = match number_format {
         ChartNumberFormat::Auto => 1234.5,
@@ -1616,7 +1664,7 @@ fn format_affix_badge(
         ChartNumberFormat::Decimal => 1234.5,
         ChartNumberFormat::Percent => 75.0,
     };
-    coursecraft_course::format_chart_value(sample, number_format, prefix, suffix)
+    coursecraft_course::format_chart_value_in(sample, number_format, prefix, suffix, marks)
 }
 
 /// The name screen readers say for a field of the grid.
@@ -1685,6 +1733,7 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                 refreshed.theme = theme.clone();
                 refreshed.paste_box_open = state.paste_box_open;
                 refreshed.paste_text = state.paste_text;
+                refreshed.write_numbers(state.decimal_comma);
                 state = refreshed;
             }
         } else {
@@ -1706,7 +1755,7 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
 
     // Several cells pasted into one field of the grid spread from there on. The field
     // itself must not see them.
-    let decimal_comma = crate::properties::decimal_comma(&editor.session.course);
+    let decimal_comma = state.decimal_comma;
     if !edit_blocked
         && let Some((row, column)) = ctx
             .memory(egui::Memory::focused)
@@ -1829,6 +1878,9 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                             state.number_format,
                             state.prefix.as_deref(),
                             state.suffix.as_deref(),
+                            coursecraft_course::ChartNumberMarks::of(
+                                editor.session.course.slides_language(),
+                            ),
                         );
                         ui.label(
                             egui::RichText::new(badge)
@@ -2126,7 +2178,7 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                                             cell_rect(data_row, series_x(s_idx), MIN_VAL_COL_W);
                                         let rejected_flag =
                                             ser.rejected.get(r_idx).copied().unwrap_or(false);
-                                        let valid = !rejected_flag && parse_cell(cell.as_str()).is_ok();
+                                        let valid = !rejected_flag && read_cell(cell.as_str(), decimal_comma).is_ok();
                                         let align = if rtl {
                                             egui::Align2::LEFT_CENTER
                                         } else {
