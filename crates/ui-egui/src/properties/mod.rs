@@ -1419,6 +1419,7 @@ impl PropertiesState {
                         self.table_inner_width = inner.width;
                     }
                 }
+                ObjectKind::Chart { .. } => {}
             }
             self.panel_target = obj.panel.clone().unwrap_or_default();
         }

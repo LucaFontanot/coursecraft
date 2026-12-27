@@ -1,5 +1,6 @@
 //! Serde types for `course.json`. See `docs/spec/course-model.md`.
 
+mod chart;
 #[cfg(test)]
 mod comments_tests;
 #[cfg(test)]
@@ -15,6 +16,11 @@ mod triggers;
 mod types;
 mod web_url;
 
+pub use chart::{
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
+    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, chart_default_series_color,
+    format_chart_value,
+};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,

@@ -298,6 +298,40 @@ fn object_texts(object: &Object) -> Vec<String> {
             .flat_map(|row| row.cells.iter())
             .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
+        ObjectKind::Chart {
+            title,
+            category_axis_title,
+            value_axis_title,
+            categories,
+            series,
+            number_format,
+            prefix,
+            suffix,
+            ..
+        } => {
+            let mut out = Vec::new();
+            for opt_text in [title, category_axis_title, value_axis_title]
+                .into_iter()
+                .flatten()
+            {
+                out.extend(non_empty(opt_text));
+            }
+            for cat in categories {
+                out.extend(non_empty(cat));
+            }
+            for item in series {
+                out.extend(non_empty(&item.name));
+                for value in item.values.iter().flatten() {
+                    out.push(coursecraft_course::format_chart_value(
+                        *value,
+                        *number_format,
+                        prefix.as_deref(),
+                        suffix.as_deref(),
+                    ));
+                }
+            }
+            out
+        }
         _ => Vec::new(),
     }
 }
@@ -331,4 +365,85 @@ fn cap_texts(texts: &mut Vec<String>, budget: usize) {
         }
     }
     *texts = kept;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use coursecraft_course::{
+        ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color, Rect, Timing,
+    };
+
+    #[test]
+    fn m112_s5_chart_export_pages_text() {
+        let obj = Object {
+            id: "chart_1".to_owned(),
+            name: "Sales by Quarter".to_owned(),
+            kind: ObjectKind::Chart {
+                chart_kind: ChartKind::Column,
+                title: Some("Sales by Quarter".to_owned()),
+                categories: vec!["Q1".to_owned(), "Q2".to_owned()],
+                series: vec![ChartSeries {
+                    name: "North".to_owned(),
+                    values: vec![Some(40.0), None],
+                    color: Color("#2F6FEB".to_owned()),
+                    point_colors: Vec::new(),
+                }],
+                legend: ChartLegendPosition::Bottom,
+                category_axis_title: Some("Quarter".to_owned()),
+                value_axis_title: Some("Revenue".to_owned()),
+                show_values: false,
+                patterns: false,
+                number_format: ChartNumberFormat::Integer,
+                prefix: Some("₹".to_owned()),
+                suffix: Some("k".to_owned()),
+                min: None,
+                max: None,
+                font: None,
+                text_size: None,
+                text_color: None,
+                background: None,
+            },
+            frame: Rect {
+                x: 100.0,
+                y: 100.0,
+                w: 600.0,
+                h: 360.0,
+            },
+            timing: Timing::default(),
+            states: Vec::new(),
+            initial_state: "normal".to_owned(),
+            state_transition_ms: 0,
+            entrance: None,
+            exit: None,
+            motion_paths: Vec::new(),
+            emphasis: Vec::new(),
+            focus_order: None,
+            decorative: false,
+            description: None,
+            group: None,
+            former_group: None,
+            panel: None,
+            rotation: 0.0,
+            flip_h: false,
+            flip_v: false,
+            opacity: 1.0,
+            shadow: None,
+            glow: None,
+            drag: None,
+            locked: false,
+            editor_hidden: false,
+            button_set: None,
+            placeholder: None,
+            stretch: false,
+            place: None,
+        };
+        let texts = object_texts(&obj);
+        assert!(texts.contains(&"Sales by Quarter".to_owned()));
+        assert!(texts.contains(&"Quarter".to_owned()));
+        assert!(texts.contains(&"Revenue".to_owned()));
+        assert!(texts.contains(&"Q1".to_owned()));
+        assert!(texts.contains(&"North".to_owned()));
+        assert!(texts.contains(&"₹40k".to_owned()));
+    }
 }

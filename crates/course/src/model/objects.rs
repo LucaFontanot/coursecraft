@@ -2,6 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::chart::{
+    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, is_none_or_empty,
+};
 use super::theme::{
     Baseline, Color, TextCaps, TextInsets, TextStyle, UnderlineStyle,
     deserialize_run_letter_spacing, deserialize_weight,
@@ -3159,6 +3162,42 @@ pub enum ObjectKind {
         /// Accessible name for the hotspot. Omitted when empty.
         #[serde(default, skip_serializing_if = "String::is_empty")]
         label: String,
+    },
+    /// An editable data chart rendered identically across canvas, player and exports.
+    Chart {
+        chart_kind: ChartKind,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        categories: Vec<String>,
+        series: Vec<ChartSeries>,
+        #[serde(default, skip_serializing_if = "ChartLegendPosition::is_default")]
+        legend: ChartLegendPosition,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        category_axis_title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value_axis_title: Option<String>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        show_values: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        patterns: bool,
+        #[serde(default, skip_serializing_if = "ChartNumberFormat::is_default")]
+        number_format: ChartNumberFormat,
+        #[serde(default, skip_serializing_if = "is_none_or_empty")]
+        prefix: Option<String>,
+        #[serde(default, skip_serializing_if = "is_none_or_empty")]
+        suffix: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        min: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        font: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        text_size: Option<f32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        text_color: Option<Color>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        background: Option<Color>,
     },
 }
 

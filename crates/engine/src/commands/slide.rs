@@ -4268,6 +4268,7 @@ pub(super) fn kind_prefix(kind: &ObjectKind) -> &'static str {
         ObjectKind::Path { .. } => "path",
         ObjectKind::Icon { .. } => "icon",
         ObjectKind::Table { .. } => "table",
+        ObjectKind::Chart { .. } => "chart",
         ObjectKind::Spotlight { .. } => "spotlight",
         ObjectKind::Hotspot { .. } => "hotspot",
     }

@@ -3467,7 +3467,7 @@ fn compose_object_opts(
         },
         // A spotlight's veil follows the player's clock: `spotlight_item`
         // draws it at play time.
-        ObjectKind::Spotlight { .. } => return None,
+        ObjectKind::Spotlight { .. } | ObjectKind::Chart { .. } => return None,
         ObjectKind::Hotspot {
             shape,
             points,

@@ -1229,6 +1229,8 @@ mod m110_s7_tests;
 #[cfg(test)]
 mod m110_s8_tests;
 #[cfg(test)]
+mod m112_s5_chart_tests;
+#[cfg(test)]
 mod m27_all_commands_undo_tests;
 #[cfg(test)]
 mod m29_state_commands_tests;

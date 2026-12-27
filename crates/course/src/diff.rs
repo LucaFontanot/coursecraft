@@ -1196,14 +1196,26 @@ fn part_of(key: &str) -> &'static str {
 fn kind_part(key: &str) -> &'static str {
     match key {
         "type" => "type",
-        "text" | "runs" | "paragraphs" | "label" | "placeholder" | "body" | "title" | "options"
-        | "rows" => "text",
+        "text"
+        | "runs"
+        | "paragraphs"
+        | "label"
+        | "placeholder"
+        | "body"
+        | "title"
+        | "options"
+        | "rows"
+        | "category_axis_title"
+        | "value_axis_title" => "text",
+        "categories" | "series" => "data",
         "fill" | "fill_style" => "fill",
         "alt" => "accessibility text",
         "src" | "poster" | "captions" | "trim" | "cues" | "volume" | "autoplay" | "crop"
         | "source" | "loop" | "speed" => "media",
         "style" | "autofit" | "outline" | "shape" | "adjust" | "columns" | "borders"
-        | "header_row" | "color" | "icon" | "format" | "bar" => "style",
+        | "header_row" | "color" | "icon" | "format" | "bar" | "chart_kind" | "legend"
+        | "number_format" | "show_values" | "patterns" | "prefix" | "suffix" | "min" | "max"
+        | "font" | "text_size" | "text_color" | "background" => "style",
         _ => "settings",
     }
 }

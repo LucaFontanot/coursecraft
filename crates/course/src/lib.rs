@@ -136,19 +136,21 @@ pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, BackgroundAudio, BankDraw, BaseSlideView, Baseline, Bevel, BevelProfile,
-    BuiltinCursor, BulletIcon, ButtonIcon, ButtonIconPosition, CHOICE_PICTURE_MAX_ALT,
-    CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders, Choice, ChoicePicture, ChromeMode, CmpOp,
-    Color, Comment, CommentStatus, CompletionStatus, Condition, ConnectorStyle, Course, CropRect,
-    Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE,
-    DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction,
-    DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event,
-    ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle,
-    FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape,
-    HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX,
-    IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR,
-    LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineEnd,
-    LineHeight, LineJoin, Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT,
-    MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS,
+    BuiltinCursor, BulletIcon, ButtonIcon, ButtonIconPosition, CHART_MAX_AFFIX_CHARS,
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, CHOICE_PICTURE_MAX_ALT,
+    CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders, ChartKind, ChartLegendPosition,
+    ChartNumberFormat, ChartSeries, Choice, ChoicePicture, ChromeMode, CmpOp, Color, Comment,
+    CommentStatus, CompletionStatus, Condition, ConnectorStyle, Course, CropRect, Cue,
+    DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL,
+    DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction, DragItem, DragSpec, Easing,
+    EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event, ExternalLrsSettings,
+    FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle, FrameKind, GlossaryEntry,
+    Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape, HotspotRegion, HotspotShape,
+    ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground,
+    IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineEnd, LineHeight, LineJoin,
+    Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_BEVEL_SIZE,
+    MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS,
     MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_CUES,
     MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
     MAX_GLOW_SIZE, MAX_GRADIENT_STOPS, MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS,
@@ -181,21 +183,22 @@ pub use model::{
     TimerFormat, Timing, TrackingMode, TrackingSettings, Transition, TransitionEffect, Trigger,
     Trim, UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp,
     VariableDef, VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES,
-    WebSource, WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
-    clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
-    clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
-    default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
-    default_theme_font, default_theme_text_color, effective_slider_handle_size, effective_weight,
-    embed_referrer_policy, fill, format_numeric_value, format_timer_text, icon_fill, icon_padding,
-    is_auto_builtin_state, is_image_src, is_language_tag_valid, is_safe_media_path,
-    is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key, is_valid_web_entry,
-    is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma, nearest_weight,
-    normalize_rotation, normalize_table_fractions, normalize_web_url, normalize_weight,
-    path_frame_and_points, placeholders, run_weight, safe_clamp, safe_clamp_ord, snap_to_step,
-    sort_and_repair_cues, table_cell_is_visible, table_cell_owners, table_fraction_offsets,
-    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
-    video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
-    youtube_embed_id,
+    WebSource, WordBankSegment, chart_default_series_color, chrome_string_default,
+    clamp_frame_thickness, clamp_letter_spacing, clamp_lottie_speed, clamp_opacity,
+    clamp_panel_offset, clamp_slider_handle_size, clamp_soft_edge, clamp_state_frame,
+    clamp_state_scale, clamp_state_transition_ms, d500, d1000, default_accent_color,
+    default_background_color, default_bar_color, default_bar_text_color, default_theme_font,
+    default_theme_text_color, effective_slider_handle_size, effective_weight,
+    embed_referrer_policy, fill, format_chart_value, format_numeric_value, format_timer_text,
+    icon_fill, icon_padding, is_auto_builtin_state, is_image_src, is_language_tag_valid,
+    is_safe_media_path, is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key,
+    is_valid_web_entry, is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma,
+    nearest_weight, normalize_rotation, normalize_table_fractions, normalize_web_url,
+    normalize_weight, path_frame_and_points, placeholders, run_weight, safe_clamp, safe_clamp_ord,
+    snap_to_step, sort_and_repair_cues, table_cell_is_visible, table_cell_owners,
+    table_fraction_offsets, timer_id_for_remaining_variable, timer_remaining_seconds,
+    timer_remaining_variable, video_host, video_watch_url, web_folder_within_caps,
+    word_bank_blanks_of, word_bank_segments, youtube_embed_id,
 };
 pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_objects};
 pub use outline::{
@@ -259,6 +262,7 @@ pub fn object_text_plain(kind: &ObjectKind) -> Option<String> {
                 Some(runs.iter().map(|r| r.text.as_str()).collect())
             }
         }
+        ObjectKind::Chart { title, .. } => title.clone(),
         _ => None,
     }
 }
@@ -1625,6 +1629,7 @@ pub fn is_disallowed_interactive_group_member(obj: &Object, question: Option<&Qu
                 | ObjectKind::Video { .. }
                 | ObjectKind::Marker { .. }
                 | ObjectKind::Table { .. }
+                | ObjectKind::Chart { .. }
         )
         || obj.drag.is_some()
     {
@@ -1690,6 +1695,8 @@ mod m110_s1_tests;
 mod m110_s3_tests;
 #[cfg(test)]
 mod m110_s6_tests;
+#[cfg(test)]
+mod m112_s5_chart_tests;
 #[cfg(test)]
 mod m29_state_validation_tests;
 #[cfg(test)]

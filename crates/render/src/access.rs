@@ -2092,7 +2092,8 @@ fn content_node(
         ObjectKind::Hotspot { .. }
         | ObjectKind::Marker { .. }
         | ObjectKind::ScrollPanel { .. }
-        | ObjectKind::Audio { .. } => {
+        | ObjectKind::Audio { .. }
+        | ObjectKind::Chart { .. } => {
             return None;
         }
         ObjectKind::Video { .. } => {
@@ -4233,7 +4234,8 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
         | ObjectKind::ScrollPanel { .. }
         | ObjectKind::Web { .. }
         | ObjectKind::Spotlight { .. }
-        | ObjectKind::Lottie { .. } => member
+        | ObjectKind::Lottie { .. }
+        | ObjectKind::Chart { .. } => member
             .description
             .as_deref()
             .filter(|s| !s.trim().is_empty())
@@ -4308,7 +4310,8 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         | ObjectKind::ScrollPanel { .. }
         | ObjectKind::Web { .. }
         | ObjectKind::Spotlight { .. }
-        | ObjectKind::Lottie { .. } => None,
+        | ObjectKind::Lottie { .. }
+        | ObjectKind::Chart { .. } => None,
     };
     text.or_else(|| {
         object
@@ -4329,6 +4332,7 @@ fn object_role_word<'a>(course: &'a Course, kind: &ObjectKind) -> &'a str {
         ObjectKind::Shape { .. } | ObjectKind::Path { .. } | ObjectKind::Icon { .. } => "shape",
         ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => "button",
         ObjectKind::Table { .. } => "table",
+        ObjectKind::Chart { .. } => "chart",
         ObjectKind::TextEntry { .. } => "textField",
         ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => "slider",
         ObjectKind::Checkbox { .. } => "checkbox",

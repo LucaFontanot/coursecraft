@@ -42,6 +42,7 @@ pub fn kind_name(kind: &ObjectKind) -> &'static str {
         ObjectKind::Path { .. } => tl!("Drawing"),
         ObjectKind::Icon { .. } => tl!("Icon"),
         ObjectKind::Table { .. } => tl!("Table"),
+        ObjectKind::Chart { .. } => tl!("Chart"),
         ObjectKind::Spotlight { .. } => tl!("Spotlight"),
         ObjectKind::Hotspot { .. } => tl!("Hotspot"),
     }

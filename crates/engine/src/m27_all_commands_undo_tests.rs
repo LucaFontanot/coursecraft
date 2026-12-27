@@ -878,6 +878,40 @@ fn fixture_session() -> Session {
     );
 
     let obj_table = make_table_obj("obj_table");
+    let obj_chart = base_object(
+        "obj_chart",
+        ObjectKind::Chart {
+            chart_kind: coursecraft_course::ChartKind::Column,
+            title: Some("Sales".into()),
+            categories: vec!["Q1".into(), "Q2".into()],
+            series: vec![coursecraft_course::ChartSeries {
+                name: "North".into(),
+                values: vec![Some(40.0), Some(60.0)],
+                color: Color("#2F6FEB".into()),
+                point_colors: Vec::new(),
+            }],
+            legend: coursecraft_course::ChartLegendPosition::Bottom,
+            category_axis_title: None,
+            value_axis_title: None,
+            show_values: false,
+            patterns: false,
+            number_format: coursecraft_course::ChartNumberFormat::Auto,
+            prefix: None,
+            suffix: None,
+            min: None,
+            max: None,
+            font: None,
+            text_size: None,
+            text_color: None,
+            background: None,
+        },
+        Rect {
+            x: 100.0,
+            y: 100.0,
+            w: 400.0,
+            h: 260.0,
+        },
+    );
     let mut obj_spot = base_object(
         "obj_spot",
         ObjectKind::Spotlight {
@@ -959,6 +993,7 @@ fn fixture_session() -> Session {
         obj_meter,
         obj_path,
         obj_table,
+        obj_chart,
         obj_spot,
         obj_hotspot,
         obj_ig1,
@@ -2096,6 +2131,37 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "table.format_cells",
             json!({ "slide": "slide1", "object": "obj_table", "row": 0, "column": 0, "rows": 2, "columns": 2, "fill": "#00FF00", "border": "outside", "line": { "color": "#FF0000", "width": 2 } }),
+        ),
+        (
+            "chart.insert",
+            json!({ "slide": "slide1", "chart_kind": "column", "title": "Inserted chart" }),
+        ),
+        (
+            "chart.set_data",
+            json!({
+                "slide": "slide1",
+                "object": "obj_chart",
+                "categories": ["Q1", "Q2", "Q3"],
+                "series": [{ "name": "North", "values": [10, null, 30] }]
+            }),
+        ),
+        (
+            "chart.set_options",
+            json!({
+                "slide": "slide1",
+                "object": "obj_chart",
+                "chart_kind": "bar",
+                "title": "Updated",
+                "show_values": true,
+                "patterns": true,
+                "prefix": "₹",
+                "suffix": "k",
+                "text_size": 14.0
+            }),
+        ),
+        (
+            "chart.set_series_color",
+            json!({ "slide": "slide1", "object": "obj_chart", "series": 0, "color": "#11AA55", "point": 1 }),
         ),
         (
             "trigger.add",
