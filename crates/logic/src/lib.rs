@@ -3245,37 +3245,35 @@ impl<'c> Player<'c> {
         )
     }
 
-    fn trigger_shows_clear_layer_in(
+    fn trigger_shows_clear_layer_in<'t>(
         &self,
         slide: &Slide,
         visible: &[&str],
-        trigger: &coursecraft_course::Trigger,
-    ) -> bool {
+        trigger: &'t coursecraft_course::Trigger,
+    ) -> Option<&'t str> {
         if trigger.disabled {
-            return false;
+            return None;
         }
         let coursecraft_course::Action::ShowLayer { layer: other_id } = &trigger.action else {
-            return false;
+            return None;
         };
         if self.st.visible_layers.iter().any(|v| v == other_id) {
-            return false;
+            return None;
         }
-        let Some(other) = slide.layer(other_id) else {
-            return false;
-        };
+        let other = slide.layer(other_id)?;
         if !other.hide_other_layers || Self::layer_blocks_base_seeking(other) {
-            return false;
+            return None;
         }
         if let Some(cond) = &trigger.condition
             && !self.eval(cond, 0)
         {
-            return false;
+            return None;
         }
-        matches!(
-            &trigger.when,
-            coursecraft_course::Event::Click { object }
-                if self.object_can_click_in(slide, visible, object)
-        )
+        let coursecraft_course::Event::Click { object } = &trigger.when else {
+            return None;
+        };
+        self.object_can_click_in(slide, visible, object)
+            .then_some(other_id.as_str())
     }
 
     /// Whether the learner can get the seekbar back to `wanted` (the base slide
@@ -3288,15 +3286,77 @@ impl<'c> Player<'c> {
         if !seek_bar_ok {
             return false;
         }
-        let mut visible: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
         if let Some(target_lid) = wanted
-            && !visible.contains(&target_lid)
+            && !self.st.visible_layers.iter().any(|lid| lid == target_lid)
         {
             return false;
         }
-        let max_rounds = visible.len();
+        self.peel_layers_until(slide, wanted, |visible| {
+            Self::can_seek_timeline_in(slide, visible, wanted)
+        })
+    }
+
+    /// Whether a base video can still be started: it plays or starts by itself, an author
+    /// trigger can start it, or the learner can click it once layers that can close now
+    /// are out of the way.
+    fn base_video_can_start(&self, slide: &Slide, obj: &coursecraft_course::Object) -> bool {
+        if self.st.media_playback.get(&obj.id) == Some(&MediaPlaybackState::Playing)
+            || matches!(
+                obj.kind,
+                ObjectKind::Video {
+                    autoplay: true,
+                    new_window: false,
+                    ..
+                }
+            )
+        {
+            return true;
+        }
+        let shown: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        let starts_it = |t: &coursecraft_course::Trigger| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    coursecraft_course::Action::PlayMedia { object }
+                        | coursecraft_course::Action::ToggleMedia { object } if *object == obj.id
+                )
+                && match &t.when {
+                    coursecraft_course::Event::Click { object } => {
+                        self.object_can_click_in(slide, &shown, object)
+                    }
+                    _ => true,
+                }
+        };
+        slide
+            .triggers
+            .iter()
+            .chain(
+                shown
+                    .iter()
+                    .filter_map(|lid| slide.layer(lid))
+                    .flat_map(|l| l.triggers.iter()),
+            )
+            .any(starts_it)
+            || self.peel_layers_until(slide, None, |visible| {
+                !visible
+                    .iter()
+                    .any(|lid| slide.layer(lid).is_some_and(|l| l.prevents_base_clicks()))
+            })
+    }
+
+    /// Take layers that can close now out of the visible ones, one a round, until `done`
+    /// holds for what is left. `false` when nothing more can close.
+    fn peel_layers_until(
+        &self,
+        slide: &Slide,
+        wanted: Option<&str>,
+        done: impl Fn(&[&str]) -> bool,
+    ) -> bool {
+        let mut visible: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        // One round per layer, and one more for a layer shown in place of the others.
+        let max_rounds = visible.len().saturating_add(1);
         for _ in 0..=max_rounds {
-            if Self::can_seek_timeline_in(slide, &visible, wanted) {
+            if done(&visible) {
                 return true;
             }
             let peel_idx = visible.iter().position(|&lid| {
@@ -3327,19 +3387,18 @@ impl<'c> Player<'c> {
                 continue;
             }
             if wanted.is_none() {
-                let shows_clear = slide
+                let shown_instead = slide
                     .triggers
                     .iter()
-                    .any(|t| self.trigger_shows_clear_layer_in(slide, &visible, t))
-                    || visible.iter().any(|&owner| {
-                        slide.layer(owner).is_some_and(|ol| {
-                            ol.triggers
-                                .iter()
-                                .any(|t| self.trigger_shows_clear_layer_in(slide, &visible, t))
-                        })
-                    });
-                if shows_clear {
-                    visible.clear();
+                    .chain(
+                        visible
+                            .iter()
+                            .filter_map(|owner| slide.layer(owner))
+                            .flat_map(|l| l.triggers.iter()),
+                    )
+                    .find_map(|t| self.trigger_shows_clear_layer_in(slide, &visible, t));
+                if let Some(other) = shown_instead {
+                    visible = vec![other];
                     continue;
                 }
             }
@@ -3379,6 +3438,10 @@ impl<'c> Player<'c> {
             }
             // A base video hidden by a visible layer is not drawn or reachable.
             if is_base && self.base_object_hidden(&obj.id) {
+                return false;
+            }
+            // A base video nobody can start any more never holds Next.
+            if is_base && !self.base_video_can_start(slide, obj) {
                 return false;
             }
             // Empty timing windows or windows starting past the timeline end never hold Next.

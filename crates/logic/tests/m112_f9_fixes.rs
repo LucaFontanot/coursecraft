@@ -1086,3 +1086,172 @@ fn m112_f9_1_a_failed_result_is_worked_out_once_not_on_every_tick() {
     assert_eq!(p.state().quiz_attempts, 1);
     assert_eq!(play_on(&mut p), 0);
 }
+
+/// A 4 s video that waits for a click, under a layer that keeps clicks off the slide.
+fn covered_video_course(via_button: bool, closable: bool) -> Course {
+    let mut l2 = serde_json::json!({
+        "id": "l2",
+        "name": "Cover",
+        "duration_ms": 10000,
+        "hide_other_layers": true,
+        "allow_seek": "auto",
+        "prevent_base_clicks": true,
+        "objects": [{
+            "id": "close",
+            "kind": { "type": "button", "label": "Close" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 30.0 }
+        }]
+    });
+    if closable {
+        l2["triggers"] = serde_json::json!([{
+            "when": { "event": "click", "object": "close" },
+            "action": { "action": "hide_layer", "layer": "l2" }
+        }]);
+    }
+    let l1 = serde_json::json!({
+        "id": "l1",
+        "name": "First",
+        "duration_ms": 10000,
+        "allow_seek": "no",
+        "objects": [{
+            "id": "to_l2",
+            "kind": { "type": "button", "label": "More" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 30.0 }
+        }],
+        "triggers": [{
+            "when": { "event": "click", "object": "to_l2" },
+            "action": { "action": "show_layer", "layer": "l2" }
+        }]
+    });
+    let first = if via_button { "l1" } else { "l2" };
+    guarded_course(
+        serde_json::json!({
+            "id": "s1",
+            "title": "Covered",
+            "duration_ms": 10000,
+            "objects": [{
+                "id": "v1",
+                "timing": { "start_ms": 0, "end_ms": 4000 },
+                "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": false },
+                "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+            }],
+            "layers": [l1, l2],
+            "triggers": [{
+                "when": { "event": "timeline_reaches", "ms": 5000 },
+                "action": { "action": "show_layer", "layer": first }
+            }]
+        }),
+        serde_json::json!({ "seekbar": "free", "next_requires": { "kind": "videos_watched" } }),
+    )
+}
+
+#[test]
+fn m112_f10_1_a_video_under_a_layer_that_never_closes_releases_next() {
+    for via_button in [false, true] {
+        for closable in [false, true] {
+            let c = covered_video_course(via_button, closable);
+            let mut p = Player::new(&c).expect("p");
+            p.handle(&Input::Start);
+            assert!(!p.can_next(), "nothing covers the video yet");
+            p.handle(&Input::Tick { ms: 5000 });
+            // Under the first of two layers one click is still left, so Next may wait.
+            if !via_button {
+                assert_eq!(p.can_next(), !closable, "closable {closable}");
+            }
+            if via_button {
+                p.handle(&Input::Click {
+                    object: "to_l2".into(),
+                });
+                assert_eq!(p.can_next(), !closable, "after the button");
+            }
+            p.handle(&Input::PlayerSeek { ms: 0 });
+            assert_eq!(p.can_next(), !closable, "after seeking back");
+        }
+    }
+}
+
+#[test]
+fn m112_f10_2_a_new_try_after_a_failure_reports_after_a_republish() {
+    let course = |build: &str, order: [&str; 2]| {
+        let q = |id: &str| {
+            let n = if id == "q1" { 1 } else { 2 };
+            mc_question(
+                id,
+                &format!("00000000-0000-4000-8000-00000000000{n}"),
+                10,
+                false,
+            )
+        };
+        let mut end = end_slide();
+        end["objects"] = serde_json::json!([{
+            "id": "again",
+            "kind": { "type": "button", "label": "Again" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 30.0 }
+        }, {
+            "id": "retry",
+            "kind": { "type": "button", "label": "Retry" },
+            "frame": { "x": 100.0, "y": 0.0, "w": 80.0, "h": 30.0 }
+        }]);
+        end["triggers"] = serde_json::json!([{
+            "when": { "event": "click", "object": "again" },
+            "action": { "action": "restart_course" }
+        }, {
+            "when": { "event": "click", "object": "retry" },
+            "action": { "action": "retry_quiz" }
+        }]);
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "f10-again",
+            "build_id": build,
+            "title": "Again",
+            "quiz": { "passing_percent": 50 },
+            "tracking": {
+                "mode": "all",
+                "slides_viewed": { "mode": "all" },
+                "quiz": {}
+            },
+            "scenes": [{ "id": "sc1", "title": "Main", "slides": [q(order[0]), q(order[1]), end] }]
+        });
+        Course::from_json(&json.to_string()).expect("course")
+    };
+    let passed = |fx: &[Effect]| {
+        fx.iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    Effect::Completion {
+                        status: CompletionStatus::Passed
+                    }
+                )
+            })
+            .count()
+    };
+    let c1 = course("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ["q1", "q2"]);
+    let c2 = course("cccccccc-cccc-4ccc-8ccc-cccccccccccc", ["q2", "q1"]);
+    let mut p = Player::new(&c1).expect("p");
+    p.handle(&Input::Start);
+    answer_mc(&mut p, "b");
+    p.handle(&Input::Next);
+    answer_mc(&mut p, "b");
+    p.handle(&Input::Next);
+    p.handle(&Input::Click {
+        object: "again".into(),
+    });
+    answer_mc(&mut p, "a");
+    p.handle(&Input::Next);
+    answer_mc(&mut p, "a");
+    let saved = encode_suspend(&c1, p.state());
+    assert_eq!(passed(&p.handle(&Input::Next)), 1, "without a republish");
+
+    let state = decode_suspend(&c2, &saved).expect("decode");
+    assert!(state.held_quiz.is_none());
+    let mut p = Player::resume(&c2, state).expect("resume");
+    p.handle(&Input::Start);
+    let fx = p.handle(&Input::GoTo {
+        slide: "end".into(),
+    });
+    assert_eq!(passed(&fx), 1, "{fx:?}");
+    let mut later = p.handle(&Input::Previous);
+    later.extend(p.handle(&Input::Next));
+    assert_eq!(passed(&later), 0, "reported once");
+}

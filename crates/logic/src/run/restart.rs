@@ -37,6 +37,8 @@ impl Player<'_> {
         // 3. A new launch's state. The epoch keeps counting so events queued before the
         // restart (and the rest of this event's triggers) never match the new visit.
         let old = std::mem::take(&mut self.st);
+        let failed_before = self.course.tracking.quiz.is_some()
+            && old.last_reported_quiz_status == Some(coursecraft_course::CompletionStatus::Failed);
         let start = if self.preview_subset.is_some() {
             match &self.preview_start_slide {
                 Some(id) => {
@@ -66,7 +68,8 @@ impl Player<'_> {
             time_spent: old.time_spent,
             slides_tracking_reported: old.slides_tracking_reported,
             variable_tracking_reported: old.variable_tracking_reported,
-            all_tracking_reported: old.all_tracking_reported,
+            // A failed result does not end the course: the new try reports its own.
+            all_tracking_reported: old.all_tracking_reported && !failed_before,
             ..PlayerState::default()
         };
         self.entered = false;

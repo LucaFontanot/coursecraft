@@ -733,6 +733,15 @@ impl<'c> Player<'c> {
             .position(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
     }
 
+    /// A failed result does not end the course: a new try reports its own.
+    fn allow_report_after_failure(&mut self) {
+        if self.course.tracking.quiz.is_some()
+            && self.st.last_reported_quiz_status == Some(CompletionStatus::Failed)
+        {
+            self.st.all_tracking_reported = false;
+        }
+    }
+
     pub(super) fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
         // Check first: with no question anywhere, warn and do nothing (or hit preview boundary).
         if !self.slides.iter().any(|s| s.question.is_some()) {
@@ -758,6 +767,7 @@ impl<'c> Player<'c> {
             .st
             .held_quiz
             .filter(|held| held.status == CompletionStatus::Passed);
+        self.allow_report_after_failure();
         self.st.answers.retain(|id, _| keep(id));
         self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();
