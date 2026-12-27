@@ -793,19 +793,42 @@ fn ensure_ordered_bounds(
     if let (None, Some(hi)) = (umin, umax) {
         let delta = (hi.abs() * 0.2).max(1.0);
         let next = hi - delta;
-        axis_min = if next.is_finite() && next < hi {
-            next
+        if next.is_finite() && next < hi {
+            axis_min = next;
+            axis_max = hi;
         } else {
-            hi - 1.0
-        };
+            let down = hi.next_down();
+            if down.is_finite() && down < hi {
+                axis_min = down;
+                axis_max = hi;
+            } else {
+                // `hi` is at `-f64::MAX`: push `axis_max` up instead of collapsing.
+                axis_min = hi;
+                let up = hi + delta;
+                axis_max = if up.is_finite() && up > hi {
+                    up
+                } else {
+                    hi.next_up()
+                };
+            }
+        }
     } else {
-        let delta = (axis_min.abs() * 0.2).max(1.0);
-        let next = axis_min + delta;
-        axis_max = if next.is_finite() && next > axis_min {
-            next
+        let lo = axis_min;
+        let delta = (lo.abs() * 0.2).max(1.0);
+        let next = lo + delta;
+        if next.is_finite() && next > lo {
+            axis_min = lo;
+            axis_max = next;
         } else {
-            axis_min + 1.0
-        };
+            // `axis_min` is near `f64::MAX`: pull `axis_min` down so the span stays usable.
+            axis_max = lo;
+            let down = lo - delta;
+            if down.is_finite() && down < lo {
+                axis_min = down;
+            } else {
+                axis_min = lo.next_down();
+            }
+        }
     }
     (axis_min, axis_max)
 }
@@ -1205,6 +1228,191 @@ fn chart_font_id(painter: &Painter, chart: &ResolvedChart, bold: bool, size: f32
         false,
         size.max(1.0),
     )
+}
+
+fn is_rtl_char(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0590}'..='\u{08FF}'
+            | '\u{200F}'
+            | '\u{FB1D}'..='\u{FDFF}'
+            | '\u{FE70}'..='\u{FEFF}'
+    )
+}
+
+fn has_rtl_text(s: &str) -> bool {
+    s.chars().any(is_rtl_char)
+}
+
+/// Prepare a formatted chart number for shaping inside an RTL chart.
+///
+/// - When the text contains no RTL characters (`"-7"`, `"-$7"`, `"-7%"`,
+///   `"-123.46M"`), keep it verbatim and shape LTR so the minus sign stays in
+///   front without adding invisible isolate characters.
+/// - When `prefix` or `suffix` contains RTL text, wrap the sign and numeric
+///   core (plus any non-RTL affix attached to it) in LRI..PDI (`\u{2066}...\u{2069}`)
+///   and shape RTL so the surrounding text stays right-to-left.
+fn prepare_chart_number_text(
+    text: &str,
+    prefix: Option<&str>,
+    suffix: Option<&str>,
+    chart_rtl: bool,
+) -> (String, bool) {
+    if !chart_rtl || !has_rtl_text(text) {
+        return (text.to_owned(), false);
+    }
+    let pfx = prefix.filter(|s| !s.is_empty()).unwrap_or("");
+    let sfx = suffix.filter(|s| !s.is_empty()).unwrap_or("");
+    let (neg, rest) = match text.strip_prefix('-') {
+        Some(r) => ("-", r),
+        None => ("", text),
+    };
+    let (prefix_out, core_after_pfx) = if !pfx.is_empty() && has_rtl_text(pfx) {
+        if let Some(after) = rest.strip_prefix(pfx) {
+            (pfx, after)
+        } else {
+            ("", rest)
+        }
+    } else {
+        ("", rest)
+    };
+    let (core, suffix_out) = if !sfx.is_empty() && has_rtl_text(sfx) {
+        if let Some(before) = core_after_pfx.strip_suffix(sfx) {
+            (before, sfx)
+        } else {
+            (core_after_pfx, "")
+        }
+    } else {
+        (core_after_pfx, "")
+    };
+    (
+        format!("{prefix_out}\u{2066}{neg}{core}\u{2069}{suffix_out}"),
+        true,
+    )
+}
+
+fn shape_number_text(
+    painter: &Painter,
+    text: &str,
+    prefix: Option<&str>,
+    suffix: Option<&str>,
+    font_id: egui::FontId,
+    color: Color32,
+    chart_rtl: bool,
+) -> std::sync::Arc<egui::Galley> {
+    let (prepared, use_rtl) = prepare_chart_number_text(text, prefix, suffix, chart_rtl);
+    if use_rtl {
+        shape_text(painter, &prepared, font_id, color, f32::INFINITY, true)
+    } else if chart_rtl {
+        crate::text_layout::layout_with_text_language_ltr(
+            painter,
+            prepared,
+            font_id,
+            color,
+            f32::INFINITY,
+        )
+    } else {
+        shape_text(painter, &prepared, font_id, color, f32::INFINITY, false)
+    }
+}
+
+fn fit_single_number_line(
+    painter: &Painter,
+    text: &str,
+    chart: &ResolvedChart,
+    font_id: &egui::FontId,
+    color: Color32,
+    max_width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let prefix = chart.prefix.as_deref();
+    let suffix = chart.suffix.as_deref();
+    let chart_rtl = chart.rtl;
+    let full = shape_number_text(
+        painter,
+        text,
+        prefix,
+        suffix,
+        font_id.clone(),
+        color,
+        chart_rtl,
+    );
+    if full.size().x <= max_width || max_width <= 4.0 {
+        return full;
+    }
+    let (prepared, use_rtl) = prepare_chart_number_text(text, prefix, suffix, chart_rtl);
+    if use_rtl {
+        let chars: Vec<char> = prepared.chars().collect();
+        let mut lo = 0usize;
+        let mut hi = chars.len();
+        let mut best = shape_text(
+            painter,
+            "\u{2026}",
+            font_id.clone(),
+            color,
+            f32::INFINITY,
+            true,
+        );
+        while lo < hi {
+            let mid = (lo + hi).div_ceil(2);
+            let mut candidate: String = chars.iter().take(mid).collect();
+            let open_iso = candidate
+                .chars()
+                .filter(|&c| c == '\u{2066}')
+                .count()
+                .saturating_sub(candidate.chars().filter(|&c| c == '\u{2069}').count());
+            for _ in 0..open_iso {
+                candidate.push('\u{2069}');
+            }
+            candidate.push('\u{2026}');
+            let cg = shape_text(
+                painter,
+                &candidate,
+                font_id.clone(),
+                color,
+                f32::INFINITY,
+                true,
+            );
+            if cg.size().x <= max_width {
+                best = cg;
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        best
+    } else if chart_rtl {
+        let chars: Vec<char> = prepared.chars().collect();
+        let mut lo = 0usize;
+        let mut hi = chars.len();
+        let mut best = crate::text_layout::layout_with_text_language_ltr(
+            painter,
+            "\u{2026}".to_owned(),
+            font_id.clone(),
+            color,
+            f32::INFINITY,
+        );
+        while lo < hi {
+            let mid = (lo + hi).div_ceil(2);
+            let mut candidate: String = chars.iter().take(mid).collect();
+            candidate.push('\u{2026}');
+            let cg = crate::text_layout::layout_with_text_language_ltr(
+                painter,
+                candidate,
+                font_id.clone(),
+                color,
+                f32::INFINITY,
+            );
+            if cg.size().x <= max_width {
+                best = cg;
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        best
+    } else {
+        fit_single_line(painter, text, font_id, color, max_width, false)
+    }
 }
 
 fn shape_text(
@@ -2559,13 +2767,13 @@ fn paint_vertical_cartesian(
             .iter()
             .map(|&v| {
                 let s = fmt_tick(chart, &axis, v);
-                let g = fit_single_line(
+                let g = fit_single_number_line(
                     painter,
                     &s,
+                    chart,
                     &label_font,
                     st.muted_text,
                     (area.width() * 0.22).max(28.0 * min_s),
-                    chart.rtl,
                 );
                 (v, g)
             })
@@ -2949,12 +3157,13 @@ fn paint_vertical_cartesian(
                             continue;
                         }
                         let txt = fmt_val(chart, *val);
-                        let g = shape_text(
+                        let g = shape_number_text(
                             painter,
                             &txt,
+                            chart.prefix.as_deref(),
+                            chart.suffix.as_deref(),
                             val_font.clone(),
                             Color32::PLACEHOLDER,
-                            f32::INFINITY,
                             chart.rtl,
                         );
                         let outside_y = if *val >= 0.0 {
@@ -3055,12 +3264,13 @@ fn paint_vertical_cartesian(
                             st.dimmed,
                             st.opacity,
                         );
-                        let g = shape_text(
+                        let g = shape_number_text(
                             painter,
                             &txt,
+                            chart.prefix.as_deref(),
+                            chart.suffix.as_deref(),
                             val_font.clone(),
                             ink,
-                            f32::INFINITY,
                             chart.rtl,
                         );
                         if seg.height() >= g.size().y + 3.0 * min_s
@@ -3195,12 +3405,13 @@ fn paint_vertical_cartesian(
                             continue;
                         }
                         let txt = fmt_val(chart, *val);
-                        let g = shape_text(
+                        let g = shape_number_text(
                             painter,
                             &txt,
+                            chart.prefix.as_deref(),
+                            chart.suffix.as_deref(),
                             val_font.clone(),
                             st.text_color,
-                            f32::INFINITY,
                             chart.rtl,
                         );
                         let y_above = pt.y - marker_r - g.size().y - 3.0 * st.scale;
@@ -3351,24 +3562,26 @@ fn paint_horizontal_bars(
             }
         }
         if let Some((_, txt)) = longest_pos {
-            widest_pos_lbl = shape_text(
+            widest_pos_lbl = shape_number_text(
                 painter,
                 &txt,
+                chart.prefix.as_deref(),
+                chart.suffix.as_deref(),
                 val_font.clone(),
                 st.text_color,
-                f32::INFINITY,
                 chart.rtl,
             )
             .size()
             .x + 6.0 * st.scale;
         }
         if let Some((_, txt)) = longest_neg {
-            widest_neg_lbl = shape_text(
+            widest_neg_lbl = shape_number_text(
                 painter,
                 &txt,
+                chart.prefix.as_deref(),
+                chart.suffix.as_deref(),
                 val_font.clone(),
                 st.text_color,
-                f32::INFINITY,
                 chart.rtl,
             )
             .size()
@@ -3475,12 +3688,13 @@ fn paint_horizontal_bars(
         );
 
         if st.show_tick_labels {
-            let g = shape_text(
+            let g = shape_number_text(
                 painter,
                 &fmt_tick(chart, &axis, tick_val),
+                chart.prefix.as_deref(),
+                chart.suffix.as_deref(),
                 label_font.clone(),
                 st.muted_text,
-                f32::INFINITY,
                 chart.rtl,
             );
             let pos = pos2(x - g.size().x * 0.5, plot_rect.bottom() + tick_gap);
@@ -3621,12 +3835,13 @@ fn paint_horizontal_bars(
                             continue;
                         }
                         let txt = fmt_val(chart, *val);
-                        let g = shape_text(
+                        let g = shape_number_text(
                             painter,
                             &txt,
+                            chart.prefix.as_deref(),
+                            chart.suffix.as_deref(),
                             val_font.clone(),
                             Color32::PLACEHOLDER,
-                            f32::INFINITY,
                             chart.rtl,
                         );
                         let lx = if goes_right {
@@ -3727,12 +3942,13 @@ fn paint_horizontal_bars(
                             st.dimmed,
                             st.opacity,
                         );
-                        let g = shape_text(
+                        let g = shape_number_text(
                             painter,
                             &txt,
+                            chart.prefix.as_deref(),
+                            chart.suffix.as_deref(),
                             val_font.clone(),
                             ink,
-                            f32::INFINITY,
                             chart.rtl,
                         );
                         if seg.width() >= g.size().x + 6.0 * min_s
@@ -3983,15 +4199,18 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
                 st.opacity,
             );
             let p_str = format_chart_share(weight, total_weight);
-            let candidate_sets: Vec<Vec<String>> = if st.show_value_labels {
+            let candidate_sets: Vec<Vec<(String, bool)>> = if st.show_value_labels {
                 let v_str = fmt_val(chart, val);
                 if v_str == p_str {
-                    vec![vec![p_str]]
+                    vec![vec![(p_str, false)]]
                 } else {
-                    vec![vec![v_str, p_str.clone()], vec![p_str]]
+                    vec![
+                        vec![(v_str, true), (p_str.clone(), false)],
+                        vec![(p_str, false)],
+                    ]
                 }
             } else {
-                vec![vec![p_str]]
+                vec![vec![(p_str, false)]]
             };
 
             let (sin_m, cos_m) = mid.sin_cos();
@@ -3999,15 +4218,13 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
             for lines in candidate_sets {
                 let galleys: Vec<_> = lines
                     .iter()
-                    .map(|line| {
-                        shape_text(
-                            painter,
-                            line,
-                            val_font.clone(),
-                            ink,
-                            f32::INFINITY,
-                            chart.rtl,
-                        )
+                    .map(|(line, use_affixes)| {
+                        let (pfx, sfx) = if *use_affixes {
+                            (chart.prefix.as_deref(), chart.suffix.as_deref())
+                        } else {
+                            (None, None)
+                        };
+                        shape_number_text(painter, line, pfx, sfx, val_font.clone(), ink, chart.rtl)
                     })
                     .collect();
                 let total_w = galleys.iter().map(|g| g.size().x).fold(0.0_f32, f32::max);

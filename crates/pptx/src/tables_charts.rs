@@ -885,11 +885,21 @@ pub(crate) fn process_chart(
         },
     };
 
+    let date1904 = root.child("date1904").is_some_and(chart_bool_val);
+
     // 5. Axes: titles, number format, scaling bounds.
-    let cat_ax = plot_area
-        .child("catAx")
-        .or_else(|| plot_area.child("dateAx"));
+    let date_ax = plot_area.child("dateAx");
+    let cat_ax = plot_area.child("catAx").or(date_ax);
     let val_ax = plot_area.child("valAx");
+
+    let date_ax_num_fmt_node = date_ax.and_then(|ax| ax.child("numFmt"));
+    let date_ax_source_unlinked = date_ax_num_fmt_node
+        .and_then(|n| n.attr("sourceLinked"))
+        .is_some_and(|v| v == "0" || v == "false");
+    let date_ax_format_code = date_ax_num_fmt_node
+        .and_then(|n| n.attr("formatCode"))
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
 
     let category_axis_title = if chart_kind.is_pie_like() {
         None
@@ -910,7 +920,7 @@ pub(crate) fn process_chart(
             .filter(|s| !s.is_empty())
     };
 
-    let (min, max) = if chart_kind.is_pie_like() {
+    let (mut min, mut max) = if chart_kind.is_pie_like() {
         (None, None)
     } else {
         val_ax
@@ -952,21 +962,38 @@ pub(crate) fn process_chart(
     ser_entries.truncate(CHART_MAX_SERIES);
 
     // 7. Categories (from first series with <c:cat>, expanding to max ptCount or value count).
-    let Some((categories, truncated_categories)) = collect_chart_categories(&ser_entries) else {
+    let Some((categories, truncated_categories)) = collect_chart_categories(
+        &ser_entries,
+        date_ax.is_some(),
+        date_ax_format_code,
+        date_ax_source_unlinked,
+        date1904,
+    ) else {
         skip(cx, "no cached data");
         return;
     };
     let num_categories = categories.len();
 
     // 8. Parse series values, format codes, value labels, and colours.
-    let (series, mut show_values, chart_fmt) = parse_chart_series_list(
+    let (series, mut show_values, chart_fmt, scaled_values, common_scale) = parse_chart_series_list(
         &ser_entries,
         num_categories,
         chart_kind,
         val_ax_format_code,
         val_ax_source_unlinked,
+        date1904,
         cx.theme,
     );
+    if let Some(scale) = common_scale
+        && scale > 0
+    {
+        if let Some(lo) = min {
+            min = scale_down_by_thousands(lo, scale);
+        }
+        if let Some(hi) = max {
+            max = scale_down_by_thousands(hi, scale);
+        }
+    }
     if plot_node
         .child("dLbls")
         .and_then(|d| d.child("showVal"))
@@ -980,9 +1007,15 @@ pub(crate) fn process_chart(
         return;
     }
 
-    let (number_format, prefix, suffix) = chart_fmt
+    let (number_format, prefix, suffix, _) = chart_fmt
         .or_else(|| val_ax_format_code.map(parse_ooxml_num_fmt))
-        .unwrap_or((ChartNumberFormat::Auto, None, None));
+        .unwrap_or((ChartNumberFormat::Auto, None, None, 0));
+
+    if scaled_values {
+        cx.tracker.report_chart(format!(
+            "Chart '{chart_name}' values were scaled as shown in PowerPoint."
+        ));
+    }
 
     if truncated_series || truncated_categories {
         let mut parts = Vec::new();
@@ -1187,16 +1220,34 @@ fn classify_chart_kind<'a>(
     Some((plot_node, chart_kind))
 }
 
-type ChartNumberSpec = (ChartNumberFormat, Option<String>, Option<String>);
+type ChartNumberSpec = (ChartNumberFormat, Option<String>, Option<String>, u32);
+
+fn scale_down_by_thousands(value: f64, scale_commas: u32) -> Option<f64> {
+    let mut scaled = value;
+    for _ in 0..scale_commas.min(110) {
+        scaled /= 1000.0;
+    }
+    scaled.is_finite().then_some(scaled)
+}
 
 fn collect_chart_categories(
     ser_entries: &[(usize, usize, &XmlNode)],
+    is_date_axis: bool,
+    date_ax_format_code: Option<&str>,
+    date_ax_source_unlinked: bool,
+    date1904: bool,
 ) -> Option<(Vec<String>, bool)> {
     let mut raw_categories: Option<Vec<String>> = None;
     let mut max_pt_count: usize = 0;
     for (_, _, ser) in ser_entries {
         if let Some(cat_node) = ser.child("cat") {
-            let cats = extract_chart_categories(cat_node);
+            let cats = extract_chart_categories(
+                cat_node,
+                is_date_axis,
+                date_ax_format_code,
+                date_ax_source_unlinked,
+                date1904,
+            );
             if !cats.is_empty() {
                 max_pt_count = max_pt_count.max(cats.len());
                 if raw_categories.is_none() {
@@ -1235,10 +1286,20 @@ fn parse_chart_series_list(
     chart_kind: ChartKind,
     val_ax_format_code: Option<&str>,
     val_ax_source_unlinked: bool,
+    date1904: bool,
     theme: &ThemePalette,
-) -> (Vec<ChartSeries>, bool, Option<ChartNumberSpec>) {
+) -> (
+    Vec<ChartSeries>,
+    bool,
+    Option<ChartNumberSpec>,
+    bool,
+    Option<u32>,
+) {
     let mut show_values = false;
     let mut chart_fmt: Option<ChartNumberSpec> = None;
+    let mut any_scaled = false;
+    let mut common_scale: Option<u32> = None;
+    let mut mixed_scale = false;
     let mut series: Vec<ChartSeries> = Vec::with_capacity(ser_entries.len());
     for (ser_idx, (_, _, ser)) in ser_entries.iter().enumerate() {
         if ser
@@ -1248,7 +1309,7 @@ fn parse_chart_series_list(
         {
             show_values = true;
         }
-        let name = extract_chart_series_name(ser)
+        let name = extract_chart_series_name(ser, date1904)
             .map(|s| truncate_utf8_bytes(&s, CHART_MAX_LABEL_BYTES))
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| format!("Series {}", ser_idx.saturating_add(1)));
@@ -1266,10 +1327,31 @@ fn parse_chart_series_list(
                 .filter(|c| !c.eq_ignore_ascii_case("General"))
                 .or(val_ax_format_code)
         };
-        let parsed_fmt =
-            chosen_code
-                .map(parse_ooxml_num_fmt)
-                .unwrap_or((ChartNumberFormat::Auto, None, None));
+        let parsed_fmt = chosen_code.map(parse_ooxml_num_fmt).unwrap_or((
+            ChartNumberFormat::Auto,
+            None,
+            None,
+            0,
+        ));
+        let scale_commas = parsed_fmt.3;
+        if scale_commas > 0 {
+            any_scaled = true;
+            for slot in &mut values {
+                if let Some(v) = *slot {
+                    *slot = scale_down_by_thousands(v, scale_commas);
+                }
+            }
+        }
+        if !mixed_scale {
+            match common_scale {
+                None => common_scale = Some(scale_commas),
+                Some(prev) if prev != scale_commas => {
+                    mixed_scale = true;
+                    common_scale = None;
+                }
+                _ => {}
+            }
+        }
         if parsed_fmt.0 == ChartNumberFormat::Percent {
             for slot in &mut values {
                 if let Some(v) = *slot {
@@ -1294,7 +1376,7 @@ fn parse_chart_series_list(
             point_colors,
         });
     }
-    (series, show_values, chart_fmt)
+    (series, show_values, chart_fmt, any_scaled, common_scale)
 }
 
 fn chart_bool_val(node: &XmlNode) -> bool {
@@ -1364,12 +1446,29 @@ fn first_cache_point_text(cache: &XmlNode) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn extract_chart_series_name(ser: &XmlNode) -> Option<String> {
+fn extract_chart_series_name(ser: &XmlNode, date1904: bool) -> Option<String> {
     let tx = ser.child("tx")?;
     if let Some(cache) = tx.child("strRef").and_then(|r| r.child("strCache"))
         && let Some(text) = first_cache_point_text(cache)
     {
         return Some(text);
+    }
+    if let Some(cache) = tx
+        .child("numRef")
+        .and_then(|r| r.child("numCache"))
+        .or_else(|| tx.child("numLit"))
+        && let Some(raw) = first_cache_point_text(cache)
+    {
+        let fmt_code = cache
+            .child("formatCode")
+            .map(|n| n.text.trim())
+            .filter(|s| !s.is_empty());
+        if fmt_code.is_some_and(is_ooxml_date_format)
+            && let Some(formatted) = format_excel_date_serial(&raw, fmt_code, date1904)
+        {
+            return Some(formatted);
+        }
+        return Some(raw);
     }
     tx.child("v")
         .map(|v| v.text.trim().to_owned())
@@ -1415,15 +1514,271 @@ fn extract_string_cache_labels(cache: &XmlNode) -> Vec<String> {
     out
 }
 
-fn extract_chart_categories(cat_node: &XmlNode) -> Vec<String> {
+fn extract_numeric_cache_labels(
+    cache: &XmlNode,
+    is_date_axis: bool,
+    date_ax_format_code: Option<&str>,
+    date_ax_source_unlinked: bool,
+    date1904: bool,
+) -> Vec<String> {
+    let cache_format_code = cache
+        .child("formatCode")
+        .map(|n| n.text.trim())
+        .filter(|s| !s.is_empty());
+    let chosen_code = if date_ax_source_unlinked {
+        date_ax_format_code.or(cache_format_code)
+    } else {
+        cache_format_code
+            .filter(|c| !c.eq_ignore_ascii_case("General"))
+            .or(date_ax_format_code)
+    };
+    let treat_as_date = is_date_axis || chosen_code.is_some_and(is_ooxml_date_format);
+    let raw_labels = extract_string_cache_labels(cache);
+    if !treat_as_date {
+        return raw_labels;
+    }
+    raw_labels
+        .into_iter()
+        .map(|raw| format_excel_date_serial(&raw, chosen_code, date1904).unwrap_or(raw))
+        .collect()
+}
+
+fn strip_ooxml_fmt_brackets(code: &str) -> String {
+    let section = code.split(';').next().unwrap_or("").trim();
+    let mut out = String::with_capacity(section.len());
+    let mut chars = section.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '[' => {
+                for inner in chars.by_ref() {
+                    if inner == ']' {
+                        break;
+                    }
+                }
+            }
+            '"' => {
+                for inner in chars.by_ref() {
+                    if inner == '"' {
+                        break;
+                    }
+                }
+            }
+            '\\' => {
+                let _ = chars.next();
+            }
+            '_' | '*' => {
+                let _ = chars.next();
+            }
+            other => out.push(other),
+        }
+    }
+    out.trim().to_owned()
+}
+
+fn is_ooxml_date_format(code: &str) -> bool {
+    let stripped = strip_ooxml_fmt_brackets(code);
+    if stripped.is_empty() || stripped.eq_ignore_ascii_case("General") {
+        return false;
+    }
+    let lower = stripped.to_ascii_lowercase();
+    if lower.contains('0') || lower.contains('#') || lower.contains('?') || lower.contains('%') {
+        return false;
+    }
+    let has_y_or_d = lower.contains('y') || lower.contains('d');
+    let has_month_only = lower.contains('m') && !lower.contains('h') && !lower.contains('s');
+    has_y_or_d || has_month_only
+}
+
+enum DateToken<'a> {
+    Day { pad: bool },
+    MonthNum { pad: bool },
+    MonthShort,
+    MonthFull,
+    YearShort,
+    YearFull,
+    Sep(&'a str),
+}
+
+fn parse_common_date_format(code: &str) -> Option<Vec<DateToken<'_>>> {
+    let bytes = code.as_bytes();
+    let mut tokens = Vec::new();
+    let mut has_date_tok = false;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let Some(&b) = bytes.get(i) else {
+            break;
+        };
+        match b {
+            b'/' | b'-' | b'.' | b' ' | b',' => {
+                let start = i;
+                i += 1;
+                if let Some(sep) = code.get(start..i) {
+                    tokens.push(DateToken::Sep(sep));
+                }
+            }
+            b'd' | b'D' | b'm' | b'M' | b'y' | b'Y' => {
+                let ch = b.to_ascii_lowercase();
+                let start = i;
+                while i < bytes.len() && bytes.get(i).is_some_and(|x| x.to_ascii_lowercase() == ch)
+                {
+                    i += 1;
+                }
+                let count = i - start;
+                let tok = match (ch, count) {
+                    (b'd', 1) => DateToken::Day { pad: false },
+                    (b'd', 2) => DateToken::Day { pad: true },
+                    (b'm', 1) => DateToken::MonthNum { pad: false },
+                    (b'm', 2) => DateToken::MonthNum { pad: true },
+                    (b'm', 3) => DateToken::MonthShort,
+                    (b'm', 4) => DateToken::MonthFull,
+                    (b'y', 2) => DateToken::YearShort,
+                    (b'y', 4) => DateToken::YearFull,
+                    _ => return None,
+                };
+                has_date_tok = true;
+                tokens.push(tok);
+            }
+            _ => return None,
+        }
+    }
+    has_date_tok.then_some(tokens)
+}
+
+fn civil_from_days(days_since_unix_epoch: i64) -> (i64, u32, u32) {
+    let z = days_since_unix_epoch + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + i64::from(m <= 2);
+    (year, m as u32, d as u32)
+}
+
+const MONTH_SHORT: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+const MONTH_FULL: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+fn format_excel_date_serial(
+    raw: &str,
+    format_code: Option<&str>,
+    date1904: bool,
+) -> Option<String> {
+    let serial = raw.trim().parse::<f64>().ok()?;
+    if !serial.is_finite() || serial < 0.0 {
+        return None;
+    }
+    // Upper bound: year 9999-12-31 is serial 2,958,465 in 1900 system and 2,957,003 in 1904.
+    let max_serial = if date1904 { 2_957_004.0 } else { 2_958_466.0 };
+    if serial >= max_serial {
+        return None;
+    }
+    let whole_days = serial.floor() as i64;
+    let frac = serial - whole_days as f64;
+    if whole_days == 0 && !date1904 {
+        if frac > 0.0 {
+            let mins = (frac * 1440.0).round() as u32;
+            let hh = (mins / 60) % 24;
+            let mm = mins % 60;
+            return Some(format!("{hh:02}:{mm:02}"));
+        }
+        return None;
+    }
+    if whole_days == 0 && date1904 && frac > 0.0 {
+        let mins = (frac * 1440.0).round() as u32;
+        let hh = (mins / 60) % 24;
+        let mm = mins % 60;
+        return Some(format!("{hh:02}:{mm:02}"));
+    }
+
+    let (year, month, day) = if date1904 {
+        civil_from_days(whole_days - 24_107)
+    } else if whole_days == 60 {
+        // Excel 1900 leap-year quirk: serial 60 represents 1900-02-29.
+        (1900, 2, 29)
+    } else if whole_days < 60 {
+        civil_from_days(whole_days - 25_568)
+    } else {
+        civil_from_days(whole_days - 25_569)
+    };
+    if !(1900..=9999).contains(&year) || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+
+    let cleaned = format_code.map(strip_ooxml_fmt_brackets);
+    if let Some(ref fmt) = cleaned
+        && let Some(tokens) = parse_common_date_format(fmt)
+    {
+        let mut out = String::new();
+        for tok in tokens {
+            match tok {
+                DateToken::Day { pad: false } => out.push_str(&day.to_string()),
+                DateToken::Day { pad: true } => out.push_str(&format!("{day:02}")),
+                DateToken::MonthNum { pad: false } => out.push_str(&month.to_string()),
+                DateToken::MonthNum { pad: true } => out.push_str(&format!("{month:02}")),
+                DateToken::MonthShort => {
+                    if let Some(name) = MONTH_SHORT.get((month - 1) as usize) {
+                        out.push_str(name);
+                    }
+                }
+                DateToken::MonthFull => {
+                    if let Some(name) = MONTH_FULL.get((month - 1) as usize) {
+                        out.push_str(name);
+                    }
+                }
+                DateToken::YearShort => out.push_str(&format!("{:02}", year.rem_euclid(100))),
+                DateToken::YearFull => out.push_str(&format!("{year:04}")),
+                DateToken::Sep(s) => out.push_str(s),
+            }
+        }
+        return Some(out);
+    }
+    Some(format!("{year:04}-{month:02}-{day:02}"))
+}
+
+fn extract_chart_categories(
+    cat_node: &XmlNode,
+    is_date_axis: bool,
+    date_ax_format_code: Option<&str>,
+    date_ax_source_unlinked: bool,
+    date1904: bool,
+) -> Vec<String> {
     if let Some(cache) = cat_node
         .child("strRef")
         .and_then(|r| r.child("strCache"))
         .or_else(|| cat_node.child("strLit"))
-        .or_else(|| cat_node.child("numRef").and_then(|r| r.child("numCache")))
-        .or_else(|| cat_node.child("numLit"))
     {
         return extract_string_cache_labels(cache);
+    }
+    if let Some(cache) = cat_node
+        .child("numRef")
+        .and_then(|r| r.child("numCache"))
+        .or_else(|| cat_node.child("numLit"))
+    {
+        return extract_numeric_cache_labels(
+            cache,
+            is_date_axis,
+            date_ax_format_code,
+            date_ax_source_unlinked,
+            date1904,
+        );
     }
     if let Some(multi) = cat_node
         .child("multiLvlStrRef")
@@ -1610,26 +1965,25 @@ fn extract_chart_point_colors(
 }
 
 /// Parse an OOXML numeric `formatCode` into CourseCraft's
-/// `(ChartNumberFormat, prefix, suffix)`. Currency signs and quoted units are
-/// preserved verbatim as `prefix`/`suffix` (at most `CHART_MAX_AFFIX_CHARS`
-/// chars each), never converted into another currency.
-fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option<String>) {
+/// `(ChartNumberFormat, prefix, suffix, scale_commas)`. Currency signs and
+/// quoted units are preserved verbatim as `prefix`/`suffix` (at most
+/// `CHART_MAX_AFFIX_CHARS` chars each), never converted into another currency.
+#[derive(Clone)]
+enum NumFmtTok {
+    Literal(String),
+    Digit,
+    Dot,
+    Percent,
+    Sep,
+}
+
+fn parse_ooxml_num_fmt(code: &str) -> ChartNumberSpec {
     let section = code.split(';').next().unwrap_or("").trim();
     if section.is_empty() || section.eq_ignore_ascii_case("General") {
-        return (ChartNumberFormat::Auto, None, None);
+        return (ChartNumberFormat::Auto, None, None, 0);
     }
 
-    // Tokenize positive format section into literals vs numeric core markers.
-    #[derive(Clone)]
-    enum Tok {
-        Literal(String),
-        Digit,
-        Dot,
-        Percent,
-        Sep,
-    }
-
-    let mut toks: Vec<Tok> = Vec::new();
+    let mut toks: Vec<NumFmtTok> = Vec::new();
     let mut chars = section.chars().peekable();
     while let Some(ch) = chars.next() {
         match ch {
@@ -1642,12 +1996,12 @@ fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option
                     lit.push(inner);
                 }
                 if !lit.is_empty() {
-                    toks.push(Tok::Literal(lit));
+                    toks.push(NumFmtTok::Literal(lit));
                 }
             }
             '\\' => {
                 if let Some(escaped) = chars.next() {
-                    toks.push(Tok::Literal(escaped.to_string()));
+                    toks.push(NumFmtTok::Literal(escaped.to_string()));
                 }
             }
             '_' | '*' => {
@@ -1666,21 +2020,21 @@ fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option
                 if let Some(rest) = inside.strip_prefix('$') {
                     let sym = rest.split('-').next().unwrap_or("").trim();
                     if !sym.is_empty() {
-                        toks.push(Tok::Literal(sym.to_owned()));
+                        toks.push(NumFmtTok::Literal(sym.to_owned()));
                     }
                 }
             }
-            '%' => toks.push(Tok::Percent),
-            '0' | '#' | '?' => toks.push(Tok::Digit),
-            '.' => toks.push(Tok::Dot),
-            ',' => toks.push(Tok::Sep),
-            other => toks.push(Tok::Literal(other.to_string())),
+            '%' => toks.push(NumFmtTok::Percent),
+            '0' | '#' | '?' => toks.push(NumFmtTok::Digit),
+            '.' => toks.push(NumFmtTok::Dot),
+            ',' => toks.push(NumFmtTok::Sep),
+            other => toks.push(NumFmtTok::Literal(other.to_string())),
         }
     }
 
-    let first_digit = toks.iter().position(|t| matches!(t, Tok::Digit));
-    let last_digit = toks.iter().rposition(|t| matches!(t, Tok::Digit));
-    let has_percent = toks.iter().any(|t| matches!(t, Tok::Percent));
+    let first_digit = toks.iter().position(|t| matches!(t, NumFmtTok::Digit));
+    let last_digit = toks.iter().rposition(|t| matches!(t, NumFmtTok::Digit));
+    let has_percent = toks.iter().any(|t| matches!(t, NumFmtTok::Percent));
 
     let (Some(start), Some(end)) = (first_digit, last_digit) else {
         let fmt = if has_percent {
@@ -1688,15 +2042,15 @@ fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option
         } else {
             ChartNumberFormat::Auto
         };
-        return (fmt, None, None);
+        return (fmt, None, None, 0);
     };
 
     let mut has_decimal_digits = false;
     let mut saw_dot = false;
     for tok in toks.get(start..=end).into_iter().flatten() {
         match tok {
-            Tok::Dot => saw_dot = true,
-            Tok::Digit if saw_dot => has_decimal_digits = true,
+            NumFmtTok::Dot => saw_dot = true,
+            NumFmtTok::Digit if saw_dot => has_decimal_digits = true,
             _ => {}
         }
     }
@@ -1711,7 +2065,7 @@ fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option
 
     let mut prefix = String::new();
     for tok in toks.get(..start).into_iter().flatten() {
-        if let Tok::Literal(s) = tok {
+        if let NumFmtTok::Literal(s) = tok {
             prefix.push_str(s);
         }
     }
@@ -1726,7 +2080,7 @@ fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option
 
     let mut suffix = String::new();
     for tok in toks.get(end.saturating_add(1)..).into_iter().flatten() {
-        if let Tok::Literal(s) = tok {
+        if let NumFmtTok::Literal(s) = tok {
             suffix.push_str(s);
         }
     }
@@ -1739,5 +2093,21 @@ fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option
         }
     };
 
-    (fmt, prefix, suffix)
+    let scale_commas = count_scale_commas(toks.get(end.saturating_add(1)..).unwrap_or(&[]));
+
+    (fmt, prefix, suffix, scale_commas)
+}
+
+fn count_scale_commas(tail: &[NumFmtTok]) -> u32 {
+    let rest = if matches!(tail.first(), Some(NumFmtTok::Dot)) {
+        tail.get(1..).unwrap_or(&[])
+    } else {
+        tail
+    };
+    u32::try_from(
+        rest.iter()
+            .take_while(|t| matches!(t, NumFmtTok::Sep))
+            .count(),
+    )
+    .unwrap_or(u32::MAX)
 }

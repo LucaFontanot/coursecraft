@@ -1069,3 +1069,29 @@ fn m112_f5_g1_auto_billion_grouped_and_stacked_labels_do_not_overlap() {
         }
     }
 }
+
+#[test]
+fn hunt0220_c_chart_axis_collapses_at_extreme_finite_min() {
+    let rs = |vals: Vec<Option<f64>>| ResolvedChartSeries {
+        name: "S".to_owned(),
+        values: vals,
+        color: egui::Color32::BLUE,
+        point_colors: Vec::new(),
+    };
+    let axis = crate::paint::compute_axis_scale(
+        ChartKind::Line,
+        &[rs(vec![Some(10.0), Some(20.0)])],
+        2,
+        ChartNumberFormat::Auto,
+        Some(f64::MAX),
+        None,
+    );
+    assert!(
+        axis.min < axis.max,
+        "a valid finite user min must leave a usable axis, got {axis:?}"
+    );
+    assert!(
+        axis.normalize(10.0).is_some() && axis.normalize(20.0).is_some(),
+        "values must map onto the axis, got {axis:?}"
+    );
+}

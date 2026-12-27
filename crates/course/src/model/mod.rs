@@ -17,9 +17,10 @@ mod types;
 mod web_url;
 
 pub use chart::{
-    CHART_MAX_AFFIX_CHARS, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
-    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, chart_default_series_color,
-    format_chart_share, format_chart_tick, format_chart_value, pie_slice_weights,
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries,
+    chart_default_series_color, format_chart_share, format_chart_tick, format_chart_value,
+    pie_slice_weights,
 };
 pub use masters_play::{GuardVideo, GuardVideoSource};
 pub use objects::{

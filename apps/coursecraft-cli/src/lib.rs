@@ -2993,6 +2993,7 @@ fn print_import_report(report: &coursecraft_format::xliff::ImportReport) {
         ("source changed", &report.source_changed),
         ("unknown id", &report.unknown_ids),
         ("placeholder mismatch", &report.placeholder_mismatch),
+        ("too long", &report.too_long),
         ("unsupported script", &report.unsupported_script),
     ] {
         if !ids.is_empty() {
@@ -3022,7 +3023,9 @@ fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCo
     }
     write_course_output(&out, &translated, &loaded.media)?;
     print_import_report(&report);
-    let skipped = !report.source_changed.is_empty() || !report.placeholder_mismatch.is_empty();
+    let skipped = !report.source_changed.is_empty()
+        || !report.placeholder_mismatch.is_empty()
+        || !report.too_long.is_empty();
     Ok(if skipped {
         ExitCode::from(1)
     } else {

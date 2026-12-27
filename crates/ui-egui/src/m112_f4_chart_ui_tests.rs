@@ -949,3 +949,143 @@ fn m112_f4_flip_buttons_disabled_for_chart_only_enabled_with_other() {
             .flip_h
     );
 }
+
+#[test]
+fn hunt0220_c_chart_grid_apply_rounds_large_decimal_values() {
+    let kind: ObjectKind = serde_json::from_value(serde_json::json!({
+        "type": "chart",
+        "chart_kind": "column",
+        "title": "Big numbers",
+        "categories": ["A", "B", "C"],
+        "series": [{
+            "name": "S",
+            "values": [1000000000.25, 500000000.75, 5e-10],
+            "color": "#2F6FEB"
+        }]
+    }))
+    .expect("chart kind");
+    let editor = ChartDataEditor::from_object("sl1".to_owned(), "c1".to_owned(), &kind)
+        .expect("chart grid opens");
+    let params = editor.to_command_params().expect("apply payload");
+    let values = params["series"][0]["values"].as_array().expect("values");
+    assert_eq!(
+        values[0].as_f64(),
+        Some(1000000000.25),
+        "opening the grid and Apply must not round 1000000000.25: {values:?}"
+    );
+    assert_eq!(
+        values[1].as_f64(),
+        Some(500000000.75),
+        "opening the grid and Apply must not round 500000000.75: {values:?}"
+    );
+    assert_eq!(
+        values[2].as_f64(),
+        Some(5e-10),
+        "opening the grid and Apply must not turn a small positive value into 0: {values:?}"
+    );
+}
+
+#[test]
+fn m112_f6_xliff_report_lists_too_long() {
+    let report = serde_json::json!({
+        "applied": 1,
+        "missing_target": [],
+        "source_changed": [],
+        "unknown_ids": [],
+        "placeholder_mismatch": [],
+        "too_long": ["slide/s1/object/c1/suffix"],
+        "unsupported_script": []
+    });
+    let text = crate::translation::import_report_text(&report);
+    assert!(
+        text.contains("Too long") && text.contains("slide/s1/object/c1/suffix"),
+        "{text}"
+    );
+}
+
+#[test]
+fn m112_f6_decimal_comma_paste_dot_grouped_and_invalid_decimal() {
+    let parsed = parse_spreadsheet_paste("Cat\tS1\nA\t12,5\nB\t1.234\nC\t1.234.567\nD\t12.5\n");
+    assert_eq!(parse_cell(&parsed.columns[0][0]), Ok(Some(12.5)));
+    assert_eq!(parse_cell(&parsed.columns[0][1]), Ok(Some(1234.0)));
+    assert_eq!(parse_cell(&parsed.columns[0][2]), Ok(Some(1_234_567.0)));
+    assert_eq!(
+        parse_cell(&parsed.columns[0][3]),
+        Err(InvalidNumber),
+        "12.5 in a decimal-comma paste must be marked invalid, got {:?}",
+        parsed.columns[0][3]
+    );
+
+    // Without a clear decimal comma, US parsing is unchanged.
+    let us = parse_spreadsheet_paste("Cat\tS1\nA\t12.5\nB\t1.234\n");
+    assert_eq!(parse_cell(&us.columns[0][0]), Ok(Some(12.5)));
+    assert_eq!(parse_cell(&us.columns[0][1]), Ok(Some(1.234)));
+}
+
+#[test]
+fn m112_f6_chart_grid_apply_unchanged_sends_no_command_or_undo() {
+    let (mut h, chart_id) = harness_with_chart(ChartKind::Column);
+    let rev_before = h.editor.session.revision;
+    let undo_before = h.editor.session.undo_len();
+    crate::chart_data::open(&mut h.editor, "sl1", &chart_id);
+    h.idle_frame();
+    let apply_pos = h.find_text_last("Apply").expect("Apply button");
+    h.click_at(apply_pos);
+    h.idle_frame();
+    assert!(
+        h.editor.ui.chart_data.is_none(),
+        "grid should close on Apply"
+    );
+    assert_eq!(
+        h.editor.session.revision, rev_before,
+        "unchanged Apply must not mutate"
+    );
+    assert_eq!(
+        h.editor.session.undo_len(),
+        undo_before,
+        "unchanged Apply must not push an undo step"
+    );
+}
+
+#[test]
+fn m112_f6_remembered_tracking_deleted_slide_is_not_reused() {
+    let course = Course::from_json(
+        r##"{
+          "schema_version": 1, "id": "same-course", "title": "A",
+          "slide_size": { "w": 1280, "h": 720 },
+          "tracking": { "quiz": { "slide": "res1" } },
+          "scenes": [{ "id": "scene1", "title": "S", "slides": [
+            { "id": "s1", "title": "Intro", "duration_ms": 5000, "objects": [] },
+            { "id": "res1", "title": "Results", "duration_ms": 5000, "objects": [] }
+          ] }]
+        }"##,
+    )
+    .expect("course");
+    let mut h = TestHarness::new_with_size(course, (1280.0, 1200.0));
+    h.editor.open_publish_dialog();
+    for _ in 0..3 {
+        h.idle_frame();
+    }
+    let pos = h.screen_rect.center();
+    h.scroll_over(pos, -250.0);
+    h.idle_frame();
+    // Untick Quiz result so "res1" is remembered.
+    let qr_pos = h.find_text_last("Quiz result").expect("Quiz result");
+    h.click_at(qr_pos);
+    h.idle_frame();
+    assert!(h.editor.session.course.tracking.quiz.is_none());
+
+    // Delete "res1" inside the same open course (same course_epoch).
+    h.editor
+        .run("slide.delete", serde_json::json!({ "slide": "res1" }));
+    h.idle_frame();
+    h.idle_frame();
+    let qr_pos = h.find_text_last("Quiz result").expect("Quiz result again");
+    h.click_at(qr_pos);
+    h.idle_frame();
+    assert_eq!(
+        h.editor.session.course.tracking.quiz,
+        Some(coursecraft_course::QuizTracking { slide: None }),
+        "deleted remembered results slide must not be restored"
+    );
+}

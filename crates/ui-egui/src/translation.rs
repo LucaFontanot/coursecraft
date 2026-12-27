@@ -93,6 +93,7 @@ pub fn import_report_text(report: &serde_json::Value) -> String {
         ("Source changed", "source_changed"),
         ("Unknown id", "unknown_ids"),
         ("Placeholder mismatch", "placeholder_mismatch"),
+        ("Too long", "too_long"),
         ("Unsupported script", "unsupported_script"),
     ] {
         let Some(list) = report.get(key).and_then(serde_json::Value::as_array) else {

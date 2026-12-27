@@ -344,3 +344,62 @@ fn m112_f4_flip_skips_chart_alone_and_flips_others_in_multi() {
             .flip_h
     );
 }
+
+#[test]
+fn hunt0220_c_format_painter_chart_to_shape_text_ignored() {
+    let mut s = Session::new(test_course());
+    let chart = chart_id(&mut s, "column");
+    s.execute(
+        "chart.set_options",
+        &json!({
+            "slide": "s1",
+            "object": chart,
+            "font": "Georgia",
+            "text_color": "#CC3344"
+        }),
+    )
+    .expect("style chart");
+    let shape = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": "s1",
+                "frame": { "x": 10.0, "y": 10.0, "w": 240.0, "h": 60.0 },
+                "kind": {
+                    "type": "shape",
+                    "shape": "rectangle",
+                    "fill": "#FFFFFF",
+                    "text": {
+                        "text": "Hello",
+                        "style": { "font": "Inter", "size": 22.0, "color": "#222222" }
+                    }
+                }
+            }),
+        )
+        .expect("add shape")["id"]
+        .as_str()
+        .expect("shape id")
+        .to_owned();
+    s.execute(
+        "object.apply_style",
+        &json!({
+            "slide": "s1",
+            "source_slide": "s1",
+            "source": chart,
+            "objects": [shape]
+        }),
+    )
+    .expect("chart -> shape");
+    let ObjectKind::Shape {
+        text: Some(shape_text),
+        ..
+    } = &s.course.slide("s1").unwrap().object(&shape).unwrap().0.kind
+    else {
+        panic!("expected shape text");
+    };
+    assert_eq!(
+        shape_text.style.font, "Georgia",
+        "format painter chart -> shape must copy the chart font like it does for a text box"
+    );
+    assert_eq!(shape_text.style.color, Color("#CC3344".to_owned()));
+}

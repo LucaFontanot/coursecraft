@@ -348,6 +348,8 @@ mod hunt0210_a_tests;
 #[cfg(test)]
 mod hunt0210_d_tests;
 #[cfg(test)]
+mod hunt0220_d_tests;
+#[cfg(test)]
 mod huntm109_a_tests;
 #[cfg(test)]
 mod i18n_layout_tests;

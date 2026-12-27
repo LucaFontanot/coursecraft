@@ -1,9 +1,9 @@
 //! Chart insertion, data, options, and series/slice colour commands.
 
 use coursecraft_course::{
-    CHART_MAX_AFFIX_CHARS, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
-    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color, MAX_TEXT_SIZE, Object,
-    ObjectKind, Rect, Theme, chart_default_series_color,
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
+    MAX_TEXT_SIZE, Object, ObjectKind, Rect, Theme, chart_default_series_color,
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -143,15 +143,21 @@ fn check_text_size(cmd: &str, size: f32) -> Result<()> {
 }
 
 fn check_bounds(cmd: &str, min: Option<f64>, max: Option<f64>) -> Result<()> {
-    if let Some(v) = min
-        && !v.is_finite()
-    {
-        return Err(bad(cmd, "`min` must be finite"));
+    if let Some(v) = min {
+        if !v.is_finite() {
+            return Err(bad(cmd, "`min` must be finite"));
+        }
+        if v.abs() > CHART_MAX_AXIS_BOUND {
+            return Err(bad(cmd, "`min` must be between -1e15 and 1e15"));
+        }
     }
-    if let Some(v) = max
-        && !v.is_finite()
-    {
-        return Err(bad(cmd, "`max` must be finite"));
+    if let Some(v) = max {
+        if !v.is_finite() {
+            return Err(bad(cmd, "`max` must be finite"));
+        }
+        if v.abs() > CHART_MAX_AXIS_BOUND {
+            return Err(bad(cmd, "`max` must be between -1e15 and 1e15"));
+        }
     }
     if let (Some(lo), Some(hi)) = (min, max)
         && lo >= hi
