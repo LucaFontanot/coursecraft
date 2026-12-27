@@ -159,6 +159,9 @@ pub struct Playing {
     /// LMS bridge and API connection (wasm only).
     #[cfg(target_arch = "wasm32")]
     pub lms: Option<crate::lms::LmsHandle>,
+    /// The learner knows that the progress is longer than the LMS can keep.
+    #[cfg(target_arch = "wasm32")]
+    told_too_long: bool,
     /// xAPI / cmi5 bridge and transport (wasm only).
     #[cfg(target_arch = "wasm32")]
     pub xapi: Option<crate::lrs::XapiHandle>,
@@ -415,6 +418,7 @@ impl Playing {
             log_effects,
             languages: None,
             lms,
+            told_too_long: false,
             xapi,
             external_lrs: None,
             lti,
@@ -1851,6 +1855,12 @@ impl Playing {
                 let text = self.player.course().chrome_string(key).to_owned();
                 self.frame.post_notice(text);
             }
+            let too_long = crate::lms::progress_too_long(lms);
+            if too_long && !self.told_too_long {
+                let text = self.player.course().chrome_string("progressTooLong");
+                self.frame.post_notice(text.to_owned());
+            }
+            self.told_too_long = too_long;
             if again {
                 // An idle slide draws nothing by itself.
                 ui.ctx()

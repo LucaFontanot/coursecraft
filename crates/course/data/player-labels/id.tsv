@@ -101,6 +101,7 @@ trackingOff	Progres tidak direkam. Anda dapat melanjutkan, tetapi hasil Anda tid
 reloadToRecord	Halaman ini dipulihkan setelah sesinya berakhir, sehingga progres tidak direkam. Muat ulang halaman untuk melanjutkan.
 progressNotSaved	Progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi.
 progressOffline	Koneksi terputus, jadi progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi saat koneksi kembali.
+progressTooLong	Kursus ini terlalu panjang sehingga platform belajar Anda tidak dapat menyimpan seluruh progres Anda. Selesaikan sebelum menutupnya, atau Anda mungkin harus mengulang sebagian.
 progressSaved	Progres Anda tersimpan.
 playerError	Terjadi masalah pada kursus ini. Muat ulang halaman untuk mencoba lagi.
 reloadPage	Muat ulang

@@ -51,7 +51,7 @@ pub use spotlight::{
 };
 pub use suspend::{
     SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,
-    decode_suspend_report, encode_suspend,
+    decode_suspend_report, encode_suspend, encode_suspend_within,
 };
 pub use timeline_paths::timeline_triggered_paths;
 pub use trace::{

@@ -581,6 +581,17 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         drop_steps_that_do_not_fit(C, &s.course, button, &mut skipped)?;
     }
 
+    // A button may lead to a web page, as a help button does; the author is told where to.
+    let addresses: Vec<String> = next_player
+        .buttons
+        .iter()
+        .flat_map(|button| &button.steps)
+        .filter_map(|step| match &step.action {
+            coursecraft_course::Action::OpenUrl { url, .. } => Some(url.clone()),
+            _ => None,
+        })
+        .collect();
+
     preset.player = next_player;
     preset.keep_unknown_parts(&raw, &s.course);
 
@@ -616,6 +627,7 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({
         "applied": applied,
         "skipped": skipped,
+        "addresses": addresses,
         "replaced_buttons": replaced_buttons
     }))
 }
