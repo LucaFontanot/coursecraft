@@ -104,16 +104,8 @@ fn a_frame_draws_the_slide_and_the_player_each_in_its_language() {
     let mut course = course("it", "en", "en");
     let (texts, left) = frame_texts(&course, &mut PlayerFrame::new());
     assert_eq!(language_of(&texts, "Words").as_deref(), Some("en"));
-    let title = texts.iter().find(|(text, _)| text == "One");
-    if let Some((_, language)) = title {
-        assert_eq!(language.as_deref(), Some("it"), "the title in the bar");
-    }
-    assert!(
-        texts
-            .iter()
-            .any(|(_, language)| language.as_deref() == Some("it")),
-        "{texts:?}"
-    );
+    let title = language_of(&texts, "One");
+    assert_eq!(title.as_deref(), Some("it"), "the title in the bar");
     assert_eq!(left.as_deref(), Some("it"));
 
     course.shown = None;
@@ -224,4 +216,27 @@ fn the_notes_are_read_in_the_language_of_the_captions() {
     // The player says that a slide has none.
     course.scenes[0].slides[0].notes = String::new();
     assert_eq!(transcript(&course).1, None);
+}
+
+#[test]
+fn the_bar_of_a_video_on_the_canvas_mirrors_with_the_player() {
+    let picture = |player: &str, slides: &str| {
+        let mut course = course(player, slides, slides);
+        course.scenes[0].slides[0].objects = serde_json::from_value(json!([{
+            "id": "v", "frame": { "x": 0, "y": 0, "w": 1280, "h": 720 },
+            "kind": { "type": "video", "src": "clip.mp4", "controls": "always" }
+        }]))
+        .unwrap();
+        let options = crate::RenderOptions {
+            width: 640,
+            mode: crate::RenderMode::Authoring,
+            ..Default::default()
+        };
+        crate::render_slide_rgba(&course, "s1", &options, &NoMedia)
+            .unwrap()
+            .pixels
+    };
+    let plain = picture("en", "en");
+    assert!(picture("ar", "en") != plain, "the player's bar is mirrored");
+    assert!(picture("en", "ar") == plain, "the slides do not mirror it");
 }

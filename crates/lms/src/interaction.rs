@@ -101,17 +101,15 @@ pub fn interaction_record(
     let learner = response_of(question, learner, &mut id_map);
     // A numeric learner response is reported as a plain decimal in every
     // standard (`42.5`, never `42,5` or `+42`); text that is not a number
-    // stays as typed.
+    // stays as typed. The runtime has read the entry in the language of the
+    // slides already (`Player` keeps what it graded), so a comma left in it was
+    // no number: it is not read as one here.
     let learner = if question.kind == QuestionKind::Numeric {
         match learner {
-            Response::Text(text) => {
-                let decimal_comma =
-                    coursecraft_course::language_uses_decimal_comma(course.language.as_deref());
-                match coursecraft_logic::parse_numeric_entry(&text, decimal_comma) {
-                    Some(value) => Response::Text(coursecraft_course::format_numeric_value(value)),
-                    None => Response::Text(text),
-                }
-            }
+            Response::Text(text) => match coursecraft_logic::parse_numeric_entry(&text, false) {
+                Some(value) => Response::Text(coursecraft_course::format_numeric_value(value)),
+                None => Response::Text(text),
+            },
             other => other,
         }
     } else {

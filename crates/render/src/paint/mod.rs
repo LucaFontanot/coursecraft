@@ -2578,6 +2578,7 @@ fn paint_single_item(
             playing,
             held,
             show_placeholder,
+            bar_rtl,
             new_window,
             controls,
         } => {
@@ -2734,9 +2735,6 @@ fn paint_single_item(
             }
 
             if *show_placeholder && *controls == coursecraft_course::VideoControls::Always {
-                let rtl = crate::text_layout::text_language(item_painter.ctx())
-                    .as_deref()
-                    .is_some_and(coursecraft_course::language_is_right_to_left);
                 crate::video_controls::paint_video_bar_preview_rtl(
                     &item_painter,
                     screen_rect,
@@ -2744,7 +2742,7 @@ fn paint_single_item(
                     crate::chrome::DEFAULT_BAR_COLOR,
                     crate::chrome::DEFAULT_BAR_TEXT_COLOR,
                     Color32::from_rgb(0x2F, 0x6F, 0xEB),
-                    rtl,
+                    *bar_rtl,
                 );
             }
         }

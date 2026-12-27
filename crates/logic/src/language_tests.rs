@@ -556,3 +556,27 @@ fn player_language_is_the_picked_one_and_direction_the_players() {
         (Value::Text(String::new()), Value::Bool(false))
     );
 }
+
+/// The report reads no number again: it gets the one that was graded, as a plain decimal.
+#[test]
+fn a_typed_number_is_kept_as_it_was_graded() {
+    let given = |course: &Course, typed: &str| {
+        let mut player = started(course);
+        player.handle(&Input::TextEntered { text: typed.into() });
+        player.handle(&Input::Submit);
+        // The learner still sees the answer as typed.
+        assert_eq!(player.state().review_answers["q"].text_entry, typed);
+        match player.state().last_response.clone() {
+            Some(LearnerResponse::Text(text)) => text,
+            other => panic!("{other:?}"),
+        }
+    };
+    let mut course = numeric_course();
+    assert_eq!(given(&course, "2,5"), "2.5");
+    assert_eq!(given(&course, "1.234,5"), "1.234,5");
+    in_two_languages(&mut course, "en", "it", "it");
+    assert_eq!(given(&course, "2,5"), "2.5");
+    in_two_languages(&mut course, "it", "en", "en");
+    assert_eq!(given(&course, "2,5"), "2,5");
+    assert_eq!(given(&course, "+2.50"), "2.5");
+}

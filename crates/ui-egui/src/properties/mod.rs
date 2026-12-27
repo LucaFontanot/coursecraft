@@ -4178,9 +4178,9 @@ pub(crate) fn launcher_hint_shown(editor: &Editor, tab: PropertiesTab) -> bool {
         .is_some_and(|section| section.tab() == Some(tab) && !section_applies(editor, section))
 }
 
-/// Whether numbers in the course's language take a decimal comma.
-fn decimal_comma(course: &Course) -> bool {
-    coursecraft_course::language_uses_decimal_comma(course.language.as_deref())
+/// Whether numbers in the language of the slides take a decimal comma.
+pub(crate) fn decimal_comma(course: &Course) -> bool {
+    coursecraft_course::language_uses_decimal_comma(course.slides_language())
 }
 
 /// Whether an object section that depends only on the object's kind applies to `kind`.

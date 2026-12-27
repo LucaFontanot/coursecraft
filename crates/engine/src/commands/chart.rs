@@ -55,7 +55,7 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
             format!("`text` is longer than {MAX_CELLS_TEXT} bytes"),
         ));
     }
-    let comma = language_uses_decimal_comma(s.course.language.as_deref());
+    let comma = language_uses_decimal_comma(s.course.slides_language());
     let chart = chart_mut(s, C, p)?;
     let mut data = parse_chart_cells(&cells, comma)
         .ok_or_else(|| bad(C, "`text` has no numbers to put in the chart"))?;

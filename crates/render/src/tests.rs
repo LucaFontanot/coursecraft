@@ -9963,6 +9963,7 @@ fn video_frame_draws_as_texture_instead_of_poster() {
                 playing: false,
                 held: false,
                 show_placeholder: false,
+                bar_rtl: false,
                 new_window: false,
                 controls: coursecraft_course::VideoControls::default(),
             },

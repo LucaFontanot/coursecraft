@@ -173,3 +173,25 @@ fn options_and_series_change_only_what_they_name() {
         .is_err()
     );
 }
+
+#[test]
+fn pasted_numbers_are_read_in_the_language_of_the_slides() {
+    let pasted = |player: &str, slides: &str| {
+        let mut s = session();
+        s.course.language = Some(player.to_owned());
+        s.course.shown = Some(coursecraft_course::ShownLanguage {
+            tag: slides.to_owned(),
+            slides: slides.to_owned(),
+            captions: slides.to_owned(),
+        });
+        run(
+            &mut s,
+            "chart.paste",
+            json!({ "text": "\t2025\nNorth\t1,234" }),
+        )
+        .unwrap();
+        chart(&s).series[0].values.clone()
+    };
+    assert_eq!(pasted("en", "it"), [Some(1.234)]);
+    assert_eq!(pasted("it", "en"), [Some(1234.0)]);
+}

@@ -27,6 +27,8 @@ pub mod strict_adapters;
 pub mod time;
 
 #[cfg(test)]
+mod language_tests;
+#[cfg(test)]
 mod lrs_tests;
 #[cfg(test)]
 mod lti_tests;

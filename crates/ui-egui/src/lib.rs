@@ -6053,7 +6053,7 @@ impl Editor {
             &self.session.course,
             &MemoryMediaSource::from_store(&self.media),
         );
-        coursecraft_render::set_text_language(ui.ctx(), self.session.course.language.as_deref());
+        coursecraft_render::set_text_language(ui.ctx(), self.session.course.slides_language());
         self.update_timeline_playback(ui);
 
         let mut requests = Vec::new();

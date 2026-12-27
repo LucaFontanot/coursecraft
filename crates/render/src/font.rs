@@ -3720,7 +3720,11 @@ pub fn is_legacy_default_font(name: &str) -> bool {
 pub fn install_course_fonts(ctx: &egui::Context, course: &Course, media: &dyn MediaSource) {
     install_line_breaker(ctx);
     note_course_fonts(course);
-    // It picks the faces for characters no font of the course has, which are the slides'.
+    // It picks the system faces for characters no font of the course has. One context has
+    // one such language, and most of these characters are the slides'. So when the player is
+    // in another language and no course font covers its labels, they too get the face of the
+    // slides' language: with slides in Japanese and a player in Chinese, the labels show
+    // Japanese forms of the characters both share.
     let lang = course
         .slides_language()
         .map(str::trim)

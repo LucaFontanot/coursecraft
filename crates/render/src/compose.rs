@@ -620,6 +620,9 @@ pub enum Visual {
         /// a pausing cue): the picture stays without a play icon.
         held: bool,
         show_placeholder: bool,
+        /// The control bar drawn on the placeholder reads from the right, as the player's
+        /// does ([`mirror_video_bars`]).
+        bar_rtl: bool,
         new_window: bool,
         controls: coursecraft_course::VideoControls,
     },
@@ -3451,6 +3454,7 @@ fn compose_object_opts(
             playing: false,
             held: false,
             show_placeholder: opts.authoring,
+            bar_rtl: false,
             new_window: *new_window,
             controls: *controls,
         },
@@ -7050,7 +7054,21 @@ fn compose_authoring_object(
         coursecraft_course::apply_named_style(&mut temp.kind, style, false);
         return compose_object_items(&temp, state, theme, course_input_value(course, &temp));
     }
-    compose_object_items(obj, state, theme, course_input_value(course, obj))
+    let mut items = compose_object_items(obj, state, theme, course_input_value(course, obj));
+    mirror_video_bars(course, &mut items);
+    items
+}
+
+/// Turn the control bars drawn on videos of the canvas the way the player's controls read,
+/// which its language decides and not that of the slides. For items composed without the
+/// course.
+pub fn mirror_video_bars(course: &Course, items: &mut [DrawItem]) {
+    let rtl = crate::chrome::course_is_rtl(course);
+    for item in items {
+        if let Visual::Video { bar_rtl, .. } = &mut item.visual {
+            *bar_rtl = rtl;
+        }
+    }
 }
 
 /// Like [`compose_authoring_layers`], with `show_base` controlling whether the

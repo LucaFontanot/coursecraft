@@ -122,3 +122,21 @@ fn a_whole_table_pasted_into_the_corner_replaces_the_data() {
     assert_eq!(now.series.len(), 1);
     assert_eq!(now.series[0].name, "2025");
 }
+
+#[test]
+fn the_canvas_and_the_chart_data_follow_the_language_of_the_slides() {
+    let mut course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    course.language = Some("en".to_owned());
+    course.shown = Some(coursecraft_course::ShownLanguage {
+        tag: "it".to_owned(),
+        slides: "it".to_owned(),
+        captions: "it".to_owned(),
+    });
+    assert!(crate::properties::decimal_comma(&course));
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    frames(&mut h, 2);
+    assert_eq!(
+        coursecraft_render::text_language(&h.ctx).as_deref(),
+        Some("it")
+    );
+}

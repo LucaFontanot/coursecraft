@@ -996,12 +996,14 @@ pub(crate) fn compose_thumbnail_items(
     obj: &Object,
     state_name: &str,
 ) -> Vec<DrawItem> {
-    compose_object_items(
+    let mut items = compose_object_items(
         obj,
         state_name,
         Some(&course.theme),
         course_input_value(course, obj),
-    )
+    );
+    coursecraft_render::mirror_video_bars(course, &mut items);
+    items
 }
 
 /// Cards kept composed; a stale or oversized cache is dropped whole.

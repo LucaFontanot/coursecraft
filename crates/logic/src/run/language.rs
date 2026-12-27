@@ -310,11 +310,18 @@ impl<'c> Player<'c> {
         LearnerResponse::Words(reported.collect())
     }
 
-    /// A typed answer as it is reported. An answer the shown language accepts
-    /// is reported as the same answer in the main language, and a number with
-    /// a decimal comma with a point; anything else as it was typed.
+    /// A typed answer as it is reported. A number is the one that was graded,
+    /// read as the slides write numbers, as a plain decimal in a course of any
+    /// language: no language is asked again. An answer the shown language accepts
+    /// is reported as the same answer in the main language; anything else as
+    /// it was typed.
     pub(super) fn reported_entry(&self, shown: &Question, main: &Question) -> String {
         let entry = self.st.text_entry.trim();
+        if shown.kind == QuestionKind::Numeric {
+            let comma = language_uses_decimal_comma(self.course.slides_language());
+            return parse_numeric_entry(entry, comma)
+                .map_or_else(|| entry.to_owned(), format_numeric_value);
+        }
         if std::ptr::eq(self.course, self.report) {
             return entry.to_owned();
         }
@@ -328,10 +335,6 @@ impl<'c> Player<'c> {
                 .filter(|index| shown.accepted.get(*index) != main.accepted.get(*index))
                 .and_then(|index| main.accepted.get(index))
                 .map_or_else(|| entry.to_owned(), |answer| answer.trim().to_owned()),
-            QuestionKind::Numeric if language_uses_decimal_comma(self.course.slides_language()) => {
-                parse_numeric_entry(entry, true)
-                    .map_or_else(|| entry.to_owned(), format_numeric_value)
-            }
             _ => entry.to_owned(),
         }
     }
