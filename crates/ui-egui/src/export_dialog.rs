@@ -376,24 +376,42 @@ pub fn show_export_review_dialog(
     }
 }
 
-/// Show the running export and its Cancel button in the status bar.
+/// Show the running export and its Cancel button in the status bar, or the
+/// finished one. What it says is cut before its buttons would go under the
+/// globe at the end of the bar.
 pub fn show_export_status(editor: &mut Editor, ui: &mut egui::Ui) {
+    const BAR: f32 = 120.0;
     let p = palette(ui.ctx());
+    let gap = ui.spacing().item_spacing.x;
+    let room = ui.available_width() - export_status_room(editor, ui);
+    let says = |ui: &mut egui::Ui, text: String, room: f32| {
+        // Less than this shows no word.
+        if room < 24.0 {
+            return;
+        }
+        ui.scope(|ui| {
+            ui.set_max_width(room);
+            ui.add(egui::Label::new(small(&text).color(p.text_secondary)).truncate())
+                .on_hover_text(text);
+        });
+    };
     if let Some(job) = editor.ui.export_job.clone() {
         ui.separator();
         let total = job.slide_total.max(1);
         let current = job.slide_index.saturating_add(1).min(total);
-        ui.label(
-            small(format!("Exporting video: slide {current} of {total}")).color(p.text_secondary),
-        );
+        let text = format!("Exporting video: slide {current} of {total}");
+        says(ui, text, room - BAR - gap);
         let fraction = current as f32 / total as f32;
-        ui.add(egui::ProgressBar::new(fraction).desired_width(120.0));
+        let bar = BAR.min(room - gap);
+        if bar >= 24.0 {
+            ui.add(egui::ProgressBar::new(fraction).desired_width(bar));
+        }
         if ui.button(crate::tl!("Cancel")).clicked() {
             job.cancel.store(true, Ordering::Relaxed);
         }
     } else if let Some(message) = editor.ui.export_status.clone() {
         ui.separator();
-        ui.label(small(message).color(p.text_secondary));
+        says(ui, message, room - gap);
         if ui.button(crate::tl!("Show in folder")).clicked() {
             editor.request(EditorRequest::ShowExported);
         }
@@ -403,4 +421,30 @@ pub fn show_export_status(editor: &mut Editor, ui: &mut egui::Ui) {
             editor.ui.export_status = None;
         }
     }
+}
+
+/// The room the separator and the buttons of [`show_export_status`] need, with
+/// the globe after them; none while it shows nothing.
+pub(crate) fn export_status_room(editor: &Editor, ui: &egui::Ui) -> f32 {
+    let gap = ui.spacing().item_spacing.x;
+    let buttons = if editor.ui.export_job.is_some() {
+        button_width(ui, crate::tl!("Cancel"))
+    } else if editor.ui.export_status.is_some() {
+        button_width(ui, crate::tl!("Show in folder")) + gap + coursecraft_render::CONTROL_COMPACT
+    } else {
+        return 0.0;
+    };
+    SEPARATOR + gap + buttons + gap + crate::languages::globe_room(&editor.session.course)
+}
+
+/// The room egui gives a separator.
+pub(crate) const SEPARATOR: f32 = 6.0;
+
+/// How wide a plain button with this text is.
+fn button_width(ui: &egui::Ui, text: &str) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let words = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), font, egui::Color32::PLACEHOLDER);
+    words.size().x + ui.spacing().button_padding.x * 2.0
 }

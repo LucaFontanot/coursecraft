@@ -1296,6 +1296,8 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
   here: the learner's language from an xAPI or cmi5 launch, a language picker in the
   editor's Preview, which plays the language the canvas shows, and a file per language for the
   background audio, slide backgrounds, the extra pictures of states, cursors and Lottie files.
+  Closing the Translations window asks about typed translations that were refused; closing the
+  course or the app does not ask yet, and they are lost.
 - **Open fonts for imports**: built in M82 (`coursecraft-open-fonts`; a set of OFL families in
   the desktop app and the CLI, stand-ins under the author's names, report lines, licences in
   `ATTRIBUTION.md`). What stays here: more families, and Open Sans and Roboto once an OFL static

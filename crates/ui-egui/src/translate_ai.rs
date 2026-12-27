@@ -491,7 +491,7 @@ fn start_next(editor: &mut Editor) {
     editor.ui.translate.next_batch = number.saturating_add(1);
     let request = translate_request(
         &batch,
-        editor.session.course.language.as_deref(),
+        editor.session.course.slides_language(),
         &editor.ui.translate.made_for,
     );
     editor.ui.translate.running = true;
@@ -510,7 +510,7 @@ fn retry_batch(editor: &mut Editor, mut pending: PendingTranslate) {
     pending.retried = true;
     let request = translate_request(
         &pending.units,
-        editor.session.course.language.as_deref(),
+        editor.session.course.slides_language(),
         &editor.ui.translate.made_for,
     );
     editor.ui.translate.running = true;

@@ -941,3 +941,52 @@ fn a_narrow_status_bar_keeps_the_globe() {
         }
     }
 }
+
+#[test]
+fn the_buttons_of_a_video_export_stay_clear_of_the_globe() {
+    let job = || crate::ExportJobView {
+        slide_index: 2,
+        slide_total: 12,
+        frames: 90,
+        cancel: std::sync::Arc::default(),
+    };
+    for width in [900.0_f32, 640.0, 420.0, 360.0] {
+        for running in [false, true] {
+            let mut h = TestHarness::new_with_size(three_slide_course(), (width, 700.0));
+            h.editor
+                .run("language.add", serde_json::json!({ "language": "it" }))
+                .expect("adds");
+            h.editor.session.course.title = "A very long course title ".repeat(6);
+            if running {
+                h.editor.ui.export_job = Some(job());
+            } else {
+                h.editor.ui.export_status =
+                    Some("Exported a video with a name that is long enough.mp4".to_owned());
+            }
+            h.idle_frame();
+            h.idle_frame();
+            let bounds = |name: &str| {
+                h.last_widgets
+                    .iter()
+                    .filter(|w| w.role == egui::accesskit::Role::Button)
+                    .find(|w| w.label.as_deref().is_some_and(|l| l.starts_with(name)))
+                    .unwrap_or_else(|| panic!("no {name} at {width}"))
+                    .bounds
+            };
+            let globe = bounds("Language shown:");
+            assert!(h.screen_rect.contains_rect(globe), "at {width}: {globe:?}");
+            let buttons: &[&str] = if running {
+                &["Cancel"]
+            } else {
+                &["Show in folder", "Dismiss"]
+            };
+            for name in buttons {
+                let button = bounds(name);
+                assert!(
+                    button.max.x <= globe.min.x,
+                    "{name} at {width}: {button:?} and {globe:?}"
+                );
+            }
+        }
+    }
+}

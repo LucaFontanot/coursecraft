@@ -484,7 +484,9 @@ fn unused_ids(course: &Course, language: &CourseLanguage) -> Vec<String> {
     language
         .texts
         .keys()
-        .filter(|id| !texts.contains(*id))
+        // The label of the list of languages is a text of the course only while
+        // there is such a list; its translation waits for it.
+        .filter(|id| !texts.contains(*id) && *id != "chrome/courseLanguage")
         .chain(language.media.keys().filter(|id| !slots.contains(*id)))
         .cloned()
         .collect()

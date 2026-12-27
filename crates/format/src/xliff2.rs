@@ -50,7 +50,7 @@ pub fn fill_xliff2(
     target_language: &str,
     targets: &BTreeMap<String, String>,
 ) -> Result<String, XliffError> {
-    let source_language = escape(course.language.as_deref().unwrap_or("en"));
+    let source_language = escape(course.slides_language().unwrap_or("en"));
     let units = units_for_file(course, target_language);
     let target_language = escape(target_language);
     let mut out = format!(

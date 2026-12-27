@@ -221,7 +221,7 @@ impl ExportUnit<'_> {
 /// is never written that its own importer would refuse.
 pub fn export_xliff(course: &Course, target_language: &str) -> Result<String, XliffError> {
     let units = units_for_file(course, target_language);
-    let source_language = xml_safe_text(course.language.as_deref().unwrap_or("en"));
+    let source_language = xml_safe_text(course.slides_language().unwrap_or("en"));
     let target_language = xml_safe_text(target_language);
     for unit in &units {
         check_export_unit_size(&unit.id, export_unit_bytes(unit, None))?;
@@ -304,7 +304,7 @@ pub fn fill_xliff(
     targets: &std::collections::BTreeMap<String, String>,
 ) -> Result<String, XliffError> {
     let units = units_for_file(course, target_language);
-    let source_language = xml_safe_text(course.language.as_deref().unwrap_or("en"));
+    let source_language = xml_safe_text(course.slides_language().unwrap_or("en"));
     let target_language = xml_safe_text(target_language);
     let mut parsed: Vec<Option<ParsedText>> = Vec::with_capacity(units.len());
     for unit in &units {

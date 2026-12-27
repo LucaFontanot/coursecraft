@@ -464,6 +464,16 @@ pub fn marked_title(name: &str, dirty: bool) -> String {
     }
 }
 
+/// How wide [`validation_chip`] is.
+fn validation_chip_width(editor: &Editor, ui: &Ui) -> f32 {
+    let words = ui.painter().layout_no_wrap(
+        check_summary(things_to_check(editor)),
+        egui::TextStyle::Small.resolve(ui.style()),
+        egui::Color32::PLACEHOLDER,
+    );
+    (8.0 + 6.0 + 6.0 + words.size().x + 8.0).max(24.0)
+}
+
 /// The pill that says how many things there are to check; a click opens Check course.
 fn validation_chip(editor: &mut Editor, ui: &mut Ui) {
     let p = coursecraft_render::palette(ui.ctx());
@@ -482,7 +492,7 @@ fn validation_chip(editor: &mut Editor, ui: &mut Ui) {
     let galley = ui
         .painter()
         .layout_no_wrap(summary_text.clone(), font_id, p.text);
-    let desired_width = (8.0 + 6.0 + 6.0 + galley.size().x + 8.0).max(24.0);
+    let desired_width = validation_chip_width(editor, ui);
     let desired_height = 24.0;
     let (rect, resp) = ui.allocate_exact_size(
         egui::vec2(desired_width, desired_height),
@@ -652,16 +662,27 @@ pub fn show_status_bar(
         } else {
             editor.session.course.title.clone()
         };
-        let max_title_w = (ui.available_width() * 0.35).clamp(60.0, 260.0);
-        ui.scope(|ui| {
-            ui.set_max_width(max_title_w);
-            ui.add(
-                egui::Label::new(coursecraft_render::small(&title_text).color(p.text_secondary))
+        let mut max_title_w = (ui.available_width() * 0.35).clamp(60.0, 260.0);
+        let export = crate::export_dialog::export_status_room(editor, ui);
+        if export > 0.0 {
+            // The buttons of a video export are worth more than the end of a title.
+            let between = crate::export_dialog::SEPARATOR + ui.spacing().item_spacing.x * 3.0;
+            let rest = ui.available_width() - export - between - validation_chip_width(editor, ui);
+            max_title_w = max_title_w.min(rest);
+        }
+        if max_title_w >= 24.0 {
+            ui.scope(|ui| {
+                ui.set_max_width(max_title_w);
+                ui.add(
+                    egui::Label::new(
+                        coursecraft_render::small(&title_text).color(p.text_secondary),
+                    )
                     .truncate(),
-            )
-            .on_hover_text(&title_text);
-        });
-        ui.separator();
+                )
+                .on_hover_text(&title_text);
+            });
+            ui.separator();
+        }
 
         validation_chip(editor, ui);
 

@@ -997,3 +997,29 @@ fn closing_after_a_part_of_a_run_asks_too() {
     assert!(!h.editor.ui.translate.open);
     assert!(!h.editor.ui.translate.is_running());
 }
+
+#[test]
+fn a_copy_in_one_language_names_the_language_of_its_slides() {
+    let mut course = small_course();
+    course.language = Some("en".to_owned());
+    let mut french = coursecraft_course::CourseLanguage::new("fr");
+    french.off = [coursecraft_course::LanguagePart::Player].into();
+    course.languages.push(french);
+    let copy = coursecraft_format::languages::course_for_language_package(&course, "fr")
+        .expect("a package");
+    assert_eq!(copy.language.as_deref(), Some("en"));
+    let mut h = harness(copy);
+    h.editor.ui.translate.target_language = "de".to_owned();
+    open(&mut h);
+    let mut requests = click_translate(&mut h);
+    // The first answer cannot be read, so the batch is sent once more.
+    for _ in 0..2 {
+        let (purpose, request) = first_chat(&requests).expect("a batch");
+        let MessageContent::Text(system) = &request.messages[0].content else {
+            panic!("text");
+        };
+        assert!(system.contains("The text is in fr."), "{system}");
+        answer(&mut h, purpose, "no list".to_owned());
+        requests = h.frame(vec![]);
+    }
+}

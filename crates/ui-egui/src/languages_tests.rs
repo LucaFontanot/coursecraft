@@ -1140,6 +1140,19 @@ fn open_globe(h: &mut TestHarness) {
     h.idle_frame();
 }
 
+/// How many objects of the canvas are outlined as not translated.
+fn untranslated_outlines(h: &mut TestHarness) -> usize {
+    h.idle_frame();
+    let warning = coursecraft_render::palette(&h.ctx).warning;
+    h.frame_shapes(vec![])
+        .iter()
+        .filter(|clipped| {
+            matches!(&clipped.shape, egui::Shape::Rect(rect)
+                if rect.stroke == egui::Stroke::new(1.5, warning))
+        })
+        .count()
+}
+
 /// The main text of an object of the selected slide.
 fn main_text(h: &TestHarness, object: &str) -> serde_json::Value {
     let course = &h.editor.session.course;
@@ -1257,14 +1270,26 @@ fn a_language_no_longer_offered_leaves_the_canvas() {
 #[test]
 fn with_slide_texts_off_a_double_click_edits_the_main_text() {
     let (mut h, words) = harness();
+    h.editor.show_canvas_language(Some("it"));
+    assert!(untranslated_outlines(&mut h) > 0, "nothing is translated");
+    let id = text_id(&h, &words);
+    h.editor
+        .run(
+            "language.set_text",
+            json!({ "language": "it", "id": id, "text": "Buongiorno" }),
+        )
+        .expect("stores");
+    h.idle_frame();
+    assert!(h.find_text("Buongiorno").is_some());
     h.editor
         .run(
             "language.update",
             json!({ "language": "it", "parts": ["player"] }),
         )
         .expect("updates");
-    h.editor.show_canvas_language(Some("it"));
     h.idle_frame();
+    assert!(h.find_text("Buongiorno").is_none(), "the main text");
+    assert_eq!(untranslated_outlines(&mut h), 0);
     let at = h.find_text_last("Good morning").expect("the main text");
     h.double_click_at(at);
     h.idle_frame();
@@ -1276,7 +1301,7 @@ fn with_slide_texts_off_a_double_click_edits_the_main_text() {
     h.click_at(egui::pos2(at.x, at.y + 200.0));
     h.idle_frame();
     assert_eq!(main_text(&h, &words), "Good evening");
-    assert_eq!(stored(&h, &words), None);
+    assert_eq!(stored(&h, &words), Some("Buongiorno".to_owned()));
     h.editor.run("edit.undo", json!({})).expect("undo");
     assert_eq!(main_text(&h, &words), "Good morning");
 }
@@ -1532,4 +1557,143 @@ fn texts_of_a_removed_language_do_not_go_to_the_next_one() {
     );
     click(&mut h, "Close");
     assert!(h.find_text(ONE_LOST).is_some());
+}
+
+#[test]
+fn the_publish_language_row_needs_a_language_learners_can_choose() {
+    let (mut h, _) = harness();
+    h.editor.open_publish_dialog();
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("All, learners choose").is_some());
+    assert!(h.find_text("Language").is_some());
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": ["captions"] }),
+        )
+        .expect("updates");
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.editor.ui.publish.open);
+    assert!(h.find_text("All, learners choose").is_none());
+    assert!(h.find_text("Language").is_none());
+}
+
+#[test]
+fn a_language_added_in_the_place_of_another_does_not_take_its_texts() {
+    let mut h = with_variables();
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.idle_frame();
+    type_a_translation(&mut h, "Salut");
+    click(&mut h, "Languages");
+    // In one step, with nothing stored in either.
+    h.editor
+        .run_batch(&[
+            ("language.remove".to_owned(), json!({ "language": "fr" })),
+            ("language.add".to_owned(), json!({ "language": "de" })),
+        ])
+        .expect("another language");
+    h.idle_frame();
+    assert_eq!(h.editor.session.course.languages[1].tag, "de");
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("de"));
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("Salut").is_none());
+    assert!(
+        h.find_text("Not stored, for a language the course no longer has: 1")
+            .is_some()
+    );
+}
+
+#[test]
+fn a_language_with_translations_keeps_its_texts_under_any_new_tag() {
+    let mut h = with_variables();
+    h.editor
+        .run(
+            "language.set_text",
+            json!({ "language": "it", "id": "chrome/nextSlide", "text": "Avanti" }),
+        )
+        .expect("stores");
+    type_a_translation(&mut h, "Ciao");
+    h.editor
+        .run("language.update", json!({ "language": "it", "tag": "scn" }))
+        .expect("another tag");
+    h.idle_frame();
+    assert!(h.find_text("Ciao").is_some());
+}
+
+#[test]
+fn a_language_that_is_back_is_no_longer_said_to_be_gone() {
+    let mut h = with_variables();
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_texts("Translation")[2];
+    h.click_at(field);
+    h.type_text("Bienvenue");
+    h.editor.session.undo().expect("undo");
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("Texts: 1 not stored").is_some());
+    h.editor.session.redo().expect("redo");
+    h.editor.ui.languages.chosen = Some("fr".to_owned());
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("Bienvenue").is_some(), "in its field");
+    assert!(
+        h.find_text("The course no longer has this language.")
+            .is_none()
+    );
+    assert!(h.find_text("Texts: 1 not stored").is_none());
+    click(&mut h, "Close");
+    assert!(!h.editor.ui.languages.open);
+    assert!(has_translation(&h, 1, "Bienvenue"));
+}
+
+#[test]
+fn a_state_shown_on_the_canvas_keeps_the_video_bar_of_the_language_drawn() {
+    let (mut h, _) = harness();
+    let slide = h.editor.selection.slide.clone();
+    let video = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "video", "src": "clip.mp4", "controls": "always" },
+                "frame": { "x": 40, "y": 40, "w": 320, "h": 180 }
+            }),
+        )
+        .expect("adds a video")["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    h.editor
+        .run("language.add", json!({ "language": "ar" }))
+        .expect("adds");
+    h.editor.selection.object = Some(video);
+    h.idle_frame();
+    h.editor.ui.preview_state = Some("hover".to_owned());
+    for (language, mirrored) in [(None, false), (Some("ar"), true)] {
+        h.editor.show_canvas_language(language);
+        h.idle_frame();
+        h.idle_frame();
+        let bars: Vec<bool> = h
+            .editor
+            .ui
+            .canvas_compose_cache
+            .items()
+            .iter()
+            .filter_map(|item| match item.visual {
+                coursecraft_render::Visual::Video { bar_rtl, .. } => Some(bar_rtl),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(bars, [mirrored], "{language:?}");
+        assert_eq!(h.editor.ui.preview_state.as_deref(), Some("hover"));
+    }
 }

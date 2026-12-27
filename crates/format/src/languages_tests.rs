@@ -875,3 +875,36 @@ fn a_file_loses_the_tracks_of_a_language_with_captions_off() {
         assert!(!tracks.contains(&"it".to_owned()), "{tag}: {tracks:?}");
     }
 }
+
+#[test]
+fn the_label_of_the_list_of_languages_is_kept_with_only_captions() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let id = "chrome/courseLanguage";
+    set_translation(&mut c, "it", id, Some("Scegli la lingua")).unwrap();
+    assert!(remove_unused(&mut c).is_empty());
+    c.languages[0].off = CAPTIONS_ONLY.into();
+    assert!(language_status(&c, "it").unwrap().unused.is_empty());
+    assert!(remove_unused(&mut c).is_empty());
+    assert_eq!(c.languages[0].texts[id].text, "Scegli la lingua");
+}
+
+#[test]
+fn a_translation_file_names_the_language_the_slides_are_in() {
+    let one = |off: &[LanguagePart]| course_for_language_package(&french_without(off), "fr");
+    let player_off = one(&[LanguagePart::Player]).unwrap();
+    assert_eq!(player_off.language.as_deref(), Some("en"));
+    let none = std::collections::BTreeMap::new();
+    for (course, source) in [
+        (&player_off, "fr"),
+        (&one(&[]).unwrap(), "fr"),
+        (&french_without(&[LanguagePart::Player]), "en"),
+    ] {
+        let named = format!("source-language=\"{source}\"");
+        let file = crate::xliff::export_xliff(course, "de").unwrap();
+        assert!(file.contains(&named), "{file}");
+        let file = crate::xliff::fill_xliff(course, "de", &none).unwrap();
+        assert!(file.contains(&named), "{file}");
+        let file = crate::xliff2::export_xliff2(course, "de").unwrap();
+        assert!(file.contains(&format!("srcLang=\"{source}\"")), "{file}");
+    }
+}

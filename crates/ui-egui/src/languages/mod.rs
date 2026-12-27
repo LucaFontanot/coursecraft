@@ -108,6 +108,8 @@ type TextKey = (String, String);
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Problem {
     revision: u64,
+    /// Not refused: only its language is missing.
+    no_language: bool,
     reason: String,
 }
 
@@ -816,6 +818,7 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
     } else {
         let problem = Problem {
             revision,
+            no_language: false,
             // Its place is beside it in plain words.
             reason: last_error(editor).replacen(&format!("{id}: "), "", 1),
         };
@@ -849,15 +852,22 @@ pub(crate) fn follow_tags(editor: &mut Editor) {
     if state.seen.as_ref().is_some_and(|(at, _)| *at == revision) {
         return;
     }
+    fn base(tag: &str) -> &str {
+        tag.split('-').next().unwrap_or(tag)
+    }
     let before = state.seen.take().map_or_else(Vec::new, |(_, seen)| seen);
     for (index, old) in before.iter().enumerate() {
         // The same language: in the same place, with the same texts, under a tag
-        // that is new. After a removal the next language takes the place.
+        // that is new. After a removal the next language takes the place. With
+        // nothing stored the texts tell nothing, and only a tag of the same
+        // language is a new one for it.
+        let has_own = !old.texts.is_empty() || !old.media.is_empty();
         let same = course.course_language(&old.tag).or_else(|| {
             course
                 .languages
                 .get(index)
                 .filter(|new| new.texts == old.texts && new.media == old.media)
+                .filter(|new| has_own || base(&new.tag).eq_ignore_ascii_case(base(&old.tag)))
                 .filter(|new| {
                     !before
                         .iter()
@@ -868,6 +878,10 @@ pub(crate) fn follow_tags(editor: &mut Editor) {
             state.retag(&old.tag, &new.tag);
         }
     }
+    // Back again, for example by an undo: a typed text like any other.
+    state
+        .problems
+        .retain(|(tag, _), problem| !problem.no_language || course.course_language(tag).is_none());
     let gone: Vec<TextKey> = state
         .drafts
         .keys()
@@ -876,7 +890,12 @@ pub(crate) fn follow_tags(editor: &mut Editor) {
         .collect();
     for key in gone {
         let reason = crate::tl!("The course no longer has this language.").to_owned();
-        state.problems.insert(key, Problem { revision, reason });
+        let problem = Problem {
+            revision,
+            no_language: true,
+            reason,
+        };
+        state.problems.insert(key, problem);
     }
     state.seen = Some((revision, course.languages.clone()));
 }
@@ -1297,6 +1316,19 @@ pub(crate) fn leave_hidden_language(editor: &mut Editor) {
     }
 }
 
+/// The room the bare globe takes at the far end of the status bar, for what
+/// stands before it; none in a course that has no globe.
+pub(crate) fn globe_room(course: &Course) -> f32 {
+    if course.several_languages() {
+        GLOBE_ALONE
+    } else {
+        0.0
+    }
+}
+
+/// The width of the globe without the language's name.
+const GLOBE_ALONE: f32 = 30.0;
+
 /// The longest language name the status bar writes out before it is cut.
 const GLOBE_NAME_WIDTH: f32 = 160.0;
 
@@ -1387,7 +1419,7 @@ fn globe_button(ui: &mut Ui, name: &str, bar: Rect) -> egui::Response {
             galley(ui, caret.color(p.text_secondary), GLOBE_NAME_WIDTH),
         )
     });
-    let width = words.as_ref().map_or(PAD * 2.0 + GLOBE, |(name, caret)| {
+    let width = words.as_ref().map_or(GLOBE_ALONE, |(name, caret)| {
         PAD * 2.0 + GLOBE + GAP + name.size().x + GAP + caret.size().x
     });
     let size = vec2(width, 24.0);
