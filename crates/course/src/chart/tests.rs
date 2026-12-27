@@ -548,3 +548,13 @@ fn colours_of_a_damaged_chart_are_safe() {
     let drawn = crate::chart_fill_colors(crate::ChartKind::Bar, &[bad], 0, &theme, Some(&ground));
     assert!(drawn[0].is_valid());
 }
+
+#[test]
+fn the_two_colours_of_a_new_chart_differ_at_a_glance() {
+    for ground in ["#FFFFFF", "#14181F"] {
+        let ground = Color(ground.to_owned());
+        let colors = crate::chart_colors_on(&Theme::default(), &[None, None], Some(&ground));
+        let distance = chart_color_distance(&colors[0], &colors[1]).unwrap();
+        assert!(distance >= 0.18, "{colors:?}: {distance:.3}");
+    }
+}

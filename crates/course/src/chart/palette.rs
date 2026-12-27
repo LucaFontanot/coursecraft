@@ -66,6 +66,12 @@ pub fn chart_own_colors(
 /// The distance the palette asks for between any two colours, in OKLab, in normal
 /// sight and in simulated red, green and blue blindness.
 pub const CHART_MIN_COLOR_DISTANCE: f64 = 0.10;
+/// The distance that tells two colours apart at a glance. The accents that reach it go
+/// first, whatever their place in the theme.
+const WELL_APART: f64 = 0.18;
+/// How many of the shades nearest to an accent, of those that stand out from the
+/// background, may stand for it.
+const LIKE_THE_ACCENT: usize = 3;
 /// Theme colours nearer than this give way to [`SAFE_HUES`].
 const TOO_NEAR: f64 = 0.07;
 /// Contrast of a bar, line or slice with the background (WCAG 1.4.11).
@@ -278,6 +284,7 @@ pub fn chart_colors_on(theme: &Theme, own: &[Option<Color>], ground: Option<&Col
     let mut taken: Vec<Seen> = own.iter().flatten().filter_map(Seen::parse).collect();
     let mut automatic: Vec<Color> = Vec::new();
     let mut repeated = 0usize;
+    let mut used = vec![false; accents.len()];
     own.iter()
         .map(|color| {
             if let Some(color) = color.as_ref().filter(|c| c.is_valid()) {
@@ -292,13 +299,38 @@ pub fn chart_colors_on(theme: &Theme, own: &[Option<Color>], ground: Option<&Col
                 repeated = repeated.saturating_add(1);
                 return again.unwrap_or_else(crate::default_accent_color);
             }
-            let family = accents
-                .get(automatic.len().checked_rem(accents.len()).unwrap_or(0))
-                .map_or(&[][..], Vec::as_slice);
-            let picked = family
+            let clear = accents
                 .iter()
-                .filter(stands_out)
-                .find(|shade| nearest(shade, &taken) >= CHART_MIN_COLOR_DISTANCE)
+                .zip(&mut used)
+                .filter(|(_, used)| !**used)
+                .find_map(|(family, used)| {
+                    let shade = family
+                        .iter()
+                        .filter(stands_out)
+                        .take(LIKE_THE_ACCENT)
+                        .find(|shade| nearest(shade, &taken) >= WELL_APART)?;
+                    *used = true;
+                    Some(shade)
+                });
+            // Without one, the accents not used yet take their turn.
+            let turn = used
+                .iter()
+                .position(|used| !used)
+                .or_else(|| automatic.len().checked_rem(accents.len()))
+                .unwrap_or(0);
+            let family = accents.get(turn).map_or(&[][..], Vec::as_slice);
+            if clear.is_none()
+                && let Some(used) = used.get_mut(turn)
+            {
+                *used = true;
+            }
+            let picked = clear
+                .or_else(|| {
+                    family
+                        .iter()
+                        .filter(stands_out)
+                        .find(|shade| nearest(shade, &taken) >= CHART_MIN_COLOR_DISTANCE)
+                })
                 .or_else(|| {
                     let themed = furthest(accents.iter().flatten().filter(stands_out), &taken);
                     match themed {

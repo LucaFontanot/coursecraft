@@ -646,7 +646,8 @@ A `chart` object stores editable series data and display options (`chart_kind`: 
   `point_colors` (at most one per category, each `#RRGGBB`, `#RRGGBBAA` or `null` for automatic,
   used by pie and doughnut slices; omitted when empty).
 - **Automatic colours** start from the theme's six accents and are worked out when the chart is
-  drawn, so they follow a theme change. A colour is made lighter or darker, or replaced by another
+  drawn, so they follow a theme change. The accents that differ from the others at a glance come
+  first, whatever their place in the theme. A colour is made lighter or darker, or replaced by another
   shade of the theme, until it has 3:1 contrast with what is behind the chart (its own
   `background` when that is not mostly clear, else the slide's plain background, else the
   theme's, also when a gradient, picture or pattern covers the slide) and stays apart from every
