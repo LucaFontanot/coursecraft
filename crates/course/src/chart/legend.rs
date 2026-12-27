@@ -51,7 +51,10 @@ pub fn chart_legend_may_overflow(kind: &ObjectKind, width: f32, height: f32) -> 
     let pad = (base * 1.2).clamp(8.0, 22.0) * 2.0;
     let width = width - pad;
     let mut height = height - pad;
-    if title.as_deref().is_some_and(|title| !title.trim().is_empty()) {
+    if title
+        .as_deref()
+        .is_some_and(|title| !title.trim().is_empty())
+    {
         height -= base * 2.3;
     }
     let usual = (base * 0.9).clamp(7.0, 30.0);
