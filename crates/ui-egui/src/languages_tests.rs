@@ -203,3 +203,45 @@ fn an_export_of_the_main_language_leaves_out_captions_that_are_off() {
         .expect("updates");
     assert_eq!(first(&h), None);
 }
+
+#[test]
+fn an_export_of_the_main_language_never_gains_captions() {
+    let (mut h, _) = harness();
+    let slide = h.editor.selection.slide.clone();
+    let added = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "audio", "src": "voice.mp3" },
+                "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+            }),
+        )
+        .expect("adds a sound");
+    let sound = added["id"].as_str().expect("id").to_owned();
+    h.editor
+        .run(
+            "language.add",
+            json!({ "language": "fr", "parts": ["captions"] }),
+        )
+        .expect("adds");
+    h.editor
+        .run(
+            "language.set_file",
+            json!({ "language": "fr", "slot": format!("slide/{slide}/object/{sound}/captions"),
+                    "src": "fr.vtt" }),
+        )
+        .expect("sets");
+    let tracks = |course: &Course| {
+        let (object, _) = course.slide(&slide).unwrap().object(&sound).unwrap();
+        object.kind.caption_tracks().len()
+    };
+    let scope = coursecraft_course::PublishScope::default();
+    assert_eq!(tracks(&h.editor.course_to_export(&scope).unwrap()), 0);
+    // The main language picked by name is the same export.
+    h.editor.ui.publish.language = Some("en".to_owned());
+    assert_eq!(tracks(&h.editor.course_to_export(&scope).unwrap()), 0);
+    // A package offers the captions in the captions menu.
+    assert_eq!(tracks(&h.editor.course_to_publish(&scope).unwrap()), 1);
+}

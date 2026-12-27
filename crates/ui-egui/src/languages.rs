@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use coursecraft_course::{
     Course, CourseLanguage, MediaRole, ObjectKind, Slide, apply_caption_parts,
-    is_language_tag_valid, known_languages, language_own_name, same_language_tag,
+    is_language_tag_valid, known_languages, language_own_name, remove_captions_off,
+    same_language_tag,
 };
 use coursecraft_format::languages::{
     LanguageText, TextState, component_text_prefix, course_for_language_package,
@@ -261,7 +262,12 @@ impl Editor {
         holds_all: bool,
     ) -> Result<Course, String> {
         let mut course = self.session.course.scoped_for_publish(scope)?;
-        let one = self.publish_language();
+        // A file in one language has no captions menu: one in the main language
+        // is the course as it is, without the captions that are off.
+        let main = self.session.course.main_language();
+        let one = self
+            .publish_language()
+            .filter(|one| holds_all || !same_language_tag(one, main));
         // What is wrong in the main language is said by the publisher itself.
         if course.first_error().is_none() {
             let problem = match one {
@@ -277,7 +283,7 @@ impl Editor {
             return Ok(one);
         }
         if !holds_all {
-            apply_caption_parts(&mut course);
+            remove_captions_off(&mut course);
         }
         Ok(course)
     }

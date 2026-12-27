@@ -215,73 +215,102 @@ pub fn caption_language_index(
 }
 
 /// Bring the caption tracks of every clip in line with the parts the further
-/// languages translate. A language without captions loses its tracks. The
-/// caption files of one that translates nothing else become tracks, unless the
-/// clip has one in that language or is full: learners choose it in the
-/// captions menu only. Doing it twice changes nothing more.
+/// languages translate. A language without captions loses its tracks
+/// ([`remove_captions_off`]). The caption files of one that translates nothing
+/// else become tracks, unless the clip has one in that language or is full:
+/// learners choose it in the captions menu only. Doing it twice changes nothing
+/// more.
 pub fn apply_caption_parts(course: &mut Course) {
+    remove_captions_off(course);
+    if course.languages.iter().all(CourseLanguage::is_offered) {
+        return;
+    }
+    for_each_clip(course, |slot, current, tracks, languages| {
+        add_caption_only_tracks(slot, current, tracks, languages);
+    });
+}
+
+/// Take away the caption tracks of the further languages that have captions
+/// off, and add none. A file in one language, a video or a document, takes this
+/// and not [`apply_caption_parts`]: it has no captions menu, so an added track
+/// could become the captions it shows.
+pub fn remove_captions_off(course: &mut Course) {
+    if course
+        .languages
+        .iter()
+        .all(|language| language.translates(LanguagePart::Captions))
+    {
+        return;
+    }
+    for_each_clip(course, |_, _, tracks, languages| {
+        remove_tracks_off(tracks, languages);
+    });
+}
+
+/// Call `change` with the captions slot, the first captions and the tracks of
+/// every sound and video.
+fn for_each_clip(
+    course: &mut Course,
+    mut change: impl FnMut(&str, &str, &mut Vec<CaptionTrack>, &[CourseLanguage]),
+) {
     let languages = std::mem::take(&mut course.languages);
-    if languages.iter().any(CourseLanguage::changes_tracks) {
-        let slides = course
-            .scenes
-            .iter_mut()
-            .flat_map(|scene| scene.slides.iter_mut())
-            .chain(
-                course
-                    .banks
-                    .iter_mut()
-                    .flat_map(|bank| bank.slides.iter_mut()),
-            );
-        for slide in slides {
-            apply_parts_to_slide("slide", slide, &languages);
-        }
-        for master in &mut course.masters {
-            apply_parts_to_slide("master", master, &languages);
+    let slides = course
+        .scenes
+        .iter_mut()
+        .flat_map(|scene| scene.slides.iter_mut())
+        .chain(
+            course
+                .banks
+                .iter_mut()
+                .flat_map(|bank| bank.slides.iter_mut()),
+        )
+        .map(|slide| ("slide", slide))
+        .chain(course.masters.iter_mut().map(|master| ("master", master)));
+    for (owner, slide) in slides {
+        let objects = slide.objects.iter_mut().chain(
+            slide
+                .layers
+                .iter_mut()
+                .flat_map(|layer| layer.objects.iter_mut()),
+        );
+        for object in objects.filter(|object| !object.is_placeholder()) {
+            if let ObjectKind::Audio {
+                captions,
+                caption_tracks,
+                ..
+            }
+            | ObjectKind::Video {
+                captions,
+                caption_tracks,
+                ..
+            } = &mut object.kind
+            {
+                let slot = format!("{owner}/{}/object/{}/captions", slide.id, object.id);
+                let current = captions.as_deref().unwrap_or_default();
+                change(&slot, current, caption_tracks, &languages);
+            }
         }
     }
     course.languages = languages;
 }
 
-fn apply_parts_to_slide(owner: &str, slide: &mut Slide, languages: &[CourseLanguage]) {
-    let objects = slide.objects.iter_mut().chain(
-        slide
-            .layers
-            .iter_mut()
-            .flat_map(|layer| layer.objects.iter_mut()),
-    );
-    for object in objects.filter(|object| !object.is_placeholder()) {
-        if let ObjectKind::Audio {
-            captions,
-            caption_tracks,
-            ..
-        }
-        | ObjectKind::Video {
-            captions,
-            caption_tracks,
-            ..
-        } = &mut object.kind
-        {
-            let slot = format!("{owner}/{}/object/{}/captions", slide.id, object.id);
-            let current = captions.as_deref().unwrap_or_default();
-            apply_parts_to_tracks(&slot, current, caption_tracks, languages);
-        }
-    }
-}
-
-/// [`apply_caption_parts`] for the clip whose captions are in `slot`, `current` now.
-/// Returns the languages whose captions the clip has no room for.
-fn apply_parts_to_tracks<'a>(
-    slot: &str,
-    current: &str,
-    tracks: &mut Vec<CaptionTrack>,
-    languages: &'a [CourseLanguage],
-) -> Vec<&'a CourseLanguage> {
+fn remove_tracks_off(tracks: &mut Vec<CaptionTrack>, languages: &[CourseLanguage]) {
     tracks.retain(|track| {
         !languages.iter().any(|language| {
             !language.translates(LanguagePart::Captions)
                 && same_language_tag(&language.tag, &track.language)
         })
     });
+}
+
+/// Give the clip whose captions are in `slot`, `current` now, the tracks of the
+/// languages with only captions. Returns those it has no room for.
+fn add_caption_only_tracks<'a>(
+    slot: &str,
+    current: &str,
+    tracks: &mut Vec<CaptionTrack>,
+    languages: &'a [CourseLanguage],
+) -> Vec<&'a CourseLanguage> {
     let mut no_room = Vec::new();
     for language in languages.iter().filter(|language| !language.is_offered()) {
         if language.uses_slot(slot)
@@ -335,7 +364,8 @@ pub(crate) fn full_clips(course: &Course) -> Vec<FullClip<'_>> {
             let slot = format!("{owner}/{}/object/{}/captions", slide.id, object.id);
             let mut tracks = object.kind.caption_tracks().to_vec();
             let current = object.kind.captions().unwrap_or_default();
-            let languages = apply_parts_to_tracks(&slot, current, &mut tracks, &course.languages);
+            remove_tracks_off(&mut tracks, &course.languages);
+            let languages = add_caption_only_tracks(&slot, current, &mut tracks, &course.languages);
             (!languages.is_empty()).then_some(FullClip {
                 slide: &slide.id,
                 object: &object.id,
@@ -432,6 +462,41 @@ mod tests {
         { "src": "it.vtt", "language": "it" },
         { "src": "br.vtt", "language": "pt-BR", "name": "Brasil" }
     ]"#;
+
+    #[test]
+    fn taking_away_the_tracks_of_captions_that_are_off_adds_none() {
+        let mut course = course(TWO);
+        let mut italian = CourseLanguage::new("it");
+        italian.off = [LanguagePart::Captions].into();
+        let mut french = CourseLanguage::new("fr");
+        french.off = [
+            LanguagePart::Slides,
+            LanguagePart::Media,
+            LanguagePart::Player,
+        ]
+        .into();
+        french.media.insert(
+            "slide/s1/object/voice/captions".to_owned(),
+            crate::LanguageFile {
+                source: None,
+                src: "fr.vtt".to_owned(),
+            },
+        );
+        course.languages = vec![italian, french];
+        let tracks = |course: &Course| -> Vec<String> {
+            course.scenes[0].slides[0].objects[0]
+                .kind
+                .caption_tracks()
+                .iter()
+                .map(|track| track.language.clone())
+                .collect()
+        };
+        let mut file = course.clone();
+        remove_captions_off(&mut file);
+        assert_eq!(tracks(&file), ["pt-BR"]);
+        apply_caption_parts(&mut course);
+        assert_eq!(tracks(&course), ["pt-BR", "fr"]);
+    }
 
     #[test]
     fn a_clip_with_one_track_offers_no_choice_and_saves_as_before() {

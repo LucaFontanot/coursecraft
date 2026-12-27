@@ -87,6 +87,7 @@ pub use caption_style::{
 pub use caption_tracks::{
     CaptionLanguage, CaptionLanguageOption, CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS,
     MAX_CAPTION_TRACKS, apply_caption_parts, caption_language_index, caption_languages,
+    remove_captions_off,
 };
 pub use chart::{
     CHART_DEFAULT_TEXT_SIZE, CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES,
