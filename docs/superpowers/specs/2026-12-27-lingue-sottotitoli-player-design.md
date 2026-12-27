@@ -68,8 +68,17 @@ Importa/Esporta   │ [+ Aggiungi lingua]
 - **Importa/Esporta:** XLIFF e CSV, come oggi.
 - Sopra Testi, Immagini e Player c'è la scelta della lingua.
 
-**Che cosa si traduce.** Ogni lingua ha quattro caselle: **Slide** (testi), **Immagini e media**,
-**Player**, **Sottotitoli**. Aggiungi lingua le mostra già tutte accese e si cambiano quando si vuole.
+**Che cosa si traduce.** Ogni lingua ha quattro caselle:
+
+| Casella | Contiene |
+|---|---|
+| **Testi delle slide** | tutto ciò che si legge sulla slide, domande e testi alternativi compresi |
+| **Immagini e media** | immagini, audio, video e copertine dei video sulle slide |
+| **Player** | etichette, titoli di corso, scene e slide nel menu e nella barra, menu proprio, pulsanti propri, risorse con i loro file, glossario, e le differenze della Parte 3 |
+| **Sottotitoli** | sottotitoli di clip e slide, e le note mostrate come trascrizione |
+
+Il titolo di una slide e la sua casella di titolo si traducono insieme, come oggi, solo quando Testi
+delle slide e Player sono accesi entrambi. Aggiungi lingua le mostra già tutte accese e si cambiano quando si vuole.
 
 ```
 Aggiungi lingua:  [English ▾]
@@ -89,10 +98,20 @@ Le slide restano in Italiano.
 - Quando le slide restano nella lingua principale, il lettore di schermo legge i loro testi con la
   voce di quella lingua, e i testi del player con la voce della lingua scelta.
 - Le risposte scritte si valutano nella lingua in cui si vedono le slide.
+- Il corso mostrato ha quindi due lingue: quella del player e quella delle slide, quasi sempre uguali.
+  `Player.Language` e `Player.RightToLeft` dicono quella del player, scelta dallo studente. Barra e
+  menu si specchiano secondo la lingua del player, i testi della slide secondo la loro.
 - Le lingue che esistono già hanno tutto acceso e si comportano come prima.
+- Una lingua che oggi esiste solo come sottotitolo di un clip compare nella finestra come lingua con i
+  soli Sottotitoli. Il corso non viene riscritto finché l'autore non la modifica.
+- Ovunque si chieda "il corso ha più lingue?" (globo dell'editor e dello studente, scelte di Publish)
+  non contano quelle con i soli Sottotitoli.
+- Sottotitoli spenti: quella lingua sparisce anche dal menu dei sottotitoli.
+- **Pacchetti:** "uno per lingua" salta le lingue con i soli Sottotitoli. I loro sottotitoli entrano in
+  tutti i pacchetti, come oggi.
 
 **Globo.** `🌐 Italiano ▾` all'estremità destra della barra di stato. Compare quando il corso ha
-almeno due lingue. L'elenco cambia la lingua della slide e dell'anteprima; l'ultima voce apre
+almeno due lingue, contate come sopra. L'elenco cambia la lingua della slide e dell'anteprima; l'ultima voce apre
 Translations. Nelle finestre strette resta il solo globo, non sparisce.
 
 ## Parte 2. Sottotitoli
@@ -136,13 +155,17 @@ Elimina e le righe delle lingue in Properties › More….
 **Dove si salva.** L'autore non lo vede mai.
 - Lingua principale di un clip: `captions`, come oggi.
 - Altra lingua di un clip: `caption_tracks`. Se la lingua ha un audio suo, o i sottotitoli sono già
-  fra i suoi file (`languages[].media`), restano lì.
+  fra i suoi file (`languages[].media`), restano lì, e il menu dei sottotitoli li offre comunque.
+  Unica eccezione: sottotitoli fatti per un audio proprio della lingua, mentre Immagini e media è
+  spento. I tempi non andrebbero bene, quindi non si offrono e la finestra lo dice.
 - Slide: due campi nuovi, `Slide.captions` e `Slide.caption_tracks`, con la stessa forma di un clip.
 
 **Nel lettore.**
 - I sottotitoli della slide seguono l'orologio della timeline base: si fermano in pausa, si spostano
   con la barra. Aspetto, pulsante CC, tasto C e scelta della lingua sono gli stessi dei clip.
-- Se un clip ha un sottotitolo da mostrare, vince quello del clip. Mai due insieme.
+- Mentre un clip con sottotitoli suona o è in pausa, si vedono solo i suoi, anche nei silenzi: quelli
+  della slide non compaiono a tratti fra una frase e l'altra. Tornano quando il clip finisce o si
+  ferma. Mai due insieme. L'esportazione video segue la stessa regola.
 - Con una finestra video aperta i sottotitoli della slide non si vedono.
 - CC compare anche quando li ha solo la slide. Restano spenti finché lo studente non li accende.
 - Un sottotitolo oltre la fine della slide è segnalato dal controllo del corso.
@@ -160,12 +183,17 @@ tutte le lingue toccate.
 |---|---|
 | Logo, copertina, immagine intorno alla slide, audio di fondo | Navigazione, accesso dal menu, sblocco di Avanti |
 | Colori, tema chiaro o scuro, font, angoli | Barra di avanzamento: cosa permette |
-| Disposizione, pulsanti e pannelli visibili, titolo | Completamento, quiz, punteggi, tentativi |
-| Pulsanti propri, menu proprio, risorse, glossario | Ripresa del corso, tasti, gesti |
+| Disposizione; volume, velocità, schermo intero, trascrizione, titolo visibili o no | Completamento, quiz, punteggi, tentativi |
+| Pulsanti propri, menu proprio, risorse, glossario | Barra, Avanti e Indietro, pulsante del menu: presenti o no; ripresa, tasti, gesti |
 | Etichette, stile dei sottotitoli | Dimensione del player e vista a colonna sul telefono |
 
 Motivo della seconda colonna: lo studente può cambiare lingua a metà, e il corso deve valere lo
-stesso (`triggers.md`, "Several languages").
+stesso (`triggers.md`, "Several languages"). Per lo stesso motivo:
+
+- In un menu proprio di una lingua cambiano voci, ordine e testi. Se una slide è bloccata lo decide
+  sempre il menu principale, e `Menu.TotalSlides` e `Menu.Progress` si contano su quello.
+- I pulsanti propri di una lingua sono liberi, azioni comprese. Se un'azione che completa il corso,
+  lo riavvia o cambia una variabile c'è solo in alcune lingue, il controllo del corso avvisa.
 
 - Copertina e audio di fondo oggi sono in Course Info › Cover and sound: restano lì, con la stessa
   scelta della lingua.
@@ -176,7 +204,8 @@ stesso (`triggers.md`, "Several languages").
 - Le impostazioni della singola slide ("Player on this slide") restano uguali per tutte e vincono su
   quelle del corso, come oggi.
 - **Dati:** le differenze stanno nella lingua (`languages[]`) e si applicano dove la lingua diventa
-  un corso normale (`course_in_language`). Il lettore non sa nulla di nuovo.
+  un corso normale (`course_in_language`). Di nuovo il lettore impara solo la lingua delle slide distinta da quella del
+  player.
 - Vale anche per i pacchetti di una lingua sola. I file usati da una lingua entrano nel pacchetto
   solo se quella lingua c'è.
 
@@ -200,6 +229,13 @@ Tre consegne, ognuna usabile da sola: Traduzioni e globo, Sottotitoli, Player pe
 
 Nomi dei comandi e dei campi; come ricordare il testo principale di una riga tradotta; come
 dividere le note in righe; widget della tabella; testo degli avvisi; limiti di numero e dimensione.
+
+## Scelte fatte senza chiedere
+
+Dopo il controllo di un revisore: che cosa contiene ogni casella; due lingue distinte per player e
+slide; i sottotitoli del clip coprono anche i suoi silenzi; blocchi e conteggi sempre dal menu
+principale; pulsanti liberi con avviso; barra, Avanti, Indietro e menu presenti o assenti per tutte
+le lingue; nessun pacchetto separato per una lingua con i soli Sottotitoli.
 
 ## Fuori da questo documento
 
