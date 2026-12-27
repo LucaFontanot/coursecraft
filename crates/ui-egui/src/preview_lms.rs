@@ -55,25 +55,29 @@ fn format_with_commas(n: usize) -> String {
 
 fn show_lms_header_and_picker(ui: &mut Ui, current: LmsTestStandard) -> Option<LmsTestStandard> {
     let mut next_standard = None;
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(tl!("LMS")).strong());
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let mut selected = current;
-            egui::ComboBox::from_id_salt("preview_lms_standard")
-                .selected_text(selected.label())
-                .show_ui(ui, |ui| {
-                    for std_opt in ALL_STANDARDS {
-                        if ui
-                            .selectable_value(&mut selected, std_opt, std_opt.label())
-                            .clicked()
-                            && selected != current
-                        {
-                            next_standard = Some(selected);
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), 0.0),
+        crate::i18n::row_layout(),
+        |ui| {
+            ui.label(RichText::new(tl!("LMS")).strong());
+            ui.with_layout(crate::i18n::trailing_layout(), |ui| {
+                let mut selected = current;
+                egui::ComboBox::from_id_salt("preview_lms_standard")
+                    .selected_text(selected.label())
+                    .show_ui(ui, |ui| {
+                        for std_opt in ALL_STANDARDS {
+                            if ui
+                                .selectable_value(&mut selected, std_opt, std_opt.label())
+                                .clicked()
+                                && selected != current
+                            {
+                                next_standard = Some(selected);
+                            }
                         }
-                    }
-                });
-        });
-    });
+                    });
+            });
+        },
+    );
     next_standard
 }
 
@@ -261,6 +265,7 @@ fn show_lms_completion_rules(
         );
         return;
     }
+    let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
     for rule in &snapshot.tracking_status.rules {
         let (icon, color, text) = format_rule_status(rule, p);
         ui.allocate_ui_with_layout(
@@ -268,7 +273,7 @@ fn show_lms_completion_rules(
             crate::i18n::row_layout(),
             |ui| {
                 paint_status_glyph(ui, icon, color);
-                ui.add(egui::Label::new(RichText::new(text).small()).wrap());
+                ui.add(egui::Label::new(RichText::new(text).small().line_height(small_lh)).wrap());
             },
         );
     }

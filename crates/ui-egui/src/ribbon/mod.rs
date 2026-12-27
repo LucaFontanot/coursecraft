@@ -4655,7 +4655,7 @@ pub(crate) fn is_default_entry(id: &str) -> bool {
     id == "paste.destination"
 }
 
-fn menu(
+pub(crate) fn menu(
     editor: &mut Editor,
     ui: &mut Ui,
     item: &'static Item,

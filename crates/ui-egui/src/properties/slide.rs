@@ -1200,22 +1200,31 @@ fn show_slide_player_chrome_controls(
                 _ => {}
             }
         }
+        let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
         if has_web_video {
-            ui.label(
-                RichText::new(crate::tl!(
-                    "Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next."
-                ))
-                .size(coursecraft_render::SIZE_SMALL)
-                .color(p.warning),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::tl!(
+                        "Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next."
+                    ))
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.warning)
+                    .line_height(small_lh),
+                )
+                .wrap(),
             );
         }
         if video_count == 0 {
-            ui.label(
-                RichText::new(crate::tl!(
-                    "This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately."
-                ))
-                .size(coursecraft_render::SIZE_SMALL)
-                .color(p.warning),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::tl!(
+                        "This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately."
+                    ))
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.warning)
+                    .line_height(small_lh),
+                )
+                .wrap(),
             );
         }
     }

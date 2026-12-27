@@ -1510,34 +1510,86 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                             crate::widgets::text_field(
                                 ui,
                                 TextEdit::multiline(&mut state.paste_text)
-                                    .desired_rows(4)
+                                    .desired_rows(3)
                                     .desired_width(f32::INFINITY)
                                     .id_salt("chart_data_paste_input"),
                             );
-                            ui.horizontal(|ui| {
-                                let can_replace = !state.paste_text.trim().is_empty();
-                                if ui
-                                    .add_enabled(
-                                        can_replace,
-                                        egui::Button::new(tl!("Replace grid")),
-                                    )
-                                    .on_disabled_hover_text(tl!("Paste spreadsheet data first"))
-                                    .clicked()
-                                {
-                                    let parsed = parse_spreadsheet_paste(&state.paste_text);
-                                    if state.apply_paste(parsed, &theme) {
-                                        state.paste_text.clear();
+                            ui.allocate_ui_with_layout(
+                                vec2(ui.available_width(), 0.0),
+                                crate::i18n::row_layout().with_main_wrap(true),
+                                |ui| {
+                                    let can_replace = !state.paste_text.trim().is_empty();
+                                    if ui
+                                        .add_enabled(
+                                            can_replace,
+                                            egui::Button::new(tl!("Replace grid")),
+                                        )
+                                        .on_disabled_hover_text(tl!("Paste spreadsheet data first"))
+                                        .clicked()
+                                    {
+                                        let parsed = parse_spreadsheet_paste(&state.paste_text);
+                                        if state.apply_paste(parsed, &theme) {
+                                            state.paste_text.clear();
+                                            state.paste_box_open = false;
+                                        }
+                                    }
+                                    if ui.button(tl!("Close")).clicked() {
                                         state.paste_box_open = false;
                                     }
-                                }
-                                if ui.button(tl!("Close")).clicked() {
-                                    state.paste_box_open = false;
-                                }
-                            });
+                                },
+                            );
                         });
                     }
 
-                    ui.add_space(8.0);
+                    ui.add_space(6.0);
+
+                    // Keep inline errors and status messages above the scrolling grid so they
+                    // remain visible even on small windows or when the paste box is open.
+                    let small_lh = coursecraft_render::ui_line_height(ui.ctx(), SIZE_SMALL);
+                    let invalid = state.invalid_cell_count();
+                    let too_long = state.too_long_label_count();
+                    if invalid > 0 {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(tl!(
+                                    "The cells marked in red are not numbers. Leave a cell blank for a gap."
+                                ))
+                                .size(SIZE_SMALL)
+                                .color(p.danger)
+                                .line_height(small_lh),
+                            )
+                            .wrap(),
+                        );
+                    }
+                    if too_long > 0 {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(tl!(
+                                    "The labels marked in red are too long. Shorten them before applying."
+                                ))
+                                .size(SIZE_SMALL)
+                                .color(p.danger)
+                                .line_height(small_lh),
+                            )
+                            .wrap(),
+                        );
+                    }
+                    if invalid == 0
+                        && too_long == 0
+                        && let Some(note) = &state.status_note
+                    {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(note)
+                                    .size(SIZE_SMALL)
+                                    .color(p.text_secondary)
+                                    .line_height(small_lh),
+                            )
+                            .wrap(),
+                        );
+                    }
+
+                    ui.add_space(6.0);
 
                     // Grid rows (plain horizontal rows avoid egui::Grid's RTL panic).
                     let mut move_cat: Option<(usize, isize)> = None;
@@ -1878,39 +1930,6 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                         state.delete_series(idx);
                     }
                 });
-
-                // Inline error / status line.
-                let invalid = state.invalid_cell_count();
-                let too_long = state.too_long_label_count();
-                if invalid > 0 {
-                    ui.add_space(6.0);
-                    ui.label(
-                        egui::RichText::new(tl!("The cells marked in red are not numbers. Leave a cell blank for a gap."))
-                        .size(SIZE_SMALL)
-                        .color(p.danger),
-                    );
-                }
-                if too_long > 0 {
-                    ui.add_space(6.0);
-                    ui.label(
-                        egui::RichText::new(tl!(
-                            "The labels marked in red are too long. Shorten them before applying."
-                        ))
-                        .size(SIZE_SMALL)
-                        .color(p.danger),
-                    );
-                }
-                if invalid == 0
-                    && too_long == 0
-                    && let Some(note) = &state.status_note
-                {
-                    ui.add_space(6.0);
-                    ui.label(
-                        egui::RichText::new(note)
-                            .size(SIZE_SMALL)
-                            .color(p.text_secondary),
-                    );
-                }
             });
 
             let valid_cells = state.all_cells_valid();

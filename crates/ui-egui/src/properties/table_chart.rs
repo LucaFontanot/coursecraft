@@ -2455,7 +2455,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.title)
-                    .align(egui::Align2::LEFT_CENTER)
+                    .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_title)
                     .hint_text(crate::widgets::hint_text(ui, crate::tl!("No title")))
                     .desired_width(f32::INFINITY),
@@ -2574,7 +2574,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.prefix)
-                    .align(egui::Align2::LEFT_CENTER)
+                    .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_prefix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
                     .hint_text(crate::widgets::hint_text(ui, "₹"))
@@ -2600,7 +2600,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.suffix)
-                    .align(egui::Align2::LEFT_CENTER)
+                    .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_suffix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
                     .hint_text(crate::widgets::hint_text(ui, crate::tl!(" kg")))
@@ -2624,11 +2624,16 @@ pub(super) fn show_chart_controls(
         inspector_section_header(ui, crate::tl!("Axes"));
         let has_axes = !chart_kind.is_pie_like();
         let no_axes_reason = crate::tl!("Pie and doughnut charts have no axes");
+        let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
         if !has_axes {
-            ui.label(
-                RichText::new(no_axes_reason)
-                    .size(coursecraft_render::SIZE_SMALL)
-                    .color(p.text_secondary),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(no_axes_reason)
+                        .size(coursecraft_render::SIZE_SMALL)
+                        .color(p.text_secondary)
+                        .line_height(small_lh),
+                )
+                .wrap(),
             );
         }
         ui.add_enabled_ui(has_axes, |ui| {
@@ -2640,7 +2645,7 @@ pub(super) fn show_chart_controls(
                         coursecraft_render::CONTROL_COMPACT,
                     ),
                     egui::TextEdit::singleline(&mut drafts.cat_axis)
-                        .align(egui::Align2::LEFT_CENTER)
+                        .align(crate::i18n::start_align2(egui::Align::Center))
                         .id(id_cat_axis)
                         .desired_width(f32::INFINITY),
                 )
@@ -2669,7 +2674,7 @@ pub(super) fn show_chart_controls(
                         coursecraft_render::CONTROL_COMPACT,
                     ),
                     egui::TextEdit::singleline(&mut drafts.val_axis)
-                        .align(egui::Align2::LEFT_CENTER)
+                        .align(crate::i18n::start_align2(egui::Align::Center))
                         .id(id_val_axis)
                         .desired_width(f32::INFINITY),
                 )
@@ -2758,16 +2763,24 @@ pub(super) fn show_chart_controls(
                 }
             });
             if has_axes && (parsed_min.is_err() || parsed_max.is_err()) {
-                ui.label(
-                    RichText::new(crate::tl!("Enter a number or leave blank for Auto"))
-                        .size(coursecraft_render::SIZE_SMALL)
-                        .color(p.danger),
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(crate::tl!("Enter a number or leave blank for Auto"))
+                            .size(coursecraft_render::SIZE_SMALL)
+                            .color(p.danger)
+                            .line_height(small_lh),
+                    )
+                    .wrap(),
                 );
             } else if has_axes && order_err {
-                ui.label(
-                    RichText::new(crate::tl!("Min must be smaller than Max"))
-                        .size(coursecraft_render::SIZE_SMALL)
-                        .color(p.danger),
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(crate::tl!("Min must be smaller than Max"))
+                            .size(coursecraft_render::SIZE_SMALL)
+                            .color(p.danger)
+                            .line_height(small_lh),
+                    )
+                    .wrap(),
                 );
             }
         });

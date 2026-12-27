@@ -199,6 +199,19 @@ pub fn describe_course_condition(cond: &Condition) -> String {
     }
 }
 
+fn small_label(ui: &mut Ui, text: impl Into<String>, color: egui::Color32) -> egui::Response {
+    let lh = coursecraft_render::ui_line_height(ui.ctx(), SIZE_SMALL);
+    ui.add(
+        egui::Label::new(
+            RichText::new(text)
+                .size(SIZE_SMALL)
+                .color(color)
+                .line_height(lh),
+        )
+        .wrap(),
+    )
+}
+
 fn show_course_condition_editor(
     cond: &mut Condition,
     ui: &mut Ui,
@@ -342,10 +355,10 @@ fn show_course_condition_editor(
                             }
                         },
                         ValueSource::Random { .. } => {
-                            ui.label(
-                                RichText::new(tl!("a random number (not allowed in a condition)"))
-                                    .size(SIZE_SMALL)
-                                    .color(p.warning),
+                            small_label(
+                                ui,
+                                tl!("a random number (not allowed in a condition)"),
+                                p.warning,
                             );
                         }
                     }
@@ -353,11 +366,7 @@ fn show_course_condition_editor(
             );
         }
         other => {
-            ui.label(
-                RichText::new(describe_course_condition(other))
-                    .size(SIZE_SMALL)
-                    .color(p.text_secondary),
-            );
+            small_label(ui, describe_course_condition(other), p.text_secondary);
             let replace = ui.button(tl!("Replace with single condition")).clicked();
             if replace {
                 *other = default_course_condition(course);
@@ -452,59 +461,87 @@ pub fn show_tracking_controls(
         .add_enabled_ui(enabled, |ui| {
             crate::i18n::column(ui, |ui| {
             // Mode selector first: two radio buttons in plain words.
-            ui.allocate_ui_with_layout(
-                egui::vec2(ui.available_width(), coursecraft_render::CONTROL_COMPACT),
-                crate::i18n::row_layout(),
-                |ui| {
+            // Place them side-by-side when both fit; otherwise stack cleanly so
+            // long translations never clip or trigger egui main_wrap overlap.
+            let any_lbl = tl!("When any rule is met");
+            let all_lbl = tl!("When all rules are met");
+            let body_font = egui::TextStyle::Body.resolve(ui.style());
+            let radio_chrome = ui.spacing().icon_width + ui.spacing().icon_spacing + 6.0;
+            let needed_w = ui.painter().layout_no_wrap(any_lbl.to_owned(), body_font.clone(), p.text).size().x
+                + ui.painter().layout_no_wrap(all_lbl.to_owned(), body_font, p.text).size().x
+                + radio_chrome * 2.0
+                + SPACE_SM
+                + ui.spacing().item_spacing.x * 2.0;
+            if needed_w <= ui.available_width() {
+                ui.allocate_ui_with_layout(
+                    egui::vec2(ui.available_width(), coursecraft_render::CONTROL_COMPACT),
+                    crate::i18n::row_layout(),
+                    |ui| {
+                        if crate::widgets::radio(
+                            ui,
+                            next_tracking.mode == TrackingMode::Any,
+                            any_lbl,
+                        )
+                        .clicked()
+                        {
+                            next_tracking.mode = TrackingMode::Any;
+                        }
+                        ui.add_space(SPACE_SM);
+                        if crate::widgets::radio(
+                            ui,
+                            next_tracking.mode == TrackingMode::All,
+                            all_lbl,
+                        )
+                        .clicked()
+                        {
+                            next_tracking.mode = TrackingMode::All;
+                        }
+                    },
+                );
+            } else {
+                crate::i18n::column(ui, |ui| {
                     if crate::widgets::radio(
                         ui,
                         next_tracking.mode == TrackingMode::Any,
-                        tl!("When any rule is met"),
+                        any_lbl,
                     )
                     .clicked()
                     {
                         next_tracking.mode = TrackingMode::Any;
                     }
-                    ui.add_space(SPACE_SM);
                     if crate::widgets::radio(
                         ui,
                         next_tracking.mode == TrackingMode::All,
-                        tl!("When all rules are met"),
+                        all_lbl,
                     )
                     .clicked()
                     {
                         next_tracking.mode = TrackingMode::All;
                     }
-                },
-            );
+                });
+            }
 
             // At most one short line of help directly below.
             match next_tracking.mode {
                 TrackingMode::Any => {
-                    ui.label(
-                        RichText::new(tl!(
-                            "Report completion to the LMS when any selected option is met."
-                        ))
-                        .size(SIZE_SMALL)
-                        .color(p.text_secondary),
+                    small_label(
+                        ui,
+                        tl!("Report completion to the LMS when any selected option is met."),
+                        p.text_secondary,
                     );
                 }
                 TrackingMode::All if has_complete_trigger => {
-                    ui.label(
-                        RichText::new(tl!(
-                            "An explicit Complete course trigger still reports immediately and overrides these rules."
-                        ))
-                        .size(SIZE_SMALL)
-                        .color(p.warning),
+                    small_label(
+                        ui,
+                        tl!("An explicit Complete course trigger still reports immediately and overrides these rules."),
+                        p.warning,
                     );
                 }
                 TrackingMode::All => {
-                    ui.label(
-                        RichText::new(tl!(
-                            "Report completion to the LMS only when every selected option is met."
-                        ))
-                        .size(SIZE_SMALL)
-                        .color(p.text_secondary),
+                    small_label(
+                        ui,
+                        tl!("Report completion to the LMS only when every selected option is met."),
+                        p.text_secondary,
                     );
                 }
             }
@@ -621,7 +658,7 @@ pub fn show_tracking_controls(
                             tl!("Exceeds course slide count ({total}); completes when all slides are viewed."),
                             &[("total", &total.to_string())],
                         );
-                        ui.label(RichText::new(msg).size(SIZE_SMALL).color(p.warning));
+                        small_label(ui, msg, p.warning);
                     }
                 });
             }
@@ -709,30 +746,28 @@ pub fn show_tracking_controls(
                             tl!("Passing score is {percent}% in Course Info, Quiz."),
                             &[("percent", &pct.to_string())],
                         );
-                        ui.label(RichText::new(msg).size(SIZE_SMALL).color(p.text_secondary));
+                        small_label(ui, msg, p.text_secondary);
                     } else {
-                        ui.label(
-                            RichText::new(tl!("No passing score is set in Course Info, Quiz."))
-                                .size(SIZE_SMALL)
-                                .color(p.warning),
+                        small_label(
+                            ui,
+                            tl!("No passing score is set in Course Info, Quiz."),
+                            p.warning,
                         );
                     }
 
                     if qt.slide.is_none() && !has_graded && results_slides.is_empty() {
-                        ui.label(
-                            RichText::new(tl!(
-                                "This course has no graded questions or results slide."
-                            ))
-                            .size(SIZE_SMALL)
-                            .color(p.warning),
+                        small_label(
+                            ui,
+                            tl!("This course has no graded questions or results slide."),
+                            p.warning,
                         );
                     }
 
                     if !slide_in_play_order {
-                        ui.label(
-                            RichText::new(tl!("Selected results slide no longer exists."))
-                                .size(SIZE_SMALL)
-                                .color(p.warning),
+                        small_label(
+                            ui,
+                            tl!("Selected results slide no longer exists."),
+                            p.warning,
                         );
                     }
 
@@ -740,12 +775,10 @@ pub fn show_tracking_controls(
                         && (next_tracking.slides_viewed.is_some()
                             || next_tracking.variable.is_some())
                     {
-                        ui.label(
-                            RichText::new(tl!(
-                                "Quiz score reports right away; pass or fail waits until all rules are met."
-                            ))
-                            .size(SIZE_SMALL)
-                            .color(p.text_secondary),
+                        small_label(
+                            ui,
+                            tl!("Quiz score reports right away; pass or fail waits until all rules are met."),
+                            p.text_secondary,
                         );
                     }
                 });
@@ -780,10 +813,10 @@ pub fn show_tracking_controls(
                 crate::i18n::row_layout(),
                 |ui| {
                     ui.label(RichText::new("✓").size(SIZE_SMALL).color(p.text_secondary));
-                    ui.label(
-                        RichText::new(tl!("Completion triggers are always active"))
-                            .size(SIZE_SMALL)
-                            .color(p.text_secondary),
+                    small_label(
+                        ui,
+                        tl!("Completion triggers are always active"),
+                        p.text_secondary,
                     )
                     .on_hover_text(tl!(
                         "Complete course and Submit results triggers always report to the LMS."

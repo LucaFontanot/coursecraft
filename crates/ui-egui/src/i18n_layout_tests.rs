@@ -16,9 +16,9 @@ const SWEEP_LOCALES: &[&str] = &["de", "ru", "ta", "kn", "ja", "ar", "ur"];
 const SWEEP_SIZES: &[(f32, f32)] = &[(1440.0, 900.0), (1280.0, 720.0)];
 
 #[derive(Debug, Clone)]
-struct PaintedText {
-    text: String,
-    rect: Rect,
+pub(super) struct PaintedText {
+    pub(super) text: String,
+    pub(super) rect: Rect,
     /// Full layout bounds (`galley.rect`), including trailing glyphs/padding.
     #[allow(dead_code)]
     layout_rect: Rect,
@@ -32,13 +32,13 @@ struct PaintedText {
     halign: egui::Align,
     /// Whether the galley job used justification.
     justify: bool,
-    clip_rect: Rect,
-    visible_rect: Rect,
-    elided: bool,
+    pub(super) clip_rect: Rect,
+    pub(super) visible_rect: Rect,
+    pub(super) elided: bool,
     layer_id: egui::LayerId,
 }
 
-fn collect_texts(shapes: &[ClippedShape], out: &mut Vec<PaintedText>) {
+pub(super) fn collect_texts(shapes: &[ClippedShape], out: &mut Vec<PaintedText>) {
     fn walk(shape: &Shape, clip_rect: Rect, layer_id: egui::LayerId, out: &mut Vec<PaintedText>) {
         match shape {
             Shape::Vec(children) => {
@@ -131,7 +131,11 @@ fn collect_texts(shapes: &[ClippedShape], out: &mut Vec<PaintedText>) {
     }
 }
 
-fn collect_modal_texts(shapes: &[ClippedShape], screen: Rect, out: &mut Vec<PaintedText>) {
+pub(super) fn collect_modal_texts(
+    shapes: &[ClippedShape],
+    screen: Rect,
+    out: &mut Vec<PaintedText>,
+) {
     // Only inspect text painted strictly after the full-screen modal backdrop (if present).
     let start = shapes
         .iter()
@@ -162,7 +166,7 @@ fn collect_modal_texts(shapes: &[ClippedShape], screen: Rect, out: &mut Vec<Pain
 }
 
 /// Capture painted texts with layer ids by running one frame and inspecting `output.shapes`.
-fn render_with_texts(
+pub(super) fn render_with_texts(
     h: &mut TestHarness,
     locale: &str,
 ) -> (Vec<PaintedText>, Vec<crate::test_harness::WidgetNode>) {
@@ -249,9 +253,9 @@ pub(super) fn new_docked_harness(size: (f32, f32), locale: &str) -> TestHarness 
 }
 
 #[derive(Debug)]
-struct LayoutIssue {
-    kind: &'static str,
-    detail: String,
+pub(super) struct LayoutIssue {
+    pub(super) kind: &'static str,
+    pub(super) detail: String,
 }
 
 fn check_wrap_align(t: &PaintedText, issues: &mut Vec<LayoutIssue>) {
@@ -330,7 +334,7 @@ fn check_wrap_align(t: &PaintedText, issues: &mut Vec<LayoutIssue>) {
     }
 }
 
-fn check_frame_texts(
+pub(super) fn check_frame_texts(
     texts: &[PaintedText],
     widgets: &[crate::test_harness::WidgetNode],
     screen: Rect,

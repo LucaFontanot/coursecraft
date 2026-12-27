@@ -450,23 +450,33 @@ pub fn show_why_panel(
     clicked_link: &mut Option<TriggerLink>,
 ) {
     let p = palette(ui.ctx());
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(tl!("Why?")).strong());
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(tl!("Clear")).clicked() {
-                *clear_clicked = true;
-            }
-        });
-    });
+    let body_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_BODY);
+    let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), 0.0),
+        crate::i18n::row_layout(),
+        |ui| {
+            ui.label(RichText::new(tl!("Why?")).strong());
+            ui.with_layout(crate::i18n::trailing_layout(), |ui| {
+                if ui.button(tl!("Clear")).clicked() {
+                    *clear_clicked = true;
+                }
+            });
+        },
+    );
     ui.add_space(4.0);
 
     if entries.is_empty() {
-        ui.label(
-            RichText::new(tl!(
-                "Interact with the preview to see why triggers run or skip."
-            ))
-            .small()
-            .color(p.text_secondary),
+        ui.add(
+            egui::Label::new(
+                RichText::new(tl!(
+                    "Interact with the preview to see why triggers run or skip."
+                ))
+                .small()
+                .color(p.text_secondary)
+                .line_height(small_lh),
+            )
+            .wrap(),
         );
         return;
     }
@@ -485,14 +495,27 @@ pub fn show_why_panel(
                     .corner_radius(4.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(RichText::new(&entry.heading).strong());
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(&entry.heading).strong().line_height(body_lh),
+                            )
+                            .wrap(),
+                        );
                         for line in &entry.lines {
                             let color = if line.is_skipped {
                                 p.text_secondary
                             } else {
                                 p.text
                             };
-                            ui.label(RichText::new(&line.text).small().color(color));
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(&line.text)
+                                        .small()
+                                        .color(color)
+                                        .line_height(small_lh),
+                                )
+                                .wrap(),
+                            );
                             if let Some(link) = &line.link
                                 && ui.small_button(tl!("Open trigger")).clicked()
                             {
