@@ -26,7 +26,9 @@ All assertions poll with timeouts instead of using fixed sleeps.
 
 import argparse
 import json
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -223,6 +225,9 @@ def smooth_drag_video_seek_to_end(page):
         message="video metadata did not load",
     )
 
+    duration_ms = 1000 * page.evaluate("() => document.querySelector('video').duration")
+    assert duration_ms > 60000, f"the skipping check needs the long clip: {duration_ms} ms"
+
     # Every slider has a name for screen readers.
     layer = page.locator("#coursecraft_a11y")
     for name in ("Slide position", "Volume"):
@@ -249,7 +254,7 @@ def smooth_drag_video_seek_to_end(page):
         page.mouse.move(start_x + (end_x - start_x) * (i / steps), y)
         page.wait_for_timeout(30)
     poll_until(
-        lambda: bar_ms() > 5000,
+        lambda: bar_ms() > 0.8 * duration_ms,
         timeout_s=15.0,
         message="the seek bar did not follow the mouse",
     )
@@ -344,11 +349,17 @@ def check_charts_and_tables(page, course, reference_dir):
     )
 
 
-def check_video_guard(context, page):
+def open_video_slide(page):
     layer = page.locator("#coursecraft_a11y")
     go_to(page, "Briefing video")
     layer.get_by_role("heading", name="Briefing video").wait_for(state="attached", timeout=30000)
 
+
+def check_skipping_keeps_next_locked(page):
+    """Runs on the package with the two-minute clip. The sample's own clip starts by itself
+    and lasts six seconds: on a slow machine it has really played through before the drag is
+    done, and then Next rightly unlocks."""
+    open_video_slide(page)
     poll_until(
         lambda: (s := next_button_state(page)) is not None and s["ariaDisabled"] == "true",
         timeout_s=15.0,
@@ -361,14 +372,19 @@ def check_video_guard(context, page):
     page.wait_for_timeout(300)
     assert_next_locked_for_videos(page, "after smoothly dragging seek bar to end")
 
-    # Let it end (still locked), then replay it with the learner's own button in a background tab.
+    # Let it end: still locked.
     poll_until(
         lambda: page.evaluate("() => document.querySelector('video')?.ended === true"),
         timeout_s=15.0,
         message="video did not reach its end after the drag",
     )
+    page.wait_for_timeout(300)
     assert_next_locked_for_videos(page, "after the skipped video ended")
-    click_button(page, "Play video")
+
+
+def check_watching_unlocks_next(context, page):
+    """The sample's own clip, watched to its end in a background tab."""
+    open_video_slide(page)
     other = context.new_page()
     try:
         other.goto("about:blank")
@@ -376,13 +392,25 @@ def check_video_guard(context, page):
         # Poll while the video plays in the background tab (6s clip + generous margin).
         poll_until(
             lambda: (s := next_button_state(page)) is not None and s["ariaDisabled"] != "true",
-            timeout_s=25.0,
+            timeout_s=40.0,
             interval_s=0.25,
             message="video playing in background tab did not unlock Next",
         )
+        ended = page.evaluate("() => { const v = document.querySelector('video'); return v.currentTime >= v.duration - 1; }")
+        assert ended, "Next unlocked before the video was near its end"
     finally:
         page.bring_to_front()
         other.close()
+
+
+def with_long_clip(package, folder):
+    """A copy of the package whose video is the two-minute test clip."""
+    copy = Path(folder) / "package"
+    shutil.copytree(package, copy)
+    clip = copy / "media" / "clip.mp4"
+    assert clip.is_file(), f"no media/clip.mp4 in {package}"
+    shutil.copyfile(Path(__file__).resolve().parent / "testdata" / "long-clip.mp4", clip)
+    return copy
 
 
 def check_all_completion_and_suspend(page, origin):
@@ -485,8 +513,15 @@ def main():
                 page.goto(f"{origin}/index.html")
                 click_button(page, "Play")
                 check_charts_and_tables(page, course, args.reference_dir)
-                check_video_guard(context, page)
+                check_watching_unlocks_next(context, page)
                 check_all_completion_and_suspend(page, origin)
+            with (
+                tempfile.TemporaryDirectory() as folder,
+                DirectoryServer(with_long_clip(args.package, folder), True) as origin,
+            ):
+                page.goto(f"{origin}/index.html")
+                click_button(page, "Play")
+                check_skipping_keeps_next_locked(page)
             print("m112 browser check ok", flush=True)
         except Exception:
             if args.screenshot_on_failure:

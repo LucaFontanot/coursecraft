@@ -34,6 +34,7 @@ on:
       - 'scripts/media_browser_check.py'
       - 'scripts/design_browser_check.py'
       - 'scripts/m112_browser_check.py'
+      - 'scripts/testdata/**'
       - '.github/workflows/review-browser.yml'
   push:
     branches: [main, "release-check/**"]
@@ -56,6 +57,7 @@ on:
       - 'scripts/media_browser_check.py'
       - 'scripts/design_browser_check.py'
       - 'scripts/m112_browser_check.py'
+      - 'scripts/testdata/**'
       - '.github/workflows/review-browser.yml'
 
 permissions:
