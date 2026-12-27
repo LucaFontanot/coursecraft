@@ -666,7 +666,7 @@ fn drop_steps_that_do_not_fit(
                 let hidden = matches!(&step.action, coursecraft_course::Action::OpenUrl { url, .. }
                     if !coursecraft_course::is_plain_link_url(url));
                 hidden.then(|| {
-                    "its web address is not valid, or it holds spaces or hidden characters"
+                    "its web address is not valid, or does not show plainly where it leads"
                         .to_owned()
                 })
             })

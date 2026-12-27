@@ -120,15 +120,19 @@ fn is_unclean(c: char, multiline: bool) -> bool {
         )
 }
 
-/// Whether `url` can be shown as it is: a link the player may open, with no character that
-/// hides or reorders part of it on screen or in a terminal.
+/// Whether `url`, from someone else's file, shows plainly where it leads: a link the player
+/// may open, in printable ASCII only (other letters come percent-encoded or as punycode), and
+/// with no user name before the host, which could pass for the host.
 #[must_use]
 pub fn is_plain_link_url(url: &str) -> bool {
-    crate::is_valid_link_url(url)
-        && !url.chars().any(|c| {
-            is_unclean(c, false)
-                || matches!(c, '\u{ad}' | '\u{200b}'..='\u{200d}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
-        })
+    if !crate::is_valid_link_url(url) || !url.bytes().all(|b| b.is_ascii_graphic()) {
+        return false;
+    }
+    let Some((_, after)) = url.split_once("://") else {
+        return true;
+    };
+    let host = after.split(['/', '?', '#']).next().unwrap_or_default();
+    !host.is_empty() && !host.contains('@')
 }
 
 /// `text` from someone else's file, for a message: every character that can hide or reorder

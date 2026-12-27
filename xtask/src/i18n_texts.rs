@@ -681,6 +681,8 @@ fn scan_calls(rel: &str, tokens: &[Token], map: &mut SourceMap) {
             let args = call_args(tokens, i + 1);
             if let (Some(a2), Some(a3)) = (args.get(2), args.get(3))
                 && let (Some(one), Some(other)) = (single_str(a2), single_str(a3))
+                // Not a probe that only asks which form a count takes.
+                && one.text.chars().any(char::is_alphabetic)
             {
                 record(
                     map,
@@ -1184,8 +1186,9 @@ fn scan_helpers_and_positional(rel: &str, tokens: &[Token], map: &mut SourceMap)
             && is_punct(tokens, i + 2, ':')
             && let Some(variant) = tokens.get(i + 3)
             && variant.kind == TokKind::Ident
-            && variant.text != "ALL"
+            // Not a list of panels, as `Panel::ALL`.
             && variant.text.chars().next().is_some_and(char::is_uppercase)
+            && variant.text.chars().any(char::is_lowercase)
         {
             record(map, "@id", &format!("panel.{}", variant.text), &loc);
         }

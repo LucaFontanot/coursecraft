@@ -199,6 +199,8 @@ fn a_preset_cannot_disguise_the_address_a_button_opens() {
         open("https://bad.example/\u{1b}[2K\rIts buttons open: https://good.example"),
         open("https://bad.example/\u{202e}elpmaxe"),
         open("https://good.example/\u{200b}help"),
+        open("https://g\u{43e}od.example/help"),
+        open("https://good.example@bad.example/help"),
         open("https://good.example/help"),
     ]);
     preset["player"]["logo"] = json!("media/a\u{202e}b.png");
@@ -212,7 +214,7 @@ fn a_preset_cannot_disguise_the_address_a_button_opens() {
     assert_eq!(done["addresses"], json!(["https://good.example/help"]));
     assert_eq!(to.course.player.buttons[0].steps.len(), 1);
     let skipped = done["skipped"].as_array().unwrap();
-    assert_eq!(skipped.len(), 4, "{skipped:?}");
+    assert_eq!(skipped.len(), 6, "{skipped:?}");
     for line in skipped {
         let line = line.as_str().unwrap();
         assert!(
