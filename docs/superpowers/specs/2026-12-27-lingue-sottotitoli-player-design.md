@@ -16,6 +16,8 @@ ovvi, senza sapere come il corso salva i dati.
 2. Cambiare la lingua mostrata dall'editor con un globo in basso a destra.
 3. Sottotitoli di un audio, di un video o della slide intera, gestiti allo stesso modo.
 4. Player diverso per lingua, impostando solo le differenze.
+5. Tradurre solo ciò che serve. Chi vuole solo sottotitoli e player in un'altra lingua non deve
+   vedere le slide come lavoro mancante.
 
 **Non obiettivi:** sottotitoli legati alla timeline di un layer (gli audio e i video dei layer li
 hanno già); layout delle slide diverso per lingua; regole del corso diverse per lingua; traduzione
@@ -66,6 +68,29 @@ Importa/Esporta   │ [+ Aggiungi lingua]
 - **Importa/Esporta:** XLIFF e CSV, come oggi.
 - Sopra Testi, Immagini e Player c'è la scelta della lingua.
 
+**Che cosa si traduce.** Ogni lingua ha quattro caselle: **Slide** (testi), **Immagini e media**,
+**Player**, **Sottotitoli**. Aggiungi lingua le mostra già tutte accese e si cambiano quando si vuole.
+
+```
+Aggiungi lingua:  [English ▾]
+Cosa vuoi tradurre?
+[ ] Testi delle slide   [ ] Immagini e media   [x] Player   [x] Sottotitoli
+Le slide restano in Italiano.
+```
+
+- Una parte spenta non è "da tradurre": non entra nella percentuale, nei conteggi, nei segni sulla
+  slide né negli avvisi. Allo studente mostra la lingua principale.
+- Spegnere una parte non cancella nulla: le traduzioni già fatte restano da parte e tornano
+  riaccendendola.
+- Si può partire anche dal fondo. **+ Lingua** nella finestra Captions e la scelta di una lingua nella
+  finestra Player aggiungono la lingua con accesa solo quella parte. Nessun ordine obbligato.
+- **Solo Sottotitoli:** la lingua si sceglie nel menu dei sottotitoli e non compare nel globo dello
+  studente, perché nient'altro cambierebbe. **Player, Slide o Immagini accesi:** compare nel globo.
+- Quando le slide restano nella lingua principale, il lettore di schermo legge i loro testi con la
+  voce di quella lingua, e i testi del player con la voce della lingua scelta.
+- Le risposte scritte si valutano nella lingua in cui si vedono le slide.
+- Le lingue che esistono già hanno tutto acceso e si comportano come prima.
+
 **Globo.** `🌐 Italiano ▾` all'estremità destra della barra di stato. Compare quando il corso ha
 almeno due lingue. L'elenco cambia la lingua della slide e dell'anteprima; l'ultima voce apre
 Translations. Nelle finestre strette resta il solo globo, non sparisce.
@@ -98,8 +123,8 @@ Tutta la slide     –    │ ▶ ───●───────────�
 - **Manca / da rivedere:** una cella vuota è segnata; una traduzione il cui testo principale è
   cambiato dopo è segnata e si conferma. Allo studente una riga che manca non mostra nulla. Il
   controllo del corso avvisa.
-- **Aggiungi lingua:** anche una lingua che il corso non ha. Lo studente può sceglierla per i soli
-  sottotitoli, come oggi.
+- **+ Lingua:** anche una lingua che il corso non ha. Si aggiunge con la sola parte Sottotitoli
+  accesa (vedi "Che cosa si traduce").
 - **Salva** è un solo passo di annullamento per tutto ciò che è cambiato nella finestra. Annulla,
   Esc e × chiedono prima di perdere modifiche.
 
@@ -125,7 +150,7 @@ Elimina e le righe delle lingue in Properties › More….
 
 ## Parte 3. Player per lingua
 
-Nella finestra Player, con almeno due lingue, in alto si sceglie la lingua. Per una lingua diversa
+Nella finestra Player in alto si sceglie la lingua, o se ne aggiunge una. Per una lingua diversa
 dalla principale ogni voce mostra il valore principale; quando è cambiata ha un segno e una freccia
 per tornare alla principale. Una modifica alla principale arriva a tutte le lingue che non l'hanno
 cambiata. L'anteprima mostra la lingua scelta. **Applica** resta un solo passo di annullamento per
@@ -162,6 +187,8 @@ Tre consegne, ognuna usabile da sola: Traduzioni e globo, Sottotitoli, Player pe
 ## Come si capisce che funziona
 
 - Da corso vuoto: aggiungere una lingua, tradurre un titolo e vederlo sulla slide senza aprire File.
+- Aggiungere una lingua per i soli sottotitoli e player: nessun avviso sulle slide, e nel corso
+  pubblicato player e sottotitoli cambiano lingua mentre le slide restano nella principale.
 - Dare sottotitoli in due lingue a una slide senza audio e a un audio, e vederli nel corso
   pubblicato, anche dopo un cambio di lingua.
 - Cambiare il logo per una lingua, poi un colore nella principale: la lingua ha il suo logo e il
