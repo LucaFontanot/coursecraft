@@ -373,7 +373,6 @@ def check_all_completion_and_suspend(page, origin):
     go_to(page, "Knowledge check")
     choice = layer.get_by_role("radio", name="Every enabled rule is met")
     choice.wait_for(state="attached", timeout=30000)
-    click_button(page, "Close outline")
     choice.click()
     click_button(page, "Submit")
     click_button(page, "Continue")
