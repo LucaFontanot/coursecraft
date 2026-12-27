@@ -4,9 +4,10 @@
 
 use super::Ctx;
 use crate::{
-    Course, CourseLanguage, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_NAME_CHARS,
-    MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES,
-    is_language_tag_valid, is_safe_media_path, media_slot_role, same_language_tag,
+    Course, CourseLanguage, LanguagePart, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
+    MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
+    MAX_UNIT_ID_BYTES, is_language_tag_valid, is_safe_media_path, media_slot_role,
+    same_language_tag,
 };
 
 pub(super) fn check_languages<'a>(course: &'a Course, cx: &mut Ctx<'a>) {
@@ -40,6 +41,7 @@ pub(super) fn check_languages<'a>(course: &'a Course, cx: &mut Ctx<'a>) {
         }
         cx.with_field_index("languages", index, |cx| {
             check_tag(course, index, language, cx);
+            check_parts(language, cx);
             check_texts(language, cx);
             check_media(language, cx);
         });
@@ -76,6 +78,15 @@ fn check_tag(course: &Course, index: usize, language: &CourseLanguage, cx: &mut 
                 "a language name has 1 to {MAX_LANGUAGE_NAME_CHARS} characters and no control characters"
             ),
         );
+    }
+}
+
+fn check_parts(language: &CourseLanguage, cx: &mut Ctx<'_>) {
+    if LanguagePart::ALL
+        .into_iter()
+        .all(|part| !language.translates(part))
+    {
+        cx.err_at("off", "the language translates nothing");
     }
 }
 

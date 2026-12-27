@@ -379,9 +379,9 @@ course.add_font      -                        -          {"src": "fonts/<file>.t
 course.remove_font   -                        -          {"family": string, "style"?: style} or {"src": "fonts/<file>.ttf"}
 course.export_xliff  -                        -          {"target_language": string, "format"?: "xliff"|"xliff2"|"csv"}
 course.import_xliff  -                        -          {"xliff": string, "language"?: string}
-language.report      -                        -          {"language"?: tag}  (how far each further language is; with `language`, also every text with its `state` (translated, missing, out_of_date, broken) and every media slot)
-language.add         -                        -          {"language": tag, "name"?: string}
-language.update      -                        -          {"language": tag, "tag"?: tag, "name"?: string|null}
+language.report      -                        -          {"language"?: tag}  (how far each further language is and the `parts` it translates; with `language`, also every text with its `state` (translated, missing, out_of_date, broken) and every media slot)
+language.add         -                        -          {"language": tag, "name"?: string, "parts"?: ["slides"|"media"|"player"|"captions"]}  (`parts` are the ones translated; left out: all)
+language.update      -                        -          {"language": tag, "tag"?: tag, "name"?: string|null, "parts"?: ["slides"|"media"|"player"|"captions"]}
 language.remove      -                        -          {"language": tag}
 language.set_text    -                        -          {"language": tag, "id": text id, "text": string|null}  (`text` in the form the report gives: `<g id="r0">…</g>` around each formatted part, and &amp; &lt; &gt;; null removes the translation)
 language.set_file    -                        -          {"language": tag, "slot": media slot, "src": string|null}  (another picture, sound, video, caption or poster file for that language; null goes back to the main one)

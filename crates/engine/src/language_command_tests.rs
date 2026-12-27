@@ -198,6 +198,74 @@ fn the_limits_hold_in_a_course_that_has_errors() {
     );
 }
 
+#[test]
+fn parts_are_set_updated_reported_and_undone() {
+    use coursecraft_course::LanguagePart::{Media, Slides};
+    let mut s = session();
+    s.execute("language.remove", &json!({ "language": "fr" }))
+        .unwrap();
+    s.execute(
+        "language.add",
+        &json!({ "language": "fr", "parts": ["player", "captions"] }),
+    )
+    .unwrap();
+    let off = |s: &Session| s.course.languages[0].off.clone();
+    assert_eq!(off(&s), [Slides, Media].into());
+    let report = s.execute("language.report", &json!({})).unwrap();
+    assert_eq!(
+        report["languages"][0]["parts"],
+        json!(["player", "captions"])
+    );
+
+    let before = s.course.clone();
+    for params in [
+        json!({ "language": "fr", "parts": [] }),
+        json!({ "language": "fr", "parts": ["sounds"] }),
+        json!({ "language": "fr", "name": "X", "parts": [] }),
+    ] {
+        assert!(s.execute("language.update", &params).is_err(), "{params}");
+        assert_eq!(s.course, before);
+    }
+    for parts in [json!([]), json!(["sounds"])] {
+        let params = json!({ "language": "de", "parts": parts });
+        assert!(s.execute("language.add", &params).is_err(), "{params}");
+        assert_eq!(s.course, before);
+    }
+
+    // Left out: unchanged.
+    s.execute(
+        "language.update",
+        &json!({ "language": "fr", "name": "French" }),
+    )
+    .unwrap();
+    assert_eq!(off(&s), [Slides, Media].into());
+
+    s.execute(
+        "language.update",
+        &json!({ "language": "fr", "parts": ["captions", "player", "media", "slides"] }),
+    )
+    .unwrap();
+    assert!(off(&s).is_empty());
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(off(&s), [Slides, Media].into());
+}
+
+#[test]
+fn switching_a_part_off_deletes_nothing() {
+    let mut s = session();
+    let texts = s.course.languages[0].texts.clone();
+    s.execute(
+        "language.update",
+        &json!({ "language": "fr", "parts": ["player"] }),
+    )
+    .unwrap();
+    assert_eq!(s.course.languages[0].texts, texts);
+    let report = s
+        .execute("language.report", &json!({ "language": "fr" }))
+        .unwrap();
+    assert_eq!(report["parts"], json!(["player"]));
+}
+
 fn french_words(course: &Course) -> Vec<String> {
     let french = course_in_language(course, "fr").unwrap();
     french

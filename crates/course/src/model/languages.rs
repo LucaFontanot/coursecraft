@@ -5,11 +5,12 @@
 //! `coursecraft-format` (one list for translation files and for this), and
 //! the files in [`crate::language_media`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::types::Course;
+use crate::MediaRole;
 
 /// Most further languages one course may hold.
 pub const MAX_COURSE_LANGUAGES: usize = 40;
@@ -56,6 +57,65 @@ pub struct LanguageFile {
     pub src: String,
 }
 
+/// One of the four things a further language can translate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LanguagePart {
+    /// Texts on the slides, alternative texts included.
+    Slides,
+    /// Pictures, sound and video.
+    Media,
+    /// Slide and scene titles, menu, labels, glossary and resources.
+    Player,
+    /// Caption files and slide notes.
+    Captions,
+}
+
+impl LanguagePart {
+    /// Every part, in the order they are listed.
+    pub const ALL: [Self; 4] = [Self::Slides, Self::Media, Self::Player, Self::Captions];
+
+    /// The id used in the course file and by commands.
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Slides => "slides",
+            Self::Media => "media",
+            Self::Player => "player",
+            Self::Captions => "captions",
+        }
+    }
+}
+
+/// The part a text id or media slot belongs to.
+#[must_use]
+pub fn language_part(id: &str) -> LanguagePart {
+    if let Some(role) = crate::media_slot_role(id) {
+        return match role {
+            MediaRole::Caption => LanguagePart::Captions,
+            MediaRole::ResourceFile => LanguagePart::Player,
+            _ => LanguagePart::Media,
+        };
+    }
+    let mut segments = id.split('/');
+    match (
+        segments.next(),
+        segments.next(),
+        segments.next(),
+        segments.next(),
+    ) {
+        (
+            Some(
+                "course" | "scene" | "chrome" | "menu" | "player_button" | "glossary" | "resource",
+            ),
+            ..,
+        ) => LanguagePart::Player,
+        (Some("slide" | "master"), Some(_), Some("title"), None) => LanguagePart::Player,
+        (Some("slide" | "master"), Some(_), Some("notes"), None) => LanguagePart::Captions,
+        _ => LanguagePart::Slides,
+    }
+}
+
 /// A further language of the course.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -72,6 +132,10 @@ pub struct CourseLanguage {
     /// Replacement files by media slot, such as `slide/s1/object/o1/image`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub media: BTreeMap<String, LanguageFile>,
+    /// The parts this language does not translate. What it holds for them
+    /// is kept.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub off: BTreeSet<LanguagePart>,
     /// Set by publish, never by the editor: the fonts in the package do not
     /// draw this language's player labels, so they are in English.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -86,6 +150,21 @@ impl CourseLanguage {
             tag: tag.into(),
             ..Self::default()
         }
+    }
+
+    /// Whether this language translates `part`.
+    #[must_use]
+    pub fn translates(&self, part: LanguagePart) -> bool {
+        !self.off.contains(&part)
+    }
+
+    /// Whether learners can pick it for the course: any part but captions is
+    /// on.
+    #[must_use]
+    pub fn is_offered(&self) -> bool {
+        LanguagePart::ALL
+            .into_iter()
+            .any(|part| part != LanguagePart::Captions && self.translates(part))
     }
 
     /// The name learners see: the author's, else the language's own name,
@@ -230,5 +309,67 @@ impl Course {
             .iter()
             .find_map(|tag| match_language(&offered, tag))
             .unwrap_or_else(|| self.main_language())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_text_and_file_belongs_to_one_part() {
+        use LanguagePart::{Captions, Media, Player, Slides};
+        for (id, part) in [
+            ("course/title", Player),
+            ("scene/a/title", Player),
+            ("slide/s/title", Player),
+            ("master/m/title", Player),
+            ("chrome/next", Player),
+            ("menu/m/title", Player),
+            ("player_button/b/label", Player),
+            ("glossary/g/term", Player),
+            ("resource/r/title", Player),
+            ("resource/r/file", Player),
+            ("slide/s/notes", Captions),
+            ("master/m/notes", Captions),
+            ("slide/s/object/o/captions", Captions),
+            ("slide/s/object/o/image", Media),
+            ("slide/s/object/o/audio", Media),
+            ("slide/s/object/o/video", Media),
+            ("slide/s/object/o/poster", Media),
+            ("slide/s/object/o/fill", Media),
+            ("master/m/object/o/state/hover/image", Media),
+            ("slide/s/question/choice/c/picture", Media),
+            ("slide/s/question/choice/c/picture/alt", Slides),
+            ("slide/s/question/choice/captions", Slides),
+            ("slide/s/object/o/marker/title", Slides),
+            ("slide/s/object/o/text", Slides),
+            ("slide/s/object/o/alt", Slides),
+            ("slide/s/question/prompt", Slides),
+        ] {
+            assert_eq!(language_part(id), part, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_language_with_every_part_on_is_written_as_before() {
+        let json = serde_json::to_string(&CourseLanguage::new("fr")).unwrap_or_default();
+        assert_eq!(json, r#"{"tag":"fr"}"#);
+    }
+
+    #[test]
+    fn parts_that_are_off_are_kept_and_an_unknown_one_is_refused() {
+        let read = serde_json::from_str::<CourseLanguage>;
+        let language = read(r#"{"tag":"fr","off":["media","slides"]}"#).unwrap_or_default();
+        assert!(!language.translates(LanguagePart::Slides));
+        assert!(language.translates(LanguagePart::Player));
+        assert!(language.is_offered());
+        assert_eq!(
+            serde_json::to_string(&language).unwrap_or_default(),
+            r#"{"tag":"fr","off":["slides","media"]}"#
+        );
+        let captions_only = read(r#"{"tag":"fr","off":["slides","media","player"]}"#);
+        assert!(captions_only.is_ok_and(|l| !l.is_offered()));
+        assert!(read(r#"{"tag":"fr","off":["sounds"]}"#).is_err());
     }
 }

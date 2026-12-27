@@ -2,9 +2,11 @@
 //! translated texts and files. See `docs/spec/course-model.md` › Several
 //! languages.
 
+use std::collections::BTreeSet;
+
 use coursecraft_course::{
-    Course, CourseLanguage, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_NAME_CHARS, is_language_tag_valid,
-    media_slot_role,
+    Course, CourseLanguage, LanguagePart, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_NAME_CHARS,
+    is_language_tag_valid, media_slot_role,
 };
 use coursecraft_format::languages::{
     LanguageError, can_add_language, language_media, language_problem, language_status,
@@ -98,6 +100,11 @@ fn status_json(course: &Course, language: &CourseLanguage) -> Json {
     json!({
         "language": language.tag,
         "name": language.display_name(),
+        "parts": LanguagePart::ALL
+            .into_iter()
+            .filter(|part| language.translates(*part))
+            .map(LanguagePart::id)
+            .collect::<Vec<_>>(),
         "texts": status.texts,
         "translated": status.translated,
         "missing": status.missing,
@@ -173,6 +180,23 @@ fn name_param(cmd: &str, p: &Json) -> Result<Option<String>> {
     Ok(name)
 }
 
+/// The parts to switch off for `parts`, the ones that are on; `None` when it
+/// is left out.
+fn parts_param(cmd: &str, p: &Json) -> Result<Option<BTreeSet<LanguagePart>>> {
+    let Some(on) = opt::<Vec<LanguagePart>>(cmd, p, "parts")? else {
+        return Ok(None);
+    };
+    if on.is_empty() {
+        return Err(bad(cmd, "a language translates at least one part"));
+    }
+    Ok(Some(
+        LanguagePart::ALL
+            .into_iter()
+            .filter(|part| !on.contains(part))
+            .collect(),
+    ))
+}
+
 pub(super) fn language_add(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "language.add";
     let was_valid = s.is_playable();
@@ -186,6 +210,7 @@ pub(super) fn language_add(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let mut language = CourseLanguage::new(tag.clone());
     language.name = name_param(C, p)?;
+    language.off = parts_param(C, p)?.unwrap_or_default();
     s.course.languages.push(language);
     keep_valid(s, was_valid)?;
     Ok(json!({ "language": tag }))
@@ -196,6 +221,10 @@ pub(super) fn language_update(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let tag: String = req(C, p, "language")?;
     language_mut(s, &tag)?;
+    // Read before anything changes.
+    if let Some(off) = parts_param(C, p)? {
+        language_mut(s, &tag)?.off = off;
+    }
     if let Some(new_tag) = opt::<String>(C, p, "tag")? {
         let new_tag = new_tag.trim().to_owned();
         // Its own tag in another spelling (`fr-ca` for `fr-CA`) is free.
