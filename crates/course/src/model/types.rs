@@ -738,6 +738,63 @@ impl TrackingSettings {
     }
 }
 
+impl Course {
+    /// The `adlcp:masteryscore` a SCORM 1.2 manifest should declare, if any.
+    ///
+    /// Returns `None` when:
+    /// - the course tracks non-quiz rules only (`tracking.quiz` is `None` and
+    ///   either `slides_viewed` or `variable` is enabled), or
+    /// - `lms_status` is [`LmsStatus::CompletedIncomplete`] or
+    ///   [`LmsStatus::CompletedFailed`] (those modes never report passed or
+    ///   failed), or
+    /// - `tracking.mode` is [`TrackingMode::All`] and any non-quiz rule is
+    ///   active (prevents SCORM 1.2 LMSs from auto-promoting `lesson_status`
+    ///   when a held `score.raw` is written).
+    #[must_use]
+    pub fn scorm12_mastery_score(&self, lms_status: LmsStatus) -> Option<u8> {
+        let non_quiz_only = self.tracking.quiz.is_none() && self.tracking.has_non_quiz_rule();
+        let completion_status_mode = matches!(
+            lms_status,
+            LmsStatus::CompletedIncomplete | LmsStatus::CompletedFailed
+        );
+        let all_with_non_quiz =
+            self.tracking.mode == TrackingMode::All && self.tracking.has_non_quiz_rule();
+        if non_quiz_only || completion_status_mode || all_with_non_quiz {
+            None
+        } else {
+            self.quiz.map(|q| q.passing_percent)
+        }
+    }
+
+    /// The cmi5 AU `moveOn` criterion name and optional passing percentage
+    /// (0..=100) derived from `course.tracking` and `course.quiz`.
+    ///
+    /// Shared by package publishing (`cmi5.xml`) and `PretendLmsSession`.
+    /// Returns `"Auto"` when `tracking` is at its default, which callers
+    /// resolve to `"Passed"` when a mastery score is present and `"Completed"`
+    /// otherwise.
+    #[must_use]
+    pub fn cmi5_move_on_and_mastery(&self) -> (&'static str, Option<u8>) {
+        if self.tracking.is_default() {
+            return ("Auto", self.quiz.map(|q| q.passing_percent));
+        }
+        if self.tracking.quiz.is_none() {
+            return ("Completed", None);
+        }
+        if !self.tracking.has_non_quiz_rule() {
+            return self
+                .quiz
+                .map_or(("Completed", None), |q| ("Passed", Some(q.passing_percent)));
+        }
+        match self.tracking.mode {
+            TrackingMode::Any => ("CompletedOrPassed", self.quiz.map(|q| q.passing_percent)),
+            TrackingMode::All => self.quiz.map_or(("Completed", None), |q| {
+                ("CompletedAndPassed", Some(q.passing_percent))
+            }),
+        }
+    }
+}
+
 /// How SCORM 1.2 reports `cmi.core.lesson_status` to the LMS.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

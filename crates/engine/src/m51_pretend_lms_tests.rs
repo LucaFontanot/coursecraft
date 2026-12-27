@@ -406,3 +406,132 @@ fn m54_i12_close_and_reopen_returns_unstarted_state_for_both_resume_and_fresh() 
         "expected SlideEntered effect when caller dispatches Input::Start: {start_effects:?}"
     );
 }
+
+fn assert_pretend_lms_all_standard(course: &Course, standard: LmsTestStandard) {
+    let mut player = Player::new(course).expect("player");
+    let mut session = PretendLmsSession::new(standard, course);
+    let mut elapsed_ms = 0u64;
+    for input in pass_inputs() {
+        elapsed_ms = elapsed_ms.saturating_add(100);
+        let effects = player.handle(&input);
+        session.on_effects(course, &player, &effects, elapsed_ms);
+    }
+    assert!(
+        player.state().held_quiz.is_some(),
+        "{standard:?}: quiz should be held while s-extra is unvisited"
+    );
+
+    let snap_held = session.snapshot(course);
+    assert!(
+        snap_held.violations.is_empty(),
+        "{standard:?} held violations: {:?}",
+        snap_held.violations
+    );
+    assert_eq!(snap_held.tracking_status.mode, "all");
+    assert_eq!(snap_held.tracking_status.rules.len(), 2);
+    let slides_rule = snap_held
+        .tracking_status
+        .rules
+        .iter()
+        .find(|r| r.kind == "slides_viewed")
+        .expect("slides_viewed rule");
+    assert!(!slides_rule.met, "{standard:?}: {slides_rule:?}");
+    let quiz_rule = snap_held
+        .tracking_status
+        .rules
+        .iter()
+        .find(|r| r.kind == "quiz")
+        .expect("quiz rule");
+    assert!(quiz_rule.met, "{standard:?}: {quiz_rule:?}");
+    assert!(quiz_rule.detail.contains("held"), "{quiz_rule:?}");
+
+    assert_ne!(
+        snap_held.completion, "passed",
+        "{standard:?}: {snap_held:?}"
+    );
+    assert_ne!(
+        snap_held.completion, "completed",
+        "{standard:?}: {snap_held:?}"
+    );
+    assert_ne!(snap_held.outcome, "passed", "{standard:?}: {snap_held:?}");
+
+    elapsed_ms = elapsed_ms.saturating_add(100);
+    let (resumed_state, check) = session
+        .close_and_reopen(course, &player, elapsed_ms)
+        .expect("close_and_reopen");
+    assert!(check.ok, "{standard:?}: {}", check.detail);
+    assert_eq!(resumed_state.held_quiz, player.state().held_quiz);
+
+    let snap_reopen = session.snapshot(course);
+    assert!(
+        snap_reopen.violations.is_empty(),
+        "{standard:?} reopen violations: {:?}",
+        snap_reopen.violations
+    );
+    assert_ne!(snap_reopen.completion, "passed", "{standard:?}");
+    assert_ne!(snap_reopen.completion, "completed", "{standard:?}");
+    assert_ne!(snap_reopen.outcome, "passed", "{standard:?}");
+
+    let mut resumed_player = Player::resume(course, resumed_state).expect("resume");
+    let start_fx = resumed_player.handle(&Input::Start);
+    elapsed_ms = elapsed_ms.saturating_add(100);
+    session.on_effects(course, &resumed_player, &start_fx, elapsed_ms);
+    let jump_fx = resumed_player.handle(&Input::Jump {
+        slide: "s-extra".into(),
+    });
+    elapsed_ms = elapsed_ms.saturating_add(100);
+    session.on_effects(course, &resumed_player, &jump_fx, elapsed_ms);
+
+    let snap_done = session.snapshot(course);
+    assert!(
+        snap_done.violations.is_empty(),
+        "{standard:?} done violations: {:?}",
+        snap_done.violations
+    );
+    let expected_completion = if standard == LmsTestStandard::Scorm12 {
+        "passed"
+    } else {
+        "completed"
+    };
+    assert_eq!(snap_done.completion, expected_completion);
+    assert_eq!(snap_done.outcome, "passed");
+    assert!(
+        snap_done.tracking_status.rules.iter().all(|r| r.met),
+        "{standard:?}: {:?}",
+        snap_done.tracking_status
+    );
+}
+
+#[test]
+fn m112_s2_pretend_lms_all_close_and_reopen_and_open_rules() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+    };
+
+    let mut course = hello_course();
+    course.quiz = Some(QuizSettings {
+        passing_percent: 80,
+    });
+    course.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        variable: None,
+    };
+    // Add an unvisited final slide after s-results so submitting the quiz holds Passed.
+    course.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"s-extra","title":"Extra","duration_ms":1000}"#)
+            .expect("extra slide"),
+    );
+
+    for standard in [
+        LmsTestStandard::Scorm12,
+        LmsTestStandard::Scorm2004,
+        LmsTestStandard::Cmi5,
+        LmsTestStandard::Xapi,
+    ] {
+        assert_pretend_lms_all_standard(&course, standard);
+    }
+}

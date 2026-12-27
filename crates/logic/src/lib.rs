@@ -43,8 +43,8 @@ pub use spotlight::{
     spotlight_preview_sample, spotlight_rest_holes, spotlight_rest_sample, spotlight_timed_sample,
 };
 pub use suspend::{
-    SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,
-    decode_suspend_report, encode_suspend,
+    SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SUSPEND_PREFIX_V3, SuspendError, SuspendImport,
+    decode_suspend, decode_suspend_report, encode_suspend,
 };
 pub use timeline_paths::timeline_triggered_paths;
 pub use trace::{
@@ -1565,6 +1565,11 @@ pub struct PlayerState {
     /// Durable: whether `tracking.mode = all` has already reported completion/result.
     #[serde(default, skip_serializing_if = "is_false")]
     pub all_tracking_reported: bool,
+    /// Runtime-only: last reported quiz status (`results()` or released held quiz),
+    /// kept so `tracking_status()` does not change while a learner answers again
+    /// after a retry. Never written to suspend data; rebuilt on resume.
+    #[serde(default, skip_serializing)]
+    pub last_reported_quiz_status: Option<CompletionStatus>,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
     /// showed the active dialog layer. Kept on `PlayerState` so hosts that
     /// rebuild `Player` each frame (`into_state` / `resume_trusted`) preserve
@@ -2120,6 +2125,20 @@ impl<'c> Player<'c> {
                 }
             }
         }
+        if p.st.held_quiz.is_none()
+            && p.st.quiz_attempts > 0
+            && p.st.last_reported_quiz_status.is_none()
+            && (p.course.tracking.mode != coursecraft_course::TrackingMode::All
+                || p.st.all_tracking_reported)
+        {
+            let percent = u8::try_from(p.score_percent()).unwrap_or(100);
+            let status = match p.course.quiz {
+                Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+                Some(_) => CompletionStatus::Failed,
+                None => CompletionStatus::Completed,
+            };
+            p.st.last_reported_quiz_status = Some(status);
+        }
         p.refresh_slide_cache();
         Ok(p)
     }
@@ -2218,13 +2237,7 @@ impl<'c> Player<'c> {
         let quiz = if self.course.tracking.quiz.is_some() {
             if let Some(held) = self.st.held_quiz {
                 Some(QuizRuleStatus::Held(held.status))
-            } else if self.st.quiz_attempts > 0 {
-                let percent = u8::try_from(self.score_percent()).unwrap_or(100);
-                let status = match self.course.quiz {
-                    Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
-                    Some(_) => CompletionStatus::Failed,
-                    None => CompletionStatus::Completed,
-                };
+            } else if let Some(status) = self.st.last_reported_quiz_status {
                 Some(QuizRuleStatus::Reported(status))
             } else {
                 Some(QuizRuleStatus::Pending)

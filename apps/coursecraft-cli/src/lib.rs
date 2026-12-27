@@ -1955,11 +1955,12 @@ fn build_manifest_xml(course: &Path) -> Res<String> {
     files.sort();
     files.dedup();
 
-    let mastery_score = if c.tracking.slides_viewed.is_some() && c.tracking.quiz.is_none() {
-        None
-    } else {
-        c.quiz.map(|q| q.passing_percent)
-    };
+    let lms_status = c
+        .editor
+        .last_publish
+        .as_ref()
+        .map_or(coursecraft_course::LmsStatus::Auto, |p| p.lms_status);
+    let mastery_score = c.scorm12_mastery_score(lms_status);
 
     let spec = coursecraft_scorm::ManifestSpec {
         identifier: format!("coursecraft.{}", c.id),

@@ -39,15 +39,15 @@
 
 use std::collections::BTreeMap;
 
-use coursecraft_course::{Course, Question, Slide, Value};
+use coursecraft_course::{CompletionStatus, Course, Question, Slide, TrackingMode, Value};
 
 use super::{
-    Cursor, SUSPEND_PREFIX, SuspendError, decode_base64url, drag_over_override,
+    Cursor, SUSPEND_PREFIX, SUSPEND_PREFIX_V3, SuspendError, decode_base64url, drag_over_override,
     durable_object_state, encode_base64url, encode_varint, group_state_list, group_state_to_index,
     index_to_group_state, index_to_state, rebuild_initial_states, slide_interactive_groups,
     slide_objects, state_to_index,
 };
-use crate::{Answer, PlayerState};
+use crate::{Answer, HeldQuiz, PlayerState};
 
 /// What importing progress saved by another build kept and dropped.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -265,7 +265,8 @@ fn push_value(buf: &mut Vec<u8>, val: &Value) {
     }
 }
 
-/// Encode durable player state as a `cc2:` string.
+/// Encode durable player state as a `cc2:` string, or `cc3:` when any
+/// `cc3:`-only field (`held_quiz` or `all_tracking_reported`) is set.
 pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     let slides = crate::draw::play_order(course, st.draw_seed);
     let mut buf = Vec::new();
@@ -371,7 +372,29 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         encode_varint(u64::from(answer.points), &mut buf);
     }
 
-    format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+    let is_v3 = st.held_quiz.is_some() || st.all_tracking_reported;
+    if is_v3 {
+        // Section 11: tracking flags + optional held quiz.
+        let held_tag: u8 = match st.held_quiz.map(|h| h.status) {
+            None => 0,
+            Some(CompletionStatus::Passed) => 1,
+            Some(CompletionStatus::Failed) => 2,
+            Some(CompletionStatus::Completed) => 3,
+            Some(CompletionStatus::Incomplete) => 4,
+        };
+        let flags = u8::from(st.all_tracking_reported) | (held_tag << 1);
+        buf.push(flags);
+        if let Some(held) = st.held_quiz {
+            encode_varint(u64::from(held.raw), &mut buf);
+            encode_varint(u64::from(held.max), &mut buf);
+            encode_varint(u64::from(held.percent.min(100)), &mut buf);
+        }
+        // Section 12: videos_watched (reserved empty count 0 in s2).
+        encode_varint(0, &mut buf);
+        format!("{SUSPEND_PREFIX_V3}{}", encode_base64url(&buf))
+    } else {
+        format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+    }
 }
 
 /// One saved slide's object states: slide index, layout key, (object, state) indices.
@@ -388,6 +411,8 @@ struct Saved {
     objects: Vec<SavedObjects>,
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
+    all_tracking_reported: bool,
+    held_quiz: Option<HeldQuiz>,
 }
 
 impl Cursor<'_> {
@@ -444,7 +469,7 @@ impl Cursor<'_> {
     }
 }
 
-fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
+fn read_saved(raw: &[u8], is_v3: bool) -> Result<Saved, SuspendError> {
     let mut c = Cursor::new(raw);
     let build: [u8; 16] = c
         .read_exact(16)?
@@ -516,6 +541,49 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         ));
     }
 
+    let (all_tracking_reported, held_quiz) = if is_v3 {
+        // Section 11: tracking flags + optional held quiz.
+        let flags = c.read_byte()?;
+        if (flags & 0xf0) != 0 {
+            return Err(SuspendError::CorruptData);
+        }
+        let all_reported = (flags & 0x01) != 0;
+        let held_status = match (flags >> 1) & 0x07 {
+            0 => None,
+            1 => Some(CompletionStatus::Passed),
+            2 => Some(CompletionStatus::Failed),
+            3 => Some(CompletionStatus::Completed),
+            4 => Some(CompletionStatus::Incomplete),
+            _ => return Err(SuspendError::CorruptData),
+        };
+        let held = match held_status {
+            Some(status) => {
+                let raw = c.read_u32_varint()?;
+                let max = c.read_u32_varint()?;
+                let percent_u64 = c.read_varint()?;
+                let percent = u8::try_from(percent_u64).map_err(|_| SuspendError::CorruptData)?;
+                if percent > 100 {
+                    return Err(SuspendError::CorruptData);
+                }
+                Some(HeldQuiz {
+                    raw,
+                    max,
+                    percent,
+                    status,
+                })
+            }
+            None => None,
+        };
+        // Section 12: videos_watched (reserved empty count 0 in s2).
+        let videos_count = c.read_varint()?;
+        if videos_count != 0 {
+            return Err(SuspendError::CorruptData);
+        }
+        (all_reported, held)
+    } else {
+        (false, None)
+    };
+
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -529,6 +597,8 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         objects,
         variables,
         answers,
+        all_tracking_reported,
+        held_quiz,
     })
 }
 
@@ -564,13 +634,14 @@ fn align(saved: &[u16], current: &[u16]) -> Vec<Option<usize>> {
     out
 }
 
-/// Decode a `cc2:` payload (after the prefix) for `course`.
+/// Decode a `cc2:` or `cc3:` payload (after the prefix) for `course`.
 pub(super) fn decode(
     course: &Course,
     payload: &str,
+    is_v3: bool,
 ) -> Result<(PlayerState, Option<SuspendImport>), SuspendError> {
     let raw = decode_base64url(payload)?;
-    let saved = read_saved(&raw)?;
+    let saved = read_saved(&raw, is_v3)?;
     let this_build = build_bytes(course);
     let same_build = saved.build == this_build;
     // Same published build: the data must fit exactly. Without a build id (preview,
@@ -676,6 +747,14 @@ pub(super) fn decode(
             _ if strict => return Err(SuspendError::CorruptData),
             _ => report.answers_dropped = report.answers_dropped.saturating_add(1),
         }
+    }
+
+    if strict && saved.held_quiz.is_some() && course.tracking.mode != TrackingMode::All {
+        return Err(SuspendError::CorruptData);
+    }
+    st.all_tracking_reported = saved.all_tracking_reported;
+    if course.tracking.mode == TrackingMode::All && report.answers_dropped == 0 {
+        st.held_quiz = saved.held_quiz;
     }
 
     super::clean_resumed_drop_states(&slides, &mut st);

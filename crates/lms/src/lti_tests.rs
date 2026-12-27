@@ -365,3 +365,32 @@ fn m52_b08_superseded_failed_retry_resets_retried_for_newer_report() {
     assert!(!reporter.lost());
     assert_eq!(reporter.take_pending(), Some(b));
 }
+
+#[test]
+fn m112_s2_lti_reporter_updates_held_score_and_upgrades_on_release() {
+    let mut reporter = LtiReporter::new();
+    // Held 40% incomplete -> queued and sent.
+    reporter.record(&[score(40, CompletionStatus::Incomplete)]);
+    let r1 = reporter.take_pending().expect("40 incomplete");
+    assert_eq!(r1.json_body(), r#"{"percent":40,"status":"incomplete"}"#);
+    reporter.mark_sent();
+
+    // Identical held (40%, incomplete) is deduplicated.
+    reporter.record(&[score(40, CompletionStatus::Incomplete)]);
+    assert!(reporter.take_pending().is_none());
+
+    // Different held (90%, incomplete) updates the sent incomplete score.
+    reporter.record(&[score(90, CompletionStatus::Incomplete)]);
+    let r2 = reporter.take_pending().expect("90 incomplete");
+    assert_eq!(r2.json_body(), r#"{"percent":90,"status":"incomplete"}"#);
+    reporter.mark_sent();
+
+    // Released Passed(90%) upgrades to passed.
+    reporter.record(&[
+        score(90, CompletionStatus::Passed),
+        completion(CompletionStatus::Passed),
+    ]);
+    let r3 = reporter.take_pending().expect("90 passed");
+    assert_eq!(r3.json_body(), r#"{"percent":90,"status":"passed"}"#);
+    reporter.mark_sent();
+}

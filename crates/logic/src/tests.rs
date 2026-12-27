@@ -21727,3 +21727,517 @@ fn m112_s1_all_partial_preview_review_and_restart() {
     pr2.handle(&click("btn-restart"));
     assert_eq!(pr2.state().held_quiz, None);
 }
+
+#[test]
+fn m112_s2_held_pass_survives_retry_and_a_worse_attempt() {
+    use crate::QuizRuleStatus;
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut c = tr_quiz_course(50, 1, true);
+    c.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"summary","title":"Summary","duration_ms":1000}"#)
+            .expect("summary slide"),
+    );
+    c.scenes[0].slides[2]
+        .objects
+        .push(tr_button("btn-retry", "Retry"));
+    c.scenes[0].slides[2].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-retry".into(),
+        },
+        action: Action::RetryQuiz,
+        condition: None,
+        disabled: false,
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: None,
+    };
+
+    // Pass at 50% (1 of 2 right) while "summary" is still unvisited -> held Passed(50).
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q2"));
+    let fx_hold = p.handle(&Input::Next);
+    assert!(has(
+        &fx_hold,
+        &Effect::Score {
+            raw: 10,
+            max: 20,
+            percent: 50,
+            status: CompletionStatus::Incomplete,
+        }
+    ));
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(QuizRuleStatus::Held(CompletionStatus::Passed))
+    );
+
+    // Retry keeps a held Passed, and quiz status stays Held(Passed) while answering again.
+    p.handle(&click("btn-retry"));
+    assert_eq!(
+        p.state().held_quiz.map(|h| (h.percent, h.status)),
+        Some((50, CompletionStatus::Passed))
+    );
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(QuizRuleStatus::Held(CompletionStatus::Passed))
+    );
+
+    // Worse attempt (0%, Failed) must NOT replace held Passed(50) and emits no lower Score.
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q2"));
+    let fx_worse = p.handle(&Input::Next);
+    assert!(
+        !fx_worse
+            .iter()
+            .any(|e| matches!(e, Effect::Score { .. } | Effect::Completion { .. })),
+        "worse failed attempt must not lower held pass: {fx_worse:?}"
+    );
+    assert_eq!(
+        p.state().held_quiz.map(|h| (h.percent, h.status)),
+        Some((50, CompletionStatus::Passed))
+    );
+
+    // Higher pass (100%) replaces held Passed(50) and emits Score(100, Incomplete).
+    p.handle(&click("btn-retry"));
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    let fx_better = p.handle(&Input::Next);
+    assert!(has(
+        &fx_better,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Incomplete,
+        }
+    ));
+    assert_eq!(
+        p.state().held_quiz.map(|h| (h.percent, h.status)),
+        Some((100, CompletionStatus::Passed))
+    );
+
+    // Lower pass (50%) must NOT replace held Passed(100).
+    p.handle(&click("btn-retry"));
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q2"));
+    let fx_lower_pass = p.handle(&Input::Next);
+    assert!(
+        !fx_lower_pass
+            .iter()
+            .any(|e| matches!(e, Effect::Score { .. } | Effect::Completion { .. })),
+        "lower pass must not replace higher held pass: {fx_lower_pass:?}"
+    );
+    assert_eq!(
+        p.state().held_quiz.map(|h| (h.percent, h.status)),
+        Some((100, CompletionStatus::Passed))
+    );
+
+    // Equal pass (100%) IS allowed to replace held Passed(100).
+    p.handle(&click("btn-retry"));
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    let fx_equal = p.handle(&Input::Next);
+    assert!(has(
+        &fx_equal,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Incomplete,
+        }
+    ));
+
+    // Visiting the final slide releases Passed(100) once.
+    let fx_release = p.handle(&Input::Next);
+    assert!(has(
+        &fx_release,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        }
+    ));
+    assert!(has(
+        &fx_release,
+        &Effect::Completion {
+            status: CompletionStatus::Passed,
+        }
+    ));
+
+    // After release, retrying and answering wrong must NOT flip tracking_status().quiz
+    // away from Reported(Passed) while the learner is answering again.
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+    p.handle(&click("btn-retry"));
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q1"));
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+
+    // A held Failed IS cleared by retry_quiz.
+    let mut pf = Player::new(&c).expect("player fail");
+    pf.handle(&Input::Start);
+    pf.handle(&Input::SelectChoice { choice: "b".into() });
+    pf.handle(&click("submit-q1"));
+    pf.handle(&Input::Next);
+    pf.handle(&Input::SelectChoice { choice: "b".into() });
+    pf.handle(&click("submit-q2"));
+    pf.handle(&Input::Next);
+    assert_eq!(
+        pf.state().held_quiz.map(|h| h.status),
+        Some(CompletionStatus::Failed)
+    );
+    pf.handle(&click("btn-retry"));
+    assert_eq!(pf.state().held_quiz, None);
+    assert_eq!(pf.tracking_status().quiz, Some(QuizRuleStatus::Pending));
+
+    // Resume after a reported pass rebuilds last_reported_quiz_status cleanly.
+    let mut pr = Player::new(&c).expect("player resume");
+    pr.handle(&Input::Start);
+    pr.handle(&Input::SelectChoice { choice: "a".into() });
+    pr.handle(&click("submit-q1"));
+    pr.handle(&Input::Next);
+    pr.handle(&Input::SelectChoice { choice: "a".into() });
+    pr.handle(&click("submit-q2"));
+    pr.handle(&Input::Next);
+    pr.handle(&Input::Next); // releases Passed(100)
+    let saved = encode_suspend(&c, pr.state());
+    let decoded = decode_suspend(&c, &saved).expect("decode cc3");
+    let mut resumed = Player::resume(&c, decoded).expect("resume");
+    resumed.handle(&Input::Start);
+    assert_eq!(
+        resumed.tracking_status().quiz,
+        Some(QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+    resumed.handle(&click("btn-retry"));
+    assert_eq!(
+        resumed.tracking_status().quiz,
+        Some(QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+}
+
+#[test]
+fn m112_s2_cc2_byte_identical_when_no_new_state() {
+    let c = tr_plain_course(3);
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next);
+    let saved = encode_suspend(&c, p.state());
+    assert!(
+        saved.starts_with(crate::SUSPEND_PREFIX),
+        "expected cc2: prefix, got {saved}"
+    );
+    assert!(!saved.starts_with(crate::SUSPEND_PREFIX_V3));
+    let decoded = decode_suspend(&c, &saved).expect("decode cc2");
+    assert_eq!(decoded.held_quiz, None);
+    assert!(!decoded.all_tracking_reported);
+    assert_eq!(encode_suspend(&c, &decoded), saved);
+}
+
+#[test]
+fn m112_s2_cc1_and_cc2_from_021_still_decode() {
+    // 0.21.0 cc1: golden for examples/hello-course/course.json.
+    const CC1_GOLDEN: &str = "cc1:AAIDAAECAQEEAAMBAwIDAwABAAEAAAAAAAAIQAECAQEK";
+    let hello = course();
+    let from_cc1 = decode_suspend(&hello, CC1_GOLDEN).expect("decode 0.21.0 cc1");
+    assert_eq!(from_cc1.held_quiz, None);
+    assert!(!from_cc1.all_tracking_reported);
+
+    // 0.21.0 cc2: golden for tr_plain_course(3) at slide 1 with s1 & s2 visited.
+    let c = tr_plain_course(3);
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next);
+    let cc2 = encode_suspend(&c, p.state());
+    assert!(cc2.starts_with("cc2:"), "{cc2}");
+    let from_cc2 = decode_suspend(&c, &cc2).expect("decode cc2");
+    assert_eq!(from_cc2.slide, 1);
+    assert!(from_cc2.visited.contains("s1"));
+    assert!(from_cc2.visited.contains("s2"));
+    assert_eq!(from_cc2.held_quiz, None);
+    assert!(!from_cc2.all_tracking_reported);
+}
+
+#[test]
+fn m112_s2_cc3_held_pass_survives_resume_no_duplicate() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut c = tr_quiz_course(80, 1, false);
+    c.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"summary","title":"Summary","duration_ms":1000}"#)
+            .expect("summary slide"),
+    );
+    c.scenes[0].slides[2]
+        .objects
+        .push(tr_button("btn-retry", "Retry"));
+    c.scenes[0].slides[2].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-retry".into(),
+        },
+        action: Action::RetryQuiz,
+        condition: None,
+        disabled: false,
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: None,
+    };
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    p.handle(&Input::Next); // enters results, holds Passed(100)
+    assert_eq!(
+        p.state().held_quiz.map(|h| (h.percent, h.status)),
+        Some((100, CompletionStatus::Passed))
+    );
+
+    let saved1 = encode_suspend(&c, p.state());
+    assert!(saved1.starts_with(crate::SUSPEND_PREFIX_V3), "{saved1}");
+    let decoded1 = decode_suspend(&c, &saved1).expect("decode cc3 held");
+    assert_eq!(
+        decoded1.held_quiz.map(|h| (h.percent, h.status)),
+        Some((100, CompletionStatus::Passed))
+    );
+
+    // Resume and finish final slide -> emits Passed once.
+    let mut r1 = Player::resume(&c, decoded1).expect("resume 1");
+    let fx_start = r1.handle(&Input::Start);
+    assert!(
+        !fx_start
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. })),
+        "resume must not emit premature completion: {fx_start:?}"
+    );
+    let fx_finish = r1.handle(&Input::Next);
+    assert!(has(
+        &fx_finish,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        }
+    ));
+    assert!(has(
+        &fx_finish,
+        &Effect::Completion {
+            status: CompletionStatus::Passed,
+        }
+    ));
+    assert!(r1.state().held_quiz.is_none());
+    assert!(r1.state().all_tracking_reported);
+
+    // Encode again, resume again -> emits NO duplicate completion.
+    let saved2 = encode_suspend(&c, r1.state());
+    assert!(saved2.starts_with(crate::SUSPEND_PREFIX_V3), "{saved2}");
+    let decoded2 = decode_suspend(&c, &saved2).expect("decode cc3 reported");
+    assert!(decoded2.all_tracking_reported);
+    assert!(decoded2.held_quiz.is_none());
+
+    let mut r2 = Player::resume(&c, decoded2).expect("resume 2");
+    let fx_r2 = r2.handle(&Input::Start);
+    assert!(
+        !fx_r2
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. } | Effect::Score { .. })),
+        "relaunch after report must emit no duplicate: {fx_r2:?}"
+    );
+}
+
+#[test]
+fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut a = tr_quiz_course(80, 1, false);
+    a.build_id = Some("0f0e0d0c-0b0a-8908-8706-050403020100".into());
+    a.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"summary","title":"Summary","duration_ms":1000}"#)
+            .expect("summary slide"),
+    );
+    a.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: None,
+    };
+
+    let mut p = Player::new(&a).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    p.handle(&Input::Next);
+    let saved = encode_suspend(&a, p.state());
+    assert!(saved.starts_with(crate::SUSPEND_PREFIX_V3));
+
+    // 1. Text-only republish (new build_id, same grading) keeps held_quiz.
+    let mut b_text = a.clone();
+    b_text.build_id = Some("00010203-0405-8607-8809-0a0b0c0d0e0f".into());
+    b_text.scenes[0].slides[0].title = "Updated title".into();
+    let (st_text, rep_text) = crate::decode_suspend_report(&b_text, &saved).expect("import text");
+    assert_eq!(rep_text.expect("report").answers_dropped, 0);
+    assert!(st_text.held_quiz.is_some());
+
+    // 2. Regraded question drops held_quiz.
+    let mut b_regrade = b_text.clone();
+    if let Some(q) = &mut b_regrade.scenes[0].slides[0].question {
+        q.choices[0].correct = false;
+        q.choices[1].correct = true;
+    }
+    let (st_regrade, rep_regrade) =
+        crate::decode_suspend_report(&b_regrade, &saved).expect("import regrade");
+    assert_eq!(rep_regrade.expect("report").answers_dropped, 1);
+    assert!(st_regrade.held_quiz.is_none());
+
+    // 3. Switching away from ALL drops held_quiz, but preserves all_tracking_reported.
+    let mut st_rep = p.state().clone();
+    st_rep.all_tracking_reported = true;
+    let saved_rep = encode_suspend(&a, &st_rep);
+    let mut b_any = b_text;
+    b_any.tracking.mode = TrackingMode::Any;
+    let (st_any, _) = crate::decode_suspend_report(&b_any, &saved_rep).expect("import any");
+    assert!(st_any.held_quiz.is_none());
+    assert!(st_any.all_tracking_reported);
+
+    // 4. Hostile cc3: payloads (reserved flag bits, invalid tag, percent > 100, non-zero section 12, trailing byte).
+    let raw = crate::suspend::decode_base64url_for_test(saved.strip_prefix("cc3:").expect("cc3"));
+    let prefix_len = raw.len() - 5; // flags + raw + max + percent + videos_count=0
+    // Reserved flag bit set (0x10).
+    let mut bad_flag = raw.clone();
+    bad_flag[prefix_len] |= 0x10;
+    assert_eq!(
+        decode_suspend(
+            &a,
+            &format!(
+                "cc3:{}",
+                crate::suspend::encode_base64url_for_test(&bad_flag)
+            )
+        ),
+        Err(SuspendError::CorruptData)
+    );
+    // Invalid held_quiz tag (5 << 1 = 0x0a).
+    let mut bad_tag = raw.clone();
+    bad_tag[prefix_len] = 5 << 1;
+    assert_eq!(
+        decode_suspend(
+            &a,
+            &format!(
+                "cc3:{}",
+                crate::suspend::encode_base64url_for_test(&bad_tag)
+            )
+        ),
+        Err(SuspendError::CorruptData)
+    );
+    // Percent > 100.
+    let mut bad_pct = raw.clone();
+    bad_pct[raw.len() - 2] = 101;
+    assert_eq!(
+        decode_suspend(
+            &a,
+            &format!(
+                "cc3:{}",
+                crate::suspend::encode_base64url_for_test(&bad_pct)
+            )
+        ),
+        Err(SuspendError::CorruptData)
+    );
+    // Non-zero section 12 videos_count.
+    let mut bad_sec12 = raw.clone();
+    bad_sec12[raw.len() - 1] = 1;
+    assert_eq!(
+        decode_suspend(
+            &a,
+            &format!(
+                "cc3:{}",
+                crate::suspend::encode_base64url_for_test(&bad_sec12)
+            )
+        ),
+        Err(SuspendError::CorruptData)
+    );
+    // Trailing byte.
+    let mut trailing = raw;
+    trailing.push(0);
+    assert_eq!(
+        decode_suspend(
+            &a,
+            &format!(
+                "cc3:{}",
+                crate::suspend::encode_base64url_for_test(&trailing)
+            )
+        ),
+        Err(SuspendError::TrailingBytes)
+    );
+}
+
+#[test]
+fn m112_s2_cc3_compact_under_scorm12_4096_limit() {
+    let mut c = tr_plain_course(40);
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    for _ in 0..39 {
+        p.handle(&Input::Next);
+    }
+    let mut st = p.state().clone();
+    st.all_tracking_reported = true;
+    st.held_quiz = Some(crate::HeldQuiz {
+        raw: 95,
+        max: 100,
+        percent: 95,
+        status: CompletionStatus::Passed,
+    });
+    let saved = encode_suspend(&c, &st);
+    assert!(saved.starts_with(crate::SUSPEND_PREFIX_V3));
+    assert!(
+        saved.len() < 4096,
+        "expected compact cc3: well under 4096 chars, got {}",
+        saved.len()
+    );
+    c.tracking.mode = coursecraft_course::TrackingMode::All;
+    let decoded = decode_suspend(&c, &saved).expect("decode 40-slide cc3");
+    assert_eq!(decoded.held_quiz, st.held_quiz);
+    assert!(decoded.all_tracking_reported);
+}

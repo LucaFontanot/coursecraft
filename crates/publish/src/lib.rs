@@ -383,19 +383,16 @@ fn launch_page_bytes(
 /// passed modes keep it. The mode is read from the course's last publish
 /// settings, the same place the runtime reads it from.
 fn scorm_mastery_score(course: &Course, standard: Standard) -> Option<u8> {
-    let completion_status_mode = matches!(standard, Standard::Scorm12)
-        && course.editor.last_publish.as_ref().is_some_and(|p| {
-            matches!(
-                p.lms_status,
-                coursecraft_course::LmsStatus::CompletedIncomplete
-                    | coursecraft_course::LmsStatus::CompletedFailed
-            )
-        });
-    let slides_only = course.tracking.slides_viewed.is_some() && course.tracking.quiz.is_none();
-    if slides_only || completion_status_mode {
-        None
-    } else {
-        course.quiz.map(|q| q.passing_percent)
+    match standard {
+        Standard::Scorm12 => {
+            let lms_status = course
+                .editor
+                .last_publish
+                .as_ref()
+                .map_or(coursecraft_course::LmsStatus::Auto, |p| p.lms_status);
+            course.scorm12_mastery_score(lms_status)
+        }
+        Standard::Scorm2004 => None,
     }
 }
 
@@ -2065,21 +2062,13 @@ fn build_package_entries(
                 path: PACKAGE_MARKER.to_string(),
                 bytes: Arc::from(marker.into_bytes()),
             });
-            let (move_on, mastery_score) = if course.tracking.is_default() {
-                (MoveOn::Auto, course.quiz.map(|q| q.passing_percent))
-            } else {
-                match (&course.tracking.slides_viewed, &course.tracking.quiz) {
-                    (Some(_), None) => (MoveOn::Completed, None),
-                    (None, Some(_)) => match course.quiz {
-                        Some(q) => (MoveOn::Passed, Some(q.passing_percent)),
-                        None => (MoveOn::Completed, None),
-                    },
-                    (Some(_), Some(_)) => (
-                        MoveOn::CompletedOrPassed,
-                        course.quiz.map(|q| q.passing_percent),
-                    ),
-                    (None, None) => (MoveOn::Auto, course.quiz.map(|q| q.passing_percent)),
-                }
+            let (move_on_str, mastery_score) = course.cmi5_move_on_and_mastery();
+            let move_on = match move_on_str {
+                "Completed" => MoveOn::Completed,
+                "Passed" => MoveOn::Passed,
+                "CompletedOrPassed" => MoveOn::CompletedOrPassed,
+                "CompletedAndPassed" => MoveOn::CompletedAndPassed,
+                _ => MoveOn::Auto,
             };
             let spec = PackageSpec {
                 course_id: course.id.clone(),

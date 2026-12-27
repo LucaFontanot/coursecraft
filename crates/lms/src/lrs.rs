@@ -342,11 +342,13 @@ impl XapiBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &duration);
+                    durable_changed = true;
                 }
                 Effect::Completion { status } => {
                     if !matches!(status, CompletionStatus::Incomplete) {
                         self.ensure_completed(api, &duration);
                     }
+                    durable_changed = true;
                 }
                 Effect::SlideEntered { .. }
                 | Effect::StateChanged { .. }

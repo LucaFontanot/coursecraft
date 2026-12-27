@@ -691,3 +691,140 @@ fn a2_12_word_bank_duplicates_and_phrases_report_verbatim() {
         api.borrow().violations()
     );
 }
+
+#[test]
+fn m112_s2_scorm2004_all_holds_success_and_completion() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+    };
+    use coursecraft_logic::{HeldQuiz, decode_suspend};
+
+    let mut course = hello_course();
+    course.quiz = Some(QuizSettings {
+        passing_percent: 80,
+    });
+    course.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        variable: None,
+    };
+
+    let cfg = Scorm2004Config {
+        scaled_passing_score: None,
+        clear_on_normal_exit: false,
+        ..Scorm2004Config::default()
+    };
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(cfg));
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let _ = bridge.start(&mut api, &course);
+
+    let mut state = PlayerState {
+        held_quiz: Some(HeldQuiz {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        }),
+        ..PlayerState::default()
+    };
+    let w = bridge.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[Effect::Score {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Incomplete,
+        }],
+        100,
+    );
+    assert!(w.is_empty(), "{w:?}");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "100");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.scaled"), "1");
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "incomplete"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "unknown");
+    let saved = api.borrow_mut().get_value("cmi.suspend_data");
+    assert!(saved.starts_with("cc3:"), "{saved}");
+
+    // Close and reopen preserves held_quiz and incomplete/unknown.
+    let _ = bridge.finish_session(&mut api, 200);
+    assert_eq!(api.borrow().snapshot()["exit"].as_str(), Some("suspend"));
+    api.borrow_mut().relaunch();
+    let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
+    let (plan, w2) = bridge2.start(&mut api, &course);
+    assert!(w2.is_empty(), "{w2:?}");
+    assert_eq!(
+        plan.resume.and_then(|s| s.held_quiz),
+        decode_suspend(&course, &saved).expect("cc3").held_quiz
+    );
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "incomplete"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "unknown");
+
+    // Release failed then retry passed.
+    state.held_quiz = None;
+    state.all_tracking_reported = true;
+    let _ = bridge2.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[
+            Effect::Score {
+                raw: 4,
+                max: 10,
+                percent: 40,
+                status: CompletionStatus::Failed,
+            },
+            Effect::Completion {
+                status: CompletionStatus::Failed,
+            },
+        ],
+        300,
+    );
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "completed"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "failed");
+    let _ = bridge2.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[
+            Effect::Score {
+                raw: 10,
+                max: 10,
+                percent: 100,
+                status: CompletionStatus::Passed,
+            },
+            Effect::Completion {
+                status: CompletionStatus::Passed,
+            },
+        ],
+        400,
+    );
+    let _ = bridge2.finish_session(&mut api, 500);
+    assert_eq!(
+        api.borrow().snapshot()["completion_status"].as_str(),
+        Some("completed")
+    );
+    assert_eq!(
+        api.borrow().snapshot()["success_status"].as_str(),
+        Some("passed")
+    );
+    assert_eq!(api.borrow().snapshot()["exit"].as_str(), Some("normal"));
+    assert!(
+        api.borrow().violations().is_empty(),
+        "{:?}",
+        api.borrow().violations()
+    );
+}

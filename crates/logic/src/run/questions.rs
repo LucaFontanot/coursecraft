@@ -658,6 +658,13 @@ impl<'c> Player<'c> {
         if self.course.tracking.mode == coursecraft_course::TrackingMode::All
             && !self.non_quiz_all_rules_met()
         {
+            if let Some(held) = self.st.held_quiz
+                && held.status == CompletionStatus::Passed
+                && (status != CompletionStatus::Passed || percent < held.percent)
+            {
+                // A held pass is never lowered by a later failed or lower-scoring attempt.
+                return;
+            }
             self.st.held_quiz = Some(crate::HeldQuiz {
                 raw: raw_u32,
                 max: max_u32,
@@ -671,11 +678,24 @@ impl<'c> Player<'c> {
                 status: CompletionStatus::Incomplete,
             });
         } else {
-            self.st.held_quiz = None;
+            let (raw_u32, max_u32, percent, status) = match self.st.held_quiz.take() {
+                Some(held)
+                    if held.status == CompletionStatus::Passed
+                        && (status != CompletionStatus::Passed || percent < held.percent) =>
+                {
+                    (held.raw, held.max, held.percent, held.status)
+                }
+                _ => (raw_u32, max_u32, percent, status),
+            };
             if self.course.tracking.mode == coursecraft_course::TrackingMode::All
                 && self.course.tracking.enabled_rule_count() > 0
             {
                 self.st.all_tracking_reported = true;
+            }
+            if self.st.last_reported_quiz_status != Some(CompletionStatus::Passed)
+                || status == CompletionStatus::Passed
+            {
+                self.st.last_reported_quiz_status = Some(status);
             }
             out.push(Effect::Score {
                 raw: raw_u32,
@@ -734,7 +754,10 @@ impl<'c> Player<'c> {
         };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
-        self.st.held_quiz = None;
+        self.st.held_quiz = self
+            .st
+            .held_quiz
+            .filter(|held| held.status == CompletionStatus::Passed);
         self.st.answers.retain(|id, _| keep(id));
         self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();

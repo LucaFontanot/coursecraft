@@ -1164,6 +1164,7 @@ impl<'c> Player<'c> {
                 if self.non_quiz_all_rules_met() {
                     if let Some(held) = self.st.held_quiz.take() {
                         self.st.all_tracking_reported = true;
+                        self.st.last_reported_quiz_status = Some(held.status);
                         out.push(Effect::Score {
                             raw: held.raw,
                             max: held.max,

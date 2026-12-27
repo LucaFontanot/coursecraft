@@ -5,6 +5,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 ## Unreleased
 
 - Completion rules can now combine with ANY or ALL, count a percentage of slides viewed, and test a course-level variable condition; under ALL, quiz outcomes are held until all other enabled rules are met.
+- Held quiz outcomes and ALL-mode completion state now persist in `cc3:` suspend data (while courses without them keep writing `cc2:`) and report safely across SCORM 1.2, SCORM 2004, cmi5 (`CompletedAndPassed`), xAPI, LTI 1.3 (`InProgress`/`Pending`), and the Preview LMS panel without finishing early or losing a held pass.
 
 ## 0.21.0
 

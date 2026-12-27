@@ -749,10 +749,28 @@ impl LmsBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &mut last_status, &mut warnings);
+                    if state.held_quiz.is_some()
+                        || state.all_tracking_reported
+                        || self
+                            .last_suspend
+                            .as_deref()
+                            .is_some_and(|s| s.starts_with("cc3:"))
+                    {
+                        durable_changed = true;
+                    }
                     needs_commit = true;
                 }
                 Effect::Completion { status } => {
                     self.handle_completion(api, *status, &mut last_status, &mut warnings);
+                    if state.held_quiz.is_some()
+                        || state.all_tracking_reported
+                        || self
+                            .last_suspend
+                            .as_deref()
+                            .is_some_and(|s| s.starts_with("cc3:"))
+                    {
+                        durable_changed = true;
+                    }
                     needs_commit = true;
                 }
                 Effect::SlideEntered { slide } => {
