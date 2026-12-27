@@ -957,8 +957,9 @@ Later, not M101 (owner: lower priority): screen readers reading formatted text i
 
 ## Ideas from the SCORMCraft comparison (2026-12-19, not scheduled)
 
-Second comparison, against SCORMCraft 0.2.3 (2026-12-17); it replaces the list of 2026-12-05. Of 48
-SCORMCraft features, CourseCraft has 17, has 20 in part and lacks 11. SCORMCraft is MIT licensed:
+Second comparison, against SCORMCraft 0.2.3 (2026-12-17); it replaces the list of 2026-12-05. On that
+day, of 48 SCORMCraft features, CourseCraft had 17, had 20 in part and lacked 11; what was built
+since is marked in the list below. SCORMCraft is MIT licensed:
 logic and data may be reused with its notice and credit (AGENTS.md rule 6). Its UI (Dioxus, DOM
 renderer) and its multi-tenant server do not fit our egui editor and file-based model and are not
 candidates. Each idea needs a decision by the owner before it gets a milestone.

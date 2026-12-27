@@ -16,6 +16,22 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Common Cartridge:** Publish › LMS can write an `.imscc` file, which an LMS turns into its own modules, pages and quizzes. The Publish window lists what a cartridge cannot hold before you publish.
 - **Works offline:** a new choice in Publish for Web and LMS packages, off by default. The learner's browser downloads and keeps the whole package, so a dropped connection no longer stops the course. A Web course can also be opened without a connection; a course in an LMS cannot. A course you publish again is never shown from an old copy.
 - **SCORM and a dropped connection:** progress the LMS missed is kept and sent again, in order, when the connection is back. The learner is told that it is not saved yet, and when it is.
+- **Several languages in one course:** File › Translation › Languages… adds a language, translates its texts and chooses its own pictures, sounds, videos and captions. Publish one package where learners choose, or one per language.
+- **Player labels in the course's language:** Next, Submit, results, menus and screen-reader labels in 14 languages. Your own labels still win.
+- **Translation files:** export and import XLIFF 2.0 and CSV besides XLIFF 1.2, and spelling is checked in the course's language with the dictionaries of your computer.
+- **Components:** save a group of objects once and use it on many slides. Change the original and every copy follows, while each copy can keep its own text, picture, colour or visibility.
+- **Charts:** column, bar, line and pie, with data pasted from a spreadsheet, colours that stay apart for colour-blind readers, and a table for screen readers.
+- **Phones:** on a phone held upright a slide can become one column that scrolls, with text of a readable size, for the course or slide by slide.
+- **Your own player:** a menu in your own order with headings and links, side menu, top bar or no bar, up to 8 buttons of your own, colours from the theme, a picture around the slide, and settings for the learner (text size, high contrast, less motion).
+- **Triggers:** right-click, focus, slider, layer and media events; open a file, go to a time on the timeline, stop all media, set focus, reset states; more ways to calculate, compare and show variables; 44 built-in variables. **All triggers** of the course are in one list, to search and change together.
+- **Quizzes:** several quizzes in one course, each with its own results slide, passing score, attempts and time limit; points off for a wrong answer, bank questions always or never drawn, answers placed on the slide as objects, and printed results.
+- **Completion and resume:** complete by slides, quiz or a variable, any or all of them; hold Next until the videos have played or a variable is true; ask learners whether to resume.
+- **Look of objects:** blend modes and backdrop blur, inner shadows and several shadows on one object, line ends, gradient lines, stacked text, text that scrolls, several slide backgrounds and text by list level on masters.
+- **Media:** captions in several languages for one clip, background sound that goes down under a voice, playback speed and fades, screenshots, and narration made again when its text has changed.
+- **Hard-to-read colours:** one window lists every text that is hard to read, with the nearest readable shade, and fixes them in one step.
+- **Imports:** a report by area leads to each slide and object that changed. PowerPoint and Storyline projects keep more of their look, variables, triggers and player settings.
+- **Review documents and video:** PDF and Word can list triggers, answers, alternative text and narration; a video can carry its captions as a file or in the picture.
+- **For scripts and agents:** `check-package` says whether a published zip is ready for an LMS, `render.contact_sheet` draws the whole course on one picture, and slides can be rendered at the phone size.
 
 ## 0.21.0
 
