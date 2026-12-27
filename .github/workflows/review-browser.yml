@@ -19,6 +19,7 @@ on:
       - 'examples/hello-course/**'
       - 'examples/media-check/**'
       - 'examples/slide-designs/**'
+      - 'examples/completion-and-charts/**'
       - 'crates/publish/**'
       - 'crates/format/**'
       - 'crates/engine/src/commands/comments.rs'
@@ -32,6 +33,7 @@ on:
       - 'scripts/review_browser_check.py'
       - 'scripts/media_browser_check.py'
       - 'scripts/design_browser_check.py'
+      - 'scripts/m112_browser_check.py'
       - '.github/workflows/review-browser.yml'
   push:
     branches: [main, "release-check/**"]
@@ -39,6 +41,7 @@ on:
       - 'examples/hello-course/**'
       - 'examples/media-check/**'
       - 'examples/slide-designs/**'
+      - 'examples/completion-and-charts/**'
       - 'crates/publish/**'
       - 'crates/format/**'
       - 'crates/engine/src/commands/comments.rs'
@@ -52,6 +55,7 @@ on:
       - 'scripts/review_browser_check.py'
       - 'scripts/media_browser_check.py'
       - 'scripts/design_browser_check.py'
+      - 'scripts/m112_browser_check.py'
       - '.github/workflows/review-browser.yml'
 
 permissions:
@@ -100,6 +104,10 @@ jobs:
           cargo run -p coursecraft-cli -- render target/empty.json --slide slide1 --mode player --width 1280 -o target/design-empty.png
           cargo run -p coursecraft-cli -- publish examples/slide-designs/course.json --standard web --player target/player-dist --out-dir target/design-package
           cargo run -p coursecraft-cli -- publish target/empty.json --standard web --player target/player-dist --out-dir target/empty-package
+          python3 -c "import os; os.makedirs('target/m112-browser/ref', exist_ok=True)"
+          cargo run -p coursecraft-cli -- render examples/completion-and-charts/course.json --slide intro --mode player --width 1280 -o target/m112-browser/ref/intro.png
+          cargo run -p coursecraft-cli -- render examples/completion-and-charts/course.json --slide charts_mix --mode player --width 1280 -o target/m112-browser/ref/charts_mix.png
+          cargo run -p coursecraft-cli -- publish examples/completion-and-charts/course.json --standard scorm12 --player target/player-dist --out-dir target/m112-browser/scorm12
       - name: Install browser test dependencies
         run: |
           python3 -m pip install playwright
@@ -133,6 +141,9 @@ jobs:
         run: |
           xvfb-run -a python3 scripts/design_browser_check.py --browser firefox --headed target/design-package target/design-sample.png target/empty-package target/design-empty.png \
             --screenshot-on-failure target/design-failure-firefox.png
+      - name: Charts, completion rules and video lock in Chrome
+        run: |
+          python3 scripts/m112_browser_check.py --browser chrome --screenshot-on-failure target/m112-failure-chrome.png
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -141,6 +152,7 @@ jobs:
             target/review-copy/failure-*.png
             target/media-review-copy/failure-*.png
             target/design-failure-*.png
+            target/m112-failure-*.png
 
   windows:
     runs-on: windows-latest
@@ -175,6 +187,10 @@ jobs:
           cargo run -p coursecraft-cli -- render target/empty.json --slide slide1 --mode player --width 1280 -o target/design-empty.png
           cargo run -p coursecraft-cli -- publish examples/slide-designs/course.json --standard web --player target/player-dist --out-dir target/design-package
           cargo run -p coursecraft-cli -- publish target/empty.json --standard web --player target/player-dist --out-dir target/empty-package
+          python -c "import os; os.makedirs('target/m112-browser/ref', exist_ok=True)"
+          cargo run -p coursecraft-cli -- render examples/completion-and-charts/course.json --slide intro --mode player --width 1280 -o target/m112-browser/ref/intro.png
+          cargo run -p coursecraft-cli -- render examples/completion-and-charts/course.json --slide charts_mix --mode player --width 1280 -o target/m112-browser/ref/charts_mix.png
+          cargo run -p coursecraft-cli -- publish examples/completion-and-charts/course.json --standard scorm12 --player target/player-dist --out-dir target/m112-browser/scorm12
       - name: Install browser test dependencies
         run: python -m pip install playwright
       - name: Edge (headless, file://)
