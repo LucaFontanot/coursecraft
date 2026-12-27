@@ -95,6 +95,15 @@ const VIDEO_SESSION_SLACK_MS: f64 = 1500.0;
 const VIDEO_END_TOLERANCE_MS: f64 = 500.0;
 const VIDEO_QUANTIZE_CAP_MS: f64 = 300.0;
 const VIDEO_WALL_MARGIN_FACTOR: f64 = 1.1;
+const VIDEO_EARLY_CLICK_MS: u32 = 1000;
+
+#[derive(Debug, Clone, Copy)]
+enum VideoPassStart {
+    /// Started automatically (autoplay or author trigger) at this timeline position.
+    Auto { start_ms: u32 },
+    /// Started by a direct learner click on the video or its play button.
+    Manual,
+}
 
 fn new_video_watch_progress(speed: f64) -> crate::VideoWatchProgress {
     crate::VideoWatchProgress {
@@ -607,6 +616,14 @@ impl<'c> Player<'c> {
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
+        self.input_by_learner = !matches!(
+            input,
+            Input::Start
+                | Input::Tick { .. }
+                | Input::MediaTime { .. }
+                | Input::MediaEnded { .. }
+                | Input::MediaFailed { .. }
+        );
         let suppressed_dc = self.suppress_next_double_click.take();
         let mut q = Queue::new();
         let mut budget = MAX_EVENTS_PER_INPUT;
@@ -1135,19 +1152,36 @@ impl<'c> Player<'c> {
         if !drawn_answered {
             return false;
         }
-        let mut has_question = false;
+        let mut has_graded = false;
+        let mut all_graded_locked = true;
+        let mut has_any = false;
+        let mut all_any_locked = true;
         for s in &self.slides {
-            if crate::draw::draw_origin(self.course, self.st.draw_seed, &s.id)
+            if !crate::draw::draw_origin(self.course, self.st.draw_seed, &s.id)
                 .is_some_and(|o| o.id == target_id)
-                && s.question.is_some()
             {
-                has_question = true;
-                if !self.question_locked_on_slide(s) {
-                    return false;
+                continue;
+            }
+            let Some(q) = s.question.as_ref() else {
+                continue;
+            };
+            let locked = self.question_locked_on_slide(s);
+            has_any = true;
+            if !locked {
+                all_any_locked = false;
+            }
+            if !q.practice {
+                has_graded = true;
+                if !locked {
+                    all_graded_locked = false;
                 }
             }
         }
-        has_question
+        if has_graded {
+            all_graded_locked
+        } else {
+            has_any && all_any_locked
+        }
     }
 
     fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
@@ -1980,9 +2014,13 @@ impl<'c> Player<'c> {
                 op,
                 value,
             } => self.set_variable(variable, *op, value.as_ref(), q, out),
-            Action::PlayMedia { object } => self.play_media(object, out),
+            Action::PlayMedia { object } => {
+                self.play_media_with_origin(object, !self.input_by_learner, out);
+            }
             Action::PauseMedia { object } => self.pause_media(object, out),
-            Action::ToggleMedia { object } => self.toggle_media(object, out),
+            Action::ToggleMedia { object } => {
+                self.toggle_media_with_origin(object, !self.input_by_learner, out);
+            }
             Action::StopMedia { object } => self.stop_media(object, out),
             Action::MoveOnPath { object, path } => self.move_on_path(object, path, out),
             Action::MoveToStart {
@@ -2725,6 +2763,10 @@ impl<'c> Player<'c> {
     }
 
     fn play_media(&mut self, object: &str, out: &mut Vec<Effect>) {
+        self.play_media_with_origin(object, false, out);
+    }
+
+    fn play_media_with_origin(&mut self, object: &str, from_trigger: bool, out: &mut Vec<Effect>) {
         if object == BACKGROUND_AUDIO_ID {
             if self.course.background_audio.is_none() {
                 warn(out, "the course has no background audio");
@@ -2807,7 +2849,14 @@ impl<'c> Player<'c> {
             .media_playback
             .insert(object.to_owned(), MediaPlaybackState::Playing);
         if held_cue.is_none() && fresh {
-            self.init_video_watch_fresh(object);
+            let start = if from_trigger {
+                VideoPassStart::Auto {
+                    start_ms: self.object_clock_ms(object),
+                }
+            } else {
+                VideoPassStart::Manual
+            };
+            self.init_video_watch_fresh(object, start);
         } else {
             self.reset_video_watch_wall(object);
         }
@@ -3126,6 +3175,15 @@ impl<'c> Player<'c> {
     }
 
     fn toggle_media(&mut self, object: &str, out: &mut Vec<Effect>) {
+        self.toggle_media_with_origin(object, false, out);
+    }
+
+    fn toggle_media_with_origin(
+        &mut self,
+        object: &str,
+        from_trigger: bool,
+        out: &mut Vec<Effect>,
+    ) {
         if object == BACKGROUND_AUDIO_ID {
             if self.course.background_audio.is_none() {
                 warn(out, "the course has no background audio");
@@ -3134,7 +3192,7 @@ impl<'c> Player<'c> {
             if self.st.background.playing {
                 self.pause_media(object, out);
             } else {
-                self.play_media(object, out);
+                self.play_media_with_origin(object, from_trigger, out);
             }
             return;
         }
@@ -3144,7 +3202,7 @@ impl<'c> Player<'c> {
         if self.st.media_playback.get(object) == Some(&MediaPlaybackState::Playing) {
             self.pause_media(object, out);
         } else {
-            self.play_media(object, out);
+            self.play_media_with_origin(object, from_trigger, out);
         }
     }
 
@@ -3174,6 +3232,15 @@ impl<'c> Player<'c> {
         self.st.media_pending_seek.remove(object);
         self.st.video_ended_once.remove(object);
         self.clear_cue_state(object);
+        if let Some(slide_id) = self.slide().map(|s| s.id.clone())
+            && let Some(entry) = self
+                .st
+                .video_watch_progress
+                .get_mut(&slide_id)
+                .and_then(|m| m.get_mut(object))
+        {
+            entry.pass_start_timeline_ms = None;
+        }
         out.push(Effect::Media {
             object: object.to_owned(),
             op: MediaOp::Stop,
@@ -4459,7 +4526,7 @@ impl<'c> Player<'c> {
         self.st
             .media_playback
             .insert(id.to_owned(), MediaPlaybackState::Playing);
-        self.init_video_watch_fresh(id);
+        self.init_video_watch_fresh(id, VideoPassStart::Manual);
         out.push(Effect::Media {
             object: id.to_owned(),
             op: MediaOp::Play,
@@ -5934,7 +6001,16 @@ impl<'c> Player<'c> {
         self.st
             .media_playback
             .insert(object.to_owned(), MediaPlaybackState::Playing);
-        self.init_video_watch_fresh(object);
+        let auto_start_ms = self
+            .slide()
+            .and_then(|s| s.object(object))
+            .map_or(0, |(obj, _)| obj.timing.start_ms);
+        self.init_video_watch_fresh(
+            object,
+            VideoPassStart::Auto {
+                start_ms: auto_start_ms,
+            },
+        );
         out.push(Effect::Media {
             object: object.to_owned(),
             op: MediaOp::Play,
@@ -6433,13 +6509,26 @@ impl<'c> Player<'c> {
         }
     }
 
-    fn init_video_watch_fresh(&mut self, object: &str) {
-        let Some(slide_id) = self.slide().and_then(|s| {
+    fn object_clock_ms(&self, object: &str) -> u32 {
+        let layer = self
+            .slide()
+            .and_then(|s| s.object(object))
+            .and_then(|(_, l)| l);
+        match layer {
+            None => self.st.base.ms,
+            Some(lid) => self.st.layer_clocks.get(lid).map_or(0, |c| c.ms),
+        }
+    }
+
+    fn init_video_watch_fresh(&mut self, object: &str, start: VideoPassStart) {
+        let Some((slide_id, obj_start_ms)) = self.slide().and_then(|s| {
             let (obj, _) = s.object(object)?;
-            matches!(obj.kind, ObjectKind::Video { .. }).then(|| s.id.clone())
+            matches!(obj.kind, ObjectKind::Video { .. })
+                .then(|| (s.id.clone(), obj.timing.start_ms))
         }) else {
             return;
         };
+        let clock_ms = self.object_clock_ms(object);
         let speed = f64::from(self.speed());
         let entry = self
             .st
@@ -6453,6 +6542,13 @@ impl<'c> Player<'c> {
         entry.wall_since_report_ms = 0.0;
         entry.budget_ms = 0.0;
         entry.max_speed_since_report = speed;
+        entry.pass_start_timeline_ms = match start {
+            VideoPassStart::Auto { start_ms } => Some(start_ms),
+            VideoPassStart::Manual => {
+                let first = entry.first_clickable_ms.unwrap_or(obj_start_ms);
+                (clock_ms <= first.saturating_add(VIDEO_EARLY_CLICK_MS)).then_some(clock_ms)
+            }
+        };
     }
 
     fn record_video_watch_seek(
@@ -6629,13 +6725,23 @@ impl<'c> Player<'c> {
         let watched = self
             .st
             .video_watch_progress
-            .get(&slide_id)
-            .and_then(|m| m.get(&obj.id))
+            .get_mut(&slide_id)
+            .and_then(|m| m.get_mut(&obj.id))
             .is_some_and(|entry| {
+                let pass_start = entry.pass_start_timeline_ms.take();
+                let required_window_ms = match pass_start {
+                    Some(start_ms) if start_ms < end_ms => {
+                        f64::from(end_ms.saturating_sub(start_ms))
+                    }
+                    Some(_) => return false,
+                    None => window_ms,
+                };
                 let playable_len = entry
                     .known_clip_len_ms
                     .or_else(|| clip_map_of(obj, None).clip_length_ms().map(|l| l as f64))
-                    .map_or(window_ms, |clip_len| clip_len.min(window_ms));
+                    .map_or(required_window_ms, |clip_len| {
+                        clip_len.min(required_window_ms)
+                    });
                 is_clip_watched_at_furthest(entry.furthest_clip_ms, playable_len)
             });
         if watched {

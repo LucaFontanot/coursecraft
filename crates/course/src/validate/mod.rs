@@ -2523,12 +2523,7 @@ fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
     };
 
     for gv in course.guard_videos_for_slide(slide) {
-        let trigger_slide = match gv.source {
-            crate::GuardVideoSource::DrawnQuestion => gv.owner,
-            crate::GuardVideoSource::Slide
-            | crate::GuardVideoSource::Layer(_)
-            | crate::GuardVideoSource::Master => slide,
-        };
+        let trigger_slide = gv.trigger_owner;
         match gv.source {
             crate::GuardVideoSource::Slide => {
                 cx.with_field_index("objects", gv.object_index, |cx| {

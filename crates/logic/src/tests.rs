@@ -15019,9 +15019,13 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
     for c in [&hello_default, &hello_tracked] {
         let decoded = decode_suspend(c, HELLO_GOLDEN).expect("decode hello golden");
         assert_eq!(crate::suspend::encode_suspend_v1(c, &decoded), HELLO_GOLDEN);
-        // Saved again today it becomes cc2 and reads back to the same state.
+        // Saved again today it becomes cc2 and reads back to the same state
+        // (aside from suspend_imported, which is true for build-less cc2 imports).
         let again = decode_suspend(c, &encode_suspend(c, &decoded)).expect("cc2 round trip");
-        assert_eq!(again, decoded);
+        assert!(again.suspend_imported);
+        let mut expected = decoded;
+        expected.suspend_imported = true;
+        assert_eq!(again, expected);
     }
 
     // 2. Pre-M44 golden for a plain multi-slide course (3 slides, at slide 2, visited s1 & s2).
@@ -15055,7 +15059,10 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
         assert_eq!(decoded.visited.len(), 2);
         assert_eq!(crate::suspend::encode_suspend_v1(c, &decoded), PLAIN_GOLDEN);
         let again = decode_suspend(c, &encode_suspend(c, &decoded)).expect("cc2 round trip");
-        assert_eq!(again, decoded);
+        assert!(again.suspend_imported);
+        let mut expected = decoded;
+        expected.suspend_imported = true;
+        assert_eq!(again, expected);
     }
 }
 
@@ -15880,6 +15887,7 @@ fn tr_07_combined_options_and_resume() {
 
     // (e) Suspend at 2/3 slides -> resume -> no premature completion on Start, completes on slide 3.
     let mut c_res = tr_plain_course(3);
+    c_res.build_id = Some("00000000-0000-4000-8000-000000000007".into());
     c_res.tracking.slides_viewed = Some(SlidesViewedTracking::All);
     let mut p_e = Player::new(&c_res).expect("player");
     p_e.handle(&Input::Start);
@@ -22241,7 +22249,7 @@ fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
 
     // 4. Hostile cc3: payloads (reserved flag bits, invalid tag, percent > 100, non-zero section 12, trailing byte).
     let raw = crate::suspend::decode_base64url_for_test(saved.strip_prefix("cc3:").expect("cc3"));
-    let prefix_len = raw.len() - 5; // flags + raw + max + percent + videos_count=0
+    let prefix_len = raw.len() - 7; // flags + raw + max + percent + quiz_key(2) + videos_count=0
     // Reserved flag bit set (0x40).
     let mut bad_flag = raw.clone();
     bad_flag[prefix_len] |= 0x40;
@@ -22268,9 +22276,9 @@ fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
         ),
         Err(SuspendError::CorruptData)
     );
-    // Percent > 100.
+    // Percent > 100 (preceded by 2-byte quiz_key and 1-byte section 12 count).
     let mut bad_pct = raw.clone();
-    bad_pct[raw.len() - 2] = 101;
+    bad_pct[raw.len() - 4] = 101;
     assert_eq!(
         decode_suspend(
             &a,
@@ -22313,6 +22321,22 @@ fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
 fn m112_s2_cc3_compact_under_scorm12_4096_limit() {
     let mut c = tr_plain_course(40);
     c.build_id = Some("11111111-1111-4111-8111-111111111111".into());
+    c.quiz = Some(coursecraft_course::QuizSettings {
+        passing_percent: 80,
+    });
+    c.scenes[0].slides[0].question = Some(
+        serde_json::from_value(serde_json::json!({
+            "kind": "multiple_choice",
+            "prompt": "Synthetic",
+            "points": 100,
+            "attempts": 1,
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ]
+        }))
+        .expect("question"),
+    );
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
     for _ in 0..39 {
@@ -23808,7 +23832,7 @@ fn m112_f1_8_cc3_rejects_held_tag_incomplete() {
     let saved = encode_suspend(&c, p.state());
     let mut raw =
         crate::suspend::decode_base64url_for_test(saved.strip_prefix("cc3:").expect("cc3"));
-    let flags_idx = raw.len() - 5; // flags + raw + max + percent + videos_count=0
+    let flags_idx = raw.len() - 7; // flags + raw + max + percent + quiz_key(2) + videos_count=0
     raw[flags_idx] = 4 << 1; // hostile held_tag = 4 (Incomplete)
     let hostile = format!("cc3:{}", crate::suspend::encode_base64url_for_test(&raw));
     assert_eq!(decode_suspend(&c, &hostile), Err(SuspendError::CorruptData));

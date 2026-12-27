@@ -250,6 +250,26 @@ fn question_key(q: &Question) -> u16 {
     h.u16()
 }
 
+/// Key of all graded questions in play order: count, then each slide's uid key
+/// and question grading key. Stored with a held quiz in `cc3:` section 11 so
+/// swapping, reordering, re-weighting, or adding graded questions invalidates
+/// the held result while leaving saved answers untouched.
+fn graded_quiz_key(course: &Course, slides: &[&Slide]) -> u16 {
+    let graded: Vec<(u16, u16)> = slides
+        .iter()
+        .filter_map(|s| {
+            let q = s.question.as_ref().filter(|q| !q.practice)?;
+            Some((slide_key(course, s), question_key(q)))
+        })
+        .collect();
+    let mut h = Fnv::new();
+    h.bytes(&(graded.len() as u64).to_le_bytes());
+    for (s_key, q_key) in graded {
+        h.bytes(&s_key.to_le_bytes()).bytes(&q_key.to_le_bytes());
+    }
+    h.u16()
+}
+
 /// The course's build id as 16 bytes; all zero when it has none. A build id that
 /// is not UUID text is hashed into 16 bytes.
 fn build_bytes(course: &Course) -> [u8; 16] {
@@ -450,11 +470,12 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         .held_quiz
         .filter(|h| !matches!(h.status, CompletionStatus::Incomplete));
     let is_v3 = course.tracking.mode == TrackingMode::All
+        || course.tracking.variable.is_some()
         || held.is_some()
         || st.all_tracking_reported
         || !watched_entries.is_empty();
     if is_v3 {
-        // Section 11: tracking flags + optional held quiz.
+        // Section 11: tracking flags + optional held quiz (including graded quiz key).
         let held_tag: u8 = match held.map(|h| h.status) {
             None => 0,
             Some(CompletionStatus::Passed) => 1,
@@ -471,6 +492,7 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
             encode_varint(u64::from(held.raw), &mut buf);
             encode_varint(u64::from(held.max), &mut buf);
             encode_varint(u64::from(held.percent.min(100)), &mut buf);
+            push_u16(&mut buf, graded_quiz_key(course, &slides));
         }
         // Section 12: videos_watched (slide_idx, video_layout_key, byte_len, bitmask).
         encode_varint(watched_entries.len() as u64, &mut buf);
@@ -504,7 +526,7 @@ struct Saved {
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
     all_tracking_reported: bool,
-    held_quiz: Option<HeldQuiz>,
+    held_quiz: Option<(HeldQuiz, u16)>,
     /// Slides and variable rules already reported under `mode: any` (`cc3:` only).
     any_rules_reported: (bool, bool),
     videos_watched: Vec<SavedVideosWatched>,
@@ -661,12 +683,16 @@ fn read_saved(raw: &[u8], is_v3: bool) -> Result<Saved, SuspendError> {
                 if percent > 100 {
                     return Err(SuspendError::CorruptData);
                 }
-                Some(HeldQuiz {
-                    raw,
-                    max,
-                    percent,
-                    status,
-                })
+                let quiz_key = c.read_u16()?;
+                Some((
+                    HeldQuiz {
+                        raw,
+                        max,
+                        percent,
+                        status,
+                    },
+                    quiz_key,
+                ))
             }
             None => None,
         };
@@ -744,24 +770,20 @@ fn align(saved: &[u16], current: &[u16]) -> Vec<Option<usize>> {
 fn resolve_held_quiz(
     course: &Course,
     slides: &[&Slide],
-    saved: Option<HeldQuiz>,
+    saved: Option<(HeldQuiz, u16)>,
     answers_dropped: usize,
-    strict: bool,
 ) -> Option<HeldQuiz> {
-    let mut held = saved?;
+    let (mut held, saved_quiz_key) = saved?;
     if answers_dropped != 0
         || (course.tracking.mode != TrackingMode::All && course.tracking.quiz.is_none())
     {
         return None;
     }
-    if strict {
-        return Some(held);
-    }
     let new_graded_max: u32 = slides
         .iter()
         .filter_map(|s| s.question.as_ref().filter(|q| !q.practice))
         .fold(0u32, |acc, q| acc.saturating_add(q.max_points()));
-    if held.max != new_graded_max {
+    if held.max != new_graded_max || saved_quiz_key != graded_quiz_key(course, slides) {
         return None;
     }
     held.status = match course.quiz {
@@ -893,13 +915,7 @@ pub(super) fn decode(
         (st.slides_tracking_reported, st.variable_tracking_reported) = saved.any_rules_reported;
     }
     st.all_tracking_reported = saved.all_tracking_reported;
-    st.held_quiz = resolve_held_quiz(
-        course,
-        &slides,
-        saved.held_quiz,
-        report.answers_dropped,
-        strict,
-    );
+    st.held_quiz = resolve_held_quiz(course, &slides, saved.held_quiz, report.answers_dropped);
 
     for (i, key, mask) in saved.videos_watched {
         let Some(slide) = mapped(i).and_then(|j| slides.get(j)) else {
@@ -941,7 +957,7 @@ pub(super) fn decode(
     super::restore_freeform_feedback(&slides, &mut st);
 
     let report = (!same_build).then_some(report);
-    st.suspend_imported = !same_build;
+    st.suspend_imported = !strict;
     Ok((st, report))
 }
 

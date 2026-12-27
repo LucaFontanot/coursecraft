@@ -561,6 +561,10 @@ pub struct GuardVideo<'a> {
     pub object: &'a Object,
     /// The slide owning `object` (the slide itself, a master, or a bank slide).
     pub owner: &'a Slide,
+    /// The slide whose triggers govern `object` (the slide itself for normal
+    /// and master videos, or the bank slide for drawn-question videos,
+    /// including videos inherited from that bank slide's master).
+    pub trigger_owner: &'a Slide,
     pub source: GuardVideoSource,
     /// Index inside `owner.objects` (or `owner.layers[li].objects` for `Layer(li)`).
     pub object_index: usize,
@@ -614,6 +618,7 @@ impl Course {
                 out.push(GuardVideo {
                     object: obj,
                     owner: slide,
+                    trigger_owner: slide,
                     source: if from_draw {
                         GuardVideoSource::DrawnQuestion
                     } else {
@@ -629,6 +634,7 @@ impl Course {
                     out.push(GuardVideo {
                         object: obj,
                         owner: slide,
+                        trigger_owner: slide,
                         source: if from_draw {
                             GuardVideoSource::DrawnQuestion
                         } else {
@@ -649,6 +655,7 @@ impl Course {
                     out.push(GuardVideo {
                         object: obj,
                         owner: m,
+                        trigger_owner: slide,
                         source: if from_draw {
                             GuardVideoSource::DrawnQuestion
                         } else {
