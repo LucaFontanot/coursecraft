@@ -27,6 +27,7 @@ inserted in a row.
 | Video Tools | **Options** | a video |
 | Audio Tools | **Options** | an audio object |
 | Table Tools | **Design**, **Layout** | a table or a table cell |
+| Chart Tools | **Design** | a chart |
 | Icon Tools | **Format** | a library icon |
 | Spotlight Tools | **Format** | a spotlight (also with other objects selected, to link them) |
 | Question Tools | **Design** | the slide is a question slide (any selection) |
@@ -170,6 +171,22 @@ whole table.
 | | Alignment ↘ | Align Top, Center Vertically, Align Bottom; Cell Margins ▾ (Normal 6, None 0, Narrow 3, Wide 12 px); ↘ opens Properties › Object › Table (More… open) | `table.format_cells` `{valign, margins}` | ✅ wired, on the selected cells or the whole table |
 
 A new table starts with the Medium 2 style in the theme accent, a header row and banded rows.
+
+## Chart Tools › Design
+
+Shown when a single chart is selected. Double-clicking a chart on the canvas opens the Chart Data
+Grid (`chart_data.rs`). Properties › Object › Chart (`properties/table_chart.rs`) holds the full
+options, axes, series or slice colours, font, text size, text colour and background.
+
+| Group | Control | Kind | Action | Status | Notes |
+|---|---|---|---|---|---|
+| Type ↘ | Chart Type ▾ | LS | `chart.set_options` `{chart_kind}` | ✅ | menu only: Column, Stacked column, Bar, Stacked bar, Line, Pie, Doughnut |
+| Data ↘ | Edit Data… | L | `ContextOp::ChartEditData` | ✅ | opens the Chart Data Grid modal (plain labels and numbers, paste TSV/CSV, add/delete/reorder, single `chart.set_data` undo step) |
+| Elements ↘ | Legend ▾ | SS | `chart.set_options` `{legend}` | ✅ | menu only: Bottom, Top, Left, Right, None |
+| | Value Labels | T | `chart.set_options` `{show_values}` | ✅ | toggles data values on bars, points and slices |
+| | Patterns | T | `chart.set_options` `{patterns}` | ✅ | draws distinct patterns on bars to help people who cannot tell the colours apart |
+| | Number Format ▾ | SS | `chart.set_options` `{number_format}` | ✅ | menu only: Auto, Integer, Decimal, Percent (optional prefix and suffix live in Properties › Chart) |
+| Size and Position ↘ | Position X/Y, Size W/H | N | `object.set_frame` | ✅ | reuses `SIZE_AND_POSITION`; ↘ opens Properties › Object › Size and Position |
 
 ## Icon Tools › Format
 

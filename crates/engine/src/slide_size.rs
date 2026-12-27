@@ -511,6 +511,12 @@ fn scale_object(o: &mut Object, m: Map) {
                 scale_outline(outline, m);
             }
         }
+        ObjectKind::Chart {
+            text_size: Some(size),
+            ..
+        } => {
+            *size = clamp_len(m.len(*size), 1.0, MAX_TEXT_SIZE);
+        }
         ObjectKind::ScrollPanel { content_height, .. } => {
             *content_height =
                 clamp_len(m.len(*content_height), 0.0, MAX_SCROLL_CONTENT_HEIGHT).max(frame_h);

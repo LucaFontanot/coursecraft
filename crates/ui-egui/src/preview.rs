@@ -698,6 +698,30 @@ fn collect_object_percent_vars(obj: &Object, out: &mut HashSet<String>) {
                 }
             }
         }
+        ObjectKind::Chart {
+            title,
+            category_axis_title,
+            value_axis_title,
+            categories,
+            series,
+            ..
+        } => {
+            if let Some(t) = title {
+                collect_percent_vars(t, out);
+            }
+            if let Some(t) = category_axis_title {
+                collect_percent_vars(t, out);
+            }
+            if let Some(t) = value_axis_title {
+                collect_percent_vars(t, out);
+            }
+            for cat in categories {
+                collect_percent_vars(cat, out);
+            }
+            for ser in series {
+                collect_percent_vars(&ser.name, out);
+            }
+        }
         _ => {}
     }
 }

@@ -1304,8 +1304,14 @@ impl AccessLayer {
                     let _ = element.set_attribute(attribute, number);
                 }
             }
-            AccessRole::Table
-            | AccessRole::Row
+            AccessRole::Table => {
+                if !node.label.is_empty() {
+                    let _ = element.set_attribute("aria-label", &node.label);
+                } else {
+                    let _ = element.remove_attribute("aria-label");
+                }
+            }
+            AccessRole::Row
             | AccessRole::Group
             | AccessRole::ChoiceRadioGroup
             | AccessRole::TabList => {}

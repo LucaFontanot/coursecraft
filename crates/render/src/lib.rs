@@ -110,6 +110,8 @@ mod m111_s1b_tests;
 #[cfg(test)]
 mod m111_s1d_tests;
 #[cfg(test)]
+mod m112_s6_chart_tests;
+#[cfg(test)]
 mod m29_state_extras_tests;
 #[cfg(test)]
 mod m29_state_resolver_tests;
@@ -301,11 +303,11 @@ pub use offscreen::{
     render_ui,
 };
 pub use paint::{
-    DEFAULT_BACKGROUND_COLOR, DEFAULT_SHAPE_MESH_CACHE_MAX, Highlight, MarkerCardLayout, PaintClip,
-    clear_shape_mesh_cache, dial_point, fill_marker_card_rects, layout_marker_card, paint,
-    paint_hotspot_shape, paint_items_with_clip, paint_outline, paint_shape, paint_with_clip,
-    set_shape_mesh_cache_limit, slider_fill_rect, slider_handle_radius, slider_thumb_center,
-    slider_track_rect, value_fraction,
+    AxisScale, DEFAULT_BACKGROUND_COLOR, DEFAULT_SHAPE_MESH_CACHE_MAX, Highlight, MarkerCardLayout,
+    PaintClip, clear_shape_mesh_cache, compute_axis_scale, dial_point, fill_marker_card_rects,
+    layout_marker_card, paint, paint_hotspot_shape, paint_items_with_clip, paint_outline,
+    paint_shape, paint_with_clip, set_shape_mesh_cache_limit, slider_fill_rect,
+    slider_handle_radius, slider_thumb_center, slider_track_rect, value_fraction,
 };
 pub use path_geometry::{
     CONNECTOR_MIN_LEAD, PathMeshSpec, arc_points, connector_site, connector_site_direction,

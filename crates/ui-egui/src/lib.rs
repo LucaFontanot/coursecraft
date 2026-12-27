@@ -62,11 +62,14 @@ mod import_resize_tests;
 #[cfg(test)]
 mod issue47_slide_size_typing_tests;
 pub mod kokoro_voice;
+#[cfg(test)]
+mod m112_s7_chart_ui_tests;
 pub mod slide_flow;
 pub mod system_voice;
 #[macro_use]
 pub mod i18n;
 pub(crate) mod button_border;
+pub mod chart_data;
 pub mod doc_tabs;
 pub mod dock;
 pub(crate) mod effect_3d_ui;
@@ -6414,6 +6417,7 @@ impl Editor {
         timeline_timing::show_timing_dialog(self, ui.ctx());
         timeline_menu::show_clear_cues_confirm(self, ui.ctx());
         states::show_pending_rename_modal(self, ui.ctx());
+        chart_data::show_window(self, ui.ctx());
 
         // Trigger Editor dialog window
         triggers::show_trigger_editor_window(self, ui.ctx());

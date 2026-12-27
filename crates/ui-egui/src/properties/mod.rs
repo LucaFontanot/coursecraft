@@ -1419,6 +1419,7 @@ impl PropertiesState {
                         self.table_inner_width = inner.width;
                     }
                 }
+                ObjectKind::Chart { .. } => {}
             }
             self.panel_target = obj.panel.clone().unwrap_or_default();
         }
@@ -3679,7 +3680,10 @@ fn collect_interactive_kind_edits(
                 ));
             }
         }
-        ObjectKind::Timer { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Table { .. } => {}
+        ObjectKind::Timer { .. }
+        | ObjectKind::ScrollPanel { .. }
+        | ObjectKind::Table { .. }
+        | ObjectKind::Chart { .. } => {}
         _ => {}
     }
 }
@@ -4128,6 +4132,7 @@ fn section_applies_to(section: crate::panels::Section, kind: &ObjectKind) -> boo
         Section::ObjectVideo => matches!(kind, ObjectKind::Video { .. }),
         Section::ObjectAudio => matches!(kind, ObjectKind::Audio { .. }),
         Section::ObjectTable => matches!(kind, ObjectKind::Table { .. }),
+        Section::ObjectChart => matches!(kind, ObjectKind::Chart { .. }),
         _ => true,
     }
 }
@@ -4185,7 +4190,8 @@ pub(crate) fn section_applies(editor: &Editor, section: crate::panels::Section) 
         Section::ObjectPicture
         | Section::ObjectVideo
         | Section::ObjectAudio
-        | Section::ObjectTable => {
+        | Section::ObjectTable
+        | Section::ObjectChart => {
             !extra_selected && kind.is_some_and(|kind| section_applies_to(section, kind))
         }
         Section::ObjectQuestion => {
@@ -7614,6 +7620,28 @@ fn show_object_properties(
                 state_locked: state_edit_locked,
                 inline_cell: table_inline_cell,
                 cell_range: table_cell_range,
+            },
+        );
+    }
+
+    if matches!(obj.kind, ObjectKind::Chart { .. })
+        && begin_section(&mut editor.ui.panels, ui, Section::ObjectChart)
+        && table_chart::show_chart_controls(
+            ui,
+            &slide.id,
+            obj,
+            &editor.session.course.theme,
+            &lists.font_families,
+            state_edit_locked,
+            actions_to_run,
+        )
+    {
+        let sid = slide.id.clone();
+        let oid = obj.id.clone();
+        editor.ui.chart_data = Some(
+            match crate::chart_data::ChartDataEditor::from_object(sid, oid, &obj.kind) {
+                Some(state) => state,
+                None => return,
             },
         );
     }

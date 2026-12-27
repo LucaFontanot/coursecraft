@@ -677,6 +677,7 @@ impl Editor {
             || ui.report.open
             || ui.slide_size_dialog.open
             || ui.show_course_settings_window
+            || ui.chart_data.is_some()
             || self.player_window.is_some()
             || ui.show_theme_window
             || ui.paste_special.open

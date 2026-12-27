@@ -66,6 +66,8 @@ mod m100_52_theme_slots_tests;
 #[cfg(test)]
 mod m104_s7_tests;
 #[cfg(test)]
+mod m112_s8_chart_tests;
+#[cfg(test)]
 mod m26_fidelity_tests;
 #[cfg(test)]
 mod m27_anim_tests;
@@ -502,6 +504,7 @@ pub(crate) struct SlideTracker {
     pub(crate) path_count: usize,
     pub(crate) image_count: usize,
     pub(crate) table_count: usize,
+    pub(crate) chart_count: usize,
     /// DrawingML shape id (`cNvPr/@id`) to imported object ids (may be multiple for
     /// multi-subpath custom geometry or flattened `grpSp` groups).
     pub(crate) pptx_ids: HashMap<String, Vec<String>>,
@@ -521,6 +524,7 @@ impl SlideTracker {
             path_count: 0,
             image_count: 0,
             table_count: 0,
+            chart_count: 0,
             pptx_ids: HashMap::new(),
             pptx_group_ids: HashMap::new(),
             pending_connectors: Vec::new(),
@@ -542,6 +546,17 @@ impl SlideTracker {
         self.items.push(ReportItem {
             slide: self.slide_idx,
             kind: SkipKind::Animation,
+            note: note.into(),
+        });
+    }
+
+    /// Record a skipped chart without deduplicating across charts on the same
+    /// slide so each unsupported or combined chart is reported by name.
+    pub(crate) fn report_chart(&mut self, note: impl Into<String>) {
+        self.seen_skips.insert(SkipKind::Chart);
+        self.items.push(ReportItem {
+            slide: self.slide_idx,
+            kind: SkipKind::Chart,
             note: note.into(),
         });
     }

@@ -873,6 +873,7 @@ fn collect_object_units<'a>(
                 }
             }
         }
+        ObjectKind::Chart { .. } => push_chart_units(units, &prefix, &object.kind),
         ObjectKind::TextEntry { placeholder, .. } => {
             if !placeholder.is_empty() {
                 units.push(ExportUnit {
@@ -1702,23 +1703,169 @@ fn slide_text(slide: &coursecraft_course::Slide, field: &str) -> Option<String> 
     }
 }
 
+fn push_chart_units<'a>(units: &mut Vec<ExportUnit<'a>>, prefix: &str, kind: &'a ObjectKind) {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix: val_prefix,
+        suffix: val_suffix,
+        categories,
+        series,
+        ..
+    } = kind
+    else {
+        return;
+    };
+    for (field, opt_text) in [
+        ("title", title),
+        ("category_axis_title", category_axis_title),
+        ("value_axis_title", value_axis_title),
+        ("prefix", val_prefix),
+        ("suffix", val_suffix),
+    ] {
+        if let Some(text) = opt_text
+            && !text.is_empty()
+        {
+            units.push(ExportUnit {
+                id: format!("{prefix}/{field}"),
+                text,
+                runs: None,
+            });
+        }
+    }
+    for (index, label) in categories.iter().enumerate() {
+        if !label.is_empty() {
+            units.push(ExportUnit {
+                id: format!("{prefix}/categories/{index}"),
+                text: label,
+                runs: None,
+            });
+        }
+    }
+    for (index, item) in series.iter().enumerate() {
+        if !item.name.is_empty() {
+            units.push(ExportUnit {
+                id: format!("{prefix}/series/{index}/name"),
+                text: &item.name,
+                runs: None,
+            });
+        }
+    }
+}
+
+fn chart_text(kind: &ObjectKind, field: &str) -> Option<String> {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = kind
+    else {
+        return None;
+    };
+    if let Some(rest) = field.strip_prefix("categories/") {
+        let index: usize = rest.parse().ok()?;
+        return categories.get(index).cloned();
+    }
+    if let Some(rest) = field
+        .strip_prefix("series/")
+        .and_then(|rest| rest.strip_suffix("/name"))
+    {
+        let index: usize = rest.parse().ok()?;
+        return series.get(index).map(|item| item.name.clone());
+    }
+    match field {
+        "title" => title.clone(),
+        "category_axis_title" => category_axis_title.clone(),
+        "value_axis_title" => value_axis_title.clone(),
+        "prefix" => prefix.clone(),
+        "suffix" => suffix.clone(),
+        _ => None,
+    }
+}
+
+fn set_chart_text(kind: &mut ObjectKind, field: &str, target: &ParsedText) -> bool {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = kind
+    else {
+        return false;
+    };
+    if let Some(rest) = field.strip_prefix("categories/") {
+        let Ok(index) = rest.parse::<usize>() else {
+            return false;
+        };
+        let Some(label) = categories.get_mut(index) else {
+            return false;
+        };
+        *label = target.text();
+        return true;
+    }
+    if let Some(rest) = field
+        .strip_prefix("series/")
+        .and_then(|rest| rest.strip_suffix("/name"))
+    {
+        let Ok(index) = rest.parse::<usize>() else {
+            return false;
+        };
+        let Some(item) = series.get_mut(index) else {
+            return false;
+        };
+        item.name = target.text();
+        return true;
+    }
+    let slot = match field {
+        "title" => title,
+        "category_axis_title" => category_axis_title,
+        "value_axis_title" => value_axis_title,
+        "prefix" => prefix,
+        "suffix" => suffix,
+        _ => return false,
+    };
+    if slot.is_some() {
+        *slot = Some(target.text());
+        true
+    } else {
+        false
+    }
+}
+
+fn table_text(kind: &ObjectKind, rest: &str) -> Option<String> {
+    let (row, column) = rest.split_once('/')?;
+    let row: usize = row.parse().ok()?;
+    let column: usize = column.parse().ok()?;
+    let ObjectKind::Table { rows, .. } = kind else {
+        return None;
+    };
+    let cell = rows.get(row)?.cells.get(column)?;
+    Some(if cell.runs.is_empty() {
+        cell.text.clone()
+    } else {
+        cell.runs.iter().map(|run| run.text.as_str()).collect()
+    })
+}
+
 fn object_text(object: &Object, field: &str) -> Option<String> {
     if let Some(rest) = field
         .strip_prefix("table/")
         .and_then(|rest| rest.strip_suffix("/text"))
     {
-        let (row, column) = rest.split_once('/')?;
-        let row: usize = row.parse().ok()?;
-        let column: usize = column.parse().ok()?;
-        let ObjectKind::Table { rows, .. } = &object.kind else {
-            return None;
-        };
-        let cell = rows.get(row)?.cells.get(column)?;
-        return Some(if cell.runs.is_empty() {
-            cell.text.clone()
-        } else {
-            cell.runs.iter().map(|run| run.text.as_str()).collect()
-        });
+        return table_text(&object.kind, rest);
+    }
+    if matches!(object.kind, ObjectKind::Chart { .. }) {
+        return chart_text(&object.kind, field);
     }
     if field == "title" {
         return match &object.kind {
@@ -2092,6 +2239,9 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         };
         apply_parsed_text_to_runs(text, runs, paragraphs, target);
         return true;
+    }
+    if matches!(object.kind, ObjectKind::Chart { .. }) {
+        return set_chart_text(&mut object.kind, field, target);
     }
     if field == "title" {
         if let ObjectKind::Marker { title, .. } = &mut object.kind {

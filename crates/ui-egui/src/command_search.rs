@@ -178,6 +178,7 @@ fn object_kind_label(kind: &ObjectKind) -> &'static str {
         ObjectKind::ProgressMeter { .. } => "Progress Meter",
         ObjectKind::Lottie { .. } => "Lottie",
         ObjectKind::Table { .. } => "Table",
+        ObjectKind::Chart { .. } => "Chart",
         ObjectKind::Path { .. } => "Path",
         ObjectKind::Icon { .. } => "Icon",
         ObjectKind::Spotlight { .. } => "Spotlight",
@@ -230,6 +231,9 @@ fn should_skip_ribbon_action(action: Action) -> bool {
             | UiAction::Gallery(_)
             | UiAction::Context(
                 ContextOp::Frame(_)
+                | ContextOp::ChartTypeMenu
+                | ContextOp::ChartLegendMenu
+                | ContextOp::ChartNumberFormatMenu
                 | ContextOp::SpotlightTargets
                 | ContextOp::SpotlightVeil
                 | ContextOp::SpotlightOpacity

@@ -250,6 +250,7 @@ fn m110_s1_derived_button_states_follow_the_new_fill() {
 #[test]
 fn m110_s1_every_colour_field_has_a_known_role() {
     let sources = [
+        include_str!("model/chart.rs"),
         include_str!("model/objects.rs"),
         include_str!("model/theme.rs"),
         include_str!("model/types.rs"),
@@ -278,9 +279,11 @@ fn m110_s1_every_colour_field_has_a_known_role() {
                         "color",
                         "underline_color",
                         "bullet_color",
+                        "text_color",
                         "text",
                         // Fills, outlines, effects and theme slots.
                         "fill",
+                        "point_colors",
                         "fg",
                         "bg",
                         "accent",

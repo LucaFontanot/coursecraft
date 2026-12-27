@@ -1021,6 +1021,8 @@ pub struct UiState {
     pub review_options: ReviewOptionsView,
     /// Table Tools: the pen Borders draws with and the last Shading colour.
     pub table_pen: ribbon::contextual::TablePen,
+    /// Open Chart Data Grid modal, if any.
+    pub chart_data: Option<crate::chart_data::ChartDataEditor>,
     pub current_time: f64,
     /// Report a Problem window, crash prompt and recent status messages.
     pub report: report::ReportState,
@@ -1130,6 +1132,7 @@ impl Default for UiState {
             review_format: ReviewFormat::default(),
             review_options: ReviewOptionsView::default(),
             table_pen: ribbon::contextual::TablePen::default(),
+            chart_data: None,
             current_time: 0.0,
             report: report::ReportState::default(),
             show_welcome: false,

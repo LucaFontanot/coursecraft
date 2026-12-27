@@ -574,6 +574,7 @@ impl Audit<'_> {
             } => {
                 self.check_video(slide, object, *autoplay, captions.as_deref());
             }
+            ObjectKind::Chart { .. } => self.check_chart(slide, object, below),
             // A path has no text of its own. Its `description` is its only name,
             // and an unnamed path is decorative by default, so there is nothing
             // automated to measure.
@@ -717,6 +718,70 @@ impl Audit<'_> {
                     background,
                     size: run.size,
                     bold: run.bold,
+                },
+            ),
+        }
+    }
+
+    fn check_chart(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
+        let ObjectKind::Chart {
+            title,
+            text_size,
+            text_color,
+            background,
+            ..
+        } = &object.kind
+        else {
+            return;
+        };
+        let has_title = title.as_deref().is_some_and(|t| !t.trim().is_empty());
+        if !has_title && !has_description(object) {
+            self.push(
+                AuditSeverity::Warning,
+                "control-name",
+                CONTROL_NAME,
+                Some(slide),
+                Some(object),
+                "The chart has no title or description.",
+                "Add a chart title or an accessibility description explaining what the chart shows.",
+            );
+        }
+        let Some(frame) = Frame::from_rect(&object.frame) else {
+            return;
+        };
+        if frame.w <= 0.0 || frame.h <= 0.0 {
+            return;
+        }
+        let subject = match title.as_deref().filter(|t| !t.trim().is_empty()) {
+            Some(t) => format!("Chart {:?}", snippet(t)),
+            None => "Chart".to_owned(),
+        };
+        let measured = chart_background(
+            self.course,
+            slide,
+            frame,
+            background.as_ref(),
+            object.opacity,
+            || measure_background(self.course, slide, frame, below),
+        );
+        let fg = text_color
+            .as_ref()
+            .and_then(parse_color)
+            .unwrap_or_else(|| resolve_theme_text(&self.course.theme));
+        let size = text_size
+            .filter(|s| s.is_finite() && *s > 0.0)
+            .unwrap_or(14.0);
+        match measured {
+            Background::Unknown => self.push_contrast_unknown(slide, Some(object), &subject),
+            Background::Known(bg) => self.push_contrast(
+                slide,
+                Some(object),
+                ContrastSpec {
+                    subject: &subject,
+                    foreground: fg,
+                    background: bg,
+                    size,
+                    bold: false,
                 },
             ),
         }
@@ -1853,6 +1918,7 @@ fn has_label(object: &Object) -> bool {
         ObjectKind::Text { text, runs, .. } => {
             !text.trim().is_empty() || runs.iter().any(|run| !run.text.trim().is_empty())
         }
+        ObjectKind::Chart { title, .. } => title.as_deref().is_some_and(|t| !t.trim().is_empty()),
         ObjectKind::Image { alt, .. } => !alt.trim().is_empty(),
         ObjectKind::Shape {
             text: Some(text), ..
@@ -2015,6 +2081,74 @@ fn check_runs_against_background(
         })
         .collect();
     evaluate_contrast_samples(&samples).unwrap_or_else(|| unknown_contrast(empty_reason))
+}
+
+fn chart_background(
+    _course: &Course,
+    _slide: &Slide,
+    _frame: Frame,
+    background: Option<&Color>,
+    opacity: f32,
+    backdrop: impl FnOnce() -> Background,
+) -> Background {
+    if !opacity.is_finite() || opacity < 1.0 {
+        return Background::Unknown;
+    }
+    match background.and_then(parse_color) {
+        Some(fill) if fill.a == 255 => Background::Known(fill),
+        Some(fill) if fill.a > 0 => match backdrop() {
+            Background::Known(b) => Background::Known(fill.over(b)),
+            Background::Unknown => Background::Unknown,
+        },
+        _ => backdrop(),
+    }
+}
+
+fn check_chart_contrast(
+    course: &Course,
+    slide: &Slide,
+    object: &Object,
+    frame: Frame,
+    below: &[&Object],
+) -> ContrastCheck {
+    let ObjectKind::Chart {
+        text_size,
+        text_color,
+        background,
+        ..
+    } = &object.kind
+    else {
+        return unknown_contrast("Object has no text to check.");
+    };
+    let measured = chart_background(
+        course,
+        slide,
+        frame,
+        background.as_ref(),
+        object.opacity,
+        || measure_selection_backdrop(course, slide, frame, below),
+    );
+    match measured {
+        Background::Unknown => {
+            unknown_contrast("Background is a picture, video, gradient, or partly covering shape.")
+        }
+        Background::Known(bg) => {
+            let fg = text_color
+                .as_ref()
+                .and_then(parse_color)
+                .unwrap_or_else(|| resolve_theme_text(&course.theme));
+            let size = text_size
+                .filter(|s| s.is_finite() && *s > 0.0)
+                .unwrap_or(14.0);
+            evaluate_contrast_samples(&[ContrastSample {
+                foreground: fg,
+                background: bg,
+                size,
+                bold: false,
+            }])
+            .unwrap_or_else(|| unknown_contrast("Chart has no text to check."))
+        }
+    }
 }
 
 fn check_table_contrast(
@@ -2310,6 +2444,7 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
                 .unwrap_or_else(|| unknown_contrast("Marker has no text to check."))
         }
         ObjectKind::Table { .. } => check_table_contrast(course, slide, object, frame, &below),
+        ObjectKind::Chart { .. } => check_chart_contrast(course, slide, object, frame, &below),
         _ => unknown_contrast("Object has no text to check."),
     }
 }

@@ -410,6 +410,7 @@ fn insert_shows_the_main_controls_and_names_the_menus_with_the_rest() {
         [
             "Text Box",
             "Table",
+            "Chart",
             "Special Text",
             "Picture",
             "Shape",

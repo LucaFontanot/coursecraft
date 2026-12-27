@@ -2233,6 +2233,185 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 );
             }
         }
+        ObjectKind::Chart {
+            chart_kind,
+            title,
+            categories,
+            series,
+            category_axis_title,
+            value_axis_title,
+            prefix,
+            suffix,
+            min,
+            max,
+            font,
+            text_size,
+            text_color,
+            background,
+            ..
+        } => {
+            cx.with_field("kind", |cx| {
+                if categories.is_empty() || categories.len() > crate::CHART_MAX_CATEGORIES {
+                    cx.err_at(
+                        "categories",
+                        format!(
+                            "a chart needs 1..={} categories",
+                            crate::CHART_MAX_CATEGORIES
+                        ),
+                    );
+                }
+                for (i, label) in categories.iter().enumerate() {
+                    if label.len() > crate::CHART_MAX_LABEL_BYTES {
+                        cx.with_field_index("categories", i, |cx| {
+                            cx.err(format!(
+                                "category label exceeds {} bytes",
+                                crate::CHART_MAX_LABEL_BYTES
+                            ));
+                        });
+                    }
+                }
+                if series.is_empty() || series.len() > crate::CHART_MAX_SERIES {
+                    cx.err_at(
+                        "series",
+                        format!("a chart needs 1..={} series", crate::CHART_MAX_SERIES),
+                    );
+                }
+                for (si, item) in series.iter().enumerate() {
+                    cx.with_field_index("series", si, |cx| {
+                        if item.name.len() > crate::CHART_MAX_LABEL_BYTES {
+                            cx.err_at(
+                                "name",
+                                format!(
+                                    "series name exceeds {} bytes",
+                                    crate::CHART_MAX_LABEL_BYTES
+                                ),
+                            );
+                        }
+                        if !item.color.is_valid() {
+                            cx.err_at(
+                                "color",
+                                format!("color {:?} is not #RRGGBB or #RRGGBBAA", item.color.0),
+                            );
+                        }
+                        if item.values.len() != categories.len() {
+                            cx.err_at(
+                                "values",
+                                format!(
+                                    "series has {} values but chart has {} categories",
+                                    item.values.len(),
+                                    categories.len()
+                                ),
+                            );
+                        }
+                        for (vi, value) in item.values.iter().enumerate() {
+                            if let Some(v) = value
+                                && !v.is_finite()
+                            {
+                                cx.with_field_index("values", vi, |cx| {
+                                    cx.err("chart value must be finite");
+                                });
+                            }
+                        }
+                        if item.point_colors.len() > categories.len() {
+                            cx.err_at(
+                                "point_colors",
+                                format!(
+                                    "series has {} slice colors but chart has {} categories",
+                                    item.point_colors.len(),
+                                    categories.len()
+                                ),
+                            );
+                        }
+                        for (pi, pc) in item.point_colors.iter().enumerate() {
+                            if !pc.is_valid() {
+                                cx.with_field_index("point_colors", pi, |cx| {
+                                    cx.err(format!("color {:?} is not #RRGGBB or #RRGGBBAA", pc.0));
+                                });
+                            }
+                        }
+                    });
+                }
+                for (field, opt_text) in [
+                    ("title", title.as_deref()),
+                    ("category_axis_title", category_axis_title.as_deref()),
+                    ("value_axis_title", value_axis_title.as_deref()),
+                ] {
+                    if let Some(s) = opt_text
+                        && s.len() > crate::CHART_MAX_LABEL_BYTES
+                    {
+                        cx.err_at(
+                            field,
+                            format!("{field} exceeds {} bytes", crate::CHART_MAX_LABEL_BYTES),
+                        );
+                    }
+                }
+                for (field, opt_affix) in
+                    [("prefix", prefix.as_deref()), ("suffix", suffix.as_deref())]
+                {
+                    if let Some(s) = opt_affix
+                        && s.chars().count() > crate::CHART_MAX_AFFIX_CHARS
+                    {
+                        cx.err_at(
+                            field,
+                            format!(
+                                "{field} exceeds {} characters",
+                                crate::CHART_MAX_AFFIX_CHARS
+                            ),
+                        );
+                    }
+                }
+                if let Some(v) = min
+                    && !v.is_finite()
+                {
+                    cx.err_at("min", "chart min must be finite");
+                }
+                if let Some(v) = max
+                    && !v.is_finite()
+                {
+                    cx.err_at("max", "chart max must be finite");
+                }
+                if let (Some(lo), Some(hi)) = (min, max)
+                    && lo.is_finite()
+                    && hi.is_finite()
+                    && lo >= hi
+                {
+                    cx.err_at("max", "chart max must be greater than min");
+                }
+                if let Some(size) = text_size {
+                    check_font_size(cx, "text_size", *size);
+                }
+                if let Some(c) = text_color
+                    && !c.is_valid()
+                {
+                    cx.err_at(
+                        "text_color",
+                        format!("color {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                    );
+                }
+                if let Some(c) = background
+                    && !c.is_valid()
+                {
+                    cx.err_at(
+                        "background",
+                        format!("color {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                    );
+                }
+                if let Some(f) = font {
+                    check_font_name(course, cx, f, "font");
+                }
+                if chart_kind.is_pie_like() {
+                    if series
+                        .first()
+                        .is_some_and(|s| s.values.iter().any(|v| matches!(v, Some(n) if *n < 0.0)))
+                    {
+                        cx.warn("Pie and doughnut charts ignore negative values.");
+                    }
+                    if series.len() > 1 {
+                        cx.warn("Pie and doughnut charts plot only the first series.");
+                    }
+                }
+            });
+        }
         ObjectKind::Spotlight { .. } => check_spotlight_kind(cx, &o.kind),
         ObjectKind::Hotspot { shape, points, .. } => {
             cx.with_field("kind", |cx| match shape {

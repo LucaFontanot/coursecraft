@@ -213,9 +213,11 @@ impl Walk<'_> {
         let Some(original) = text.strip_prefix(self.mark.as_str()) else {
             return;
         };
-        let is_text = matches!(place.key.as_str(), "underline_color" | "bullet_color")
-            || (place.key == "color"
-                && (place.in_text_style || matches!(place.parent_key.as_str(), "runs" | "icon")));
+        let is_text = matches!(
+            place.key.as_str(),
+            "underline_color" | "bullet_color" | "text_color"
+        ) || (place.key == "color"
+            && (place.in_text_style || matches!(place.parent_key.as_str(), "runs" | "icon")));
         let mapped = if self.colors && !place.in_recolor {
             map_to_new(self.old, self.new, original, is_text)
         } else {

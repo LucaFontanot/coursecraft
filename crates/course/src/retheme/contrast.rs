@@ -322,6 +322,8 @@ pub(crate) enum ContrastTextKind {
     Styled,
     /// Table: per-cell `(TextStyle, &[TextRun])` over cell/style fill + backdrop.
     Table,
+    /// Chart: optional `text_color` over `background` + backdrop.
+    Chart,
     /// Carries no slide-backdrop coloured text (no text, or widget/card sets its own ground).
     None,
 }
@@ -334,6 +336,7 @@ pub(crate) fn contrast_text_kind(kind: &ObjectKind) -> ContrastTextKind {
         | ObjectKind::Timer { .. }
         | ObjectKind::Button { .. } => ContrastTextKind::Styled,
         ObjectKind::Table { .. } => ContrastTextKind::Table,
+        ObjectKind::Chart { .. } => ContrastTextKind::Chart,
         ObjectKind::Image { .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
@@ -379,7 +382,8 @@ fn shown_text(object: &Object) -> Option<(&TextStyle, &[TextRun])> {
         | ObjectKind::Lottie { .. }
         | ObjectKind::Icon { .. }
         | ObjectKind::Spotlight { .. }
-        | ObjectKind::Hotspot { .. } => None,
+        | ObjectKind::Hotspot { .. }
+        | ObjectKind::Chart { .. } => None,
     }
 }
 
@@ -411,7 +415,8 @@ fn shown_text_mut(object: &mut Object) -> Option<(&mut TextStyle, &mut [TextRun]
         | ObjectKind::Lottie { .. }
         | ObjectKind::Icon { .. }
         | ObjectKind::Spotlight { .. }
-        | ObjectKind::Hotspot { .. } => None,
+        | ObjectKind::Hotspot { .. }
+        | ObjectKind::Chart { .. } => None,
     }
 }
 
@@ -1082,6 +1087,43 @@ fn fix_table(
     }
 }
 
+fn fix_chart(
+    fix: &mut Fix<'_>,
+    old: &Object,
+    new: &mut Object,
+    under: &Backdrop,
+    texts: (&Color, &Color),
+    force: bool,
+) {
+    let ObjectKind::Chart {
+        text_color: old_tc,
+        background: old_bg_fill,
+        ..
+    } = &old.kind
+    else {
+        return;
+    };
+    let ObjectKind::Chart {
+        text_color,
+        background,
+        ..
+    } = &mut new.kind
+    else {
+        return;
+    };
+    let Some(bg) = on_fill(background.as_ref(), under.new) else {
+        return;
+    };
+    let old_bg = on_fill(old_bg_fill.as_ref(), under.old);
+    let old_color = old_tc.as_ref().unwrap_or(texts.0);
+    if let Some(tc) = text_color.as_mut() {
+        fix.color(tc, (old_color, old_bg), bg, force);
+    } else if let Some(best) = fix.pick((old_color, old_bg), (texts.1, bg), force) {
+        *text_color = Some(best);
+        fix.count = fix.count.saturating_add(1);
+    }
+}
+
 /// Fix one object, with `below` naming what lies under it on each course.
 #[allow(clippy::too_many_arguments)]
 fn fix_one(
@@ -1111,6 +1153,10 @@ fn fix_one(
         ContrastTextKind::Table => {
             let texts = (&old_ctx.0.theme.text, &new_ctx.0.theme.text);
             fix_table(fix, before, after, &under, texts);
+        }
+        ContrastTextKind::Chart => {
+            let texts = (&old_ctx.0.theme.text, &new_ctx.0.theme.text);
+            fix_chart(fix, before, after, &under, texts, force_style);
         }
         ContrastTextKind::Styled | ContrastTextKind::None => {
             fix_object(
@@ -1626,6 +1672,35 @@ mod contrast_coverage_tests {
             ),
             ("table", table_kind, ContrastTextKind::Table),
             (
+                "chart",
+                ObjectKind::Chart {
+                    chart_kind: crate::ChartKind::Column,
+                    title: Some("Sales".to_owned()),
+                    categories: vec!["Q1".to_owned()],
+                    series: vec![crate::ChartSeries {
+                        name: "North".to_owned(),
+                        values: vec![Some(10.0)],
+                        color: Color("#2F6FEB".to_owned()),
+                        point_colors: Vec::new(),
+                    }],
+                    legend: crate::ChartLegendPosition::Bottom,
+                    category_axis_title: None,
+                    value_axis_title: None,
+                    show_values: false,
+                    patterns: false,
+                    number_format: crate::ChartNumberFormat::Auto,
+                    prefix: None,
+                    suffix: None,
+                    min: None,
+                    max: None,
+                    font: None,
+                    text_size: None,
+                    text_color: Some(Color("#111111".to_owned())),
+                    background: None,
+                },
+                ContrastTextKind::Chart,
+            ),
+            (
                 "image",
                 ObjectKind::Image {
                     src: "a.png".to_owned(),
@@ -1831,6 +1906,7 @@ mod contrast_coverage_tests {
                 ObjectKind::Timer { .. } => "timer",
                 ObjectKind::Button { .. } => "button",
                 ObjectKind::Table { .. } => "table",
+                ObjectKind::Chart { .. } => "chart",
                 ObjectKind::Image { .. } => "image",
                 ObjectKind::Audio { .. } => "audio",
                 ObjectKind::Video { .. } => "video",
@@ -1878,6 +1954,6 @@ mod contrast_coverage_tests {
                 );
             }
         }
-        assert_eq!(seen.len(), 22);
+        assert_eq!(seen.len(), 23);
     }
 }

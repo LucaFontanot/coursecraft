@@ -2682,6 +2682,27 @@ fn check_object_unknown_variable_refs(
                 }
             }
         }
+        ObjectKind::Chart {
+            title,
+            category_axis_title,
+            value_axis_title,
+            categories,
+            series,
+            ..
+        } => {
+            for opt_text in [title, category_axis_title, value_axis_title]
+                .into_iter()
+                .flatten()
+            {
+                check_text_unknown_variable_refs(course, cx, slide, opt_text, None);
+            }
+            for label in categories {
+                check_text_unknown_variable_refs(course, cx, slide, label, None);
+            }
+            for item in series {
+                check_text_unknown_variable_refs(course, cx, slide, &item.name, None);
+            }
+        }
         ObjectKind::Path { path } => {
             if let Some(shape_text) = &path.text {
                 check_rich_text_unknown_variable_refs(

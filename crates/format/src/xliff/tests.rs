@@ -1727,3 +1727,87 @@ fn m106_s7_export_refuses_a_unit_over_the_import_limit_naming_it() {
         "the error names the unit: {err}"
     );
 }
+
+#[test]
+fn m112_s5_chart_xliff_roundtrip() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "chart-xliff",
+            "title": "Chart XLIFF",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "chart1",
+                        "kind": {
+                            "type": "chart",
+                            "chart_kind": "column",
+                            "title": "Quarterly Sales",
+                            "categories": ["Q1", "Q2"],
+                            "series": [
+                                { "name": "North", "values": [40.0, null], "color": "#2F6FEB" }
+                            ],
+                            "category_axis_title": "Quarter",
+                            "value_axis_title": "Units",
+                            "prefix": "$",
+                            "suffix": "k"
+                        },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 600.0, "h": 360.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid chart course");
+
+    let doc = export_doc(&course, "fr");
+    for id in [
+        "slide/s1/object/chart1/title",
+        "slide/s1/object/chart1/category_axis_title",
+        "slide/s1/object/chart1/value_axis_title",
+        "slide/s1/object/chart1/prefix",
+        "slide/s1/object/chart1/suffix",
+        "slide/s1/object/chart1/categories/0",
+        "slide/s1/object/chart1/categories/1",
+        "slide/s1/object/chart1/series/0/name",
+    ] {
+        assert!(
+            doc.units.iter().any(|u| u.id == id),
+            "missing xliff unit {id}"
+        );
+    }
+
+    let translated_doc = pseudo_doc(&doc);
+    let (translated, report) = apply_xliff(&course, &translated_doc);
+    assert!(
+        report.unknown_ids.is_empty() && report.missing_target.is_empty(),
+        "unknown: {:?}, missing_target: {:?}",
+        report.unknown_ids,
+        report.missing_target
+    );
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = &translated.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected chart");
+    };
+    assert_eq!(title.as_deref(), Some("[xx]Quarterly Sales[/xx]"));
+    assert_eq!(category_axis_title.as_deref(), Some("[xx]Quarter[/xx]"));
+    assert_eq!(value_axis_title.as_deref(), Some("[xx]Units[/xx]"));
+    assert_eq!(prefix.as_deref(), Some("[xx]$[/xx]"));
+    assert_eq!(suffix.as_deref(), Some("[xx]k[/xx]"));
+    assert_eq!(categories, &["[xx]Q1[/xx]", "[xx]Q2[/xx]"]);
+    assert_eq!(series[0].name, "[xx]North[/xx]");
+}

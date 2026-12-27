@@ -61,6 +61,7 @@ fn context_of(object: &Object) -> Option<Context> {
         ObjectKind::Video { .. } => Context::Video,
         ObjectKind::Audio { .. } => Context::Audio,
         ObjectKind::Table { .. } => Context::Table,
+        ObjectKind::Chart { .. } => Context::Chart,
         ObjectKind::Icon { .. } => Context::Icon,
         ObjectKind::Spotlight { .. } => Context::Spotlight,
         ObjectKind::Hotspot { .. } => return None,
@@ -300,6 +301,21 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
             Some(t) if !t.merged => Err("Select a merged cell first"),
             Some(_) => Ok(()),
         },
+        ContextOp::ChartTypeMenu
+        | ContextOp::ChartType(_)
+        | ContextOp::ChartEditData
+        | ContextOp::ChartLegendMenu
+        | ContextOp::ChartLegend(_)
+        | ContextOp::ChartShowValues
+        | ContextOp::ChartPatterns
+        | ContextOp::ChartNumberFormatMenu
+        | ContextOp::ChartNumberFormat(_) => {
+            if editor.editing_custom_state().is_some() {
+                Err(crate::STATE_LOCK_TOOLTIP)
+            } else {
+                need(selected_chart(editor).is_some(), "Select one chart")
+            }
+        }
         ContextOp::IconChange => need(
             matches!(kind, Some(ObjectKind::Icon { .. })),
             "Select one icon",
@@ -415,6 +431,13 @@ pub fn selected(editor: &Editor, op: ContextOp) -> bool {
         ContextOp::TableHeaderRow => table(editor).is_some_and(|t| t.header_row),
         ContextOp::TableBandedRows => table(editor).is_some_and(|t| t.banded_rows),
         ContextOp::TableValign(v) => table(editor).is_some_and(|t| t.valign == Some(v)),
+        ContextOp::ChartType(want) => selected_chart(editor).is_some_and(|c| c.chart_kind == want),
+        ContextOp::ChartLegend(want) => selected_chart(editor).is_some_and(|c| c.legend == want),
+        ContextOp::ChartShowValues => selected_chart(editor).is_some_and(|c| c.show_values),
+        ContextOp::ChartPatterns => selected_chart(editor).is_some_and(|c| c.patterns),
+        ContextOp::ChartNumberFormat(want) => {
+            selected_chart(editor).is_some_and(|c| c.number_format == want)
+        }
         ContextOp::IconStyle(want) => {
             let icons = selected_icons(editor);
             !icons.is_empty()
@@ -1383,7 +1406,10 @@ pub fn run(editor: &mut Editor, op: ContextOp, _requests: &mut Vec<EditorRequest
         // The field and the menu act on their own.
         ContextOp::TableMargins | ContextOp::TableRowHeight | ContextOp::TableColumnWidth => {}
         // The menus act on their own.
-        ContextOp::PictureBrightness
+        ContextOp::ChartTypeMenu
+        | ContextOp::ChartLegendMenu
+        | ContextOp::ChartNumberFormatMenu
+        | ContextOp::PictureBrightness
         | ContextOp::PictureContrast
         | ContextOp::PictureRecolor
         | ContextOp::PictureStyles
@@ -1395,6 +1421,12 @@ pub fn run(editor: &mut Editor, op: ContextOp, _requests: &mut Vec<EditorRequest
         | ContextOp::VideoControls
         | ContextOp::MediaCompression => {}
         ContextOp::MediaVolume => toggle_media_mute(editor),
+        ContextOp::ChartType(_)
+        | ContextOp::ChartEditData
+        | ContextOp::ChartLegend(_)
+        | ContextOp::ChartShowValues
+        | ContextOp::ChartPatterns
+        | ContextOp::ChartNumberFormat(_) => run_chart(editor, op),
         ContextOp::TableDistributeRows | ContextOp::TableDistributeColumns => {
             if let Some(t) = table(editor) {
                 let (key, n) = if op == ContextOp::TableDistributeRows {
@@ -1720,6 +1752,7 @@ pub fn caption_color(context: Context, mode: coursecraft_render::ThemeMode) -> e
             Context::Picture => rgb(0xBF_9B_F5),
             Context::Video | Context::Audio => rgb(0xF5_89_B0),
             Context::Table => rgb(0x6F_A6_F5),
+            Context::Chart => rgb(0x63_C7_B2),
             Context::Icon => rgb(0x45_C4_D2),
             Context::Spotlight => rgb(0xE6_C8_4C),
             Context::Question => rgb(0xEE_8A_5E),
@@ -1730,11 +1763,75 @@ pub fn caption_color(context: Context, mode: coursecraft_render::ThemeMode) -> e
             Context::Picture => rgb(0x6E_3D_B3),
             Context::Video | Context::Audio => rgb(0xA3_2D_5C),
             Context::Table => rgb(0x24_59_A8),
+            Context::Chart => rgb(0x16_6B_5C),
             Context::Icon => rgb(0x13_6A_76),
             Context::Spotlight => rgb(0x6B_55_00),
             Context::Question => rgb(0x9C_40_15),
         },
     }
+}
+
+/// The one selected chart, for Chart Tools.
+struct SelectedChart {
+    slide: String,
+    object: String,
+    chart_kind: coursecraft_course::ChartKind,
+    legend: coursecraft_course::ChartLegendPosition,
+    show_values: bool,
+    patterns: bool,
+    number_format: coursecraft_course::ChartNumberFormat,
+}
+
+fn selected_chart(editor: &Editor) -> Option<SelectedChart> {
+    let (slide, object) = one(editor)?;
+    match &object.kind {
+        ObjectKind::Chart {
+            chart_kind,
+            legend,
+            show_values,
+            patterns,
+            number_format,
+            ..
+        } => Some(SelectedChart {
+            slide: slide.id.clone(),
+            object: object.id.clone(),
+            chart_kind: *chart_kind,
+            legend: *legend,
+            show_values: *show_values,
+            patterns: *patterns,
+            number_format: *number_format,
+        }),
+        _ => None,
+    }
+}
+
+fn run_chart(editor: &mut Editor, op: ContextOp) {
+    if op == ContextOp::ChartEditData {
+        crate::chart_data::open_selected(editor);
+        return;
+    }
+    let Some(c) = selected_chart(editor) else {
+        return;
+    };
+    let params = match op {
+        ContextOp::ChartType(chart_kind) => {
+            json!({ "slide": c.slide, "object": c.object, "chart_kind": chart_kind })
+        }
+        ContextOp::ChartLegend(legend) => {
+            json!({ "slide": c.slide, "object": c.object, "legend": legend })
+        }
+        ContextOp::ChartShowValues => {
+            json!({ "slide": c.slide, "object": c.object, "show_values": !c.show_values })
+        }
+        ContextOp::ChartPatterns => {
+            json!({ "slide": c.slide, "object": c.object, "patterns": !c.patterns })
+        }
+        ContextOp::ChartNumberFormat(number_format) => {
+            json!({ "slide": c.slide, "object": c.object, "number_format": number_format })
+        }
+        _ => return,
+    };
+    editor.run("chart.set_options", params);
 }
 
 /// The pen Table Tools › Borders draws with, the last border set and the last

@@ -251,6 +251,11 @@ fn collect_object_faces(out: &mut Used<'_>, obj: &Object) {
         } => {
             collect_runs_faces(out, style, &[]);
         }
+        ObjectKind::Chart {
+            font: Some(family), ..
+        } => {
+            push_used_face(out, family, 400, false);
+        }
         _ => {}
     }
     let base_style = match &obj.kind {

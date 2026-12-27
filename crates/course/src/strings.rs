@@ -664,6 +664,7 @@ fn walk_object<S: StringSink>(
                 }
             }
         }
+        ObjectKind::Chart { .. } => walk_chart_strings(out, &object.kind, &object_place, at),
         ObjectKind::TextEntry { placeholder, .. } => out.emit_themed(
             at("placeholder".to_owned()),
             || format!("{object_place} › Placeholder"),
@@ -1132,21 +1133,7 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
         .strip_prefix("table/")
         .and_then(|rest| rest.strip_suffix("/text"))
     {
-        let (row, column) = rest.split_once('/')?;
-        let row: usize = row.parse().ok()?;
-        let column: usize = column.parse().ok()?;
-        let ObjectKind::Table { rows, .. } = &mut object.kind else {
-            return None;
-        };
-        let cell = rows.get_mut(row)?.cells.get_mut(column)?;
-        return if cell.runs.is_empty() {
-            Some(StringTarget::Plain(&mut cell.text))
-        } else {
-            Some(StringTarget::Runs {
-                text: &mut cell.text,
-                runs: &mut cell.runs,
-            })
-        };
+        return table_string_target(&mut object.kind, rest);
     }
     if let Some(rest) = field
         .strip_prefix("options/")
@@ -1158,8 +1145,13 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
         };
         return Some(StringTarget::Plain(&mut options.get_mut(index)?.label));
     }
+    if field == "description" {
+        return Some(StringTarget::Optional(&mut object.description));
+    }
+    if matches!(object.kind, ObjectKind::Chart { .. }) {
+        return chart_string_target(&mut object.kind, field);
+    }
     match field {
-        "description" => Some(StringTarget::Optional(&mut object.description)),
         "title" => match &mut object.kind {
             ObjectKind::Marker { title, .. } => Some(StringTarget::Plain(title)),
             _ => None,
@@ -1210,6 +1202,113 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
             ObjectKind::Image { alt, .. } => Some(StringTarget::Plain(alt)),
             _ => None,
         },
+        _ => None,
+    }
+}
+
+fn walk_chart_strings<S: StringSink>(
+    out: &mut S,
+    kind: &ObjectKind,
+    object_place: &str,
+    at: impl Fn(String) -> Location,
+) {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = kind
+    else {
+        return;
+    };
+    for (field, label_suffix, opt_text) in [
+        ("title", "Chart title", title),
+        (
+            "category_axis_title",
+            "Category axis title",
+            category_axis_title,
+        ),
+        ("value_axis_title", "Value axis title", value_axis_title),
+        ("prefix", "Value prefix", prefix),
+        ("suffix", "Value suffix", suffix),
+    ] {
+        if let Some(value) = opt_text {
+            out.emit(
+                at(field.to_owned()),
+                || format!("{object_place} › {label_suffix}"),
+                value,
+            );
+        }
+    }
+    for (index, label) in categories.iter().enumerate() {
+        out.emit(
+            at(format!("categories/{index}")),
+            || format!("{object_place} › Category {}", index.saturating_add(1)),
+            label,
+        );
+    }
+    for (index, item) in series.iter().enumerate() {
+        out.emit(
+            at(format!("series/{index}/name")),
+            || format!("{object_place} › Series {}", index.saturating_add(1)),
+            &item.name,
+        );
+    }
+}
+
+fn table_string_target<'a>(kind: &'a mut ObjectKind, rest: &str) -> Option<StringTarget<'a>> {
+    let (row, column) = rest.split_once('/')?;
+    let row: usize = row.parse().ok()?;
+    let column: usize = column.parse().ok()?;
+    let ObjectKind::Table { rows, .. } = kind else {
+        return None;
+    };
+    let cell = rows.get_mut(row)?.cells.get_mut(column)?;
+    if cell.runs.is_empty() {
+        Some(StringTarget::Plain(&mut cell.text))
+    } else {
+        Some(StringTarget::Runs {
+            text: &mut cell.text,
+            runs: &mut cell.runs,
+        })
+    }
+}
+
+fn chart_string_target<'a>(kind: &'a mut ObjectKind, field: &str) -> Option<StringTarget<'a>> {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = kind
+    else {
+        return None;
+    };
+    if let Some(rest) = field.strip_prefix("categories/") {
+        let index: usize = rest.parse().ok()?;
+        return Some(StringTarget::Plain(categories.get_mut(index)?));
+    }
+    if let Some(rest) = field
+        .strip_prefix("series/")
+        .and_then(|rest| rest.strip_suffix("/name"))
+    {
+        let index: usize = rest.parse().ok()?;
+        return Some(StringTarget::Plain(&mut series.get_mut(index)?.name));
+    }
+    match field {
+        "title" => Some(StringTarget::Optional(title)),
+        "category_axis_title" => Some(StringTarget::Optional(category_axis_title)),
+        "value_axis_title" => Some(StringTarget::Optional(value_axis_title)),
+        "prefix" => Some(StringTarget::Optional(prefix)),
+        "suffix" => Some(StringTarget::Optional(suffix)),
         _ => None,
     }
 }
