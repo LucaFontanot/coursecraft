@@ -39,6 +39,10 @@ fn import(chart_xml: &str) -> Imported {
             r#"<Relationships><Relationship Id="rId9" Target="../charts/chart1.xml"/></Relationships>"#,
         ),
         ("ppt/charts/chart1.xml", chart_xml),
+        (
+            "ppt/theme/theme1.xml",
+            r#"<a:theme xmlns:a="a" name="T"><a:themeElements><a:clrScheme name="C"><a:accent1><a:srgbClr val="2255AA"/></a:accent1></a:clrScheme></a:themeElements></a:theme>"#,
+        ),
     ];
     import_parts(&parts)
 }
