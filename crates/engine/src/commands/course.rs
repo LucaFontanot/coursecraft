@@ -623,6 +623,11 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         _ => {}
     }
 
+    // The reasons quote names from the file.
+    let skipped: Vec<String> = skipped
+        .iter()
+        .map(|line| coursecraft_course::shown_plainly(line))
+        .collect();
     keep_valid(s, was_valid)?;
     Ok(json!({
         "applied": applied,
@@ -657,6 +662,14 @@ fn drop_steps_that_do_not_fit(
         );
         let reason = script
             .then(|| "a preset brings no JavaScript; add the step yourself".to_owned())
+            .or_else(|| {
+                let hidden = matches!(&step.action, coursecraft_course::Action::OpenUrl { url, .. }
+                    if !coursecraft_course::is_plain_link_url(url));
+                hidden.then(|| {
+                    "its web address is not valid, or it holds spaces or hidden characters"
+                        .to_owned()
+                })
+            })
             .or_else(|| course.custom_button_step_error(step))
             .or_else(|| {
                 let has = course.has_what_step_names(step);

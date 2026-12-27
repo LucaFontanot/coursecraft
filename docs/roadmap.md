@@ -1321,9 +1321,12 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
   from a `.story`, its object; what to do instead where that is known; a filter; and the rows
   copied as text or kept in the course as comments. Still open: advice for SCORM notes, which
   have no kind, and the object of a PowerPoint note.
-- **Fidelity test**: each corpus project's slides rendered by CourseCraft and compared with
-  pictures of the same project's published output, slide by slide, like the PowerPoint fidelity
-  deck (`crates/pptx/tests/fidelity/`), kept outside the repository.
+- ✅ **Fidelity test** (`cargo xtask story-fidelity`): each project of a folder outside the
+  repository is imported, and its slides are compared with pictures of the same project's
+  published output, slide by slide, with a report page and a baseline of scores without names
+  ([how it works](formats/story/importer.md#fidelity-imported-slides-against-the-published-ones)).
+  Still open: the reference pictures of the sample set, which are made by hand, and its first
+  baseline.
 
 ## After the first release
 

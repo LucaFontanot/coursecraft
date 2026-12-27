@@ -41,6 +41,7 @@ pub mod phone;
 mod phone_order;
 mod phone_view;
 pub mod picture_adjust;
+pub mod picture_compare;
 pub mod player_frame;
 mod quiz_time;
 mod results_page;

@@ -7892,13 +7892,17 @@ dependencies = [
  "coursecraft-course",
  "coursecraft-lms",
  "coursecraft-logic",
+ "coursecraft-open-fonts",
+ "coursecraft-render",
  "coursecraft-scorm-import",
  "coursecraft-story",
  "coursecraft-strict-lms",
  "kurbo",
  "roxmltree",
  "serde_json",
+ "sha2",
  "ureq",
+ "zip",
 ]
 
 [[package]]
