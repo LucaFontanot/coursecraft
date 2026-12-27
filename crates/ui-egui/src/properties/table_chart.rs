@@ -2248,13 +2248,7 @@ struct ChartPropDrafts {
 
 fn format_opt_f64(v: Option<f64>) -> String {
     v.filter(|n| n.is_finite())
-        .map(|n| {
-            if n == 0.0 {
-                "0".to_owned()
-            } else {
-                format!("{n}")
-            }
-        })
+        .map(crate::chart_data::format_chart_f64)
         .unwrap_or_default()
 }
 
@@ -2264,13 +2258,7 @@ fn parse_opt_f64(raw: &str) -> Result<Option<f64>, ()> {
 
 fn format_opt_f32(v: Option<f32>) -> String {
     v.filter(|n| n.is_finite())
-        .map(|n| {
-            if n == 0.0 {
-                "0".to_owned()
-            } else {
-                format!("{n}")
-            }
-        })
+        .map(crate::chart_data::format_chart_f32)
         .unwrap_or_default()
 }
 

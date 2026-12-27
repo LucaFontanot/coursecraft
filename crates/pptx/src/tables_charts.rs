@@ -3,10 +3,10 @@
 use std::collections::{BTreeMap, HashMap};
 
 use coursecraft_course::{
-    CHART_MAX_AFFIX_CHARS, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
-    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color, DashStyle, LineJoin,
-    Object, ObjectKind, Outline, TableBorders, TableCell, TableRow, Theme, Timing, VAlign,
-    chart_default_series_color, normalize_table_fractions,
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
+    DashStyle, LineJoin, Object, ObjectKind, Outline, TableBorders, TableCell, TableRow, Theme,
+    Timing, VAlign, chart_default_series_color, normalize_table_fractions,
 };
 
 use crate::SkipKind;
@@ -892,7 +892,9 @@ pub(crate) fn process_chart(
     let cat_ax = plot_area.child("catAx").or(date_ax);
     let val_ax = plot_area.child("valAx");
 
-    let date_ax_num_fmt_node = date_ax.and_then(|ax| ax.child("numFmt"));
+    let date_ax_num_fmt_node = cat_ax
+        .and_then(|ax| ax.child("numFmt"))
+        .or_else(|| date_ax.and_then(|ax| ax.child("numFmt")));
     let date_ax_source_unlinked = date_ax_num_fmt_node
         .and_then(|n| n.attr("sourceLinked"))
         .is_some_and(|v| v == "0" || v == "false");
@@ -993,6 +995,16 @@ pub(crate) fn process_chart(
         if let Some(hi) = max {
             max = scale_down_by_thousands(hi, scale);
         }
+    }
+    if min.is_some_and(|v| !v.is_finite() || v.abs() > CHART_MAX_AXIS_BOUND) {
+        min = None;
+    }
+    if max.is_some_and(|v| !v.is_finite() || v.abs() > CHART_MAX_AXIS_BOUND) {
+        max = None;
+    }
+    if matches!((min, max), (Some(lo), Some(hi)) if lo >= hi) {
+        min = None;
+        max = None;
     }
     if plot_node
         .child("dLbls")
@@ -1575,6 +1587,43 @@ fn strip_ooxml_fmt_brackets(code: &str) -> String {
     out.trim().to_owned()
 }
 
+fn strip_ooxml_fmt_brackets_keep_literals(code: &str) -> String {
+    let section = code.split(';').next().unwrap_or("").trim();
+    let mut out = String::with_capacity(section.len());
+    let mut chars = section.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '[' => {
+                for inner in chars.by_ref() {
+                    if inner == ']' {
+                        break;
+                    }
+                }
+            }
+            '"' => {
+                out.push('"');
+                for inner in chars.by_ref() {
+                    out.push(inner);
+                    if inner == '"' {
+                        break;
+                    }
+                }
+            }
+            '\\' => {
+                out.push('\\');
+                if let Some(escaped) = chars.next() {
+                    out.push(escaped);
+                }
+            }
+            '_' | '*' => {
+                let _ = chars.next();
+            }
+            other => out.push(other),
+        }
+    }
+    out.trim().to_owned()
+}
+
 fn is_ooxml_date_format(code: &str) -> bool {
     let stripped = strip_ooxml_fmt_brackets(code);
     if stripped.is_empty() || stripped.eq_ignore_ascii_case("General") {
@@ -1586,7 +1635,12 @@ fn is_ooxml_date_format(code: &str) -> bool {
     }
     let has_y_or_d = lower.contains('y') || lower.contains('d');
     let has_month_only = lower.contains('m') && !lower.contains('h') && !lower.contains('s');
-    has_y_or_d || has_month_only
+    let has_time = lower.contains('h') && lower.contains('m');
+    has_y_or_d || has_month_only || has_time
+}
+
+fn is_allowed_date_sep_str(s: &str) -> bool {
+    s.chars().all(|c| matches!(c, '/' | '-' | '.' | ' ' | ','))
 }
 
 enum DateToken<'a> {
@@ -1600,6 +1654,9 @@ enum DateToken<'a> {
 }
 
 fn parse_common_date_format(code: &str) -> Option<Vec<DateToken<'_>>> {
+    if code.len() > 128 {
+        return None;
+    }
     let bytes = code.as_bytes();
     let mut tokens = Vec::new();
     let mut has_date_tok = false;
@@ -1615,6 +1672,30 @@ fn parse_common_date_format(code: &str) -> Option<Vec<DateToken<'_>>> {
                 if let Some(sep) = code.get(start..i) {
                     tokens.push(DateToken::Sep(sep));
                 }
+            }
+            b'\\' => {
+                let rest = code.get(i + 1..)?;
+                let escaped = rest.chars().next()?;
+                let end = i + 1 + escaped.len_utf8();
+                let sep = code.get(i + 1..end)?;
+                if !is_allowed_date_sep_str(sep) {
+                    return None;
+                }
+                tokens.push(DateToken::Sep(sep));
+                i = end;
+            }
+            b'"' => {
+                let start = i + 1;
+                let rest = code.get(start..)?;
+                let rel_end = rest.find('"')?;
+                let inner = rest.get(..rel_end)?;
+                if !is_allowed_date_sep_str(inner) {
+                    return None;
+                }
+                if !inner.is_empty() {
+                    tokens.push(DateToken::Sep(inner));
+                }
+                i = start + rel_end + 1;
             }
             b'd' | b'D' | b'm' | b'M' | b'y' | b'Y' => {
                 let ch = b.to_ascii_lowercase();
@@ -1722,7 +1803,9 @@ fn format_excel_date_serial(
         return None;
     }
 
-    let cleaned = format_code.map(strip_ooxml_fmt_brackets);
+    let cleaned = format_code
+        .filter(|code| code.split(';').next().unwrap_or("").len() <= 128)
+        .map(strip_ooxml_fmt_brackets_keep_literals);
     if let Some(ref fmt) = cleaned
         && let Some(tokens) = parse_common_date_format(fmt)
     {

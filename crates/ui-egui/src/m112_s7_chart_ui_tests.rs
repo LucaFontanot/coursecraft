@@ -242,6 +242,7 @@ fn single_cell_editor(object_id: String) -> ChartDataEditor {
             color: Color("#112233".to_owned()),
             point_colors: Vec::new(),
             cells: vec!["10".to_owned()],
+            rejected: Vec::new(),
         }],
         paste_box_open: false,
         paste_text: String::new(),

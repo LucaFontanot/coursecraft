@@ -65,6 +65,8 @@ pub mod kokoro_voice;
 #[cfg(test)]
 mod m112_f4_chart_ui_tests;
 #[cfg(test)]
+mod m112_f8_chart_tests;
+#[cfg(test)]
 mod m112_s7_chart_ui_tests;
 #[cfg(test)]
 mod m112_s9_layout_tests;

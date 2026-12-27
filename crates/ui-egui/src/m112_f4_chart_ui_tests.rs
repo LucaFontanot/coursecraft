@@ -141,12 +141,13 @@ fn m112_f4_2_1_paste_decimal_comma_mode_applies_to_entire_paste() {
     assert_eq!(parse_cell(&parsed.columns[0][0]), Ok(Some(12.5)));
     assert_eq!(parse_cell(&parsed.columns[0][1]), Ok(Some(1.234)));
 
-    // Conflicting US mixed separator inside a decimal-comma paste stays invalid.
+    // Conflicting US mixed separator inside a decimal-comma paste stays verbatim and flagged rejected.
     let mixed = "Q1\t12,5\nQ2\t1,234.56\n";
     let parsed_mixed = parse_spreadsheet_paste(mixed);
     assert!(!parsed_mixed.has_header);
     assert_eq!(parse_cell(&parsed_mixed.columns[0][0]), Ok(Some(12.5)));
-    assert_eq!(parse_cell(&parsed_mixed.columns[0][1]), Err(InvalidNumber));
+    assert_eq!(parsed_mixed.columns[0][1], "1,234.56");
+    assert!(parsed_mixed.rejected[0][1]);
 }
 
 #[test]
@@ -828,6 +829,7 @@ fn m112_f4_6_3_default_names_use_translate_with() {
             color: Color("#112233".to_owned()),
             point_colors: Vec::new(),
             cells: vec!["10".to_owned()],
+            rejected: Vec::new(),
         }],
         paste_box_open: false,
         paste_text: String::new(),
@@ -1009,10 +1011,10 @@ fn m112_f6_decimal_comma_paste_dot_grouped_and_invalid_decimal() {
     assert_eq!(parse_cell(&parsed.columns[0][0]), Ok(Some(12.5)));
     assert_eq!(parse_cell(&parsed.columns[0][1]), Ok(Some(1234.0)));
     assert_eq!(parse_cell(&parsed.columns[0][2]), Ok(Some(1_234_567.0)));
-    assert_eq!(
-        parse_cell(&parsed.columns[0][3]),
-        Err(InvalidNumber),
-        "12.5 in a decimal-comma paste must be marked invalid, got {:?}",
+    assert_eq!(parsed.columns[0][3], "12.5");
+    assert!(
+        parsed.rejected[0][3],
+        "12.5 in a decimal-comma paste must be flagged rejected, got {:?}",
         parsed.columns[0][3]
     );
 
