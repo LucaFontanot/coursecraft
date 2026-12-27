@@ -777,3 +777,21 @@ fn an_import_for_a_part_that_is_off_is_kept() {
     let shown = serde_json::to_string(&course_in_language(&c, "it").unwrap()).unwrap();
     assert!(!shown.contains("Parole"), "{shown}");
 }
+
+#[test]
+fn a_file_that_is_out_of_date_is_not_done() {
+    let mut c = mixed();
+    let replaced = LanguageFile {
+        source: Some("images/old.png".to_owned()),
+        src: "images/it.png".to_owned(),
+    };
+    c.languages[0]
+        .media
+        .insert("slide/s1/object/i/image".to_owned(), replaced);
+    let status = language_status(&c, "it").unwrap();
+    assert_eq!((status.files, status.files_out_of_date), (1, 1));
+    assert_eq!(
+        status.parts[&LanguagePart::Media],
+        PartStatus { total: 1, done: 0 }
+    );
+}

@@ -92,7 +92,8 @@ pub struct LanguageStatus {
     /// Stored ids and slots the course does not have any more. They are never
     /// used.
     pub unused: Vec<String>,
-    /// Each part that is on: its texts and, of its files, those that are set.
+    /// Each part that is on. `total` is its texts and the files that are set,
+    /// `done` those translated and those files not out of date.
     pub parts: BTreeMap<LanguagePart, PartStatus>,
 }
 
@@ -343,7 +344,7 @@ pub fn language_status(course: &Course, tag: &str) -> Option<LanguageStatus> {
         *count = count.saturating_add(1);
     }
     for file in media.iter().filter(|file| file.src.is_some()) {
-        count_in(&mut status.parts, &file.slot, true);
+        count_in(&mut status.parts, &file.slot, !file.out_of_date);
         status.files = status.files.saturating_add(1);
     }
     status.files_out_of_date = media.iter().filter(|file| file.out_of_date).count();
