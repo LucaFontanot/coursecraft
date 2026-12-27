@@ -637,3 +637,32 @@ fn another_target_language_is_asked_only_for_its_parts() {
     assert!(units.len() < all, "{} of {all}", units.len());
     assert!(!units.iter().any(|unit| unit.id.contains("/object/")));
 }
+
+#[test]
+fn another_target_language_after_a_run_starts_over() {
+    let mut course = small_course();
+    let mut italian = coursecraft_course::CourseLanguage::new("it");
+    italian.off = [coursecraft_course::LanguagePart::Slides].into();
+    course.languages.push(italian);
+    let mut h = harness(course);
+    open(&mut h);
+    let all = h.editor.ui.translate.units.len();
+    translate_all(&mut h);
+    assert_eq!(h.editor.ui.translate.rows.len(), all);
+
+    let combo = h.find_text("Common languages").expect("language list");
+    h.click_at(combo);
+    h.idle_frame();
+    let choice = h.find_text("Italian (it)").expect("Italian");
+    h.click_at(choice);
+    h.idle_frame();
+
+    assert!(h.editor.ui.translate.rows.is_empty(), "rows of fr remain");
+    let count = h.editor.ui.translate.units.len();
+    assert!(count < all, "{count} of {all}");
+    let consent = format!(
+        "This sends {count} pieces of text from this course to localhost, on this computer."
+    );
+    assert!(h.find_text(&consent).is_some());
+    assert!(h.find_text(&format!("Apply {all}")).is_none());
+}

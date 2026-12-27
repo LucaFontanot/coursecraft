@@ -375,6 +375,22 @@ fn cancel_run(editor: &mut Editor) {
     editor.ui.translate.running = false;
 }
 
+/// The target language changed. A language may have parts off, so it can have
+/// other texts and another count, and rows made for the old one could be
+/// dropped by Apply or Save without a word: start over.
+fn retarget(editor: &mut Editor) {
+    if editor.ui.translate.running {
+        cancel_run(editor);
+    }
+    let target = editor.ui.translate.target_language.trim().to_string();
+    let units = collect_units(&editor.session.course, &target);
+    let state = &mut editor.ui.translate;
+    state.units = units;
+    state.rows.clear();
+    state.changed = false;
+    state.notice = None;
+}
+
 fn close(editor: &mut Editor) {
     let target = editor.ui.translate.target_language.clone();
     editor.ui.translate = TranslateState {
@@ -551,11 +567,8 @@ pub fn show_translate_window(
                         });
                 });
                 let target = editor.ui.translate.target_language.trim().to_string();
-                // A language may have parts off: another one, another count.
-                if before != editor.ui.translate.target_language
-                    && editor.ui.translate.rows.is_empty()
-                {
-                    editor.ui.translate.units = collect_units(&editor.session.course, &target);
+                if before != editor.ui.translate.target_language {
+                    retarget(editor);
                 }
                 let valid = is_language_tag_valid(&target);
                 if !valid && !target.is_empty() {
