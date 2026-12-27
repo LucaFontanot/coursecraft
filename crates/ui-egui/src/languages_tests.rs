@@ -1365,3 +1365,171 @@ fn a_title_box_leaves_the_slide_title_alone_while_the_player_is_off() {
     );
     assert_eq!(translate_a_title_box(&["slides"]), (typed, None));
 }
+
+const ONE_LOST: &str = "1 text could not be stored. Close and lose it?";
+
+#[test]
+fn a_refused_text_goes_with_its_language_to_a_new_tag() {
+    let mut h = with_variables();
+    type_a_translation(&mut h, "Ciao");
+    click(&mut h, "Languages");
+    for (from, to) in [("it", "IT"), ("IT", "it-CH")] {
+        h.editor
+            .run("language.update", json!({ "language": from, "tag": to }))
+            .expect("another tag");
+        h.idle_frame();
+        assert_eq!(h.find_texts("1 text not stored").len(), 1, "{to}");
+        h.editor
+            .open_translations_at(TranslationsCategory::Texts, Some(to));
+        h.idle_frame();
+        h.idle_frame();
+        assert!(h.find_text("Ciao").is_some(), "{to}");
+        click(&mut h, "Languages");
+    }
+    click(&mut h, "Close");
+    assert!(h.find_text(ONE_LOST).is_some());
+}
+
+#[test]
+fn a_typed_text_survives_a_new_tag_before_it_is_stored() {
+    let mut h = with_variables();
+    let field = h.find_texts("Translation")[2];
+    h.click_at(field);
+    h.type_text("Benvenuti");
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "tag": "it-CH" }),
+        )
+        .expect("another tag");
+    h.idle_frame();
+    click(&mut h, "Languages");
+    assert_eq!(h.editor.session.course.languages[0].tag, "it-CH");
+    assert!(has_translation(&h, 0, "Benvenuti"));
+}
+
+#[test]
+fn texts_of_a_language_that_is_gone_are_asked_about_and_tried_again() {
+    let mut h = with_variables();
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_texts("Translation")[2];
+    h.click_at(field);
+    h.type_text("Bienvenue");
+    // Another program takes the language away.
+    h.editor.session.undo().expect("undo");
+    h.idle_frame();
+    h.idle_frame();
+    assert_eq!(h.editor.session.course.languages.len(), 1);
+    assert!(h.find_text("Texts: 1 not stored").is_some());
+    assert!(
+        h.find_text("Not stored, for a language the course no longer has: 1")
+            .is_some()
+    );
+    click(&mut h, "Close");
+    assert!(h.find_text(ONE_LOST).is_some());
+    click(&mut h, "Keep editing");
+    h.editor.session.redo().expect("redo");
+    h.idle_frame();
+    click(&mut h, "Languages");
+    assert!(has_translation(&h, 1, "Bienvenue"), "tried again");
+    click(&mut h, "Close");
+    assert!(!h.editor.ui.languages.open);
+}
+
+#[test]
+fn a_refused_text_of_a_part_that_is_off_is_named() {
+    let mut h = with_variables();
+    type_a_translation(&mut h, "Ciao");
+    click(&mut h, "Languages");
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": ["slides"] }),
+        )
+        .expect("updates");
+    show(&mut h, TranslationsCategory::Texts);
+    assert!(h.find_text("Ciao").is_none(), "its row is off");
+    assert!(h.find_text("Not stored in player: 1").is_some());
+    click(&mut h, "Translate it");
+    assert!(h.find_text("Ciao").is_some());
+}
+
+#[test]
+fn a_refused_text_of_a_slide_that_is_gone_is_forgotten_when_the_window_opens() {
+    let mut h = with_variables();
+    let slide = h.editor.selection.slide.clone();
+    let words = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "text", "text": "Hi %learner%" },
+                "frame": { "x": 300, "y": 400, "w": 400, "h": 80 }
+            }),
+        )
+        .expect("adds a text")["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    h.editor.show_canvas_language(Some("it"));
+    h.editor.ui.languages.open = false;
+    h.idle_frame();
+    assert!(crate::languages::translate_in_place(
+        &mut h.editor,
+        &words,
+        None
+    ));
+    h.idle_frame();
+    h.idle_frame();
+    type_a_translation(&mut h, "Ciao");
+    h.editor.show_canvas_language(None);
+    show(&mut h, TranslationsCategory::Languages);
+    assert!(h.find_text("Texts: 1 not stored").is_some());
+    h.editor.ui.languages.open = false;
+    h.editor
+        .run("object.delete", json!({ "slide": slide, "object": words }))
+        .expect("deletes");
+    show(&mut h, TranslationsCategory::Languages);
+    assert!(h.find_text("Texts: 1 not stored").is_none());
+}
+
+#[test]
+fn a_name_typed_for_a_language_that_is_gone_is_not_counted() {
+    let mut h = with_variables();
+    type_a_translation(&mut h, "Ciao");
+    click(&mut h, "Languages");
+    h.editor.ui.languages.edit_language("fr");
+    h.idle_frame();
+    let field = h.find_text_last("Français").expect("the name");
+    h.click_at(field);
+    h.type_text("x");
+    h.editor.session.undo().expect("undo");
+    h.idle_frame();
+    h.idle_frame();
+    click(&mut h, "Close");
+    assert!(h.find_text(ONE_LOST).is_some());
+}
+
+#[test]
+fn texts_of_a_removed_language_do_not_go_to_the_next_one() {
+    let mut h = with_variables();
+    type_a_translation(&mut h, "Ciao");
+    click(&mut h, "Languages");
+    // Without translations, French takes the place of Italian unchanged.
+    h.editor
+        .run("language.remove", json!({ "language": "it" }))
+        .expect("removes");
+    h.idle_frame();
+    show(&mut h, TranslationsCategory::Texts);
+    assert!(h.find_text("Ciao").is_none());
+    assert!(
+        h.find_text("Not stored, for a language the course no longer has: 1")
+            .is_some()
+    );
+    click(&mut h, "Close");
+    assert!(h.find_text(ONE_LOST).is_some());
+}

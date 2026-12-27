@@ -929,3 +929,71 @@ fn an_undo_of_the_language_keeps_the_main_texts() {
     }
     assert_eq!(h.editor.session.course.title, "Hello %learner%");
 }
+
+#[test]
+fn reviewed_rows_are_lost_only_when_the_author_agrees() {
+    let mut h = french_window();
+    // Nothing to lose yet.
+    h.press(Key::Escape, Modifiers::NONE);
+    h.idle_frame();
+    assert!(!h.editor.ui.translate.open);
+    click_label(&mut h, "Translate with AI…");
+    translate_all(&mut h);
+    let rows = h.editor.ui.translate.rows.clone();
+    let count = rows.len();
+    let close = format!("{count} translations are not applied. Close and lose them?");
+    for way in ["Close", "Escape", "Close"] {
+        if way == "Escape" {
+            h.press(Key::Escape, Modifiers::NONE);
+        } else {
+            click_label(&mut h, way);
+        }
+        h.idle_frame();
+        assert!(h.find_text(&close).is_some(), "{way}");
+        // Escape answers the question, and keeps the rows.
+        if way == "Escape" {
+            h.press(Key::Escape, Modifiers::NONE);
+            h.idle_frame();
+        } else {
+            click_label(&mut h, "Keep editing");
+        }
+        assert!(h.find_text(&close).is_none(), "{way}");
+        assert_eq!(h.editor.ui.translate.rows, rows, "{way}");
+    }
+
+    assert!(first_chat(&click_translate(&mut h)).is_none());
+    h.idle_frame();
+    let again = format!("{count} translations are not applied. Translate again and lose them?");
+    assert!(h.find_text(&again).is_some());
+    click_label(&mut h, "Keep editing");
+    assert_eq!(h.editor.ui.translate.rows, rows);
+    let _ = click_translate(&mut h);
+    h.idle_frame();
+    let requests = click_label(&mut h, "Translate and lose");
+    assert!(first_chat(&requests).is_some() || h.editor.ui.translate.is_running());
+    assert!(
+        h.editor
+            .ui
+            .translate
+            .rows
+            .iter()
+            .all(|row| row.target.is_empty())
+    );
+}
+
+#[test]
+fn closing_after_a_part_of_a_run_asks_too() {
+    let mut h = harness(many_slides_course(90));
+    open(&mut h);
+    let requests = click_translate(&mut h);
+    let (purpose, request) = first_chat(&requests).expect("first batch");
+    let text = answer_for(request, None);
+    answer(&mut h, purpose, text);
+    h.idle_frame();
+    assert!(h.editor.ui.translate.is_running());
+    click_label(&mut h, "Close");
+    assert!(h.editor.ui.translate.is_running(), "it goes on meanwhile");
+    click_label(&mut h, "Close and lose");
+    assert!(!h.editor.ui.translate.open);
+    assert!(!h.editor.ui.translate.is_running());
+}

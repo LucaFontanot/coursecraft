@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use coursecraft_course::{
     Course, LanguagePart, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_NAME_CHARS, MediaRole,
-    is_language_tag_valid, known_languages, language_own_name, same_language_tag,
+    is_language_tag_valid, known_languages, language_own_name, language_part, same_language_tag,
 };
 use coursecraft_format::languages::{
     LanguageMedia, LanguageStatus, LanguageText, TextState, language_status,
@@ -232,7 +232,7 @@ pub(crate) fn show_translations_window(
         let languages = &mut editor.ui.course.languages;
         to_translate(&languages.texts(&editor.session.course, revision, &tag))
     };
-    let unstored = editor.ui.languages.unstored(&editor.session.course);
+    let unstored = editor.ui.languages.unstored();
     let texts_label = if unstored > 0 {
         translate_with(
             "Texts: {count} not stored",
@@ -331,7 +331,7 @@ fn finish(
 ) {
     let chosen = !tag.is_empty() && !editor.ui.languages.other_language;
     if asked.import {
-        store_drafts(editor, tag);
+        store_drafts(editor);
         requests.push(EditorRequest::ImportTranslation {
             language: chosen.then(|| tag.to_owned()),
         });
@@ -339,10 +339,10 @@ fn finish(
     if !(asked.export || asked.ai || close) {
         return;
     }
-    let settled = settle(editor, tag);
+    let settled = settle(editor);
     if close {
         forget_gone_texts(editor);
-        if !settled || editor.ui.languages.unstored(&editor.session.course) > 0 {
+        if !settled || editor.ui.languages.unstored() > 0 {
             editor.ui.languages.closing = Some(Closing::Window);
             return;
         }
@@ -413,9 +413,12 @@ fn languages_body(editor: &mut Editor, ui: &mut Ui, edits: &mut Vec<Edit>) {
         }
         Some(LanguageForm::Change(tag)) => {
             // An undo can take the language away.
-            match rows.iter().find(|row| row.tag == tag) {
+            match rows.iter().find(|row| same_language_tag(&row.tag, &tag)) {
                 Some(row) => change_form(course, state, ui, row, edits),
-                None => state.form = None,
+                None => {
+                    state.form = None;
+                    state.name = None;
+                }
             }
         }
         None => languages_list(course, state, ui, &rows, edits),
@@ -804,6 +807,7 @@ fn say_what_is_off(
         .copied()
         .filter(|part| !language.translates(*part))
         .collect();
+    let hidden = off.clone();
     let main = ("language", main_name(course));
     let text = match off.as_slice() {
         [] => return true,
@@ -834,7 +838,36 @@ fn say_what_is_off(
     if let Some((_, reason)) = &state.refused {
         error_text(ui, reason);
     }
+    say_what_is_not_stored(state, ui, tag, &hidden);
     false
+}
+
+/// Name the parts that are off and hold typed texts that were refused: their
+/// rows show again once the part is on.
+fn say_what_is_not_stored(state: &LanguagesUi, ui: &mut Ui, tag: &str, off: &[LanguagePart]) {
+    let parts: Vec<LanguagePart> = state
+        .problems
+        .keys()
+        .filter(|(of, _)| same_language_tag(of, tag))
+        .map(|(_, id)| language_part(id))
+        .filter(|part| off.contains(part))
+        .collect();
+    if parts.is_empty() {
+        return;
+    }
+    let words: Vec<&str> = off
+        .iter()
+        .filter(|part| parts.contains(part))
+        .map(|part| part_word(*part))
+        .collect();
+    let text = translate_with(
+        "Not stored in {parts}: {count}",
+        &[
+            ("parts", &crate::i18n::join_list_str(&words)),
+            ("count", &format_integer(parts.len())),
+        ],
+    );
+    error_text(ui, &text);
 }
 
 /// The texts of the chosen language. `true` when Translate with AI is asked
@@ -843,6 +876,14 @@ fn texts_body(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>
     let busy = crate::translate_ai::busy_with_another(editor, tag);
     let course = &editor.session.course;
     let state = &mut editor.ui.course.languages;
+    let nowhere = state.unstored_nowhere(course);
+    if nowhere > 0 {
+        let text = translate_with(
+            "Not stored, for a language the course no longer has: {count}",
+            &[("count", &format_integer(nowhere))],
+        );
+        error_text(ui, &text);
+    }
     if tag.is_empty() {
         no_language(course, state, ui);
         return false;

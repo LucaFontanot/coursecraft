@@ -12,6 +12,7 @@ pub fn show_translation_windows(
     ctx: &egui::Context,
     requests: &mut Vec<EditorRequest>,
 ) {
+    crate::languages::follow_tags(editor);
     crate::languages::leave_hidden_language(editor);
     crate::languages::show_translations_window(editor, ctx, requests);
     crate::languages::ask_before_closing(editor, ctx);

@@ -13,7 +13,7 @@ use coursecraft_ai::{
     translate_request, translation_problem,
 };
 use coursecraft_course::{Course, is_language_tag_valid, language_own_name, same_language_tag};
-use coursecraft_format::languages::{TextState, language_texts};
+use coursecraft_format::languages::TextState;
 use coursecraft_format::xliff::{fill_xliff, translation_units};
 use coursecraft_render::{CONTROL_COMPACT, SIZE_BODY, SIZE_SMALL, palette};
 use egui::{Button, Id, Key, Label, Modifiers, RichText, ScrollArea, TextEdit, Ui, vec2};
@@ -62,6 +62,14 @@ pub struct PendingTranslate {
     pub retried: bool,
 }
 
+/// What the author wants while there are translations not applied yet. It
+/// waits for their answer: the translations would be lost.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Leaving {
+    Close,
+    TranslateAgain,
+}
+
 /// Transient state for Translate with AI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TranslateState {
@@ -82,6 +90,10 @@ pub struct TranslateState {
     pub(crate) with_finished: bool,
     /// The course revision the units were collected at.
     units_revision: u64,
+    /// The language has texts, all of them translated.
+    all_translated: bool,
+    /// Asked before the translations are lost.
+    leaving: Option<Leaving>,
     /// What the next run sends, for the consent count.
     pub units: Vec<UnitIn>,
     /// Review rows, filled when a run starts.
@@ -118,6 +130,8 @@ impl Default for TranslateState {
             language: None,
             with_finished: false,
             units_revision: 0,
+            all_translated: false,
+            leaving: None,
             units: Vec::new(),
             rows: Vec::new(),
             queue: Vec::new(),
@@ -299,14 +313,89 @@ pub fn set_cancelled(editor: &mut Editor, batch: usize) {
 
 /// Escape closes the window, cancelling any run first.
 pub fn consume_escape(editor: &mut Editor, ctx: &egui::Context) {
-    if !editor.ui.translate.open || egui::Popup::is_any_open(ctx) {
+    // The question before closing takes the key itself.
+    if !editor.ui.translate.open
+        || editor.ui.translate.leaving.is_some()
+        || egui::Popup::is_any_open(ctx)
+    {
         return;
     }
     if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
-        if editor.ui.translate.running {
-            cancel_run(editor);
+        leave(editor, Leaving::Close);
+    }
+}
+
+/// How many rows have a translation. Applying them closes the window, so these
+/// are not applied.
+fn unapplied(editor: &Editor) -> usize {
+    let rows = &editor.ui.translate.rows;
+    rows.iter()
+        .filter(|row| !row.target.trim().is_empty())
+        .count()
+}
+
+/// Close the window or translate again, asking first when that loses
+/// translations.
+fn leave(editor: &mut Editor, how: Leaving) {
+    if unapplied(editor) > 0 {
+        editor.ui.translate.leaving = Some(how);
+    } else {
+        leave_now(editor, how);
+    }
+}
+
+fn leave_now(editor: &mut Editor, how: Leaving) {
+    match how {
+        Leaving::Close => {
+            if editor.ui.translate.running {
+                cancel_run(editor);
+            }
+            close(editor);
         }
-        close(editor);
+        Leaving::TranslateAgain => {
+            editor.start_translation();
+        }
+    }
+}
+
+/// Ask before translations that are not applied are lost.
+fn ask_before_leaving(editor: &mut Editor, ctx: &egui::Context) {
+    let Some(how) = editor.ui.translate.leaving else {
+        return;
+    };
+    let count = unapplied(editor);
+    let (question, lose) = match how {
+        Leaving::Close => (
+            crate::i18n::trn_count(
+                count,
+                "{n} translation is not applied. Close and lose it?",
+                "{n} translations are not applied. Close and lose them?",
+            ),
+            crate::tl!("Close and lose"),
+        ),
+        Leaving::TranslateAgain => (
+            crate::i18n::trn_count(
+                count,
+                "{n} translation is not applied. Translate again and lose it?",
+                "{n} translations are not applied. Translate again and lose them?",
+            ),
+            crate::tl!("Translate and lose"),
+        ),
+    };
+    let answer = crate::dialog::confirm_blocking(
+        ctx,
+        Id::unique("lose_ai_translations"),
+        crate::tl!("Translations not applied"),
+        &question,
+        Actions::new()
+            .cancel(crate::tl!("Keep editing"))
+            .danger(lose),
+    );
+    if let Some(answer) = answer {
+        editor.ui.translate.leaving = None;
+        if answer == Action::Primary {
+            leave_now(editor, how);
+        }
     }
 }
 
@@ -352,15 +441,23 @@ pub(crate) fn busy_with_another(editor: &Editor, tag: &str) -> Option<String> {
 /// a label the player already has in that language is never one of them.
 fn collect_units(editor: &mut Editor) {
     let course = &editor.session.course;
-    let state = &mut editor.ui.translate;
-    state.units = match &state.language {
-        Some(tag) => language_texts(course, tag)
-            .unwrap_or_default()
-            .into_iter()
+    let revision = editor.session.revision;
+    let languages = &mut editor.ui.course.languages;
+    let state = &mut editor.ui.course.translate;
+    let texts = state
+        .language
+        .as_deref()
+        .map(|tag| languages.texts(course, revision, tag));
+    state.all_translated = texts.as_ref().is_some_and(|texts| {
+        !texts.is_empty() && texts.iter().all(|text| text.state == TextState::Translated)
+    });
+    state.units = match texts {
+        Some(texts) => texts
+            .iter()
             .filter(|text| state.with_finished || text.state != TextState::Translated)
             .map(|text| UnitIn {
-                id: text.id,
-                text: text.source,
+                id: text.id.clone(),
+                text: text.source.clone(),
             })
             .collect(),
         None => translation_units(course, &state.made_for)
@@ -371,15 +468,12 @@ fn collect_units(editor: &mut Editor) {
             })
             .collect(),
     };
-    state.units_revision = editor.session.revision;
+    state.units_revision = revision;
 }
 
 /// Why there is nothing to send, as a sentence.
 fn nothing_to_send(editor: &Editor) -> &'static str {
-    let done = editor.ui.translate.language.as_deref().is_some_and(|tag| {
-        language_texts(&editor.session.course, tag).is_some_and(|texts| !texts.is_empty())
-    });
-    if done {
+    if editor.ui.translate.all_translated {
         crate::tl!("Every text is translated.")
     } else {
         crate::tl!("This course has no text to translate.")
@@ -628,6 +722,10 @@ pub fn show_translate_window(
     if !editor.ui.translate.open {
         return;
     }
+    ask_before_leaving(editor, ctx);
+    if !editor.ui.translate.open {
+        return;
+    }
 
     // Any edit, undo or course replace makes the collected sources stale.
     if !editor.ui.translate.rows.is_empty()
@@ -677,6 +775,7 @@ pub fn show_translate_window(
         crate::tl!("Translate with AI"),
         Id::unique(("translate_with_ai_dialog", 0_u64)),
     )
+    .close_on_escape(editor.ui.translate.leaving.is_none())
     .open(&mut open);
     // Without an AI there is only a note and a button: no reason for a large window.
     let frame = if ready {
@@ -999,7 +1098,7 @@ pub fn show_translate_window(
         return;
     }
     if translate {
-        editor.start_translation();
+        leave(editor, Leaving::TranslateAgain);
         return;
     }
     if apply {
@@ -1011,10 +1110,7 @@ pub fn show_translate_window(
         return;
     }
     if close_clicked {
-        if editor.ui.translate.running {
-            cancel_run(editor);
-        }
-        close(editor);
+        leave(editor, Leaving::Close);
     }
 }
 
