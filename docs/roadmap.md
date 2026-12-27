@@ -983,7 +983,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - **Signed updates**: Ed25519 signatures checked against a key built into the app, and
   self-update on Windows. Today `updates.rs` checks `SHA256SUMS.txt` only. SCORMCraft's `updater`
   crate is reusable.
-- **MCP `export_check`** (is the zip ready for an LMS: manifest, identifier, launch page, every
+- ✅ **Package check and contact sheet** (built as `package.check`, `render.slide` with `device`, and
+  `render.contact_sheet`): MCP `export_check` (is the zip ready for an LMS: manifest, identifier, launch page, every
   listed file, safe paths), built on `crates/strict-lms`; and `render_preview` with a phone mode
   and a numbered contact sheet of the whole course.
 
