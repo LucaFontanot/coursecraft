@@ -1,6 +1,6 @@
 # Traduzioni, sottotitoli e player per lingua: design
 
-**Data:** 2026-12-27. **Stato:** da approvare.
+**Data:** 2026-12-27. **Stato:** approvato il 2026-12-27.
 
 ## Perché
 
