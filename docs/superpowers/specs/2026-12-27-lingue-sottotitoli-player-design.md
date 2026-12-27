@@ -1,0 +1,180 @@
+# Traduzioni, sottotitoli e player per lingua: design
+
+**Data:** 2026-12-27. **Stato:** da approvare.
+
+## Perché
+
+Le funzioni per più lingue e per i sottotitoli ci sono, ma non si trovano. Le lingue sono in
+File › Translation. I sottotitoli sono sparsi fra scheda contestuale Audio/Video, Properties ›
+More…, scheda AI, menu della timeline e finestra Languages. Una slide senza audio non può avere
+sottotitoli. Il player è uno solo per tutte le lingue. L'autore deve poter gestire tutto da posti
+ovvi, senza sapere come il corso salva i dati.
+
+## Obiettivi
+
+1. Un posto solo per le traduzioni e uno solo per i sottotitoli, entrambi nella scheda **Slides**.
+2. Cambiare la lingua mostrata dall'editor con un globo in basso a destra.
+3. Sottotitoli di un audio, di un video o della slide intera, gestiti allo stesso modo.
+4. Player diverso per lingua, impostando solo le differenze.
+
+**Non obiettivi:** sottotitoli legati alla timeline di un layer (gli audio e i video dei layer li
+hanno già); layout delle slide diverso per lingua; regole del corso diverse per lingua; traduzione
+automatica senza una sorgente AI configurata dall'autore.
+
+**Sarebbe un fallimento se** restassero due posti che modificano la stessa cosa, se l'autore dovesse
+scegliere "come salvare" un sottotitolo, o se cambiare lingua cambiasse il valore del corso.
+
+## Vincoli
+
+- Regole di `DESIGN.md`, "The Three Rules of a Busy Screen", e di `docs/ui/`. Finestre con `Dialog`.
+- Ogni modifica passa da un comando dell'engine e si annulla. Un solo runtime (`coursecraft-logic`).
+  Prima le specifiche: `triggers.md`, `course-model.md`. Testi con `tl!`.
+- I corsi esistenti si aprono e suonano come prima. Un corso che non usa i campi nuovi resta
+  identico byte per byte.
+
+## Strade considerate
+
+| Scelta | Alternative | Decisione |
+|---|---|---|
+| Posto dei sottotitoli | Pannello in basso: sempre in vista, ma basso. Finestra grande: più spazio per molte lingue, ma copre la slide | **Finestra grande** (scelta dal proprietario). Mostra la slide in anteprima, così non serve vedere quella sotto |
+| Player per lingua | Solo le differenze: le altre voci seguono la lingua principale. Copia completa: più libera, ma ogni modifica va ripetuta | **Solo le differenze** (proposta, non corretta dal proprietario) |
+
+## Parte 1. Traduzioni
+
+**Ribbon.** Scheda Slides, gruppo nuovo **Languages and Captions**: due pulsanti grandi,
+**Translations** (globo) e **Captions** (CC).
+
+**Finestra Translations.** Sostituisce la finestra Languages e raccoglie le voci di
+File › Translation. Categorie a sinistra, come la finestra Player. Chi apre dal menu File trova una
+sola voce, **Translations…**.
+
+```
+Lingue            │ Italiano (principale)
+Testi (12)        │ English    88%   [Mostra] [Rimuovi]
+Immagini e media  │ Français   40%   [Mostra] [Rimuovi]
+Player            │
+Importa/Esporta   │ [+ Aggiungi lingua]
+```
+
+- **Lingue:** elenco con la percentuale tradotta, nome visto dallo studente, Mostra, Rimuovi (chiede
+  conferma), Aggiungi.
+- **Testi:** filtro Da tradurre / Tutti. Il numero conta quelli da tradurre. Resta "Ancora giusta"
+  per una traduzione il cui testo principale è cambiato. **Traduci con AI** sta qui.
+- **Immagini e media:** file diversi per lingua. La voce dei sottotitoli non è più qui: un
+  collegamento apre la finestra Captions sul clip giusto.
+- **Player:** dice quante voci sono diverse per lingua e apre la finestra Player su quella lingua.
+- **Importa/Esporta:** XLIFF e CSV, come oggi.
+- Sopra Testi, Immagini e Player c'è la scelta della lingua.
+
+**Globo.** `🌐 Italiano ▾` all'estremità destra della barra di stato. Compare quando il corso ha
+almeno due lingue. L'elenco cambia la lingua della slide e dell'anteprima; l'ultima voce apre
+Translations. Nelle finestre strette resta il solo globo, non sparisce.
+
+## Parte 2. Sottotitoli
+
+**Finestra Captions.** 1160×700 dove lo schermo lo permette, ridimensionabile.
+
+```
+‹ Slide 3: Benvenuto ›  │ [anteprima della slide con il sottotitolo]
+Tutta la slide     –    │ ▶ ───●──────────────  0:03 / 0:12
+♪ intro.mp3        ✓    │ Inizio  Fine   Italiano    English
+▶ demo.mp4         ⚠    │ 0:00    0:02   Benvenuti   Welcome
+                        │ 0:02    0:05   Iniziamo    [manca]
+[Riempi da ▾] [Importa] [Esporta ▾] [+ Lingua]     [Annulla] [Salva]
+```
+
+- **Origini** a sinistra: "Tutta la slide", poi gli audio e i video della slide e dei suoi layer.
+  Segni: nessuno, completi, qualcosa manca. Le frecce in alto passano da una slide all'altra.
+- **Tabella:** una riga per sottotitolo, una colonna per lingua. Con molte lingue si sceglie quali
+  mostrare; la principale resta sempre. Aggiungi, dividi, unisci, elimina e ordina righe; Inizio e
+  Fine si prendono anche dal punto in cui si è fermi.
+- **Tempi scritti una volta sola** per tutte le lingue che usano lo stesso audio. Una lingua con un
+  audio suo, o con un file importato che ha altri tempi, ha tempi propri: si modifica da sola, con
+  un avviso e **Usa i tempi della principale**, che abbina riga per riga e chiede conferma se il
+  numero di righe è diverso.
+- **Riempi da:** trascrizione dell'audio (solo desktop, come oggi), note della slide (divise in frasi
+  sulla durata, solo per "Tutta la slide"), traduzione AI delle celle che mancano.
+- **Importa/Esporta:** WebVTT e SRT, nella lingua scelta.
+- **Manca / da rivedere:** una cella vuota è segnata; una traduzione il cui testo principale è
+  cambiato dopo è segnata e si conferma. Allo studente una riga che manca non mostra nulla. Il
+  controllo del corso avvisa.
+- **Aggiungi lingua:** anche una lingua che il corso non ha. Lo studente può sceglierla per i soli
+  sottotitoli, come oggi.
+- **Salva** è un solo passo di annullamento per tutto ciò che è cambiato nella finestra. Annulla,
+  Esc e × chiedono prima di perdere modifiche.
+
+**Gli altri accessi** restano come scorciatoie alla stessa finestra, già sul clip giusto: scheda
+contestuale Audio/Video (un pulsante **Captions**), riga di Properties (quali lingue ci sono e
+**Modifica…**), scheda AI e menu della timeline. Spariscono le copie dei comandi Importa, Esporta,
+Elimina e le righe delle lingue in Properties › More….
+
+**Dove si salva.** L'autore non lo vede mai.
+- Lingua principale di un clip: `captions`, come oggi.
+- Altra lingua di un clip: `caption_tracks`. Se la lingua ha un audio suo, o i sottotitoli sono già
+  fra i suoi file (`languages[].media`), restano lì.
+- Slide: due campi nuovi, `Slide.captions` e `Slide.caption_tracks`, con la stessa forma di un clip.
+
+**Nel lettore.**
+- I sottotitoli della slide seguono l'orologio della timeline base: si fermano in pausa, si spostano
+  con la barra. Aspetto, pulsante CC, tasto C e scelta della lingua sono gli stessi dei clip.
+- Se un clip ha un sottotitolo da mostrare, vince quello del clip. Mai due insieme.
+- Con una finestra video aperta i sottotitoli della slide non si vedono.
+- CC compare anche quando li ha solo la slide. Restano spenti finché lo studente non li accende.
+- Un sottotitolo oltre la fine della slide è segnalato dal controllo del corso.
+- L'esportazione video li scrive nel `.srt` o nell'immagine, come quelli dei clip.
+
+## Parte 3. Player per lingua
+
+Nella finestra Player, con almeno due lingue, in alto si sceglie la lingua. Per una lingua diversa
+dalla principale ogni voce mostra il valore principale; quando è cambiata ha un segno e una freccia
+per tornare alla principale. Una modifica alla principale arriva a tutte le lingue che non l'hanno
+cambiata. L'anteprima mostra la lingua scelta. **Applica** resta un solo passo di annullamento per
+tutte le lingue toccate.
+
+| Diverso per lingua | Uguale per tutte |
+|---|---|
+| Logo, copertina, immagine intorno alla slide, audio di fondo | Navigazione, accesso dal menu, sblocco di Avanti |
+| Colori, tema chiaro o scuro, font, angoli | Barra di avanzamento: cosa permette |
+| Disposizione, pulsanti e pannelli visibili, titolo | Completamento, quiz, punteggi, tentativi |
+| Pulsanti propri, menu proprio, risorse, glossario | Ripresa del corso, tasti, gesti |
+| Etichette, stile dei sottotitoli | Dimensione del player e vista a colonna sul telefono |
+
+Motivo della seconda colonna: lo studente può cambiare lingua a metà, e il corso deve valere lo
+stesso (`triggers.md`, "Several languages").
+
+- Copertina e audio di fondo oggi sono in Course Info › Cover and sound: restano lì, con la stessa
+  scelta della lingua.
+- **Elenchi** (pulsanti, menu, risorse, glossario): finché la lingua segue la principale, si
+  traducono i testi come oggi. **Personalizza per questa lingua** ne fa una copia già tradotta e
+  indipendente, i cui testi non compaiono più fra quelli da tradurre. Tornare alla principale chiede
+  conferma e ripristina le traduzioni di prima.
+- Le impostazioni della singola slide ("Player on this slide") restano uguali per tutte e vincono su
+  quelle del corso, come oggi.
+- **Dati:** le differenze stanno nella lingua (`languages[]`) e si applicano dove la lingua diventa
+  un corso normale (`course_in_language`). Il lettore non sa nulla di nuovo.
+- Vale anche per i pacchetti di una lingua sola. I file usati da una lingua entrano nel pacchetto
+  solo se quella lingua c'è.
+
+## Ordine
+
+Tre consegne, ognuna usabile da sola: Traduzioni e globo, Sottotitoli, Player per lingua.
+
+## Come si capisce che funziona
+
+- Da corso vuoto: aggiungere una lingua, tradurre un titolo e vederlo sulla slide senza aprire File.
+- Dare sottotitoli in due lingue a una slide senza audio e a un audio, e vederli nel corso
+  pubblicato, anche dopo un cambio di lingua.
+- Cambiare il logo per una lingua, poi un colore nella principale: la lingua ha il suo logo e il
+  colore nuovo.
+- Un corso con sottotitoli salvati in entrambi i modi di oggi si apre, si modifica e suona uguale.
+- Tastiera, lettore di schermo, finestra 1366×768 e lingue da destra a sinistra funzionano.
+
+## Lasciato a chi sviluppa
+
+Nomi dei comandi e dei campi; come ricordare il testo principale di una riga tradotta; come
+dividere le note in righe; widget della tabella; testo degli avvisi; limiti di numero e dimensione.
+
+## Fuori da questo documento
+
+Il numero di versione del formato: anche questi campi nuovi sarebbero rifiutati dalla 0.21.0. È la
+decisione già aperta e riguarda tutto il ramo.
