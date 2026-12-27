@@ -4,8 +4,8 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    Course, MAX_LANGUAGE_TAG_BYTES, Object, ObjectKind, Slide, is_language_tag_valid,
-    language_own_name, same_language_tag,
+    Course, CourseLanguage, LanguagePart, MAX_LANGUAGE_TAG_BYTES, Object, ObjectKind, Slide,
+    is_language_tag_valid, language_media::replacement, language_own_name, same_language_tag,
 };
 
 /// The most caption tracks a clip may have beside its first one.
@@ -214,6 +214,83 @@ pub fn caption_language_index(
         .unwrap_or(0)
 }
 
+/// Bring the caption tracks of every clip in line with the parts the further
+/// languages translate. A language without captions loses its tracks. The
+/// caption files of one that translates nothing else become tracks, unless the
+/// clip has one in that language or is full: learners choose it in the
+/// captions menu only. Doing it twice changes nothing more.
+pub fn apply_caption_parts(course: &mut Course) {
+    let languages = std::mem::take(&mut course.languages);
+    if languages.iter().any(CourseLanguage::changes_tracks) {
+        let slides = course
+            .scenes
+            .iter_mut()
+            .flat_map(|scene| scene.slides.iter_mut())
+            .chain(
+                course
+                    .banks
+                    .iter_mut()
+                    .flat_map(|bank| bank.slides.iter_mut()),
+            );
+        for slide in slides {
+            apply_parts_to_slide("slide", slide, &languages);
+        }
+        for master in &mut course.masters {
+            apply_parts_to_slide("master", master, &languages);
+        }
+    }
+    course.languages = languages;
+}
+
+fn apply_parts_to_slide(owner: &str, slide: &mut Slide, languages: &[CourseLanguage]) {
+    let objects = slide.objects.iter_mut().chain(
+        slide
+            .layers
+            .iter_mut()
+            .flat_map(|layer| layer.objects.iter_mut()),
+    );
+    for object in objects.filter(|object| !object.is_placeholder()) {
+        let (ObjectKind::Audio {
+            captions,
+            caption_tracks,
+            ..
+        }
+        | ObjectKind::Video {
+            captions,
+            caption_tracks,
+            ..
+        }) = &mut object.kind
+        else {
+            continue;
+        };
+        caption_tracks.retain(|track| {
+            !languages.iter().any(|language| {
+                !language.translates(LanguagePart::Captions)
+                    && same_language_tag(&language.tag, &track.language)
+            })
+        });
+        let slot = format!("{owner}/{}/object/{}/captions", slide.id, object.id);
+        let current = captions.as_deref().unwrap_or_default();
+        for language in languages.iter().filter(|language| !language.is_offered()) {
+            if caption_tracks.len() >= MAX_CAPTION_TRACKS {
+                break;
+            }
+            if language.uses_slot(&slot)
+                && let Some(src) = replacement(&language.media, &slot, current)
+                && !caption_tracks
+                    .iter()
+                    .any(|track| same_language_tag(&track.language, &language.tag))
+            {
+                caption_tracks.push(CaptionTrack {
+                    src: src.to_owned(),
+                    language: language.tag.clone(),
+                    name: language.name.clone().unwrap_or_default(),
+                });
+            }
+        }
+    }
+}
+
 /// How a clip's captions change when the course is shown in a further language.
 #[derive(Clone, Copy)]
 pub(crate) struct CaptionsShown<'a> {
@@ -238,6 +315,13 @@ impl CaptionsShown<'_> {
         tracks: &mut Vec<CaptionTrack>,
     ) {
         if tracks.is_empty() {
+            return;
+        }
+        if same_language_tag(self.main, self.language) {
+            // The language has no captions: the main language's stay as they are.
+            if self.own_recording {
+                tracks.clear();
+            }
             return;
         }
         let own = track_in(tracks, self.language).cloned();

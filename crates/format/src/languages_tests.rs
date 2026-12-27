@@ -1,4 +1,7 @@
-use coursecraft_course::{Course, CourseLanguage, LanguageFile, Translation};
+use coursecraft_course::{
+    Course, CourseLanguage, LanguageFile, LanguagePart, ObjectKind, Translation,
+    apply_caption_parts,
+};
 use serde_json::json;
 
 use crate::languages::*;
@@ -322,4 +325,254 @@ fn the_label_of_a_player_button_is_a_text_to_translate() {
     set_translation(&mut c, "it", "player_button/b/label", Some("Aiuto")).unwrap();
     let italian = course_in_language(&c, "it").unwrap();
     assert_eq!(italian.player.buttons[0].label, "Aiuto");
+}
+
+/// A slide with a text, a picture and a sound with captions, each with a French
+/// counterpart, in a course whose French leaves out `off`.
+fn french_without(off: &[LanguagePart]) -> Course {
+    let frame = json!({ "x": 0, "y": 0, "w": 50, "h": 50 });
+    let mut c = course(json!({ "id": "s1", "title": "Hello", "objects": [
+        { "id": "t1", "frame": frame, "kind": { "type": "text", "text": "Read" } },
+        { "id": "pic", "frame": frame, "kind": { "type": "image", "src": "a.png", "alt": "A" } },
+        { "id": "voice", "frame": frame,
+          "kind": { "type": "audio", "src": "v.mp3", "captions": "v.vtt" } },
+    ] }));
+    c.language = Some("en".to_owned());
+    c.strings
+        .insert("nextSlide".to_owned(), "Onward".to_owned());
+    c.languages = vec![CourseLanguage::new("fr")];
+    for (id, text) in [
+        ("slide/s1/title", "Bonjour"),
+        ("slide/s1/object/t1/text", "Lisez"),
+        ("chrome/nextSlide", "En avant"),
+    ] {
+        set_translation(&mut c, "fr", id, Some(text)).unwrap();
+    }
+    for (slot, src) in [("pic/image", "a-fr.png"), ("voice/captions", "v-fr.vtt")] {
+        let slot = format!("slide/s1/object/{slot}");
+        set_language_file(&mut c, "fr", &slot, Some(src)).unwrap();
+    }
+    c.languages[0].off = off.iter().copied().collect();
+    c
+}
+
+fn text_of(course: &Course) -> &str {
+    match &course.scenes[0].slides[0].objects[0].kind {
+        ObjectKind::Text { text, .. } => text,
+        _ => panic!("text"),
+    }
+}
+
+fn picture_of(course: &Course) -> &str {
+    match &course.scenes[0].slides[0].objects[1].kind {
+        ObjectKind::Image { src, .. } => src,
+        _ => panic!("picture"),
+    }
+}
+
+/// The sound's first captions, and its further ones as `language file`.
+fn captions_of(course: &Course) -> (Option<&str>, Vec<String>) {
+    let kind = &course.scenes[0].slides[0].objects[2].kind;
+    let tracks = kind.caption_tracks().iter();
+    (
+        kind.captions(),
+        tracks
+            .map(|track| format!("{} {}", track.language, track.src))
+            .collect(),
+    )
+}
+
+fn set_tracks(course: &mut Course, tracks: serde_json::Value) {
+    if let ObjectKind::Audio { caption_tracks, .. } =
+        &mut course.scenes[0].slides[0].objects[2].kind
+    {
+        *caption_tracks = serde_json::from_value(tracks).unwrap();
+    }
+}
+
+const CAPTIONS_ONLY: [LanguagePart; 3] = [
+    LanguagePart::Slides,
+    LanguagePart::Media,
+    LanguagePart::Player,
+];
+
+#[test]
+fn a_part_that_is_off_shows_the_main_language() {
+    let c = french_without(&[LanguagePart::Slides, LanguagePart::Media]);
+    let french = course_in_language(&c, "fr").unwrap();
+    assert_eq!(text_of(&french), "Read");
+    assert_eq!(picture_of(&french), "a.png");
+    assert_eq!(french.slide("s1").unwrap().title, "Bonjour");
+    assert_eq!(french.chrome_string("nextSlide"), "En avant");
+    assert_eq!(captions_of(&french), (Some("v-fr.vtt"), vec![]));
+    assert_eq!(french.language.as_deref(), Some("fr"));
+    assert_eq!(french.picked_language(), "fr");
+    assert_eq!(french.slides_language(), Some("en"));
+    assert_eq!(french.captions_language(), Some("fr"));
+    assert_eq!(french.first_error(), None);
+}
+
+#[test]
+fn player_off_keeps_the_main_labels() {
+    let c = french_without(&[LanguagePart::Player]);
+    let french = course_in_language(&c, "fr").unwrap();
+    assert_eq!(french.language.as_deref(), Some("en"));
+    assert_eq!(french.picked_language(), "fr");
+    assert_eq!(french.slides_language(), Some("fr"));
+    assert_eq!(french.chrome_string("nextSlide"), "Onward");
+    assert_eq!(french.slide("s1").unwrap().title, "Hello");
+    assert_eq!(text_of(&french), "Lisez");
+    assert_eq!(picture_of(&french), "a-fr.png");
+}
+
+#[test]
+fn all_parts_on_resolves_as_before() {
+    let french = course_in_language(&french_without(&[]), "fr").unwrap();
+    assert!(french.shown.is_none());
+    assert_eq!(french.picked_language(), "fr");
+    assert_eq!(french.slides_language(), Some("fr"));
+    assert_eq!(text_of(&french), "Lisez");
+    // Which file a picture shows is no language of the course.
+    let c = french_without(&[LanguagePart::Media]);
+    assert!(course_in_language(&c, "fr").unwrap().shown.is_none());
+}
+
+#[test]
+fn a_captions_only_language_is_a_caption_track_and_not_a_choice() {
+    let mut c = french_without(&CAPTIONS_ONLY);
+    c.languages[0].name = Some("Fran\u{e7}ais (sous-titres)".to_owned());
+    c.languages.push(CourseLanguage::new("it"));
+    c.languages[1].off = CAPTIONS_ONLY.into();
+    assert_eq!(c.language_choices().len(), 1);
+    assert!(!c.several_languages());
+    assert_eq!(c.best_language(&["fr".to_owned()]), "en");
+    assert!(c.course_language("fr").is_some());
+    assert!(course_for_language_package(&c, "fr").is_none());
+
+    let with_french = (Some("v.vtt"), vec!["fr v-fr.vtt".to_owned()]);
+    let main = course_in_language(&c, "en").unwrap();
+    assert_eq!(captions_of(&main), with_french);
+    let track = &main.scenes[0].slides[0].objects[2].kind.caption_tracks()[0];
+    assert_eq!(track.name, "Fran\u{e7}ais (sous-titres)");
+
+    let mut twice = c.clone();
+    apply_caption_parts(&mut twice);
+    let once = twice.clone();
+    apply_caption_parts(&mut twice);
+    assert_eq!(twice, once);
+
+    // A further language that is offered has it beside the main one.
+    c.languages[1].off.clear();
+    let italian = course_in_language(&c, "it").unwrap();
+    let tracks = vec!["en v.vtt".to_owned(), "fr v-fr.vtt".to_owned()];
+    assert_eq!(captions_of(&italian), (None, tracks));
+
+    // The clip's own track in that language stays.
+    set_tracks(&mut c, json!([{ "src": "own.vtt", "language": "FR" }]));
+    let main = course_in_language(&c, "en").unwrap();
+    assert_eq!(captions_of(&main).1, ["FR own.vtt"]);
+}
+
+#[test]
+fn a_clip_never_gets_more_caption_tracks_than_it_may_have() {
+    let mut c = french_without(&CAPTIONS_ONLY);
+    let french = c.languages.remove(0);
+    for i in 0..30 {
+        let mut language = french.clone();
+        language.tag = format!("fr-x{i}");
+        c.languages.push(language);
+    }
+    let main = course_in_language(&c, "en").unwrap();
+    assert_eq!(
+        captions_of(&main).1.len(),
+        coursecraft_course::MAX_CAPTION_TRACKS
+    );
+    assert_eq!(main.first_error(), None);
+}
+
+#[test]
+fn captions_off_takes_the_track_away() {
+    let mut c = french_without(&[LanguagePart::Captions]);
+    set_tracks(
+        &mut c,
+        json!([{ "src": "f.vtt", "language": "fr" }, { "src": "d.vtt", "language": "de" }]),
+    );
+    let expected = (Some("v.vtt"), vec!["de d.vtt".to_owned()]);
+    for tag in ["en", "fr"] {
+        let shown = course_in_language(&c, tag).unwrap();
+        assert_eq!(captions_of(&shown), expected, "{tag}");
+        assert_eq!(shown.captions_language(), Some("en"));
+    }
+    keep_shown_only(&mut c);
+    assert_eq!(captions_of(&c), expected);
+    assert!(
+        c.languages[0]
+            .media
+            .keys()
+            .all(|slot| slot.ends_with("image"))
+    );
+}
+
+#[test]
+fn captions_of_an_own_recording_go_with_it() {
+    let own = |off: &[LanguagePart]| {
+        let mut c = french_without(off);
+        let slot = "slide/s1/object/voice/audio";
+        set_language_file(&mut c, "fr", slot, Some("v-fr.mp3")).unwrap();
+        c
+    };
+    let main = (Some("v.vtt"), Vec::new());
+    let french = course_in_language(&own(&[LanguagePart::Media]), "fr").unwrap();
+    assert_eq!(captions_of(&french), main);
+    let mut c = own(&CAPTIONS_ONLY);
+    assert_eq!(captions_of(&course_in_language(&c, "en").unwrap()), main);
+    keep_shown_only(&mut c);
+    assert_eq!(captions_of(&c), main);
+    assert!(c.languages.is_empty());
+
+    // The recording goes from the package, and its captions with it: they
+    // must not come back when the player resolves what is left.
+    let mut c = own(&[LanguagePart::Media]);
+    keep_shown_only(&mut c);
+    assert!(c.languages[0].media.is_empty());
+    assert_eq!(captions_of(&course_in_language(&c, "fr").unwrap()), main);
+
+    let french = course_in_language(&own(&[]), "fr").unwrap();
+    assert_eq!(captions_of(&french), (Some("v-fr.vtt"), vec![]));
+}
+
+#[test]
+fn a_published_course_shows_the_same_in_every_language() {
+    for off in [
+        &[][..],
+        &[LanguagePart::Slides],
+        &[LanguagePart::Media],
+        &[LanguagePart::Player],
+        &[LanguagePart::Captions],
+        &[LanguagePart::Slides, LanguagePart::Captions],
+        &CAPTIONS_ONLY,
+    ] {
+        let mut c = french_without(off);
+        let mut german = c.languages[0].clone();
+        german.tag = "de".to_owned();
+        german.off = CAPTIONS_ONLY.into();
+        c.languages.push(german);
+        c.languages.push(CourseLanguage::new("it"));
+        let mut published = c.clone();
+        keep_shown_only(&mut published);
+        for (tag, _) in c.language_choices() {
+            assert_eq!(
+                course_in_language(&published, tag),
+                course_in_language(&c, tag),
+                "{off:?} in {tag}"
+            );
+        }
+        let stored = published.languages.iter();
+        assert!(
+            stored
+                .flat_map(|l| l.texts.keys().chain(l.media.keys()).map(move |id| (l, id)))
+                .all(|(l, id)| l.translates(coursecraft_course::language_part(id)))
+        );
+        assert!(published.course_language("de").is_none());
+    }
 }

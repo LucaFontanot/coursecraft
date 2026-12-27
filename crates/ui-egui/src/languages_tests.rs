@@ -127,3 +127,46 @@ fn removing_the_language_brings_the_main_one_back_to_the_canvas() {
     crate::canvas::start_inline_edit(&mut h.editor, &words);
     assert!(h.editor.ui.inline_edit.is_some());
 }
+
+#[test]
+fn a_captions_only_language_is_no_choice_and_its_captions_are_in_preview() {
+    let (mut h, _) = harness();
+    let slide = h.editor.selection.slide.clone();
+    let added = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "audio", "src": "voice.mp3", "captions": "voice.vtt" },
+                "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+            }),
+        )
+        .expect("adds a sound");
+    let sound = added["id"].as_str().expect("id").to_owned();
+    let slot = format!("slide/{slide}/object/{sound}/captions");
+    h.editor
+        .run(
+            "language.set_file",
+            json!({ "language": "it", "slot": slot, "src": "it.vtt" }),
+        )
+        .expect("stores");
+    h.idle_frame();
+    assert!(h.find_text("English").is_some(), "the language shown");
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": ["captions"] }),
+        )
+        .expect("updates");
+    h.idle_frame();
+    assert!(h.find_text("English").is_none());
+    h.editor.ui.publish.language = Some("it".to_owned());
+    let scope = coursecraft_course::PublishScope::default();
+    let published = h.editor.course_to_publish(&scope).expect("publishes");
+    assert_eq!(published.id, h.editor.session.course.id);
+
+    let preview = h.editor.shown_course();
+    let (object, _) = preview.slide(&slide).unwrap().object(&sound).unwrap();
+    assert_eq!(object.kind.caption_tracks()[0].src, "it.vtt");
+}

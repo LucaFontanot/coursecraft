@@ -1400,6 +1400,7 @@ fn slide_shell(course: &Course, slide: &Slide) -> Course {
         comments: Vec::new(),
         menu: None,
         languages: Vec::new(),
+        shown: None,
     }
 }
 

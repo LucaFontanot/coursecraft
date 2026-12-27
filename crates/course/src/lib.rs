@@ -86,7 +86,7 @@ pub use caption_style::{
 };
 pub use caption_tracks::{
     CaptionLanguage, CaptionLanguageOption, CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS,
-    MAX_CAPTION_TRACKS, caption_language_index, caption_languages,
+    MAX_CAPTION_TRACKS, apply_caption_parts, caption_language_index, caption_languages,
 };
 pub use chart::{
     CHART_DEFAULT_TEXT_SIZE, CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES,
@@ -267,8 +267,8 @@ pub use model::{
 pub use model::{
     CourseLanguage, LanguageFile, LanguagePart, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES,
     MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES,
-    MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES, Translation, language_part, match_language,
-    same_language_tag,
+    MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES, ShownLanguage, Translation, language_part,
+    match_language, same_language_tag,
 };
 pub use model::{
     CustomButton, CustomButtonPlace, CustomButtonStep, MAX_CUSTOM_BUTTON_LABEL_BYTES,

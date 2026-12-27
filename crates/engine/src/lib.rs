@@ -402,6 +402,7 @@ impl Session {
             comments: Vec::new(),
             menu: None,
             languages: Vec::new(),
+            shown: None,
         })
     }
 

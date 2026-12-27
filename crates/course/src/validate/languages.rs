@@ -11,6 +11,22 @@ use crate::{
 };
 
 pub(super) fn check_languages<'a>(course: &'a Course, cx: &mut Ctx<'a>) {
+    if let Some(shown) = &course.shown {
+        if !course.languages.is_empty() {
+            cx.err_at(
+                "shown",
+                "the course was made from one with several languages, to show one of them: it has no further ones",
+            );
+        }
+        for tag in [&shown.tag, &shown.slides, &shown.captions] {
+            if !is_language_tag_valid(tag) {
+                cx.err_at(
+                    "shown",
+                    format!("{tag:?} is not a language tag such as fr-CA"),
+                );
+            }
+        }
+    }
     if course.languages.is_empty() {
         return;
     }

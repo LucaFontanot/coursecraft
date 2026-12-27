@@ -115,16 +115,21 @@ impl<'c> Player<'c> {
             self.play_media(&object, &mut out);
         }
         out.push(Effect::LanguageChanged {
-            language: course.main_language().to_owned(),
+            language: course.picked_language().to_owned(),
         });
         Ok(out)
     }
 
-    /// The further language shown; `None` for the main one.
+    /// The further language picked, also when its player stays in the main one;
+    /// `None` for the main one.
     fn shown_language(&self) -> Option<String> {
-        (!std::ptr::eq(self.course, self.report))
-            .then(|| self.course.language.clone())
-            .flatten()
+        if std::ptr::eq(self.course, self.report) {
+            return None;
+        }
+        match &self.course.shown {
+            Some(shown) => Some(shown.tag.clone()),
+            None => self.course.language.clone(),
+        }
     }
 
     /// The learner picks the language that is shown. The progress may name
@@ -137,7 +142,7 @@ impl<'c> Player<'c> {
         }
         self.st.language = shown;
         vec![Effect::LanguageChanged {
-            language: self.course.main_language().to_owned(),
+            language: self.course.picked_language().to_owned(),
         }]
     }
 

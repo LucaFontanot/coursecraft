@@ -222,8 +222,11 @@ pub(super) fn language_update(s: &mut Session, p: &Json) -> Result<Json> {
     let tag: String = req(C, p, "language")?;
     language_mut(s, &tag)?;
     // Read before anything changes.
+    let mut switched_on = false;
     if let Some(off) = parts_param(C, p)? {
-        language_mut(s, &tag)?.off = off;
+        let language = language_mut(s, &tag)?;
+        switched_on = !language.off.is_subset(&off);
+        language.off = off;
     }
     if let Some(new_tag) = opt::<String>(C, p, "tag")? {
         let new_tag = new_tag.trim().to_owned();
@@ -238,6 +241,10 @@ pub(super) fn language_update(s: &mut Session, p: &Json) -> Result<Json> {
         plays_in(s, was_valid, &new_tag)?;
     } else {
         set_name(s, p, &tag)?;
+        // What was set while a part was off was not checked.
+        if switched_on {
+            plays_in(s, was_valid, &tag)?;
+        }
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)

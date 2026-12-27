@@ -41,8 +41,8 @@ pub use custom_buttons::{
 pub use languages::{
     CourseLanguage, LanguageFile, LanguagePart, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES,
     MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES,
-    MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES, Translation, language_part, match_language,
-    same_language_tag,
+    MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES, ShownLanguage, Translation, language_part,
+    match_language, same_language_tag,
 };
 pub use menu::{
     MAX_MENU_ENTRIES, MAX_MENU_LEVEL, MAX_MENU_TITLE_BYTES, MenuEntry, MenuNumbers, PlayerMenu,

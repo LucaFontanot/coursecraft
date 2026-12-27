@@ -1432,6 +1432,7 @@ fn shape_gallery_course_is_written_for_review() {
         comments: Vec::new(),
         menu: None,
         languages: Vec::new(),
+        shown: None,
     };
     let issues = course.validate();
     assert!(

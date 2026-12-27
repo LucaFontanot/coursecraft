@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Course, MediaRole, ObjectKind, Slide, is_language_tag_valid, known_languages,
-    language_own_name, same_language_tag,
+    Course, CourseLanguage, MediaRole, ObjectKind, Slide, apply_caption_parts,
+    is_language_tag_valid, known_languages, language_own_name, same_language_tag,
 };
 use coursecraft_format::languages::{
     LanguageText, TextState, component_text_prefix, course_for_language_package,
@@ -214,8 +214,18 @@ impl Editor {
             .languages
             .canvas_language(course)
             .and_then(|tag| course_in_language(course, tag))
-            .map_or(std::borrow::Cow::Borrowed(course), std::borrow::Cow::Owned)
+            .map_or_else(|| with_caption_parts(course), std::borrow::Cow::Owned)
     }
+}
+
+/// The course in its main language, with the caption tracks learners get.
+fn with_caption_parts(course: &Course) -> std::borrow::Cow<'_, Course> {
+    if !course.languages.iter().any(CourseLanguage::changes_tracks) {
+        return std::borrow::Cow::Borrowed(course);
+    }
+    let mut shown = course.clone();
+    apply_caption_parts(&mut shown);
+    std::borrow::Cow::Owned(shown)
 }
 
 impl Editor {
@@ -293,7 +303,7 @@ impl Editor {
 pub(crate) fn publish_row(editor: &mut Editor, ui: &mut Ui, form: &dialog::Form, busy: bool) {
     use crate::publish::{PublishDestination, PublishStandard};
     let course = &editor.session.course;
-    if course.languages.is_empty() {
+    if !course.several_languages() {
         return;
     }
     let publish = &editor.ui.publish;
@@ -1140,7 +1150,7 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
 
 /// The status bar's language button. A course in one language has none.
 pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui) {
-    if editor.session.course.languages.is_empty() || ui.available_width() < 140.0 {
+    if !editor.session.course.several_languages() || ui.available_width() < 140.0 {
         return;
     }
     let choices: Vec<(String, String)> = editor

@@ -479,6 +479,7 @@ fn saved_language<'a>(course: &'a Course, st: &PlayerState) -> Option<&'a str> {
     let tag = st.language.as_deref()?;
     course
         .course_language(tag)
+        .filter(|language| language.is_offered())
         .map(|language| language.tag.as_str())
         .filter(|tag| tag.len() <= coursecraft_course::MAX_LANGUAGE_TAG_BYTES)
 }
@@ -1201,6 +1202,7 @@ pub(super) fn decode(
         .language
         .as_deref()
         .and_then(|tag| course.course_language(tag))
+        .filter(|language| language.is_offered())
         .map(|language| language.tag.clone());
     apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
     apply_question_clocks(&slides, mapped, &saved.question_clocks, strict, &mut st)?;

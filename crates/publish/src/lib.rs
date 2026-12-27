@@ -2345,7 +2345,7 @@ fn prepare_published_course_json(
 ) -> String {
     // Unused masters, and translations no learner sees, were left out, so the
     // course as written is stale.
-    let pruned = course.masters.len() < authored.masters.len() || !course.languages.is_empty();
+    let pruned = course.masters.len() < authored.masters.len() || !authored.languages.is_empty();
     // A review copy keeps its comments (earlier rounds show) but still loses
     // any external LRS settings: reviewers must never receive an endpoint key.
     let keep_lrs = !for_review && supports_external_lrs(standard);
@@ -3179,14 +3179,19 @@ impl EmbedState {
         };
         let mut english = Vec::new();
         let shown = languages::shown_labels(&self.course);
-        let several = !self.course.languages.is_empty();
+        let several = self.course.several_languages();
         if uncovered(&main_labels(&self.course, several)) {
             self.course.player.english_labels = true;
             let language =
                 coursecraft_course::player_label_language(self.course.language.as_deref());
             english.push(language.to_owned());
         }
-        for (language, shown) in self.course.languages.iter_mut().zip(&shown) {
+        let labelled = self
+            .course
+            .languages
+            .iter_mut()
+            .filter(|language| languages::has_labels(language));
+        for (language, shown) in labelled.zip(&shown) {
             if uncovered(&main_labels(shown, several)) {
                 language.english_labels = true;
                 let language = coursecraft_course::player_label_language(Some(&language.tag));
@@ -3807,7 +3812,7 @@ fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String>
 
 /// The built-in player labels the course shows in any of its languages.
 fn built_in_labels(course: &Course) -> Vec<String> {
-    let several = !course.languages.is_empty();
+    let several = course.several_languages();
     let mut labels = main_labels(course, several);
     for shown in languages::shown_labels(course) {
         labels.extend(main_labels(&shown, several));
@@ -3839,7 +3844,7 @@ fn main_labels(course: &Course, several: bool) -> Vec<String> {
 #[must_use]
 pub fn labels_need_english(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
     let mut seen = HashSet::new();
-    let mut missing: Vec<char> = main_labels(course, !course.languages.is_empty())
+    let mut missing: Vec<char> = main_labels(course, course.several_languages())
         .iter()
         .flat_map(|label| label.chars())
         .filter(|&ch| {

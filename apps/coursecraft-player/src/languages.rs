@@ -24,10 +24,10 @@ pub struct Languages {
 }
 
 impl Languages {
-    /// `None` for a course in one language.
+    /// `None` for a course learners cannot choose the language of.
     #[must_use]
     pub fn new(authored: Course) -> Option<Self> {
-        (!authored.languages.is_empty()).then(|| Self {
+        authored.several_languages().then(|| Self {
             authored,
             shown: BTreeMap::new(),
         })
@@ -38,7 +38,12 @@ impl Languages {
         if same_language_tag(main.main_language(), tag) {
             return Some(main);
         }
-        let tag = self.authored.course_language(tag)?.tag.clone();
+        let tag = self
+            .authored
+            .course_language(tag)
+            .filter(|language| language.is_offered())?
+            .tag
+            .clone();
         if let Some(&course) = self.shown.get(&tag) {
             return Some(course);
         }
@@ -232,6 +237,7 @@ fn session_tag(value: &str) -> Option<String> {
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
+    use coursecraft_course::{CourseLanguage, LanguagePart};
     use coursecraft_logic::Input;
 
     fn course() -> Course {
@@ -306,6 +312,76 @@ mod tests {
         playing.offer_languages(one, &["it".to_owned()]);
         assert!(playing.languages.is_none());
         assert!(!playing.frame.languages.offered());
+    }
+
+    #[test]
+    fn a_language_for_captions_only_is_not_offered() {
+        let mut one = course();
+        one.languages[0].off = [
+            LanguagePart::Slides,
+            LanguagePart::Media,
+            LanguagePart::Player,
+        ]
+        .into();
+        let mut playing = Playing::from_course(one.clone(), false).unwrap();
+        playing.offer_languages(one.clone(), &["it".to_owned()]);
+        assert!(playing.languages.is_none());
+        assert!(!playing.frame.languages.offered());
+
+        // Beside one that is offered it cannot be shown either.
+        one.languages.push(CourseLanguage::new("fr"));
+        let mut playing = Playing::from_course(one.clone(), false).unwrap();
+        playing.offer_languages(one, &["it".to_owned()]);
+        assert_eq!(playing.frame.languages.choices.len(), 2);
+        playing.show_language("it", None);
+        assert_eq!(playing.player.course().picked_language(), "en");
+        assert_eq!(playing.player.state().language, None);
+    }
+
+    #[test]
+    fn the_globe_marks_the_picked_language_when_the_player_stays_in_the_main_one() {
+        let mut two = course();
+        two.languages[0].off = [LanguagePart::Player].into();
+        let mut playing = Playing::from_course(two.clone(), false).unwrap();
+        playing.offer_languages(two, &["it".to_owned()]);
+        assert_eq!(playing.player.course().main_language(), "en");
+        assert_eq!(playing.player.course().picked_language(), "it");
+        assert_eq!(playing.frame.languages.current, 1);
+        assert_eq!(playing.player.state().language.as_deref(), Some("it"));
+        playing.handle_input(&Input::Start, None);
+        playing.show_language("en", None);
+        assert_eq!(playing.frame.languages.current, 0);
+        assert_eq!(playing.player.state().language, None);
+    }
+
+    #[test]
+    fn a_course_file_played_as_written_has_the_caption_tracks() {
+        let mut one = course();
+        one.scenes[0].slides[0].objects.push(
+            serde_json::from_value(serde_json::json!({
+                "id": "voice", "frame": { "x": 0, "y": 0, "w": 40, "h": 40 },
+                "kind": { "type": "audio", "src": "v.mp3", "captions": "v.vtt" }
+            }))
+            .unwrap(),
+        );
+        one.languages[0].off = [
+            LanguagePart::Slides,
+            LanguagePart::Media,
+            LanguagePart::Player,
+        ]
+        .into();
+        one.languages[0].media.insert(
+            "slide/s1/object/voice/captions".to_owned(),
+            coursecraft_course::LanguageFile {
+                source: None,
+                src: "it.vtt".to_owned(),
+            },
+        );
+        let text = one.to_json().unwrap();
+        let loaded = crate::load::parse_for_play(&text, "course.json").unwrap();
+        assert!(loaded.authored.is_none());
+        let sound = &loaded.play.scenes[0].slides[0].objects[0].kind;
+        assert_eq!(sound.caption_tracks()[0].src, "it.vtt");
     }
 
     #[test]

@@ -4,7 +4,9 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use coursecraft_course::{Course, CourseLanguage, ObjectKind, Slide, visit_language_media};
+use coursecraft_course::{
+    Course, CourseLanguage, LanguagePart, ObjectKind, Slide, visit_language_media,
+};
 use coursecraft_format::languages::{
     course_for_language_package, course_in_language, keep_shown_only,
 };
@@ -23,8 +25,8 @@ pub struct LanguagePackage {
     pub course: Course,
 }
 
-/// The course as one package per language: the main one first. A course in one
-/// language gives itself.
+/// The course as one package per language learners can pick: the main one first.
+/// A course in one language gives itself.
 ///
 /// The main language keeps the course's id. A further one has the id with its
 /// tag after it, so an LMS that holds several of the packages keeps their
@@ -45,7 +47,7 @@ pub fn language_packages(course: &Course) -> Vec<LanguagePackage> {
 }
 
 /// `course` without the translations and files a learner cannot see: those out
-/// of date, and those for something that is gone.
+/// of date, those for something that is gone, and those of a part that is off.
 pub(crate) fn shown_only(course: Cow<'_, Course>) -> Cow<'_, Course> {
     if course.languages.is_empty() {
         return course;
@@ -176,11 +178,11 @@ pub(crate) fn rename_captions(
 /// walk over its texts meets all the characters a package has to draw. For
 /// reading only: the ids repeat. Its languages stay, for [`shown_labels`].
 pub(crate) fn all_texts(course: &Course) -> Cow<'_, Course> {
-    if course.languages.is_empty() {
+    if !course.several_languages() {
         return Cow::Borrowed(course);
     }
     let mut all = course.clone();
-    for language in &course.languages {
+    for language in course.offered_languages() {
         let Some(shown) = course_in_language(course, &language.tag) else {
             continue;
         };
@@ -202,9 +204,15 @@ pub(crate) fn all_texts(course: &Course) -> Cow<'_, Course> {
     Cow::Owned(all)
 }
 
-/// For each further language, a course with nothing but its player labels.
+/// Whether the player's labels are in this language when it is picked.
+pub(crate) fn has_labels(language: &CourseLanguage) -> bool {
+    language.translates(LanguagePart::Player)
+}
+
+/// For each further language that [`has_labels`], a course with nothing but
+/// its player labels.
 pub(crate) fn shown_labels(course: &Course) -> Vec<Course> {
-    if course.languages.is_empty() {
+    if !course.several_languages() {
         return Vec::new();
     }
     let mut labels = course.clone();
@@ -225,6 +233,7 @@ pub(crate) fn shown_labels(course: &Course) -> Vec<Course> {
     course
         .languages
         .iter()
+        .filter(|language| has_labels(language))
         .filter_map(|language| course_in_language(&labels, &language.tag))
         .collect()
 }
@@ -238,12 +247,15 @@ pub(crate) fn label_in_all(course: &Course, labels: &[Course], key: &str) -> Str
     out
 }
 
-/// The names the learner's list of languages shows.
+/// The names the learner's list of languages shows, and those the captions menu
+/// has for languages that translate only captions.
 pub(crate) fn names(course: &Course) -> impl Iterator<Item = String> + '_ {
-    let several = !course.languages.is_empty();
+    let several = course.several_languages();
+    let captions = course.languages.iter().filter(|l| !l.is_offered());
     course
         .language_choices()
         .into_iter()
         .filter(move |_| several)
         .map(|(_, name)| name.to_owned())
+        .chain(captions.map(|language| language.display_name().to_owned()))
 }

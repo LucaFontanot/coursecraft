@@ -140,6 +140,7 @@ pub fn save_template_with_layouts(
         comments: Vec::new(),
         menu: None,
         languages: Vec::new(),
+        shown: None,
         resources: Vec::new(),
         glossary: Vec::new(),
         quizzes: Vec::new(),

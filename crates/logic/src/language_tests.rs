@@ -1,6 +1,6 @@
 //! A course shown in another language than its main one.
 
-use coursecraft_course::{Course, CourseLanguage, ObjectKind, Value};
+use coursecraft_course::{Course, CourseLanguage, LanguagePart, ObjectKind, ShownLanguage, Value};
 use serde_json::json;
 
 use crate::{
@@ -402,4 +402,67 @@ fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
         object: "film".into(),
         ms: 1000,
     }));
+}
+
+#[test]
+fn the_picked_language_is_saved_when_the_player_is_in_the_main_one() {
+    let mut main = main_course();
+    main.languages[0] = CourseLanguage::new("fr");
+    main.languages[0].off = [LanguagePart::Player].into();
+    let mut french = italian(&main);
+    french.language = Some("en".to_owned());
+    french.shown = Some(ShownLanguage {
+        tag: "fr".to_owned(),
+        slides: "fr".to_owned(),
+        captions: "fr".to_owned(),
+    });
+    let mut player = started(&main);
+    let effects = player.change_language(&french).unwrap();
+    assert_eq!(
+        effects.last(),
+        Some(&Effect::LanguageChanged {
+            language: "fr".into()
+        })
+    );
+    assert_eq!(player.state().language.as_deref(), Some("fr"));
+    assert!(player.change_language(&french).unwrap().is_empty());
+    let saved = encode_suspend(&main, player.state());
+    let back = decode_suspend(&main, &saved).unwrap();
+    assert_eq!(back.language.as_deref(), Some("fr"));
+}
+
+#[test]
+fn progress_in_a_language_no_longer_offered_opens_in_the_main_one() {
+    let main = main_course();
+    let other = italian(&main);
+    let mut player = started(&main);
+    player.change_language(&other).unwrap();
+    player.handle(&Input::Next);
+    player.handle(&Input::TextEntered {
+        text: "cane".into(),
+    });
+    player.handle(&Input::Submit);
+    assert!(player.state().answers["q1"].correct);
+    let saved = encode_suspend(&main, player.state());
+
+    let mut captions_only = main.clone();
+    captions_only.languages[0].off = [
+        LanguagePart::Slides,
+        LanguagePart::Media,
+        LanguagePart::Player,
+    ]
+    .into();
+    let mut gone = main.clone();
+    gone.languages.clear();
+    for now in [captions_only, gone] {
+        let state = decode_suspend(&now, &saved).unwrap();
+        assert_eq!(state.language, None);
+        assert_eq!(state.slide, player.state().slide);
+        assert_eq!(state.answers, player.state().answers);
+        // Nor is it saved again.
+        let mut kept = state.clone();
+        kept.language = Some("it".to_owned());
+        assert_eq!(encode_suspend(&now, &kept), encode_suspend(&now, &state));
+        assert!(Player::resume(&now, state).is_ok());
+    }
 }

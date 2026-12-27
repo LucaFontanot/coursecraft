@@ -208,7 +208,7 @@ pub fn language_file_state(file: &LanguageFile, current: &str) -> LanguageFileSt
 }
 
 /// The file to put in a slot that holds `current`, if there is one.
-fn replacement<'a>(
+pub(crate) fn replacement<'a>(
     files: &'a BTreeMap<String, LanguageFile>,
     slot: &str,
     current: &str,
@@ -226,14 +226,14 @@ fn replacement<'a>(
 /// A replaced sound or video is a finished clip: it plays whole, and the cue
 /// points keep their time from the start of the clip as it is heard.
 ///
-/// `course.language` is the language of the files and `main` the one the course was in: the
-/// captions a clip has in several languages change places by them.
+/// [`Course::captions_language`] is the language of the captions now and `main` the one the
+/// course was in: the captions a clip has in several languages change places by them.
 pub fn apply_language_media(
     course: &mut Course,
     main: &str,
     files: &BTreeMap<String, LanguageFile>,
 ) {
-    let language = course.main_language().to_owned();
+    let language = course.captions_language().unwrap_or("en").to_owned();
     let shown = CaptionsShown {
         main,
         language: &language,

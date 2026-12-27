@@ -2406,7 +2406,8 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             }
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
-                check_caption_tracks(cx, course.main_language(), caption_tracks, &o.id);
+                let language = course.captions_language().unwrap_or("en");
+                check_caption_tracks(cx, language, caption_tracks, &o.id);
             }
             if !cx.should_stop() {
                 check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);
@@ -2559,7 +2560,8 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             check_media_src(cx, src);
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
-                check_caption_tracks(cx, course.main_language(), caption_tracks, &o.id);
+                let language = course.captions_language().unwrap_or("en");
+                check_caption_tracks(cx, language, caption_tracks, &o.id);
                 check_narration(cx, narration.as_deref(), &o.id);
             }
             if !cx.should_stop() {

@@ -167,6 +167,36 @@ impl CourseLanguage {
             .any(|part| part != LanguagePart::Captions && self.translates(part))
     }
 
+    /// Whether it changes the caption tracks of the clips: see
+    /// [`crate::apply_caption_parts`].
+    #[must_use]
+    pub fn changes_tracks(&self) -> bool {
+        !self.translates(LanguagePart::Captions) || !self.is_offered()
+    }
+
+    /// Whether the file it holds for a media slot is one learners may get: its
+    /// part is on. Captions made for a recording of the language's own go with
+    /// that recording, because their times are of no other.
+    #[must_use]
+    pub fn uses_slot(&self, slot: &str) -> bool {
+        let part = language_part(slot);
+        self.translates(part)
+            && !(part == LanguagePart::Captions
+                && !self.translates(LanguagePart::Media)
+                && self.has_recording_for(slot))
+    }
+
+    /// Whether it holds a sound or video for the clip of a captions slot.
+    fn has_recording_for(&self, captions_slot: &str) -> bool {
+        captions_slot.strip_suffix("/captions").is_some_and(|clip| {
+            ["audio", "video"].iter().any(|kind| {
+                self.media
+                    .get(&format!("{clip}/{kind}"))
+                    .is_some_and(|file| !file.src.trim().is_empty())
+            })
+        })
+    }
+
     /// The name learners see: the author's, else the language's own name,
     /// else the tag.
     #[must_use]
@@ -193,6 +223,19 @@ impl CourseLanguage {
         });
         texts.chain(media).fold(0, usize::saturating_add)
     }
+}
+
+/// The languages a resolved course is in, when a part of the one the learner
+/// picked stays in the main one. [`Course::language`] is the player's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShownLanguage {
+    /// The language picked.
+    pub tag: String,
+    /// The language of the texts on the slides.
+    pub slides: String,
+    /// The language of the captions a clip starts with.
+    pub captions: String,
 }
 
 /// Whether two language tags are the same: case and `_` for `-` do not count.
@@ -284,15 +327,58 @@ impl Course {
             .find(|language| same_language_tag(&language.tag, tag))
     }
 
+    /// The further languages learners can pick for the course.
+    pub fn offered_languages(&self) -> impl Iterator<Item = &CourseLanguage> {
+        self.languages
+            .iter()
+            .filter(|language| language.is_offered())
+    }
+
+    /// Whether learners can choose the language: a further one is offered.
+    /// One that translates only captions is chosen in the captions menu.
+    #[must_use]
+    pub fn several_languages(&self) -> bool {
+        self.offered_languages().next().is_some()
+    }
+
+    /// The language the learner picked, also when the player's own texts stay
+    /// in the main one.
+    #[must_use]
+    pub fn picked_language(&self) -> &str {
+        self.shown
+            .as_ref()
+            .map_or_else(|| self.main_language(), |shown| &shown.tag)
+    }
+
+    /// The language of the texts on the slides; `None` when the course names
+    /// none.
+    #[must_use]
+    pub fn slides_language(&self) -> Option<&str> {
+        self.shown
+            .as_ref()
+            .map(|shown| shown.slides.as_str())
+            .or(self.language.as_deref())
+    }
+
+    /// The language of the captions a clip starts with; `None` when the course
+    /// names none.
+    #[must_use]
+    pub fn captions_language(&self) -> Option<&str> {
+        self.shown
+            .as_ref()
+            .map(|shown| shown.captions.as_str())
+            .or(self.language.as_deref())
+    }
+
     /// Every language a learner can pick, main language first, as
-    /// `(tag, name)`. One entry for a course in one language.
+    /// `(tag, name)`. One entry when there is no choice. A language that
+    /// translates only captions is not among them.
     #[must_use]
     pub fn language_choices(&self) -> Vec<(&str, &str)> {
         let main = self.main_language();
         std::iter::once((main, crate::language_own_name(main).unwrap_or(main)))
             .chain(
-                self.languages
-                    .iter()
+                self.offered_languages()
                     .map(|language| (language.tag.as_str(), language.display_name())),
             )
             .collect()
@@ -303,7 +389,10 @@ impl Course {
     #[must_use]
     pub fn best_language<'a>(&'a self, wanted: &[String]) -> &'a str {
         let offered: Vec<&str> = std::iter::once(self.main_language())
-            .chain(self.languages.iter().map(|language| language.tag.as_str()))
+            .chain(
+                self.offered_languages()
+                    .map(|language| language.tag.as_str()),
+            )
             .collect();
         wanted
             .iter()

@@ -598,6 +598,11 @@ pub struct Course {
     /// Omitted when empty, so a course in one language stays byte-identical.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub languages: Vec<super::languages::CourseLanguage>,
+    /// Which languages a course made from one with several is in, when they
+    /// are not all [`Course::language`]. Written by resolution only, and
+    /// refused beside `languages`. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shown: Option<super::languages::ShownLanguage>,
 }
 
 /// Most review comments a course may hold.

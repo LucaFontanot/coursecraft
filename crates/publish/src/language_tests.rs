@@ -7,7 +7,7 @@ use super::transcode_tests::{
 };
 use super::*;
 use coursecraft_codecs::Preset;
-use coursecraft_course::{CourseLanguage, LanguageFile, Translation};
+use coursecraft_course::{CourseLanguage, LanguageFile, LanguagePart, Translation};
 use std::collections::BTreeSet;
 
 fn translation(source: &str, text: &str) -> Translation {
@@ -268,4 +268,134 @@ fn the_players_font_is_kept_whole() {
     assert!(chars(&course).is_some(), "nothing draws with it");
     course.theme.player.font = Some("example sans".to_owned());
     assert!(chars(&course).is_none(), "names and notes can be anything");
+}
+
+const CAPTIONS_ONLY: [LanguagePart; 3] = [
+    LanguagePart::Slides,
+    LanguagePart::Media,
+    LanguagePart::Player,
+];
+
+/// A sound with a removed part, English captions, and French ones in a
+/// language that translates nothing else.
+fn course_with_french_captions() -> Course {
+    let mut course = crate::tests::minimal_course("Course");
+    course.scenes[0].slides[0].objects.push(audio_with(
+        "a1",
+        "voice.wav",
+        serde_json::json!({
+            "captions": "cap.vtt",
+            "cuts": [{ "start_ms": 1000, "end_ms": 2000 }]
+        }),
+    ));
+    let mut french = CourseLanguage::new("fr");
+    french.off = CAPTIONS_ONLY.into();
+    french.media.insert(
+        "slide/slide1/object/a1/captions".into(),
+        language_file("cap.vtt", "fr.vtt"),
+    );
+    french
+        .texts
+        .insert("slide/slide1/title".into(), translation("Slide 1", "Un"));
+    course.languages.push(french);
+    course
+}
+
+#[test]
+fn a_captions_only_language_has_no_package_and_is_in_every_other() {
+    let mut course = course_with_french_captions();
+    let tags = |course: &Course| -> Vec<String> {
+        let packages = language_packages(course);
+        assert!(packages.iter().all(|package| {
+            let object = &package.course.scenes[0].slides[0].objects;
+            let tracks = object.last().expect("sound").kind.caption_tracks();
+            tracks.iter().any(|track| track.src == "fr.vtt")
+        }));
+        packages.into_iter().map(|package| package.tag).collect()
+    };
+    assert_eq!(tags(&course), ["en"]);
+
+    let cues = |text: &str| format!("WEBVTT\n\n00:02.500 --> 00:03.000\n{text}\n").into_bytes();
+    with_output(&mut course, Some(OutputQuality::preset(Preset::Original)));
+    let media = media_of(&[
+        ("voice.wav", ladder_wav()),
+        ("cap.vtt", cues("After")),
+        ("fr.vtt", cues("Suite")),
+    ]);
+    let files = build_with(&course, &media, Some(&KeptBytes)).expect("builds");
+    let packaged = packaged_course(&files);
+    assert!(packaged.languages.is_empty());
+    let sound = packaged.scenes[0].slides[0].objects.last().expect("sound");
+    let track = &sound.kind.caption_tracks()[0];
+    assert_eq!(track.language, "fr");
+    let french = package_file(&files, &track.src);
+    assert!(
+        french.contains("00:01.500 --> 00:02.000\nSuite"),
+        "{french}"
+    );
+
+    course.languages.push(CourseLanguage::new("it"));
+    assert_eq!(tags(&course), ["en", "it"]);
+}
+
+#[test]
+fn a_package_holds_nothing_of_a_part_that_is_off() {
+    let mut course = crate::tests::minimal_course("Course");
+    course.scenes[0].slides[0].objects.push(audio_with(
+        "a1",
+        "voice.wav",
+        serde_json::json!({ "captions": "cap.vtt" }),
+    ));
+    let mut french = CourseLanguage::new("fr");
+    french.off = [LanguagePart::Media, LanguagePart::Player].into();
+    french
+        .texts
+        .insert("slide/slide1/title".into(), translation("Slide 1", "Un"));
+    for (kind, source, src) in [
+        ("audio", "voice.wav", "voice-fr.wav"),
+        ("captions", "cap.vtt", "fr.vtt"),
+    ] {
+        french.media.insert(
+            format!("slide/slide1/object/a1/{kind}"),
+            language_file(source, src),
+        );
+    }
+    course.languages.push(french);
+    let cues = b"WEBVTT\n\n00:00.500 --> 00:01.000\nWords\n".to_vec();
+    let media = media_of(&[
+        ("voice.wav", ladder_wav()),
+        ("voice-fr.wav", ladder_wav()),
+        ("cap.vtt", cues.clone()),
+        ("fr.vtt", cues),
+    ]);
+    let files = build_with(&course, &media, None).expect("builds");
+    let packaged = packaged_course(&files);
+    assert!(packaged.languages[0].texts.is_empty());
+    assert!(packaged.languages[0].media.is_empty());
+    assert!(file(&files, "media/voice-fr.wav").is_none());
+    assert!(file(&files, "media/fr.vtt").is_none());
+}
+
+#[test]
+fn labels_are_judged_only_for_the_languages_that_have_them() {
+    let mut course = crate::tests::minimal_course("Course");
+    let mut japanese = CourseLanguage::new("ja");
+    japanese.off = [LanguagePart::Player].into();
+    let mut thai = CourseLanguage::new("th");
+    thai.off = CAPTIONS_ONLY.into();
+    course.languages = vec![japanese, thai, CourseLanguage::new("ko")];
+    let mut chars: BTreeSet<char> = "\u{65e5}\u{672c}\u{8a9e}".chars().collect();
+    chars.extend("\u{e44}\u{e17}\u{e22}".chars());
+    let provider = OneFont(Arc::from(font_covering(&chars)));
+    let result = auto_embed_fonts(&course, Some(&provider));
+    let english: Vec<bool> = result
+        .course
+        .languages
+        .iter()
+        .map(|language| language.english_labels)
+        .collect();
+    assert_eq!(english, [false, false, true]);
+    assert!(!result.course.player.english_labels);
+    let thai = coursecraft_course::language_own_name("th").expect("name");
+    assert!(covered_by(&result, thai), "the captions menu names it");
 }

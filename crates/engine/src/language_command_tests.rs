@@ -452,3 +452,32 @@ fn a_menu_made_from_the_scenes_keeps_their_translated_titles() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(s.course, before, "one step");
 }
+
+#[test]
+fn a_part_comes_back_on_only_when_the_course_still_plays() {
+    let mut course = session().course;
+    course.scenes[0].slides[0].objects.push(
+        serde_json::from_value(json!({
+            "id": "voice", "frame": { "x": 0, "y": 0, "w": 40, "h": 40 },
+            "kind": { "type": "audio", "src": "v.mp3", "captions": "v.vtt" }
+        }))
+        .unwrap(),
+    );
+    let mut s = Session::new(course);
+    assert!(s.is_playable());
+    let parts = |parts: serde_json::Value| json!({ "language": "fr", "parts": parts });
+    // No caption file: refused while captions are on, kept while they are off.
+    let file = json!({ "language": "fr", "slot": "slide/s1/object/voice/captions",
+                       "src": "v-fr.txt" });
+    assert!(s.execute("language.set_file", &file).is_err());
+    s.execute("language.update", &parts(json!(["player"])))
+        .unwrap();
+    s.execute("language.set_file", &file).unwrap();
+    let before = s.course.clone();
+    for on in [json!(["player", "captions"]), json!(["captions"])] {
+        assert!(s.execute("language.update", &parts(on)).is_err());
+        assert_eq!(s.course, before);
+    }
+    s.execute("language.update", &parts(json!(["player", "media"])))
+        .unwrap();
+}

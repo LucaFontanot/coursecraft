@@ -6,14 +6,15 @@
 //! ordinary course in one language, which every player, renderer, check and
 //! publisher takes as it is.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use coursecraft_course::{
-    CHROME_STRINGS, Course, CourseLanguage, LanguageFile, LanguageFileState, MAX_COURSE_ID_CHARS,
-    MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MediaRole, Slide, Translation,
-    align_paragraph_starts, apply_language_media, is_language_tag_valid, language_file_state,
-    language_media_slots, player_label_language, same_language_tag, slide_media_slots,
-    word_bank_segments,
+    CHROME_STRINGS, Course, CourseLanguage, LanguageFile, LanguageFileState, LanguagePart,
+    MAX_COURSE_ID_CHARS, MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MediaRole,
+    ShownLanguage, Slide, Translation, align_paragraph_starts, apply_caption_parts,
+    apply_language_media, is_language_tag_valid, language_file_state, language_media_slots,
+    language_part, player_label_language, same_language_tag, slide_media_slots, word_bank_segments,
 };
 
 use crate::xliff::{
@@ -471,7 +472,8 @@ pub fn remove_unused(course: &mut Course) -> Vec<String> {
 /// Leave only what a published package uses: out-of-date and unused entries
 /// go, and files lose the note of what they replace (publish renames files).
 /// A package has no components, so a copy that follows one gets the
-/// component's translations as its own.
+/// component's translations as its own. Nothing of a part that is off stays,
+/// nor a language that translates only captions: its files are caption tracks.
 pub fn keep_shown_only(course: &mut Course) {
     let mut languages = std::mem::take(&mut course.languages);
     if languages.is_empty() {
@@ -489,6 +491,12 @@ pub fn keep_shown_only(course: &mut Course) {
         }
         course.drop_components();
     }
+    // After the texts of copies are found: a copy with other tracks than its
+    // component would no longer read as it.
+    course.languages = languages;
+    apply_caption_parts(course);
+    let mut languages = std::mem::take(&mut course.languages);
+    languages.retain(CourseLanguage::is_offered);
     {
         let sources: HashMap<String, String> = collect_units(course)
             .iter()
@@ -502,6 +510,7 @@ pub fn keep_shown_only(course: &mut Course) {
             let shown: HashSet<String> = language
                 .texts
                 .keys()
+                .filter(|id| language.translates(language_part(id)))
                 .filter(|id| {
                     sources.get(*id).is_some_and(|now| {
                         resolve(course, language, id, now).0 == TextState::Translated
@@ -510,6 +519,7 @@ pub fn keep_shown_only(course: &mut Course) {
                 .cloned()
                 .collect();
             language.texts.retain(|id, _| shown.contains(id));
+            language.media = used_files(language).into_owned();
             language.media.retain(|slot, file| {
                 slots
                     .get(slot)
@@ -521,6 +531,21 @@ pub fn keep_shown_only(course: &mut Course) {
         }
     }
     course.languages = languages;
+}
+
+/// The files of a language without those of the parts that are off.
+fn used_files(language: &CourseLanguage) -> Cow<'_, BTreeMap<String, LanguageFile>> {
+    if language.off.is_empty() {
+        return Cow::Borrowed(&language.media);
+    }
+    Cow::Owned(
+        language
+            .media
+            .iter()
+            .filter(|(slot, _)| language.uses_slot(slot))
+            .map(|(slot, file)| (slot.clone(), file.clone()))
+            .collect(),
+    )
 }
 
 /// The player labels a language starts with, before its own translations. A
@@ -542,6 +567,10 @@ fn starting_labels(course: &Course, tag: &str) -> BTreeMap<String, String> {
 /// the same ids and structure. The main language gives the course without its
 /// further languages. `None` when the course has no such language.
 ///
+/// A part the language leaves out ([`CourseLanguage::off`]) stays in the main
+/// language. The result's `language` is the player's; [`Course::shown`] names
+/// the others when they differ.
+///
 /// The caller validates the result before it plays or publishes it: the texts
 /// come from the file.
 #[must_use]
@@ -549,18 +578,26 @@ pub fn course_in_language(course: &Course, tag: &str) -> Option<Course> {
     let Some(language) = course.course_language(tag) else {
         return same_language_tag(course.main_language(), tag).then(|| {
             let mut out = course.clone();
+            apply_caption_parts(&mut out);
             out.languages = Vec::new();
             out
         });
     };
     let mut out = course.clone();
+    apply_caption_parts(&mut out);
     out.languages = Vec::new();
-    out.language = Some(language.tag.clone());
-    out.player.english_labels = language.english_labels;
-    out.strings = starting_labels(course, &language.tag);
+    if language.translates(LanguagePart::Player) {
+        out.language = Some(language.tag.clone());
+        out.player.english_labels = language.english_labels;
+        out.strings = starting_labels(course, &language.tag);
+    }
+    out.shown = shown_language(course, language);
     // Going through the course's own list, not the stored ids, means an id
     // that no longer exists is never looked up.
     for unit in collect_units(course) {
+        if !language.translates(language_part(&unit.id)) {
+            continue;
+        }
         let (_, Some(text)) = resolve(course, language, &unit.id, &unit.marked()) else {
             continue;
         };
@@ -571,13 +608,37 @@ pub fn course_in_language(course: &Course, tag: &str) -> Option<Course> {
         }
     }
     for part in following_texts(course) {
-        if let (_, Some(text)) = resolve(course, language, &part.from, &part.source) {
+        if language.translates(language_part(&part.id))
+            && let (_, Some(text)) = resolve(course, language, &part.from, &part.source)
+        {
             set_text(&mut out, &part.id, &text);
         }
     }
     align_entrances(course, &mut out);
-    apply_language_media(&mut out, course.main_language(), &language.media);
+    apply_language_media(&mut out, course.main_language(), &used_files(language));
     Some(out)
+}
+
+/// What the course in `language` is in, when a part that decides it is off.
+/// Pictures and sounds decide none.
+fn shown_language(course: &Course, language: &CourseLanguage) -> Option<ShownLanguage> {
+    let of = |part| {
+        if language.translates(part) {
+            language.tag.clone()
+        } else {
+            course.main_language().to_owned()
+        }
+    };
+    let decides = [
+        LanguagePart::Slides,
+        LanguagePart::Player,
+        LanguagePart::Captions,
+    ];
+    (!decides.into_iter().all(|part| language.translates(part))).then(|| ShownLanguage {
+        tag: language.tag.clone(),
+        slides: of(LanguagePart::Slides),
+        captions: of(LanguagePart::Captions),
+    })
 }
 
 /// The id of a package that holds only the further language `tag`: the
@@ -602,11 +663,16 @@ fn package_id(id: &str, tag: &str) -> String {
 
 /// The course to publish or write as one that is only in `tag`:
 /// [`course_in_language`], and a further language has a course id of its own.
-/// The main language keeps the course's.
+/// The main language keeps the course's. A language that translates only
+/// captions has no package: `None`.
 #[must_use]
 pub fn course_for_language_package(course: &Course, tag: &str) -> Option<Course> {
+    let further = course.course_language(tag);
+    if further.is_some_and(|language| !language.is_offered()) {
+        return None;
+    }
     let mut out = course_in_language(course, tag)?;
-    if let Some(language) = course.course_language(tag) {
+    if let Some(language) = further {
         out.id = package_id(&course.id, &language.tag);
     }
     Some(out)

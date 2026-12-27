@@ -576,6 +576,7 @@ impl Pack {
             comments: Vec::new(),
             menu: None,
             languages: Vec::new(),
+            shown: None,
         };
         let shell = blank_master(MASTER.to_owned(), self.name.to_owned(), None);
         let master = build_master(&course, &shell, false, self);

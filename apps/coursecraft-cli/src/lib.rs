@@ -2134,7 +2134,7 @@ fn run_publish_in(
         .to_json_compact()
         .map_err(|e| e.to_string())?;
     if standard == StandardArg::Cartridge {
-        if !published_course.languages.is_empty() {
+        if published_course.several_languages() {
             eprintln!(
                 "warning: a cartridge holds one language; this one has the course's own. Use --language for another."
             );

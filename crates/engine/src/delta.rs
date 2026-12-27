@@ -1166,6 +1166,8 @@ impl CourseHeaderSnapshot {
             build_id,
             comments,
             languages,
+            // No command changes it.
+            shown: _,
         } = course;
         Self {
             schema_version: *schema_version,
@@ -1254,6 +1256,8 @@ impl CourseHeaderSnapshot {
             build_id,
             comments,
             languages,
+            // No command changes it.
+            shown: _,
         } = course;
         *schema_version = s_schema_version;
         *id = s_id;
@@ -1373,6 +1377,8 @@ impl CourseHeaderPatch {
             build_id: a_build_id,
             comments: a_comments,
             languages: a_languages,
+            // No command changes it.
+            shown: _,
         } = after;
 
         let mut changed = false;
@@ -1464,6 +1470,8 @@ impl CourseHeaderPatch {
             build_id,
             comments,
             languages,
+            // No command changes it.
+            shown: _,
         } = course;
         swap_if_some(p_schema_version, schema_version);
         swap_if_some(p_id, id);
@@ -2340,6 +2348,8 @@ impl CourseDelta {
             build_id: b_build_id,
             comments: b_comments,
             languages: b_languages,
+            // No command changes it.
+            shown: _,
         } = before;
 
         let header_snap = CourseHeaderSnapshot {

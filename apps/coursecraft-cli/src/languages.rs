@@ -82,7 +82,7 @@ pub(crate) fn publish(args: &Publish, language: Option<&str>, each: bool) -> Res
         return run(language, args.out.clone(), args.out_dir.clone());
     }
     let course = load_project_any(&args.course)?.course;
-    if course.languages.is_empty() {
+    if !course.several_languages() {
         return run_publish(
             args.course.clone(),
             args.player.clone(),

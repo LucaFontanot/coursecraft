@@ -71,6 +71,7 @@ fn minimal_course(title: &str) -> Course {
         comments: Vec::new(),
         menu: None,
         languages: Vec::new(),
+        shown: None,
     }
 }
 

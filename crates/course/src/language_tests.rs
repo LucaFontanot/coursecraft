@@ -109,6 +109,21 @@ fn a_language_must_translate_something() {
 }
 
 #[test]
+fn a_course_shown_in_one_language_has_no_further_ones() {
+    let shown = json!({"tag": "fr", "slides": "en", "captions": "fr"});
+    let one = course(json!({"language": "fr", "shown": shown}));
+    assert_eq!(errors(&one), Vec::<String>::new());
+    assert_eq!(one.slides_language(), Some("en"));
+    let several = course(json!({"shown": shown, "languages": [{"tag": "it"}]}));
+    let found = errors(&several);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("/shown"), "{found:?}");
+    let bad = json!({"tag": "../x", "slides": "en", "captions": "fr"});
+    assert_eq!(errors(&course(json!({"shown": bad}))).len(), 1);
+    assert!(!course(json!({})).to_json().unwrap().contains("shown"));
+}
+
+#[test]
 fn the_best_language_is_exact_then_the_same_base_and_script() {
     let many = course(json!({"languages": [
         {"tag": "it"}, {"tag": "pt-BR"}, {"tag": "zh-Hans"}, {"tag": "fr"}, {"tag": "fr-CA"}
