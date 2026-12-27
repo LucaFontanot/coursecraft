@@ -180,7 +180,7 @@ options, axes, series or slice colours, font, text size, text colour and backgro
 
 | Group | Control | Kind | Action | Status | Notes |
 |---|---|---|---|---|---|
-| Type ↘ | Chart Type ▾ | LS | `chart.set_options` `{chart_kind}` | ✅ | menu only: Column, Stacked column, Bar, Stacked bar, Line, Pie, Doughnut |
+| Type ↘ | Chart Type ▾ | LS | `chart.set_options` `{chart_kind}` | ✅ | menu only: Column chart, Stacked column chart, Bar chart, Stacked bar chart, Line chart, Pie chart, Doughnut chart |
 | Data ↘ | Edit Data… | L | `ContextOp::ChartEditData` | ✅ | opens the Chart Data Grid modal (plain labels and numbers, paste TSV/CSV, add/delete/reorder, single `chart.set_data` undo step) |
 | Elements ↘ | Legend ▾ | SS | `chart.set_options` `{legend}` | ✅ | menu only: Bottom, Top, Left, Right, None |
 | | Value Labels | T | `chart.set_options` `{show_values}` | ✅ | toggles data values on bars, points and slices |

@@ -1796,7 +1796,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_column",
-            "Column",
+            "Column chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Column)),
@@ -1806,7 +1806,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_column_stacked",
-            "Stacked column",
+            "Stacked column chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(
@@ -1818,7 +1818,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_bar",
-            "Bar",
+            "Bar chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Bar)),
@@ -1828,7 +1828,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_bar_stacked",
-            "Stacked bar",
+            "Stacked bar chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(
@@ -1840,7 +1840,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_line",
-            "Line",
+            "Line chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Line)),
@@ -1850,7 +1850,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_pie",
-            "Pie",
+            "Pie chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Pie)),
@@ -1860,7 +1860,7 @@ const CHART_INSERT_MENU: &[Item] = &[
     helped(
         item(
             "insert.chart_doughnut",
-            "Doughnut",
+            "Doughnut chart",
             Icon::Presentation,
             Small,
             Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Doughnut)),
@@ -4838,7 +4838,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_column",
-            "Column",
+            "Column chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Column)),
@@ -4848,7 +4848,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_column_stacked",
-            "Stacked column",
+            "Stacked column chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(
@@ -4860,7 +4860,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_bar",
-            "Bar",
+            "Bar chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Bar)),
@@ -4870,7 +4870,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_bar_stacked",
-            "Stacked bar",
+            "Stacked bar chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(
@@ -4882,7 +4882,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_line",
-            "Line",
+            "Line chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Line)),
@@ -4892,7 +4892,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_pie",
-            "Pie",
+            "Pie chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Pie)),
@@ -4902,7 +4902,7 @@ const CHART_TYPE_MENU: &[Item] = &[
     helped(
         item(
             "chart_design.type_doughnut",
-            "Doughnut",
+            "Doughnut chart",
             Icon::Presentation,
             Small,
             ctx(ContextOp::ChartType(

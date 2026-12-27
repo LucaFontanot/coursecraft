@@ -2199,13 +2199,13 @@ fn show_borders_section(
 fn chart_kind_label(kind: coursecraft_course::ChartKind) -> &'static str {
     use coursecraft_course::ChartKind;
     match kind {
-        ChartKind::Column => crate::tl!("Column"),
-        ChartKind::ColumnStacked => crate::tl!("Stacked column"),
-        ChartKind::Bar => crate::tl!("Bar"),
-        ChartKind::BarStacked => crate::tl!("Stacked bar"),
-        ChartKind::Line => crate::tl!("Line"),
-        ChartKind::Pie => crate::tl!("Pie"),
-        ChartKind::Doughnut => crate::tl!("Doughnut"),
+        ChartKind::Column => crate::tl!("Column chart"),
+        ChartKind::ColumnStacked => crate::tl!("Stacked column chart"),
+        ChartKind::Bar => crate::tl!("Bar chart"),
+        ChartKind::BarStacked => crate::tl!("Stacked bar chart"),
+        ChartKind::Line => crate::tl!("Line chart"),
+        ChartKind::Pie => crate::tl!("Pie chart"),
+        ChartKind::Doughnut => crate::tl!("Doughnut chart"),
     }
 }
 
