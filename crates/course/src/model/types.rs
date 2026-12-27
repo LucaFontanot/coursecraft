@@ -148,6 +148,10 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
         "progressOffline",
         "The connection was lost, so your progress is not saved yet. Keep this page open: it will be sent again when the connection is back.",
     ),
+    (
+        "progressTooLong",
+        "This course is too long for your learning platform to save all your progress. Finish it before you close it, or you may have to repeat a part.",
+    ),
     ("progressSaved", "Your progress is saved."),
     (
         "playerError",

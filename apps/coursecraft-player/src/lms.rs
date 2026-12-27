@@ -443,6 +443,12 @@ pub fn poll_unsent(lms: &LmsHandle, start_ms: f64) -> (Option<ResendNews>, bool)
     (news, api.needs_poll())
 }
 
+/// Whether the latest progress is longer than the LMS can keep.
+pub fn progress_too_long(lms: &LmsHandle) -> bool {
+    lms.try_borrow()
+        .is_ok_and(|guard| guard.0.progress_too_long())
+}
+
 /// Whether the browser has a connection, as far as it knows. An LMS on this computer needs
 /// none.
 fn online() -> bool {

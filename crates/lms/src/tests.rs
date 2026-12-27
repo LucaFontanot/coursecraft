@@ -462,6 +462,75 @@ fn oversized_suspend_data_is_skipped_with_warning() {
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].contains("exceeds limit 4096"));
     assert!(!api.store.contains_key("cmi.suspend_data"));
+    assert!(bridge.progress_too_long());
+}
+
+#[test]
+fn progress_too_long_is_saved_without_what_can_be_done_again() {
+    let mut course = hello_course();
+    course.variables.push(VariableDef {
+        name: "long_text".into(),
+        value: Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
+    });
+    let mut state = Player::new(&course).expect("player new").state().clone();
+    for slide in course.slides() {
+        let ids = slide.objects.iter().map(|object| object.id.clone());
+        state
+            .visited_objects
+            .insert(slide.id.clone(), ids.collect());
+    }
+    // A text that fits only when the visited objects stay out.
+    let mut bare = state.clone();
+    bare.visited_objects.clear();
+    for length in 2_000..SUSPEND_LIMIT {
+        let text = Value::Text("x".repeat(length));
+        bare.variables.insert("long_text".into(), text.clone());
+        state.variables.insert("long_text".into(), text);
+        if encode_suspend(&course, &state).len() > SUSPEND_LIMIT {
+            break;
+        }
+    }
+    let kept = encode_suspend(&course, &bare);
+    assert!(kept.len() <= SUSPEND_LIMIT);
+
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let effects = [Effect::QuizTime {
+        quiz: None,
+        remaining_s: 1,
+    }];
+    let warnings = bridge.after_input(&mut api, &course, &state, &effects, 0);
+    assert!(warnings[0].contains("exceeds limit 4096"), "{warnings:?}");
+    assert_eq!(api.store.get("cmi.suspend_data"), Some(&kept));
+    assert!(!bridge.progress_too_long());
+}
+
+#[test]
+fn a_submitted_attempt_is_saved_with_its_score() {
+    let mut course = hello_course();
+    let settings = coursecraft_course::QuizSettings {
+        attempts: 1,
+        ..course.quiz.unwrap_or_default()
+    };
+    course.quiz = Some(settings);
+    let state = Player::new(&course).expect("player new").state().clone();
+    let effects = [
+        Effect::Completion {
+            status: CompletionStatus::Failed,
+        },
+        Effect::Exit,
+    ];
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let _ = bridge.after_input(&mut api, &course, &state, &effects, 0);
+    assert_eq!(
+        api.store.get("cmi.suspend_data"),
+        Some(&encode_suspend(&course, &state))
+    );
 }
 
 #[test]

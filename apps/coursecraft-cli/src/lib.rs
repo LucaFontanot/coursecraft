@@ -2134,6 +2134,11 @@ fn run_publish_in(
         .to_json_compact()
         .map_err(|e| e.to_string())?;
     if standard == StandardArg::Cartridge {
+        if !published_course.languages.is_empty() {
+            eprintln!(
+                "warning: a cartridge holds one language; this one has the course's own. Use --language for another."
+            );
+        }
         for note in coursecraft_publish::cartridge_notes(&published_course) {
             eprintln!("warning: {note}");
         }
@@ -3556,6 +3561,13 @@ fn run_player_import(course: PathBuf, file: PathBuf, out: PathBuf) -> Res<ExitCo
     println!("Applied player settings: {}", applied.join(", "));
     if !skipped.is_empty() {
         println!("Skipped: {}", skipped.join("; "));
+    }
+    let addresses: Vec<&str> = done["addresses"]
+        .as_array()
+        .map(|arr| arr.iter().filter_map(|v| v.as_str()).collect())
+        .unwrap_or_default();
+    if !addresses.is_empty() {
+        println!("Its buttons open: {}", addresses.join(", "));
     }
     Ok(ExitCode::SUCCESS)
 }

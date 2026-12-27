@@ -306,3 +306,17 @@ pub fn best_draw_total(sizes: &[usize], target: usize) -> usize {
     }
     reach.iter().rposition(|ok| *ok).unwrap_or(0)
 }
+
+impl crate::Course {
+    /// Whether what was reported so far is progress to save at once: other completion
+    /// options look at it, or a submitted quiz uses up one of its attempts.
+    #[must_use]
+    pub fn reports_are_progress(&self) -> bool {
+        self.tracking.reports_are_progress()
+            || self
+                .quiz
+                .iter()
+                .chain(self.quizzes.iter().map(|quiz| &quiz.settings))
+                .any(|settings| settings.attempts > 0)
+    }
+}

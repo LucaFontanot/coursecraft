@@ -13,19 +13,19 @@
 
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
-| Project and file | 12 | 2 | 0 | 2 |
-| Structure: scenes, slides, masters | 21 | 0 | 0 | 0 |
-| Text | 25 | 2 | 0 | 0 |
-| Shapes, pictures and buttons | 35 | 0 | 0 | 0 |
-| Media | 20 | 0 | 1 | 1 |
-| Interactivity | 22 | 0 | 0 | 0 |
-| Animation, transitions, timeline | 32 | 1 | 1 | 0 |
+| Project and file | 14 | 2 | 0 | 2 |
+| Structure: scenes, slides, masters | 24 | 0 | 0 | 0 |
+| Text | 26 | 1 | 0 | 0 |
+| Shapes, pictures and buttons | 38 | 0 | 0 | 0 |
+| Media | 23 | 0 | 1 | 1 |
+| Interactivity | 33 | 0 | 0 | 0 |
+| Animation, transitions, timeline | 36 | 0 | 1 | 0 |
 | Questions and quizzes | 17 | 0 | 0 | 0 |
-| Player, preview, publish | 31 | 0 | 0 | 1 |
-| Editor shell and panels | 31 | 1 | 0 | 0 |
-| AI | 8 | 1 | 1 | 0 |
+| Player, preview, publish | 43 | 0 | 0 | 1 |
+| Editor shell and panels | 33 | 1 | 0 | 0 |
+| AI | 11 | 0 | 1 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **255** | **7** | **3** | **11** |
+| **Total** | **299** | **4** | **3** | **11** |
 
 Counted from the tables below; recount when a row changes.
 

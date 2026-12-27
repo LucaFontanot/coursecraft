@@ -992,7 +992,12 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     let reports = if c.is_empty() {
         None
     } else {
-        Some(read_reports(&mut c)?)
+        let read = read_reports(&mut c)?;
+        // Written only when a section follows.
+        if !read.1.settled && c.is_empty() {
+            return Err(SuspendError::CorruptData);
+        }
+        Some(read)
     };
     let visited_objects = if c.is_empty() {
         Vec::new()

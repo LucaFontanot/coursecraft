@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use coursecraft_course::{CompletionStatus, Course, LmsStatus};
-use coursecraft_logic::{Effect, PlayerState, decode_suspend_report, encode_suspend};
+use coursecraft_logic::{Effect, PlayerState, decode_suspend_report, encode_suspend_within};
 use coursecraft_scorm::{LessonStatus, Standard};
 
 use crate::api::CmiApi;
@@ -517,6 +517,8 @@ pub struct LmsBridge {
     lms_status_override: Option<LmsStatus>,
     active: bool,
     last_suspend: Option<String>,
+    /// The latest progress is longer than the LMS can keep, so it was not saved.
+    too_long: bool,
     finished: bool,
     completed: bool,
     ever_completed: bool,
@@ -763,6 +765,12 @@ impl LmsBridge {
             .filter(|percent| percent.is_finite() && (0.0..=100.0).contains(percent));
     }
 
+    /// Whether the latest progress was not saved because it is longer than the LMS can keep.
+    #[must_use]
+    pub fn progress_too_long(&self) -> bool {
+        self.too_long
+    }
+
     /// Update LMS state after an input is handled by the player.
     ///
     /// Effects are handled in order. Suspend data is written once at the end if
@@ -792,12 +800,12 @@ impl LmsBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &mut last_status, &mut warnings);
-                    durable_changed |= course.tracking.reports_are_progress();
+                    durable_changed |= course.reports_are_progress();
                     needs_commit = true;
                 }
                 Effect::Completion { status } => {
                     self.handle_completion(api, *status, &mut last_status, &mut warnings);
-                    durable_changed |= course.tracking.reports_are_progress();
+                    durable_changed |= course.reports_are_progress();
                     needs_commit = true;
                 }
                 Effect::SlideEntered { slide } => {
@@ -1148,14 +1156,21 @@ impl LmsBridge {
         state: &PlayerState,
         warnings: &mut Vec<String>,
     ) {
-        let encoded = encode_suspend(course, state);
         let limit = self.mapping.suspend_limit;
-        if encoded.len() > limit {
+        let Some((encoded, shortened)) = encode_suspend_within(course, state, limit) else {
             warnings.push(format!(
-                "suspend_data length {} exceeds limit {limit}",
-                encoded.len()
+                "suspend_data exceeds limit {limit} also without visited objects, object states and watched videos; not saved"
             ));
-        } else if self.last_suspend.as_deref() != Some(&encoded) {
+            self.too_long = true;
+            return;
+        };
+        if shortened {
+            warnings.push(format!(
+                "suspend_data exceeds limit {limit}; saved without the least important parts"
+            ));
+        }
+        self.too_long = false;
+        if self.last_suspend.as_deref() != Some(&encoded) {
             if api.set_value(self.mapping.suspend_key, &encoded) {
                 self.last_suspend = Some(encoded);
             } else {

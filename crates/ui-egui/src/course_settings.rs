@@ -1491,6 +1491,19 @@ impl crate::Editor {
         } else {
             summary
         };
+        let addresses: Vec<&str> = result["addresses"]
+            .as_array()
+            .map(|arr| arr.iter().filter_map(|v| v.as_str()).collect())
+            .unwrap_or_default();
+        let summary = if addresses.is_empty() {
+            summary
+        } else {
+            let line = craft_i18n::fmt(
+                crate::tl!("Its buttons open: {items}"),
+                &[("items", &crate::i18n::join_list_str(&addresses))],
+            );
+            format!("{summary}. {line}")
+        };
         self.set_status(summary.clone());
         Ok(summary)
     }

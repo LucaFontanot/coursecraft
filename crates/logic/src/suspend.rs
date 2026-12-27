@@ -530,6 +530,34 @@ pub fn encode_suspend(course: &Course, st: &PlayerState) -> String {
     v2::encode(course, st)
 }
 
+/// [`encode_suspend`] for an LMS that keeps at most `limit` characters. A longer text goes
+/// without the parts a learner can do again: which objects were visited, then the states of
+/// the objects, then which videos were watched. Answers, variables, clocks and attempts
+/// always stay. The second value says whether something was left out; `None` when even the
+/// shortest text is too long.
+#[must_use]
+pub fn encode_suspend_within(
+    course: &Course,
+    st: &PlayerState,
+    limit: usize,
+) -> Option<(String, bool)> {
+    let whole = encode_suspend(course, st);
+    if whole.len() <= limit {
+        return Some((whole, false));
+    }
+    let mut less = st.clone();
+    let leave_out: [fn(&mut PlayerState); 3] = [
+        |st| st.visited_objects.clear(),
+        |st| st.object_states.clear(),
+        |st| st.videos_watched.clear(),
+    ];
+    leave_out.into_iter().find_map(|leave| {
+        leave(&mut less);
+        let text = encode_suspend(course, &less);
+        (text.len() <= limit).then_some((text, true))
+    })
+}
+
 /// Encode durable player state in the legacy `cc1:` format. Kept for the
 /// compatibility tests that pin how old saves decode.
 #[cfg(test)]

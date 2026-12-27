@@ -1287,8 +1287,8 @@ fn show_slide_player_chrome_controls(
             ui,
             ("prop_slide_player", "phone_layout"),
             own,
-            "One column",
-            "Whole slide",
+            crate::tl!("One column"),
+            crate::tl!("Whole slide"),
         ) {
             action_to_run = Some((
                 "slide.set_player_overrides",
@@ -1418,9 +1418,13 @@ fn player_override_row(
     action_to_run: &mut Option<(&'static str, Json)>,
 ) {
     inspector_row(ui, label, |ui| {
-        if let Some(choice) =
-            tri_state_combo(ui, ("prop_slide_player", key), value, on_label, off_label)
-        {
+        if let Some(choice) = tri_state_combo(
+            ui,
+            ("prop_slide_player", key),
+            value,
+            crate::tl!(on_label),
+            crate::tl!(off_label),
+        ) {
             *action_to_run = Some((
                 "slide.set_player_overrides",
                 serde_json::json!({ "slide": slide_id, key: choice }),
@@ -1430,8 +1434,8 @@ fn player_override_row(
 }
 
 /// The localized texts of a tri-state combo: the selected text for `value`
-/// and the three options ("Course default", on, off). Every string goes
-/// through `tl!`, like the row label beside the combo.
+/// and the three options ("Course default", on, off). `on_label` and `off_label`
+/// are already translated.
 fn tri_state_texts(
     value: Option<bool>,
     on_label: &str,
@@ -1439,8 +1443,8 @@ fn tri_state_texts(
 ) -> (String, [(Option<bool>, String); 3]) {
     let options = [
         (None, crate::tl!("Course default").to_owned()),
-        (Some(true), crate::tl!(on_label).to_owned()),
-        (Some(false), crate::tl!(off_label).to_owned()),
+        (Some(true), on_label.to_owned()),
+        (Some(false), off_label.to_owned()),
     ];
     let selected = match value {
         None => options[0].1.clone(),
@@ -2263,13 +2267,13 @@ mod tests {
     #[test]
     fn tri_state_combo_texts_go_through_tl() {
         set_current(Lang::PSEUDO);
-        let (selected, options) = tri_state_texts(None, "On", "Off");
+        let (selected, options) = tri_state_texts(None, crate::tl!("On"), crate::tl!("Off"));
         assert_eq!(selected, "⟦Course default⟧");
         let texts: Vec<&str> = options.iter().map(|(_, text)| text.as_str()).collect();
         assert_eq!(texts, ["⟦Course default⟧", "⟦On⟧", "⟦Off⟧"]);
-        let (selected, _) = tri_state_texts(Some(true), "On", "Off");
+        let (selected, _) = tri_state_texts(Some(true), crate::tl!("On"), crate::tl!("Off"));
         assert_eq!(selected, "⟦On⟧");
-        let (selected, _) = tri_state_texts(Some(false), "On", "Off");
+        let (selected, _) = tri_state_texts(Some(false), crate::tl!("On"), crate::tl!("Off"));
         assert_eq!(selected, "⟦Off⟧");
         set_current(Lang::EN);
     }
