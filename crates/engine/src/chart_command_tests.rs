@@ -417,3 +417,17 @@ fn bold_and_italic_are_set_and_undone() {
     s.undo().unwrap();
     assert_eq!(s.course, before);
 }
+
+#[test]
+fn a_colour_for_the_series_leaves_the_slices_of_an_automatic_pie_automatic() {
+    let mut s = session();
+    run(&mut s, "chart.set_options", json!({ "chart_kind": "pie" })).unwrap();
+    let clear = json!({ "series": 0, "color": "auto" });
+    run(&mut s, "chart.set_series_color", clear).unwrap();
+    assert!(data(&s).1[0].point_colors.is_empty());
+    let red = json!({ "series": 0, "color": "#C02020" });
+    run(&mut s, "chart.set_series_color", red).unwrap();
+    let series = data(&s).1;
+    assert_eq!(series[0].color, Some(Color("#C02020".into())));
+    assert_eq!(series[0].point_colors, [None, None]);
+}

@@ -2259,6 +2259,8 @@ pub(crate) struct ChartPropDrafts {
     point_colors: Vec<String>,
     text_color: String,
     background: String,
+    /// Whether Min and Max are written with a decimal comma, as the slides are.
+    decimal_comma: bool,
 }
 
 impl ChartPropDrafts {
@@ -2309,8 +2311,10 @@ impl ChartPropDrafts {
                 category_axis_title,
             );
             text("value_axis_title", self.val_axis.trim(), value_axis_title);
-            if let (Ok(low), Ok(high)) = (parse_opt_f64(&self.min), parse_opt_f64(&self.max))
-                && !matches!((low, high), (Some(low), Some(high)) if low >= high)
+            if let (Ok(low), Ok(high)) = (
+                parse_opt_f64(&self.min, self.decimal_comma),
+                parse_opt_f64(&self.max, self.decimal_comma),
+            ) && !matches!((low, high), (Some(low), Some(high)) if low >= high)
             {
                 if low != *min {
                     patch.insert("min".to_owned(), json!(low));
@@ -2344,14 +2348,14 @@ fn parse_text_size(raw: &str) -> Result<Option<f32>, ()> {
     }
 }
 
-fn format_opt_f64(v: Option<f64>) -> String {
+fn format_opt_f64(v: Option<f64>, decimal_comma: bool) -> String {
     v.filter(|n| n.is_finite())
-        .map(crate::chart_data::format_chart_f64)
+        .map(|n| crate::chart_data::write_cell(n, decimal_comma))
         .unwrap_or_default()
 }
 
-fn parse_opt_f64(raw: &str) -> Result<Option<f64>, ()> {
-    crate::chart_data::parse_cell(raw).map_err(|_| ())
+fn parse_opt_f64(raw: &str, decimal_comma: bool) -> Result<Option<f64>, ()> {
+    coursecraft_course::parse_chart_cell(raw, decimal_comma).map_err(|_| ())
 }
 
 fn format_opt_f32(v: Option<f32>) -> String {
@@ -2447,14 +2451,16 @@ pub(super) fn show_chart_controls(
     if drafts.model.as_ref() != Some(&obj.kind) {
         drafts.model = Some(obj.kind.clone());
     }
+    let decimal_comma = super::decimal_comma(course);
+    drafts.decimal_comma = decimal_comma;
 
     let model_title = title.clone().unwrap_or_default();
     let model_cat_axis = category_axis_title.clone().unwrap_or_default();
     let model_val_axis = value_axis_title.clone().unwrap_or_default();
     let model_prefix = prefix.clone().unwrap_or_default();
     let model_suffix = suffix.clone().unwrap_or_default();
-    let model_min = format_opt_f64(*min);
-    let model_max = format_opt_f64(*max);
+    let model_min = format_opt_f64(*min, decimal_comma);
+    let model_max = format_opt_f64(*max, decimal_comma);
     let model_size = format_opt_f32(*text_size);
     let model_text_color = text_color
         .as_ref()
@@ -2862,8 +2868,8 @@ pub(super) fn show_chart_controls(
                 }
             });
 
-            let parsed_min = parse_opt_f64(&drafts.min);
-            let parsed_max = parse_opt_f64(&drafts.max);
+            let parsed_min = parse_opt_f64(&drafts.min, decimal_comma);
+            let parsed_max = parse_opt_f64(&drafts.max, decimal_comma);
             let order_err = matches!(
                 (parsed_min, parsed_max),
                 (Ok(Some(lo)), Ok(Some(hi))) if lo >= hi
@@ -3231,4 +3237,19 @@ pub(super) fn show_chart_controls(
     });
 
     open_grid
+}
+
+#[cfg(test)]
+mod chart_bound_tests {
+    use super::{format_opt_f64, parse_opt_f64};
+
+    #[test]
+    fn the_ends_of_the_axis_are_written_as_the_slides_write_numbers() {
+        for (comma, text) in [(false, "1234.5"), (true, "1234,5")] {
+            assert_eq!(format_opt_f64(Some(1234.5), comma), text);
+            assert_eq!(parse_opt_f64(text, comma), Ok(Some(1234.5)));
+        }
+        assert_eq!(parse_opt_f64("1.234", true), Ok(Some(1234.0)));
+        assert_eq!(parse_opt_f64("", true), Ok(None));
+    }
 }

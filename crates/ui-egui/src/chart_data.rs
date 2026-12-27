@@ -88,7 +88,7 @@ pub fn parse_cell(raw: &str) -> Result<Option<f64>, InvalidNumber> {
 }
 
 /// A number as a cell shows it, which [`read_cell`] reads back exactly.
-fn write_cell(value: f64, decimal_comma: bool) -> String {
+pub(crate) fn write_cell(value: f64, decimal_comma: bool) -> String {
     let text = format_num_for_cell(Some(value));
     if decimal_comma {
         text.replace('.', ",")

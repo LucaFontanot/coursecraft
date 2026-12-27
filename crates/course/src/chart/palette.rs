@@ -63,8 +63,9 @@ pub fn chart_own_colors(
         .collect()
 }
 
-/// The distance the palette asks for between any two colours, in OKLab, in normal
-/// sight and in simulated red, green and blue blindness.
+/// The distance the palette aims for between any two colours, in OKLab, in normal
+/// sight and in simulated red, green and blue blindness. Where no colour reaches it, the
+/// furthest one is taken.
 pub const CHART_MIN_COLOR_DISTANCE: f64 = 0.10;
 /// The distance that tells two colours apart at a glance. The accents that reach it go
 /// first, whatever their place in the theme.
@@ -242,7 +243,8 @@ fn furthest<'a>(pool: impl Iterator<Item = &'a Seen>, taken: &[Seen]) -> Option<
 /// One colour per entry of `own`: the author's colour where there is one, else a
 /// colour from the theme that stays apart from all the others. Adding an entry at
 /// the end keeps the automatic colours before it, unless the new one is the
-/// author's own.
+/// author's own; only the last of more than twelve may change, which never matches the
+/// first, its neighbour in a pie.
 #[must_use]
 pub fn chart_colors(theme: &Theme, own: &[Option<Color>]) -> Vec<Color> {
     chart_colors_on(theme, own, None)
@@ -285,7 +287,8 @@ pub fn chart_colors_on(theme: &Theme, own: &[Option<Color>], ground: Option<&Col
     let mut automatic: Vec<Color> = Vec::new();
     let mut repeated = 0usize;
     let mut used = vec![false; accents.len()];
-    own.iter()
+    let mut colors: Vec<Color> = own
+        .iter()
         .map(|color| {
             if let Some(color) = color.as_ref().filter(|c| c.is_valid()) {
                 return color.clone();
@@ -358,5 +361,19 @@ pub fn chart_colors_on(theme: &Theme, own: &[Option<Color>], ground: Option<&Col
                 None => crate::default_accent_color(),
             }
         })
-        .collect()
+        .collect();
+    let picked_last = own
+        .last()
+        .is_some_and(|color| !color.as_ref().is_some_and(Color::is_valid));
+    if repeated > 0
+        && picked_last
+        && let [first, .., before, last] = colors.as_mut_slice()
+        && last == first
+        && let Some(other) = automatic
+            .iter()
+            .find(|color| *color != first && *color != before)
+    {
+        last.clone_from(other);
+    }
+    colors
 }

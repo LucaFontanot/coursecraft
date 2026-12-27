@@ -265,11 +265,14 @@ fn collect_object_faces(out: &mut Used<'_>, obj: &Object) {
             collect_runs_faces(out, style, &[]);
         }
         ObjectKind::Chart {
-            font: Some(family),
-            bold,
-            italic,
-            ..
+            font, bold, italic, ..
         } => {
+            // Without a font of its own a chart is drawn in that of the theme.
+            let theme = out.theme;
+            let family = font
+                .as_ref()
+                .filter(|family| !family.trim().is_empty())
+                .unwrap_or(&theme.font);
             if !bold {
                 push_used_face(out, family, 400, *italic);
             }

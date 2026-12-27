@@ -3031,12 +3031,20 @@ fn apply_look_to_chart(kind: &mut ObjectKind, look: &Look) {
         text_color,
         background,
         series,
+        chart_kind,
+        categories,
         ..
     } = kind
     else {
         return;
     };
     if let Some(chart) = &look.chart_look {
+        if chart_kind.is_pie_like()
+            && let Some(first) = series.first_mut()
+            && let Some(color) = chart.series_colors.first()
+        {
+            super::chart::keep_automatic_slices(first, color.as_ref(), categories.len());
+        }
         *legend = chart.legend;
         *show_values = chart.show_values;
         *slice_labels = chart.slice_labels;

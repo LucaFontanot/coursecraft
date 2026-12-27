@@ -651,8 +651,10 @@ A `chart` object stores editable series data and display options (`chart_kind`: 
   `background` when that is not mostly clear, else the slide's plain background, else the
   theme's, also when a gradient, picture or pattern covers the slide) and stays apart from every
   other colour in the chart, stored ones included, in normal sight and in simulated red, green and
-  blue blindness. A theme with too few hues (a grey one) is filled up from a fixed set of safe
-  hues. Past twelve automatic colours they repeat. New charts start this way.
+  blue blindness. The aim is a distance of 0.10 in OKLab; with many colours, or a theme or stored
+  colours that leave little room, the colour that comes furthest from the others is taken instead. A theme with too few hues (a grey one) is filled up from a fixed set of safe
+  hues. Past twelve automatic colours they repeat, and
+  the last slice takes another one of them where it would match the first beside it. New charts start this way.
 - A slice past the end of `point_colors` is automatic when the series has no `color`. With one, the
   first slice has the colour of the series and the others go round the theme's accents. `null`
   makes a slice automatic either way.

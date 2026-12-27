@@ -794,6 +794,18 @@ pub(super) fn chart_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(Json::Null)
 }
 
+/// Before the first series of a pie gets its first colour: the slices that are automatic
+/// stay so, one `null` each, where a colour alone would send them round the accents.
+pub(super) fn keep_automatic_slices(
+    series: &mut ChartSeries,
+    color: Option<&Color>,
+    categories: usize,
+) {
+    if series.color.is_none() && color.is_some() && series.point_colors.len() < categories {
+        series.point_colors.resize(categories, None);
+    }
+}
+
 pub(super) fn chart_set_series_color(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.set_series_color";
     let was_valid = s.is_playable();
@@ -820,6 +832,9 @@ pub(super) fn chart_set_series_color(s: &mut Session, p: &Json) -> Result<Json> 
         None => {
             if item.color == color {
                 return Ok(Json::Null);
+            }
+            if chart.chart_kind.is_pie_like() && series_idx == 0 {
+                keep_automatic_slices(item, color.as_ref(), cat_len);
             }
             item.color = color;
         }

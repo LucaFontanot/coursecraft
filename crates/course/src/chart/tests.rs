@@ -775,3 +775,22 @@ fn copied_text_of_any_kind_is_read_without_a_panic() {
         }
     }
 }
+
+#[test]
+fn the_last_slice_never_has_the_colour_of_the_first() {
+    for count in [13, 25, 37] {
+        let colors = chart_colors(&Theme::default(), &vec![None; count]);
+        assert_ne!(colors[count - 1], colors[0], "{count}");
+        assert_ne!(colors[count - 1], colors[count - 2], "{count}");
+    }
+}
+
+#[test]
+fn a_chart_without_a_font_asks_for_that_of_the_theme() {
+    let mut course = course(&json!({ "italic": true }));
+    course.theme.font = "Georgia".into();
+    let faces = crate::used_font_weights(&course);
+    for weight in [400, 700] {
+        assert!(faces.contains(&("Georgia".to_owned(), weight, true)));
+    }
+}
