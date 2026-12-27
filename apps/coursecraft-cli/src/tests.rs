@@ -5323,3 +5323,52 @@ fn export_captions_and_review_blocks_are_read_from_the_command_line() {
         assert!(xml.contains(title), "{title} block is in the document");
     }
 }
+
+#[test]
+fn export_docx_takes_no_captions_from_a_language_with_only_captions() {
+    let dir = scratch_dir("test-cli-export-docx-captions-only");
+    let project = dir.join("project");
+    std::fs::create_dir_all(project.join("media")).expect("media folder");
+    let clip = |id: &str, captions: Option<&str>| {
+        let mut kind = serde_json::json!({ "type": "audio", "src": "voice.mp3" });
+        if let Some(captions) = captions {
+            kind["captions"] = captions.into();
+        }
+        serde_json::json!({ "id": id, "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }, "kind": kind })
+    };
+    let course = serde_json::json!({
+        "schema_version": coursecraft_course::SCHEMA_VERSION,
+        "id": "c",
+        "title": "Course",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "s1", "title": "One",
+            "objects": [clip("spoken", Some("en.vtt")), clip("silent", None)],
+        }] }],
+        "languages": [{
+            "tag": "fr",
+            "off": ["slides", "media", "player"],
+            "media": { "slide/s1/object/silent/captions": { "src": "fr.vtt" } },
+        }],
+    });
+    std::fs::write(project.join("course.json"), course.to_string()).expect("course");
+    std::fs::write(project.join("media/voice.mp3"), b"sound").expect("sound");
+    for (name, words) in [("en.vtt", "Spoken words"), ("fr.vtt", "Bonjour")] {
+        let vtt = format!("WEBVTT\n\n00:00.000 --> 00:01.000\n{words}\n");
+        std::fs::write(project.join("media").join(name), vtt).expect("captions");
+    }
+    let out = dir.join("course.docx");
+    let mut options = crate::review_options(false, false, false, 800, Default::default());
+    options.include_narration = true;
+    let code = crate::run_export_docx(project, out.clone(), options).expect("run export-docx");
+    assert_eq!(code, ExitCode::SUCCESS);
+    let bytes = std::fs::read(&out).expect("read the document");
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("a zip");
+    let mut xml = String::new();
+    std::io::Read::read_to_string(
+        &mut archive.by_name("word/document.xml").expect("document"),
+        &mut xml,
+    )
+    .expect("read the document text");
+    assert!(xml.contains("Spoken words"), "{xml}");
+    assert!(!xml.contains("Bonjour"), "{xml}");
+}

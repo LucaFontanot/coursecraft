@@ -39,6 +39,14 @@ pub(crate) fn in_language(course: &Course, tag: &str) -> Res<Course> {
     })
 }
 
+/// The course as a video or a document takes it, in its main language.
+pub(crate) fn for_file(course: &mut Course) {
+    let main = course.main_language().to_owned();
+    if let Some(shown) = coursecraft_format::languages::course_in_language_for_file(course, &main) {
+        *course = shown;
+    }
+}
+
 /// Refuse a course that would not play in a language that goes into the
 /// package: `language`, or every further one.
 pub(crate) fn check(course: &Course, language: Option<&str>) -> Res<()> {

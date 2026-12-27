@@ -330,24 +330,3 @@ fn the_authors_own_words_are_escaped_in_both_documents() {
         "{xml}"
     );
 }
-
-#[test]
-fn narration_takes_only_captions_of_the_course_language() {
-    let said = |language: &str| {
-        let json = format!(
-            r#"{{"schema_version":1,"id":"c","title":"C","language":"{language}","scenes":[{{"id":"sc","title":"S","slides":[
-            {{"id":"s1","title":"One","objects":[
-              {{"id":"voice","name":"Voice","kind":{{"type":"audio","src":"media/a.mp3",
-                "caption_tracks":[{{"src":"media/a.vtt","language":"de"}}]}},
-               "frame":{{"x":0,"y":0,"w":10,"h":10}}}}
-            ]}}]}}]}}"#
-        );
-        let course = Course::from_json(&json).expect("course");
-        let slide = course.slide("s1").expect("slide");
-        review_sections(&course, &Captions, slide, None, &all(), usize::MAX)
-            .iter()
-            .any(|section| section.title == "Narration")
-    };
-    assert!(!said("en"));
-    assert!(said("de-AT"));
-}

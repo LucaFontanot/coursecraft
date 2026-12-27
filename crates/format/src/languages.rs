@@ -14,7 +14,8 @@ use coursecraft_course::{
     MAX_COURSE_ID_CHARS, MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MediaRole,
     ShownLanguage, Slide, Translation, align_paragraph_starts, apply_caption_parts,
     apply_language_media, is_language_tag_valid, language_file_state, language_media_slots,
-    language_part, player_label_language, same_language_tag, slide_media_slots, word_bank_segments,
+    language_part, player_label_language, remove_captions_off, same_language_tag,
+    slide_media_slots, word_bank_segments,
 };
 
 use crate::xliff::{
@@ -611,16 +612,29 @@ fn starting_labels(course: &Course, tag: &str) -> BTreeMap<String, String> {
 /// come from the file.
 #[must_use]
 pub fn course_in_language(course: &Course, tag: &str) -> Option<Course> {
+    in_language(course, tag, apply_caption_parts)
+}
+
+/// [`course_in_language`] for a file in one language, a video or a document: it
+/// has no captions menu, so the captions of a language with only captions are
+/// not among the clips' tracks, where one could become what the file shows.
+/// Those of a language with captions off are taken away all the same.
+#[must_use]
+pub fn course_in_language_for_file(course: &Course, tag: &str) -> Option<Course> {
+    in_language(course, tag, remove_captions_off)
+}
+
+fn in_language(course: &Course, tag: &str, captions: fn(&mut Course)) -> Option<Course> {
     let Some(language) = course.course_language(tag) else {
         return same_language_tag(course.main_language(), tag).then(|| {
             let mut out = course.clone();
-            apply_caption_parts(&mut out);
+            captions(&mut out);
             out.languages = Vec::new();
             out
         });
     };
     let mut out = course.clone();
-    apply_caption_parts(&mut out);
+    captions(&mut out);
     out.languages = Vec::new();
     if language.translates(LanguagePart::Player) {
         out.language = Some(language.tag.clone());
@@ -703,11 +717,26 @@ fn package_id(id: &str, tag: &str) -> String {
 /// captions has no package: `None`.
 #[must_use]
 pub fn course_for_language_package(course: &Course, tag: &str) -> Option<Course> {
+    offered_alone(course, tag, course_in_language)
+}
+
+/// [`course_for_language_package`] for a video or a document:
+/// [`course_in_language_for_file`] with the same course id.
+#[must_use]
+pub fn course_for_language_file(course: &Course, tag: &str) -> Option<Course> {
+    offered_alone(course, tag, course_in_language_for_file)
+}
+
+fn offered_alone(
+    course: &Course,
+    tag: &str,
+    resolve: fn(&Course, &str) -> Option<Course>,
+) -> Option<Course> {
     let further = course.course_language(tag);
     if further.is_some_and(|language| !language.is_offered()) {
         return None;
     }
-    let mut out = course_in_language(course, tag)?;
+    let mut out = resolve(course, tag)?;
     if let Some(language) = further {
         out.id = package_id(&course.id, &language.tag);
     }

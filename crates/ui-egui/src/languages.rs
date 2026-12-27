@@ -6,13 +6,12 @@ use std::sync::Arc;
 
 use coursecraft_course::{
     Course, CourseLanguage, MediaRole, ObjectKind, Slide, apply_caption_parts,
-    is_language_tag_valid, known_languages, language_own_name, remove_captions_off,
-    same_language_tag,
+    is_language_tag_valid, known_languages, language_own_name, same_language_tag,
 };
 use coursecraft_format::languages::{
-    LanguageText, TextState, component_text_prefix, course_for_language_package,
-    course_in_language, editable_text, first_language_problem, from_editable, language_media,
-    language_problem, language_texts, plain_text,
+    LanguageText, TextState, component_text_prefix, course_for_language_file,
+    course_for_language_package, course_in_language, editable_text, first_language_problem,
+    from_editable, language_media, language_problem, language_texts, plain_text,
 };
 use coursecraft_render::{CONTROL_COMPACT, SlideTransform};
 use egui::{Button, Label, Rect, RichText, ScrollArea, TextEdit, Ui, pos2, vec2};
@@ -261,13 +260,8 @@ impl Editor {
         scope: &coursecraft_course::PublishScope,
         holds_all: bool,
     ) -> Result<Course, String> {
-        let mut course = self.session.course.scoped_for_publish(scope)?;
-        // A file in one language has no captions menu: one in the main language
-        // is the course as it is, without the captions that are off.
-        let main = self.session.course.main_language();
-        let one = self
-            .publish_language()
-            .filter(|one| holds_all || !same_language_tag(one, main));
+        let course = self.session.course.scoped_for_publish(scope)?;
+        let one = self.publish_language();
         // What is wrong in the main language is said by the publisher itself.
         if course.first_error().is_none() {
             let problem = match one {
@@ -279,13 +273,13 @@ impl Editor {
                 return Err(problem.to_string());
             }
         }
-        if let Some(one) = one.and_then(|tag| course_for_language_package(&course, tag)) {
-            return Ok(one);
+        if holds_all {
+            let one = one.and_then(|tag| course_for_language_package(&course, tag));
+            return Ok(one.unwrap_or(course));
         }
-        if !holds_all {
-            remove_captions_off(&mut course);
-        }
-        Ok(course)
+        // A video or a document is in one language: the chosen one, else the main.
+        let tag = one.unwrap_or_else(|| self.session.course.main_language());
+        Ok(course_for_language_file(&course, tag).unwrap_or(course))
     }
 
     /// The one language to publish, while the course has several.

@@ -795,3 +795,83 @@ fn a_file_that_is_out_of_date_is_not_done() {
         PartStatus { total: 1, done: 0 }
     );
 }
+
+/// A sound with `clip`'s caption fields, Italian with every part, and French
+/// with only captions and a file for the sound.
+fn captioned(clip: serde_json::Value) -> Course {
+    let mut kind = json!({ "type": "audio", "src": "voice.mp3" });
+    for (key, value) in clip.as_object().unwrap() {
+        kind[key] = value.clone();
+    }
+    let mut c = course(json!({ "id": "s1", "title": "Hello", "objects": [
+        { "id": "a", "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }, "kind": kind }
+    ] }));
+    let mut french = CourseLanguage::new("fr");
+    french.off = [
+        LanguagePart::Slides,
+        LanguagePart::Media,
+        LanguagePart::Player,
+    ]
+    .into();
+    french
+        .media
+        .insert("slide/s1/object/a/captions".to_owned(), file("fr.vtt"));
+    c.languages.push(french);
+    c
+}
+
+/// What a video or a document in `tag` shows, and the tracks it holds.
+fn in_file(c: &Course, tag: &str) -> (Option<String>, Vec<String>) {
+    let out = course_for_language_file(c, tag).unwrap();
+    let (object, _) = out.slide("s1").unwrap().object("a").unwrap();
+    let tracks = object.kind.caption_tracks();
+    (
+        object.kind.captions_in(None).map(str::to_owned),
+        tracks.iter().map(|track| track.language.clone()).collect(),
+    )
+}
+
+#[test]
+fn a_file_shows_the_main_captions_while_its_language_has_none() {
+    let c = captioned(json!({
+        "captions": "en.vtt",
+        "caption_tracks": [{ "src": "de.vtt", "language": "de" }],
+    }));
+    let (shown, tracks) = in_file(&c, "it");
+    assert_eq!(shown.as_deref(), Some("en.vtt"));
+    assert!(!tracks.contains(&"fr".to_owned()), "{tracks:?}");
+}
+
+#[test]
+fn a_file_of_a_course_in_one_language_takes_the_first_track() {
+    let mut c = captioned(json!({ "caption_tracks": [{ "src": "de.vtt", "language": "de" }] }));
+    c.languages.clear();
+    let (shown, tracks) = in_file(&c, "en");
+    assert_eq!(shown.as_deref(), Some("de.vtt"));
+    assert_eq!(tracks, ["de"]);
+}
+
+#[test]
+fn a_file_gets_no_track_from_a_language_with_only_captions() {
+    let mut c = captioned(json!({}));
+    for tag in ["en", "it"] {
+        assert_eq!(in_file(&c, tag), (None, Vec::new()), "{tag}");
+    }
+    keep_shown_only(&mut c);
+    let (object, _) = c.slide("s1").unwrap().object("a").unwrap();
+    assert_eq!(object.kind.caption_tracks()[0].src, "fr.vtt");
+}
+
+#[test]
+fn a_file_loses_the_tracks_of_a_language_with_captions_off() {
+    let mut c = captioned(json!({
+        "captions": "en.vtt",
+        "caption_tracks": [{ "src": "it.vtt", "language": "it" }],
+    }));
+    c.languages[0].off = [LanguagePart::Captions].into();
+    for tag in ["en", "it"] {
+        let (shown, tracks) = in_file(&c, tag);
+        assert_eq!(shown.as_deref(), Some("en.vtt"), "{tag}");
+        assert!(!tracks.contains(&"it".to_owned()), "{tag}: {tracks:?}");
+    }
+}
