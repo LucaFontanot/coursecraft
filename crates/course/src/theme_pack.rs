@@ -125,14 +125,18 @@ fn is_unclean(c: char, multiline: bool) -> bool {
 /// with no user name before the host, which could pass for the host.
 #[must_use]
 pub fn is_plain_link_url(url: &str) -> bool {
-    if !crate::is_valid_link_url(url) || !url.bytes().all(|b| b.is_ascii_graphic()) {
+    // Browsers read a backslash as a slash, so the host could end before it seems to.
+    let plain = |b: u8| b.is_ascii_graphic() && b != b'\\';
+    if !crate::is_valid_link_url(url) || !url.bytes().all(plain) {
         return false;
     }
     let Some((_, after)) = url.split_once("://") else {
         return true;
     };
     let host = after.split(['/', '?', '#']).next().unwrap_or_default();
-    !host.is_empty() && !host.contains('@')
+    // A name or number, and a port: no user name, no percent-encoding.
+    let in_host = |b: u8| b.is_ascii_alphanumeric() || b".-_:[]".contains(&b);
+    !host.is_empty() && host.bytes().all(in_host)
 }
 
 /// `text` from someone else's file, for a message: every character that can hide or reorder
