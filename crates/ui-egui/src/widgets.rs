@@ -112,14 +112,28 @@ pub(crate) fn end_press_guard(ctx: &egui::Context) {
 /// Quiet at rest (no background fill), `hover` fill on hover, and `pressed` fill when pressed.
 /// Displays the icon in `text_secondary`, turning `text` on hover.
 pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
-    icon_button_impl(ui, icon, None, IconTone::Secondary, true, tooltip, tooltip)
+    icon_button_impl(
+        ui,
+        (icon, None),
+        None,
+        IconTone::Secondary,
+        true,
+        tooltip,
+        tooltip,
+    )
 }
+
+/// An icon, and a drawing that may stand in for its glyph.
+type IconLook<'a> = (
+    Icon,
+    Option<&'a dyn Fn(&egui::Painter, egui::Rect, egui::Color32)>,
+);
 
 /// A compact 26×26 icon button with explicit enabled state.
 pub fn icon_button_enabled(ui: &mut Ui, icon: Icon, enabled: bool, tooltip: &str) -> Response {
     icon_button_impl(
         ui,
-        icon,
+        (icon, None),
         None,
         IconTone::Secondary,
         enabled,
@@ -138,7 +152,7 @@ pub fn icon_button_enabled_reason(
 ) -> Response {
     icon_button_impl(
         ui,
-        icon,
+        (icon, None),
         None,
         IconTone::Secondary,
         enabled,
@@ -147,9 +161,37 @@ pub fn icon_button_enabled_reason(
     )
 }
 
+/// [`icon_button_enabled_reason`] with a drawing in place of the glyph.
+pub fn icon_button_painted(
+    ui: &mut Ui,
+    icon: Icon,
+    paint: &dyn Fn(&egui::Painter, egui::Rect, egui::Color32),
+    enabled: bool,
+    tooltip: &str,
+) -> Response {
+    let look = (icon, Some(paint));
+    icon_button_impl(
+        ui,
+        look,
+        None,
+        IconTone::Secondary,
+        enabled,
+        tooltip,
+        tooltip,
+    )
+}
+
 /// A compact 26×26 icon button with danger tone on hover (e.g. delete actions).
 pub fn icon_button_danger(ui: &mut Ui, icon: Icon, enabled: bool, tooltip: &str) -> Response {
-    icon_button_impl(ui, icon, None, IconTone::Danger, enabled, tooltip, tooltip)
+    icon_button_impl(
+        ui,
+        (icon, None),
+        None,
+        IconTone::Danger,
+        enabled,
+        tooltip,
+        tooltip,
+    )
 }
 
 /// A compact 26×26 icon button with danger tone on hover and a separate disabled hover reason.
@@ -162,7 +204,7 @@ pub fn icon_button_danger_reason(
 ) -> Response {
     icon_button_impl(
         ui,
-        icon,
+        (icon, None),
         None,
         IconTone::Danger,
         enabled,
@@ -179,7 +221,7 @@ pub fn icon_button_danger_reason(
 pub fn icon_toggle(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Response {
     icon_button_impl(
         ui,
-        icon,
+        (icon, None),
         Some(active),
         IconTone::Secondary,
         true,
@@ -463,7 +505,7 @@ fn state_fill(
 
 fn icon_button_impl(
     ui: &mut Ui,
-    icon: Icon,
+    (icon, paint): IconLook<'_>,
     toggle: Option<bool>,
     tone: IconTone,
     enabled: bool,
@@ -525,14 +567,21 @@ fn icon_button_impl(
                         FontFamily::Name("phosphor".into())
                     },
                 );
-                let galley =
-                    ui.painter()
-                        .layout_no_wrap(icon.codepoint().to_string(), font_id, icon_color);
-                let pos = pos2(
-                    rect.center().x - galley.size().x * 0.5,
-                    rect.center().y - galley.size().y * 0.5,
-                );
-                ui.painter().galley(pos, galley, icon_color);
+                if let Some(paint) = paint {
+                    let area = egui::Rect::from_center_size(rect.center(), vec2(ICON_SM, ICON_SM));
+                    paint(ui.painter(), area, icon_color);
+                } else {
+                    let galley = ui.painter().layout_no_wrap(
+                        icon.codepoint().to_string(),
+                        font_id,
+                        icon_color,
+                    );
+                    let pos = pos2(
+                        rect.center().x - galley.size().x * 0.5,
+                        rect.center().y - galley.size().y * 0.5,
+                    );
+                    ui.painter().galley(pos, galley, icon_color);
+                }
                 paint_focus_ring(ui, rect, radius, &resp);
             }
             resp

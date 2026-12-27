@@ -165,7 +165,15 @@ pub fn large(
     split: bool,
     selected: bool,
 ) -> (Response, Option<Response>) {
-    large_sized(ui, icon, label, enabled, split, selected, CONTROLS_H)
+    large_sized(
+        ui,
+        (icon, None),
+        label,
+        enabled,
+        split,
+        selected,
+        CONTROLS_H,
+    )
 }
 
 /// Lay out a one- or two-line ribbon button label using the font's real glyph
@@ -223,10 +231,11 @@ pub(crate) fn large_label_galley(
     })
 }
 
-/// [`large`] with an explicit group control-area height (measured from the active font).
+/// [`large`] with an explicit group control-area height (measured from the active font),
+/// and a drawing that may stand in for the icon.
 pub fn large_sized(
     ui: &mut Ui,
-    icon: Icon,
+    (icon, paint): (Icon, Option<IconPainter<'_>>),
     label: &str,
     enabled: bool,
     split: bool,
@@ -253,13 +262,8 @@ pub fn large_sized(
         if let Some(c) = fill(ui, &resp, selected, &p) {
             painter.rect_filled(rect, radius, c);
         }
-        paint_icon(
-            &painter,
-            pos2(rect.center().x, rect.min.y + 18.0),
-            icon,
-            LARGE_ICON,
-            col,
-        );
+        let center = pos2(rect.center().x, rect.min.y + 18.0);
+        paint_look(&painter, center, (icon, paint), LARGE_ICON, col);
         let text_y = (rect.min.y + 37.0).min((rect.max.y - galley_h - 1.0).max(rect.min.y + 34.0));
         painter.galley(pos2(rect.center().x, text_y), galley, col);
         let resp = finish(ui, resp, rect, radius, enabled);
@@ -319,13 +323,8 @@ pub fn large_sized(
             Stroke::new(1.0, p.border),
         );
     }
-    paint_icon(
-        &painter,
-        pos2(rect.center().x, rect.min.y + 17.5),
-        icon,
-        LARGE_ICON,
-        col,
-    );
+    let center = pos2(rect.center().x, rect.min.y + 17.5);
+    paint_look(&painter, center, (icon, paint), LARGE_ICON, col);
     let text_center = rect.center().x;
     let text_y = (rect.min.y + 36.0).min((rect.max.y - galley_h - 1.0).max(rect.min.y + 34.0));
     painter.galley(pos2(text_center, text_y), galley, col);
@@ -345,21 +344,21 @@ pub fn large_sized(
     (main, Some(arrow))
 }
 
-/// A small control's icon at `center`: painted by `paint`, or the glyph.
+/// A control's icon at `center`: painted by `paint`, or the glyph.
 fn paint_look(
     painter: &Painter,
     center: Pos2,
-    icon: Icon,
-    paint: Option<IconPainter<'_>>,
+    (icon, paint): (Icon, Option<IconPainter<'_>>),
+    size: f32,
     color: Color32,
 ) {
     match paint {
         Some(paint) => paint(
             painter,
-            Rect::from_center_size(center, vec2(SMALL_ICON, SMALL_ICON)),
+            Rect::from_center_size(center, vec2(size, size)),
             color,
         ),
-        None => paint_icon(painter, center, icon, SMALL_ICON, color),
+        None => paint_icon(painter, center, icon, size, color),
     }
 }
 
@@ -521,7 +520,7 @@ pub fn small_with_height(
     } else {
         pos2(icon_x, rect.center().y)
     };
-    paint_look(&painter, icon_at, icon, look.paint, col);
+    paint_look(&painter, icon_at, (icon, look.paint), SMALL_ICON, col);
     if let Some(color) = look.bar {
         let color = if enabled {
             color
@@ -628,7 +627,7 @@ pub fn toggle_with_height(
         painter.rect_filled(rect, radius, c);
     }
     let col = if enabled { p.text } else { p.text_disabled };
-    paint_look(&painter, rect.center(), icon, paint, col);
+    paint_look(&painter, rect.center(), (icon, paint), SMALL_ICON, col);
     finish(ui, resp, rect, radius, enabled)
 }
 
@@ -748,7 +747,7 @@ pub fn toggle_split_bar_height(
     } else {
         main_rect.center()
     };
-    paint_look(&painter, icon_at, icon, look.paint, col);
+    paint_look(&painter, icon_at, (icon, look.paint), SMALL_ICON, col);
     if let Some(color) = bar {
         let color = if enabled {
             color

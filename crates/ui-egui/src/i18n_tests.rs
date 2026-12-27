@@ -1858,7 +1858,6 @@ fn m111_s2_pseudo_locale_covers_surfaces() {
         crate::file_page::FileSection::Recent,
         crate::file_page::FileSection::Import,
         crate::file_page::FileSection::Export,
-        crate::file_page::FileSection::Translation,
         crate::file_page::FileSection::Fonts,
     ] {
         h.editor.ui.file_page.section = section;

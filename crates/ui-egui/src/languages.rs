@@ -185,8 +185,8 @@ enum Edit {
 const TAG_EXAMPLE: &str = "fr-CA";
 
 impl Editor {
-    /// Open the Languages window.
-    pub fn open_languages(&mut self) {
+    /// Open the translations window.
+    pub fn open_translations(&mut self) {
         self.flush_pending_edits();
         self.ui.languages.open = true;
     }
@@ -618,6 +618,7 @@ pub(crate) fn show_languages_window(
     let mut open = true;
     let mut closed = false;
     let mut import_clicked = false;
+    let mut ai_clicked = false;
     let mut edits = Vec::new();
     Dialog::new(
         crate::tl!("Languages"),
@@ -640,13 +641,9 @@ pub(crate) fn show_languages_window(
                 texts_list(editor, ui, &tag, &mut edits);
             }
         });
-        let ((export, import), action) = dialog.actions_with(Actions::close(), |ui| {
-            let ready = editor.file_ops_available && !tag.is_empty();
-            let why = if editor.file_ops_available {
-                crate::tl!("Add a language first")
-            } else {
-                crate::tl!("Opening and saving files is desktop-only in this version")
-            };
+        let ((export, import, ai), action) = dialog.actions_with(Actions::close(), |ui| {
+            let ready = editor.file_ops_available;
+            let why = crate::tl!("Opening and saving files is desktop-only in this version");
             let export = ui
                 .add_enabled(ready, Button::new(crate::tl!("Export translation…")))
                 .on_disabled_hover_text(why)
@@ -655,14 +652,18 @@ pub(crate) fn show_languages_window(
                 .add_enabled(ready, Button::new(crate::tl!("Import translation…")))
                 .on_disabled_hover_text(why)
                 .clicked();
-            (export, import)
+            let ai = ui.button(crate::tl!("Translate with AI…")).clicked();
+            (export, import, ai)
         });
         import_clicked = import;
+        ai_clicked = ai;
         if export {
-            editor.ui.translation_target_language.clone_from(&tag);
+            if !tag.is_empty() {
+                editor.ui.translation_target_language.clone_from(&tag);
+            }
             editor.ui.show_export_translation = true;
         }
-        closed = export || action.is_some();
+        closed = export || ai || action.is_some();
     });
     // The typed texts and the name are of the language shown until now.
     edits.sort_by_key(|edit| matches!(edit, Edit::Choose(_)));
@@ -672,8 +673,15 @@ pub(crate) fn show_languages_window(
     if import_clicked {
         store_drafts(editor, &tag);
         requests.push(EditorRequest::ImportTranslation {
-            language: Some(tag.clone()),
+            language: (!tag.is_empty()).then(|| tag.clone()),
         });
+    }
+    if ai_clicked {
+        // The window counts the texts of the language it opens with.
+        if !tag.is_empty() && !editor.ui.translate.running {
+            editor.ui.translate.target_language.clone_from(&tag);
+        }
+        editor.open_translate_dialog();
     }
     if closed || !open {
         editor.ui.languages.open = !may_close(editor, &tag);
@@ -1185,7 +1193,7 @@ pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui) {
             }
         }
         ui.separator();
-        if ui.button(crate::tl!("Languages…")).clicked() {
+        if ui.button(crate::tl!("Translations…")).clicked() {
             window = true;
             ui.close();
         }
@@ -1196,6 +1204,6 @@ pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui) {
         editor.show_canvas_language(tag.as_deref());
     }
     if window {
-        editor.open_languages();
+        editor.open_translations();
     }
 }

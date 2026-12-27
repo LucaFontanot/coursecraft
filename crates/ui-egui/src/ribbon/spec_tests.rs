@@ -1675,3 +1675,15 @@ fn hidden_controls_are_listed_in_the_roadmap() {
         );
     }
 }
+
+#[test]
+fn the_slides_tab_opens_translations() {
+    let mut h = harness_with_ribbon();
+    h.editor.ui.ribbon.tab = "slides";
+    h.idle_frame();
+    assert!(h.find_text("Captions").is_none(), "hidden until built");
+    let button = h.find_text("Translations").expect("Translations");
+    h.click_at(button);
+    h.idle_frame();
+    assert!(h.editor.ui.languages.open);
+}

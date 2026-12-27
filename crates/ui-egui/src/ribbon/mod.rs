@@ -959,6 +959,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::MediaLibrary
         | UiAction::SlideView
         | UiAction::SlideMaster
+        | UiAction::Translations
         | UiAction::ZoomFit
         | UiAction::ZoomIn
         | UiAction::ZoomOut
@@ -1315,6 +1316,7 @@ fn run_ui(
         UiAction::ImportQuestions => requests.push(EditorRequest::ImportQuestionsCsv),
         UiAction::ImportDocument => editor.open_document_dialog(),
         UiAction::ImportOutline => editor.open_outline_dialog(),
+        UiAction::Translations => editor.open_translations(),
         UiAction::SlideMaster => {
             editor.flush_pending_edits();
             if editor.ui.feedback_layouts_view || editor.is_component_view() {
@@ -1865,13 +1867,11 @@ fn show_pinned_quick_access_button(
         help::effective_help(item),
         &state,
     );
-    let resp = crate::widgets::icon_button_enabled_reason(
-        bar,
-        item_icon(editor, item),
-        enabled,
-        &tip,
-        &tip,
-    );
+    let icon = item_icon(editor, item);
+    let resp = match icon_painter(item) {
+        Some(paint) => crate::widgets::icon_button_painted(bar, icon, paint, enabled, &tip),
+        None => crate::widgets::icon_button_enabled_reason(bar, icon, enabled, &tip, &tip),
+    };
     let menu_only = is_menu_only(item);
     let text_menu_only = matches!(item.action, Action::Text(op) if op.main_opens());
     if enabled && !menu_only && !text_menu_only && resp.clicked() {
@@ -3085,17 +3085,16 @@ fn shrunk_group(
     metrics: widgets::RibbonMetrics,
     requests: &mut Vec<EditorRequest>,
 ) {
-    let icon = group
-        .items
-        .iter()
-        .find(|i| !i.is_hidden())
-        .map_or(Icon::DotsThree, |i| i.icon);
+    let first = group.items.iter().find(|i| !i.is_hidden());
+    let icon = first.map_or(Icon::DotsThree, |i| i.icon);
+    let paint = first.and_then(icon_painter);
     let caption = tl!(group.label);
     let min_w = (shrunk_group_width(ui.ctx(), group) - 12.0).max(SHRUNK_W - 12.0);
     let inner = ui.vertical(|ui| {
         ui.set_width(min_w);
+        let look = (icon, paint);
         let (main, arrow) =
-            widgets::large_sized(ui, icon, caption, true, true, false, metrics.controls_h);
+            widgets::large_sized(ui, look, caption, true, true, false, metrics.controls_h);
         let main = main.on_hover_text(caption);
         if let Some(arrow) = arrow {
             let arrow = arrow.on_hover_text(caption);
@@ -3507,6 +3506,11 @@ fn is_menu_only(item: &Item) -> bool {
     )
 }
 
+/// The drawing that stands for an item's icon when the icon font has none.
+fn icon_painter(item: &Item) -> Option<widgets::IconPainter<'static>> {
+    (item.id == "slides.translations").then_some(&crate::welcome::paint_globe)
+}
+
 pub(crate) fn item_icon(editor: &Editor, item: &Item) -> Icon {
     if matches!(
         item.action,
@@ -3560,7 +3564,7 @@ fn control(
     let (main, arrow) = match item.kind {
         Kind::Large | Kind::LargeSplit => widgets::large_sized(
             ui,
-            icon,
+            (icon, icon_painter(item)),
             label,
             enabled,
             item.kind.is_split(),

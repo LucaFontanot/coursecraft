@@ -153,6 +153,16 @@ const SYNONYM_RULES: &[SynonymRule] = &[
         targets: &["question", "results"],
     },
     SynonymRule {
+        triggers: &[
+            "languages",
+            "export translation",
+            "import translation",
+            "translate",
+            "xliff",
+        ],
+        targets: &["translations"],
+    },
+    SynonymRule {
         triggers: &["export", "scorm", "xapi"],
         targets: &["publish", "export"],
     },

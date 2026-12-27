@@ -569,10 +569,10 @@ fn open_file_submenu(h: &mut TestHarness, submenu: &str) {
     h.idle_frame();
 }
 
-/// I-01: `File ▸ Import ▸` lists all 7 import actions in order and each triggers its
+/// I-01: `File ▸ Import ▸` lists all 6 import actions in order and each triggers its
 /// expected `EditorRequest` or dialog (`M32-08`).
 #[test]
-fn file_import_menu_lists_all_seven_items_in_order_and_triggers_actions() {
+fn file_import_menu_lists_all_six_items_in_order_and_triggers_actions() {
     let mut h =
         TestHarness::new_with_config(sample_course(), (1280.0, 800.0), ThemeMode::Dark, 1.0, true);
     h.idle_frame();
@@ -582,7 +582,6 @@ fn file_import_menu_lists_all_seven_items_in_order_and_triggers_actions() {
         "Course from document…",
         "Slides from outline…",
         "Questions from spreadsheet (CSV)…",
-        "Translation (XLIFF)…",
         "Media files…",
         "Font…",
     ];
@@ -655,21 +654,7 @@ fn file_import_menu_lists_all_seven_items_in_order_and_triggers_actions() {
         "expected ImportQuestionsCsv request, got {reqs:?}"
     );
 
-    // 5. Translation (XLIFF)… -> ImportTranslation
-    open_file_submenu(&mut h, "Import");
-    let pos = h
-        .find_text_last("Translation (XLIFF)…")
-        .expect("Translation (XLIFF)…");
-    let reqs = h.click_at_requests(pos);
-    assert!(
-        reqs.iter().any(|r| matches!(
-            r,
-            crate::EditorRequest::ImportTranslation { language: None }
-        )),
-        "expected ImportTranslation request, got {reqs:?}"
-    );
-
-    // 6. Media files… -> PickMediaFiles
+    // 5. Media files… -> PickMediaFiles
     open_file_submenu(&mut h, "Import");
     let pos = h.find_text_last("Media files…").expect("Media files…");
     let reqs = h.click_at_requests(pos);
@@ -679,7 +664,7 @@ fn file_import_menu_lists_all_seven_items_in_order_and_triggers_actions() {
         "expected PickMediaFiles request, got {reqs:?}"
     );
 
-    // 7. Font… -> PickFonts
+    // 6. Font… -> PickFonts
     open_file_submenu(&mut h, "Import");
     let pos = h.find_text_last("Font…").expect("Font…");
     let reqs = h.click_at_requests(pos);
@@ -689,21 +674,21 @@ fn file_import_menu_lists_all_seven_items_in_order_and_triggers_actions() {
         "expected PickFonts request, got {reqs:?}"
     );
 
-    // File ▸ Export ▸ Translation (XLIFF)… -> opens export translation dialog
-    open_file_submenu(&mut h, "Export");
-    let pos = h
-        .find_text_last("Translation (XLIFF)…")
-        .expect("Export Translation (XLIFF)…");
+    // File ▸ Translations… -> opens the translations window
+    let file_pos = h.find_text("File").expect("File menu");
+    h.click_at(file_pos);
+    h.idle_frame();
+    let pos = h.find_text_last("Translations…").expect("Translations…");
     h.click_at(pos);
     h.idle_frame();
     assert!(
-        h.editor.ui.show_export_translation,
-        "expected Export translation dialog to open"
+        h.editor.ui.languages.open,
+        "expected the translations window to open"
     );
 }
 
 /// I-02: Old scattered import/export duplicates are gone from `File` and `Insert`,
-/// and `File ▸ Export ▸` contains `Translation (XLIFF)…` (`M32-08`).
+/// and `File ▸ Export ▸` has no translation entry (`M32-08`).
 #[test]
 fn old_scattered_import_and_export_duplicates_are_removed() {
     let mut h =
@@ -746,20 +731,10 @@ fn old_scattered_import_and_export_duplicates_are_removed() {
     h.press(egui::Key::Escape, egui::Modifiers::NONE);
     h.idle_frame();
 
-    // File ▸ Export ▸ has Translation (XLIFF)… after Word for review….
+    // File ▸ Export ▸ has no translation entry: File ▸ Translations… holds it.
     open_file_submenu(&mut h, "Export");
-    let word_pos = h
-        .find_text_last("Word for review…")
-        .expect("Word for review… in File ▸ Export");
-    let xliff_pos = h
-        .find_text_last("Translation (XLIFF)…")
-        .expect("Translation (XLIFF)… in File ▸ Export");
-    assert!(
-        xliff_pos.y > word_pos.y,
-        "expected Translation (XLIFF)… (y={}) after Word for review… (y={})",
-        xliff_pos.y,
-        word_pos.y
-    );
+    assert!(h.find_text("Word for review…").is_some());
+    assert!(h.find_text("Translation (XLIFF)…").is_none());
 }
 
 /// I-03: In web mode (`file_ops_available = false`), desktop-only Import and Export
@@ -776,25 +751,24 @@ fn web_mode_disables_desktop_only_import_and_export_items_with_tooltips() {
     h.idle_frame();
 
     // Desktop-only items in File ▸ Import are disabled with desktop-only tooltips.
-    for label in ["Translation (XLIFF)…", "Media files…"] {
-        open_file_submenu(&mut h, "Import");
-        let pos = h
-            .find_text_last(label)
-            .unwrap_or_else(|| panic!("expected disabled {label:?} in File ▸ Import"));
-        h.hover_at(pos);
-        let tip = h.probe_tooltip(pos);
-        assert!(
-            tip.as_deref().is_some_and(|t| t.contains("desktop-only")),
-            "expected desktop-only tooltip for {label:?}, got {tip:?}"
-        );
-        let reqs = h.click_at_requests(pos);
-        assert!(
-            reqs.is_empty(),
-            "clicking disabled {label:?} must not emit requests: {reqs:?}"
-        );
-        h.press(egui::Key::Escape, egui::Modifiers::NONE);
-        h.idle_frame();
-    }
+    let label = "Media files…";
+    open_file_submenu(&mut h, "Import");
+    let pos = h
+        .find_text_last(label)
+        .unwrap_or_else(|| panic!("expected disabled {label:?} in File ▸ Import"));
+    h.hover_at(pos);
+    let tip = h.probe_tooltip(pos);
+    assert!(
+        tip.as_deref().is_some_and(|t| t.contains("desktop-only")),
+        "expected desktop-only tooltip for {label:?}, got {tip:?}"
+    );
+    let reqs = h.click_at_requests(pos);
+    assert!(
+        reqs.is_empty(),
+        "clicking disabled {label:?} must not emit requests: {reqs:?}"
+    );
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
 
     // Browser-safe imports stay enabled in web mode.
     open_file_submenu(&mut h, "Import");
@@ -859,24 +833,6 @@ fn web_mode_disables_desktop_only_import_and_export_items_with_tooltips() {
         reqs.iter()
             .any(|r| matches!(r, crate::EditorRequest::PickFonts)),
         "Font… must remain enabled in web mode"
-    );
-
-    // File ▸ Export ▸ Translation (XLIFF)… is disabled with desktop-only tooltip in web mode.
-    open_file_submenu(&mut h, "Export");
-    let export_xliff_pos = h
-        .find_text_last("Translation (XLIFF)…")
-        .expect("Translation (XLIFF)… in File ▸ Export");
-    h.hover_at(export_xliff_pos);
-    let tip = h.probe_tooltip(export_xliff_pos);
-    assert!(
-        tip.as_deref().is_some_and(|t| t.contains("desktop-only")),
-        "expected desktop-only tooltip for Export Translation (XLIFF)…, got {tip:?}"
-    );
-    h.click_at(export_xliff_pos);
-    h.idle_frame();
-    assert!(
-        !h.editor.ui.show_export_translation,
-        "clicking disabled Export Translation (XLIFF)… must not open the dialog"
     );
 }
 

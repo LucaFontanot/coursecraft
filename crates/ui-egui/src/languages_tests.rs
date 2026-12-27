@@ -47,7 +47,7 @@ fn stored(h: &TestHarness, words: &str) -> Option<String> {
 fn the_window_adds_a_language_and_lists_its_texts() {
     let course = Course::from_json(HELLO_COURSE).expect("hello course parses");
     let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
-    h.editor.open_languages();
+    h.editor.open_translations();
     h.idle_frame();
     h.idle_frame();
     let field = h.find_text("fr-CA").expect("the tag field");
@@ -244,4 +244,72 @@ fn an_export_of_the_main_language_never_gains_captions() {
     assert_eq!(tracks(&h.editor.course_to_export(&scope).unwrap()), 0);
     // A package offers the captions in the captions menu.
     assert_eq!(tracks(&h.editor.course_to_publish(&scope).unwrap()), 1);
+}
+
+#[test]
+fn file_has_one_translations_entry() {
+    let (mut h, _) = harness();
+    h.editor.ui.ribbon.visible = true;
+    h.editor.ui.file_page.open = true;
+    h.idle_frame();
+    h.idle_frame();
+    assert_eq!(h.find_texts("Translations…").len(), 1);
+    for old in [
+        "Translation",
+        "Languages…",
+        "Export Translation…",
+        "Import Translation…",
+        "Translate with AI…",
+    ] {
+        assert!(h.find_text(old).is_none(), "{old:?} is still in File");
+    }
+    let entry = h.find_text("Translations…").expect("entry");
+    h.click_at(entry);
+    h.idle_frame();
+    assert!(!h.editor.ui.file_page.open);
+    assert!(h.editor.ui.languages.open);
+}
+
+#[test]
+fn command_search_finds_translations_by_its_old_names() {
+    let (mut h, _) = harness();
+    for query in [
+        "translations",
+        "languages",
+        "export translation",
+        "import translation",
+        "translate",
+    ] {
+        h.editor.ui.command_search.open_fresh();
+        query.clone_into(&mut h.editor.ui.command_search.query);
+        h.idle_frame();
+        h.idle_frame();
+        assert!(
+            h.find_text("Slides › Languages and Captions").is_some(),
+            "{query:?} does not find Translations"
+        );
+    }
+}
+
+#[test]
+fn the_window_reaches_export_import_and_ai_without_a_language() {
+    let course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    h.editor.open_translations();
+    h.idle_frame();
+    h.idle_frame();
+    let import = h.find_text("Import translation…").expect("Import");
+    let requests = h.click_at_requests(import);
+    assert!(
+        requests.iter().any(|r| matches!(
+            r,
+            crate::EditorRequest::ImportTranslation { language: None }
+        )),
+        "{requests:?}"
+    );
+    let ai = h.find_text("Translate with AI…").expect("AI");
+    h.click_at(ai);
+    h.idle_frame();
+    assert!(h.editor.ui.translate.open);
+    assert!(!h.editor.ui.languages.open);
 }

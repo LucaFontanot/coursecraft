@@ -959,14 +959,6 @@ fn show_menu_bar_items(
                 ui.close();
             }
             if ui
-                .add_enabled(desktop_file_ops, Button::new(tl!("Translation (XLIFF)…")))
-                .on_disabled_hover_text(tl!(FILE_OPS_DISABLED_MSG))
-                .clicked()
-            {
-                requests.push(EditorRequest::ImportTranslation { language: None });
-                ui.close();
-            }
-            if ui
                 .add_enabled(
                     desktop_file_ops,
                     Button::new(crate::tl!("Import feedback…")),
@@ -1009,18 +1001,10 @@ fn show_menu_bar_items(
                 editor.open_export_review(crate::ReviewFormat::Word);
                 ui.close();
             }
-            if ui
-                .add_enabled(desktop_file_ops, Button::new(tl!("Translation (XLIFF)…")))
-                .on_disabled_hover_text(tl!(FILE_OPS_DISABLED_MSG))
-                .clicked()
-            {
-                editor.ui.show_export_translation = true;
-                ui.close();
-            }
         });
 
-        if ui.button(tl!("Languages…")).clicked() {
-            editor.open_languages();
+        if ui.button(tl!("Translations…")).clicked() {
+            editor.open_translations();
             ui.close();
         }
 

@@ -1353,6 +1353,7 @@ build. Remove a row when its control is built.
 
 | Control | Id | What is missing |
 |---|---|---|
+| Slides › Captions | `slides.captions` | the Captions window (delivery 2 of the translations plan) |
 
 Left out by the owner on 2026-12-09, no milestone:
 
@@ -1379,7 +1380,7 @@ Also missing, without a control of its own: news on the start page, which shows 
 
 Start page without a course: these entries are hidden and come back as soon as a course is open.
 Nothing has to be built for them: Back to course, Save, Save As…, Save As Project Folder…, Save
-Slide as Template, Version History…, Export, Translation, Fonts, Publish…, Course Info…, Check
+Slide as Template, Version History…, Export, Translations…, Fonts, Publish…, Course Info…, Check
 Course and Close. The Blank template tile and the second Open went for good, because New blank course and
 Open… do the same.
 

@@ -586,6 +586,11 @@ pub fn show_welcome_screen(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<
     });
 }
 
+/// The globe as a control's icon, inside its `rect`.
+pub(crate) fn paint_globe(painter: &egui::Painter, rect: egui::Rect, color: egui::Color32) {
+    paint_globe_icon(painter, rect.center(), rect.width() * 0.41, color);
+}
+
 /// Draw a small monochrome globe icon using vector primitives (no extra font glyph needed).
 fn paint_globe_icon(
     painter: &egui::Painter,

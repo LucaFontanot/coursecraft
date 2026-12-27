@@ -255,6 +255,8 @@ pub enum UiAction {
     PasteSpecial,
     /// Open the Focus Order window.
     FocusOrder,
+    /// Open the window of the course's languages and translations.
+    Translations,
     Cut,
     Copy,
     FormatPainter,
@@ -2221,6 +2223,31 @@ const SLIDES: &[Group] = &[
                 Icon::Layout,
                 Large,
                 Ui(UiAction::FeedbackLayouts),
+            ),
+        ],
+    },
+    Group {
+        id: "slides.languages",
+        label: "Languages and Captions",
+        launcher: None,
+        items: &[
+            // Its icon is a painted globe (`icon_painter`): the icon font has none.
+            helped(
+                item(
+                    "slides.translations",
+                    "Translations",
+                    Icon::BookOpen,
+                    Large,
+                    Ui(UiAction::Translations),
+                ),
+                "The course's languages and translation files.",
+            ),
+            item(
+                "slides.captions",
+                "Captions",
+                Icon::Subtitles,
+                Large,
+                NotYet("the Captions window"),
             ),
         ],
     },

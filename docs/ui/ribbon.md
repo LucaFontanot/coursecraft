@@ -39,7 +39,7 @@ Design.
 
 **Built** (`file_page.rs`): the File tab opens it over the window; an accent column of entries
 (Back, New, Open…, Open Folder…, Save, Save As…, Save As Project Folder…, Save Slide as Template,
-Version History…, Start, Recent, Import, Export, Translation, Fonts, Publish…, Course Info…, Check
+Version History…, Start, Recent, Import, Export, Translations…, Fonts, Publish…, Course Info…, Check
 Course, Preferences…, Close, Quit), and the chosen section's choices on the right. Every action
 closes the page; Esc and Back return. **It is also the launch page** (2026-11-24): with the ribbon
 on, CourseCraft opens on the File page at **Start** (new blank course, open, PowerPoint, the
@@ -78,8 +78,7 @@ Project commands (below the start actions once a course is open):
 | Save | `ui:file.save` | ✅ | File › Save |
 | Save As… | `ui:file.saveAs` | ✅ | File › Save As… |
 | Import ▸ PowerPoint…, SCORM Package…, Questions from CSV…, Import feedback…, Course from Document…, Outline, Import report… (while the course has one) | `ui:file.import.*`, `comments.import_csv` | ✅ | File › Import; Import feedback… merges review CSV files into the course comments as one undo step, warns before importing comments from another course (Import anyway or Cancel), and shows the merge summary with rejected rows and a Copy summary button |
-| Translation ▸ Export…, Import…, Translate with AI… | `course.export_xliff`, `course.import_xliff`, `ui:translate.ai` | ✅ | File › Export/Import Translation |
-| Translation ▸ Languages… | `language.add`, `language.update`, `language.remove`, `language.set_text`, `language.set_file` | ✅ | File › Languages… |
+| Translations… | `language.*`, `course.export_xliff`, `course.import_xliff`, `ui:translate.ai` | ✅ | File › Translations…, the same window as Slides › Translations: the languages of the course, Export…, Import… (desktop) and Translate with AI… |
 | Publish… | `ui:publish` | ✅ | toolbar Publish |
 | Export ▸ Video (MP4)…, Word for review…, PDF for review… | `ui:export.*` | ✅ | File › Export |
 | Course Info… | `course.info` | 🟡 | the Course Info window (`course_settings.rs`): General, Cover and sound, Output quality, Quiz |
@@ -264,6 +263,8 @@ the canvas says beside the pointer what a click and a drag do, as the status bar
 | | Certificate | L | `certificate.insert` | ✅ (CourseCraft extra) |
 | Masters | Slide Master | L | `ui:view.master` | ✅ |
 | | Feedback Layouts | L | `ui:view.feedback_layouts` | ✅ opens the Feedback Layouts view |
+| Languages and Captions | Translations | L | `ui:translations` | ✅ globe icon; opens the translations window (`languages.rs`): the languages of the course, Export…, Import… (desktop) and Translate with AI… |
+| | Captions | L | — | ⛔ not drawn until the Captions window exists |
 
 ## Design
 
@@ -381,7 +382,7 @@ With the ribbon on, the menu bar is not drawn. File is the File page; the rest:
 | Project › Course settings, Player Settings, Quiz Settings | Home › Player; File › Course Info… |
 | Project › Variables | the Variables tab of the timeline panel |
 | Project › Theme… | Design › Themes |
-| Project › AI Settings…, Suggest Alt Text…, Translate with AI… | AI tab; Translate with AI also File › Translation |
+| Project › AI Settings…, Suggest Alt Text…, Translate with AI… | AI tab; Translate with AI also Slides › Translations |
 | Project › Save as Template | File › Save Slide as Template |
 | View | View tab; Ribbon and Docked Panels in Preferences › Appearance |
 | Help | Help tab; agent and automation controls on the AI tab |

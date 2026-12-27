@@ -398,7 +398,7 @@ Files over 8 MiB are not sent (`Too large to send.`), and only PNG, JPEG, GIF an
 
 ### 19. Translate a course with AI
 
-**Project ▸ Translate with AI…** fills an exported translation with the configured endpoint. The same window opens from **Translate with AI…** in the existing Export Translation dialog. If AI is not set up, it shows the shared **Open AI Settings** state and sends nothing.
+**Project ▸ Translate with AI…** fills an exported translation with the configured endpoint. The same window opens from **Translate with AI…** in the translations window (Slides › Translations) and in the Export Translation dialog. If AI is not set up, it shows the shared **Open AI Settings** state and sends nothing.
 
 `Translate to` takes a BCP 47 tag and offers French, Spanish, German, Portuguese (Brazil), Italian and Dutch in a dropdown. The bundled font is Latin only, so the window says non-Latin scripts aren't drawn yet and warns, without blocking, for languages such as `hi`, `ar`, `zh`, `ja`, `ko` and `ru`. A consent line names the number of strings and the endpoint host, with “on this computer” for a local server, or names the chosen agent and its plan. Requests carry at most 40 units or 6,000 source characters, with an oversized unit alone; the progress line reads `Batch 2 of 5`.
 

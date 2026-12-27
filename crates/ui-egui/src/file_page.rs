@@ -2,7 +2,7 @@
 //! ribbon's File tab, in place of the menu bar's File menu.
 //!
 //! A column of entries on the left: some act at once (Save, Publish…), others
-//! (Recent, Import, Export, Translation, Fonts) show their choices on the right.
+//! (Recent, Import, Export, Fonts) show their choices on the right.
 //! Every action closes the page; Esc and Back return to the editor.
 //!
 //! It is also the page CourseCraft opens on (the welcome screen): its Start
@@ -23,7 +23,6 @@ pub enum FileSection {
     Recent,
     Import,
     Export,
-    Translation,
     Fonts,
 }
 
@@ -34,7 +33,6 @@ impl FileSection {
             Self::Recent => "Recent",
             Self::Import => "Import",
             Self::Export => "Export",
-            Self::Translation => "Translation",
             Self::Fonts => "Fonts",
         }
     }
@@ -45,7 +43,6 @@ impl FileSection {
             Self::Recent => Icon::Clock,
             Self::Import => Icon::ArrowSquareOut,
             Self::Export => Icon::Export,
-            Self::Translation => Icon::BookOpen,
             Self::Fonts => Icon::TextAa,
         }
     }
@@ -341,7 +338,7 @@ fn column_entries(editor: &mut Editor, ui: &mut Ui, ink: egui::Color32, pick: &m
     if !has_course
         && matches!(
             editor.ui.file_page.section,
-            FileSection::Export | FileSection::Translation | FileSection::Fonts
+            FileSection::Export | FileSection::Fonts
         )
     {
         editor.ui.file_page.section = FileSection::Start;
@@ -458,7 +455,14 @@ fn column_entries(editor: &mut Editor, ui: &mut Ui, ink: egui::Color32, pick: &m
     section_entry(editor, ui, ink, FileSection::Import);
     if has_course {
         section_entry(editor, ui, ink, FileSection::Export);
-        section_entry(editor, ui, ink, FileSection::Translation);
+        act(
+            ui,
+            Icon::BookOpen,
+            "Translations…",
+            true,
+            "",
+            Pick::Run(Editor::open_translations),
+        );
         section_entry(editor, ui, ink, FileSection::Fonts);
         act(
             ui,
@@ -713,46 +717,6 @@ fn section_detail(
                 disabled,
             ) {
                 *pick = Some(Pick::Run(|e| e.open_export_review(ReviewFormat::Word)));
-            }
-        }
-        FileSection::Translation => {
-            if choice(
-                ui,
-                "Languages…",
-                "Translations inside the course, for learners to choose from.",
-                true,
-                "",
-            ) {
-                *pick = Some(Pick::Run(Editor::open_languages));
-            }
-            if choice(
-                ui,
-                "Export Translation…",
-                "The course text as XLIFF or CSV for a translator.",
-                desktop,
-                disabled,
-            ) {
-                *pick = Some(Pick::Run(|e| e.ui.show_export_translation = true));
-            }
-            if choice(
-                ui,
-                "Import Translation…",
-                "Put a translated XLIFF or CSV file back.",
-                desktop,
-                disabled,
-            ) {
-                *pick = Some(Pick::Request(EditorRequest::ImportTranslation {
-                    language: None,
-                }));
-            }
-            if choice(
-                ui,
-                "Translate with AI…",
-                "Through your AI settings.",
-                true,
-                "",
-            ) {
-                *pick = Some(Pick::Run(Editor::open_translate_dialog));
             }
         }
         FileSection::Fonts => {
