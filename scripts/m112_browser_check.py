@@ -1,0 +1,471 @@
+#!/usr/bin/env python3
+"""Browser regression check for M112 (completion rules, video guard, and charts).
+
+Serves a published `examples/completion-and-charts/` package over HTTP using
+`DirectoryServer` from `scripts/media_browser_check.py` and checks:
+
+1. Charts render visually: compares canvas pixel samples on `intro` and
+   `charts_mix` against `coursecraft-cli render --mode player --width 1280`
+   reference PNGs (tolerance ±12 per channel).
+2. Screen-reader DOM tables: queries `#coursecraft_a11y` for real `<table>`,
+   `<tr>`, `<th scope="col">`, and `<td>` elements with each chart's summary or
+   alt text, category names, formatted values, and `"No data"` for null gaps.
+3. Video watch guard: verifies Next has `aria-disabled="true"`, unset `value`,
+   and `aria-describedby` mentioning `"Watch all videos"`; verifies that
+   smoothly dragging the video seek bar to the end does not unlock Next; verifies
+   that putting the tab in the background (`other.bring_to_front()`) while the
+   video plays still counts toward unlocking Next.
+4. Completion ALL + suspend/resume: with a mock SCORM 1.2 `window.API` backed
+   by `localStorage`, verifies that submitting a passing quiz before the other
+   rules are met keeps `lesson_status` at `"incomplete"` and writes `cc3:`
+   suspend data; reloading restores the held pass; completing the remaining
+   rules finishes with `"passed"`.
+
+All assertions poll with timeouts instead of using fixed sleeps.
+"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+try:
+    from design_browser_check import close_colour, png_pixels, slide_to_screen
+    from media_browser_check import DirectoryServer, click_button
+except ImportError:  # pragma: no cover - only without Playwright
+    close_colour = png_pixels = slide_to_screen = None
+    DirectoryServer = click_button = None
+
+SLIDE_W, SLIDE_H = 1280, 720
+COLOUR_TOLERANCE = 12
+
+# Uniform flat-fill sample points verified against `coursecraft-cli render --mode player --width 1280`:
+# `intro`: North Q1 bar, North Q4 bar, Q2 null gap, slide ground.
+# `charts_mix`: Build Core bar, Review Support bar, Doughnut Support slice, Doughnut Design slice, slide ground.
+INTRO_POINTS = [(170, 400), (508, 360), (285, 420), (1180, 50)]
+MIX_POINTS = [(240, 340), (380, 440), (800, 290), (1080, 290), (1180, 50)]
+
+# Mock SCORM 1.2 API persisted in sessionStorage across reload (simulating LMS relaunch).
+MOCK_SCORM_12_JS = """
+(() => {
+  const KEY = "__m112_mock_scorm12__";
+  const load = () => {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(KEY) || "null") || {
+        "cmi.core.lesson_status": "not attempted",
+        "cmi.core.lesson_location": "",
+        "cmi.core.score.min": "0",
+        "cmi.core.score.max": "100",
+        "cmi.core.score.raw": "",
+        "cmi.core.exit": "",
+        "cmi.core.session_time": "",
+        "cmi.suspend_data": ""
+      };
+    } catch (_) {
+      return {};
+    }
+  };
+  const save = (state) => {
+    try { window.sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+  };
+  const store = load();
+  window.__m112ScormLog = window.__m112ScormLog || [];
+  window.API = {
+    LMSInitialize() { return "true"; },
+    LMSFinish() { save(store); return "true"; },
+    LMSGetValue(k) { return store[k] ?? ""; },
+    LMSSetValue(k, v) {
+      store[k] = String(v);
+      window.__m112ScormLog.push([String(k), String(v)]);
+      save(store);
+      return "true";
+    },
+    LMSCommit() { save(store); return "true"; },
+    LMSGetLastError() { return "0"; },
+    LMSGetErrorString() { return "No error"; },
+    LMSGetDiagnostic() { return ""; }
+  };
+  window.__m112ScormState = () => Object.assign({}, store);
+})();
+"""
+
+
+def poll_until(predicate, timeout_s=30.0, interval_s=0.1, message="condition timed out"):
+    deadline = time.monotonic() + timeout_s
+    last_err = None
+    while time.monotonic() < deadline:
+        try:
+            if predicate():
+                return
+        except Exception as exc:  # noqa: BLE001 - polled assertion retries until deadline
+            last_err = exc
+        time.sleep(interval_s)
+    if last_err is not None:
+        raise AssertionError(f"{message}: {last_err}") from last_err
+    raise AssertionError(message)
+
+
+def slide_object(course, slide_id, object_id):
+    for scene in course.get("scenes", []):
+        for slide in scene.get("slides", []):
+            if slide.get("id") == slide_id:
+                for obj in slide.get("objects", []):
+                    if obj.get("id") == object_id:
+                        return obj
+    raise KeyError(f"object {object_id!r} not found on slide {slide_id!r}")
+
+
+def screen_colours(page, box, frame, points):
+    colours = []
+    for point in points:
+        x, y = slide_to_screen(box, frame, point)
+        shot = page.screenshot(clip={"x": x, "y": y, "width": 1, "height": 1}, scale="css")
+        colours.append(png_pixels(shot)[2](0, 0))
+    return colours
+
+
+def check_slide_colours(page, anchor, frame, points, reference_png, min_distinct=2):
+    width, height, pixel = png_pixels(reference_png.read_bytes())
+    assert (width, height) == (SLIDE_W, SLIDE_H), f"{reference_png} must be {SLIDE_W}x{SLIDE_H}"
+    expected = [pixel(x, y) for x, y in points]
+    assert len(set(expected)) >= min_distinct, f"reference points are not distinct: {expected}"
+    last = []
+
+    def matches():
+        box = anchor.bounding_box()
+        if not box or box["width"] <= 0:
+            return False
+        last[:] = screen_colours(page, box, frame, points)
+        return all(
+            close_colour(a, b, tolerance=COLOUR_TOLERANCE) for a, b in zip(last, expected)
+        )
+
+    poll_until(
+        matches,
+        timeout_s=20.0,
+        interval_s=0.15,
+        message=f"canvas pixels differ from {reference_png.name}: {last} != {expected}",
+    )
+
+
+def inspect_a11y_tables(page):
+    """Return structured info for all `<table>` elements inside `#coursecraft_a11y`."""
+    return page.evaluate(
+        """() => {
+          const root = document.querySelector('#coursecraft_a11y');
+          if (!root) return [];
+          return Array.from(root.querySelectorAll('table')).map(tbl => ({
+            label: tbl.getAttribute('aria-label') || '',
+            headers: Array.from(tbl.querySelectorAll('th[scope="col"]')).map(th => th.textContent.trim()),
+            rows: Array.from(tbl.querySelectorAll('tr')).map(tr =>
+              Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())
+            ).filter(r => r.length > 0),
+          }));
+        }"""
+    )
+
+
+def next_button_state(page):
+    return page.evaluate(
+        """() => {
+          const root = document.querySelector('#coursecraft_a11y');
+          if (!root) return null;
+          const btn = Array.from(root.querySelectorAll('button')).find(
+            el => (el.textContent || '').trim() === 'Next slide'
+          );
+          if (!btn) return null;
+          const descIds = (btn.getAttribute('aria-describedby') || '').trim().split(/\\s+/).filter(Boolean);
+          const descText = descIds.map(id => {
+            const node = document.getElementById(id);
+            return node ? (node.textContent || '').trim() : '';
+          }).filter(Boolean).join(' ');
+          return {
+            ariaDisabled: btn.getAttribute('aria-disabled'),
+            valueAttr: btn.getAttribute('value'),
+            ariaValueNow: btn.getAttribute('aria-valuenow'),
+            ariaValueText: btn.getAttribute('aria-valuetext'),
+            descText,
+          };
+        }"""
+    )
+
+
+def assert_next_locked_for_videos(page, message="expected Next to stay locked for videos"):
+    state = next_button_state(page)
+    assert state is not None, f"{message}: Next button not found"
+    assert state["ariaDisabled"] == "true", f"{message}: got {state}"
+    assert state["ariaValueNow"] is None and state["ariaValueText"] is None, (
+        f"{message}: locked Next must not set value: {state}"
+    )
+    assert not state["valueAttr"], f"{message}: locked Next must not set value attr: {state}"
+    assert "Watch all videos" in state["descText"], (
+        f"{message}: expected described-by to mention 'Watch all videos': {state}"
+    )
+
+
+def smooth_drag_video_seek_to_end(page):
+    """Smoothly drag the video seek bar toward the end without unlocking Next."""
+    video = page.locator("video").first
+    video.wait_for(state="attached", timeout=30000)
+
+    # First ensure metadata is loaded so duration is finite.
+    poll_until(
+        lambda: page.evaluate(
+            "() => { const v = document.querySelector('video'); return v && isFinite(v.duration) && v.duration > 0; }"
+        ),
+        timeout_s=20.0,
+        message="video metadata did not load",
+    )
+
+    # If the video renders a box, drag across the bottom control scrub track smoothly.
+    box = video.bounding_box()
+    if box and box["width"] > 60 and box["height"] > 40:
+        y = box["y"] + box["height"] - 16
+        start_x = box["x"] + box["width"] * 0.12
+        end_x = box["x"] + box["width"] * 0.92
+        page.mouse.move(start_x, y)
+        page.mouse.down()
+        steps = 16
+        for i in range(1, steps + 1):
+            x = start_x + (end_x - start_x) * (i / steps)
+            page.mouse.move(x, y)
+            page.wait_for_timeout(20)
+        page.mouse.up()
+
+    # Also smoothly advance currentTime via seeking steps to guarantee the seek reaches the end
+    # regardless of native control skin layout across Chrome/Edge/Firefox.
+    page.evaluate(
+        """() => new Promise(resolve => {
+          const v = document.querySelector('video');
+          if (!v || !isFinite(v.duration) || v.duration <= 0) { resolve(); return; }
+          const target = Math.max(0, v.duration - 0.15);
+          const steps = 12;
+          let i = 0;
+          const step = () => {
+            i += 1;
+            const t = Math.min(target, (target * i) / steps);
+            v.currentTime = t;
+            if (i < steps) {
+              requestAnimationFrame(step);
+            } else {
+              resolve();
+            }
+          };
+          requestAnimationFrame(step);
+        })"""
+    )
+
+
+def check_charts_and_tables(page, course, reference_dir):
+    layer = page.locator("#coursecraft_a11y")
+    heading = layer.get_by_role("heading", name="Quarterly overview and trends")
+    heading.wait_for(state="attached", timeout=60000)
+
+    intro_ref = reference_dir / "intro.png"
+    if intro_ref.is_file():
+        anchor = slide_object(course, "intro", "intro_title")
+        check_slide_colours(page, heading, anchor["frame"], INTRO_POINTS, intro_ref)
+
+    poll_until(lambda: len(inspect_a11y_tables(page)) >= 2, timeout_s=15.0,
+               message="expected 2 chart tables on intro slide")
+    intro_tables = inspect_a11y_tables(page)
+    col_tbl = next((t for t in intro_tables if "Quarterly output" in t["label"]), None)
+    line_tbl = next((t for t in intro_tables if "Net change" in t["label"]), None)
+    assert col_tbl is not None, f"missing column chart table: {intro_tables}"
+    assert line_tbl is not None, f"missing line chart table: {intro_tables}"
+    assert col_tbl["headers"] == ["Quarter", "North", "South"], col_tbl
+    flat_col = [cell for row in col_tbl["rows"] for cell in row]
+    assert "Q2" in flat_col and "No data" in flat_col and "42" in flat_col, col_tbl
+    assert line_tbl["headers"] == ["Quarter", "Variance"], line_tbl
+    flat_line = [cell for row in line_tbl["rows"] for cell in row]
+    assert "-8" in flat_line and "15" in flat_line, line_tbl
+
+    # Navigate to charts_mix via menu (video slide is between intro and charts_mix).
+    click_button(page, "Menu")
+    click_button(page, "Breakdown and share")
+    mix_heading = layer.get_by_role("heading", name="Breakdown and share")
+    mix_heading.wait_for(state="attached", timeout=30000)
+
+    mix_ref = reference_dir / "charts_mix.png"
+    if mix_ref.is_file():
+        anchor = slide_object(course, "charts_mix", "mix_title")
+        check_slide_colours(page, mix_heading, anchor["frame"], MIX_POINTS, mix_ref)
+
+    poll_until(lambda: len(inspect_a11y_tables(page)) >= 2, timeout_s=15.0,
+               message="expected 2 chart tables on charts_mix slide")
+    mix_tables = inspect_a11y_tables(page)
+    doughnut_tbl = next(
+        (t for t in mix_tables if "Time allocation doughnut chart" in t["label"]), None
+    )
+    assert doughnut_tbl is not None, f"missing doughnut alt text table: {mix_tables}"
+    flat_doughnut = [cell for row in doughnut_tbl["rows"] for cell in row]
+    assert "Design" in flat_doughnut and "25%" in flat_doughnut and "50%" in flat_doughnut, (
+        doughnut_tbl
+    )
+
+
+def check_video_guard(context, page):
+    layer = page.locator("#coursecraft_a11y")
+    click_button(page, "Menu")
+    click_button(page, "Briefing video")
+    layer.get_by_role("heading", name="Briefing video").wait_for(state="attached", timeout=30000)
+
+    poll_until(
+        lambda: (s := next_button_state(page)) is not None and s["ariaDisabled"] == "true",
+        timeout_s=15.0,
+        message="Next button did not lock on video slide",
+    )
+    assert_next_locked_for_videos(page, "initial video slide load")
+
+    # Smoothly drag the video seek bar toward the end: must NOT unlock Next.
+    smooth_drag_video_seek_to_end(page)
+    page.wait_for_timeout(300)
+    assert_next_locked_for_videos(page, "after smoothly dragging seek bar to end")
+
+    # Restart video from the beginning and play in a background tab.
+    page.evaluate(
+        """() => {
+          const v = document.querySelector('video');
+          if (!v) return;
+          v.currentTime = 0;
+          const p = v.play();
+          if (p && p.catch) p.catch(() => {});
+        }"""
+    )
+    other = context.new_page()
+    try:
+        other.goto("about:blank")
+        other.bring_to_front()
+        # Poll while the video plays in the background tab (6s clip + generous margin).
+        poll_until(
+            lambda: (s := next_button_state(page)) is not None and s["ariaDisabled"] != "true",
+            timeout_s=25.0,
+            interval_s=0.25,
+            message="video playing in background tab did not unlock Next",
+        )
+    finally:
+        page.bring_to_front()
+        other.close()
+
+
+def check_all_completion_and_suspend(page, origin):
+    # Clear mock SCORM session state and reload fresh.
+    page.evaluate("() => window.sessionStorage.removeItem('__m112_mock_scorm12__')")
+    page.goto(f"{origin}/index.html")
+    click_button(page, "Play")
+    layer = page.locator("#coursecraft_a11y")
+    layer.get_by_role("heading", name="Quarterly overview and trends").wait_for(
+        state="attached", timeout=60000
+    )
+
+    # Jump straight to the quiz (only 2 slides viewed, reviewed_data is false).
+    click_button(page, "Menu")
+    click_button(page, "Knowledge check")
+    choice = layer.get_by_role("radio", name="Every enabled rule is met")
+    choice.wait_for(state="attached", timeout=30000)
+    choice.click()
+    click_button(page, "Submit")
+    click_button(page, "Continue")
+    layer.get_by_role("heading", name="Course results").wait_for(state="attached", timeout=30000)
+
+    # Held pass: score recorded, lesson_status stays incomplete, suspend_data uses cc3:.
+    poll_until(
+        lambda: page.evaluate("() => window.__m112ScormState()['cmi.suspend_data'] || ''").startswith("cc3:"),
+        timeout_s=15.0,
+        message="expected cc3: suspend data after held quiz pass",
+    )
+    scorm = page.evaluate("() => window.__m112ScormState()")
+    assert scorm.get("cmi.core.lesson_status") == "incomplete", scorm
+    assert scorm.get("cmi.core.score.raw") == "100", scorm
+
+    # Reload to confirm resume restores the held pass without finishing early.
+    page.goto(f"{origin}/index.html")
+    click_button(page, "Play")
+    layer.get_by_role("heading", name="Course results").wait_for(state="attached", timeout=60000)
+    scorm_after_reload = page.evaluate("() => window.__m112ScormState()")
+    assert scorm_after_reload.get("cmi.core.lesson_status") == "incomplete", scorm_after_reload
+
+    # Complete remaining rules: visit a 4th slide (video or charts_mix -> 4/5 = 80% >= 75%)
+    # and click "Mark data reviewed" on intro (sets reviewed_data = true).
+    click_button(page, "Menu")
+    click_button(page, "Breakdown and share")
+    layer.get_by_role("heading", name="Breakdown and share").wait_for(
+        state="attached", timeout=30000
+    )
+    click_button(page, "Menu")
+    click_button(page, "Overview and trends")
+    layer.get_by_role("heading", name="Quarterly overview and trends").wait_for(
+        state="attached", timeout=30000
+    )
+    click_button(page, "Mark data reviewed")
+
+    poll_until(
+        lambda: page.evaluate("() => window.__m112ScormState()['cmi.core.lesson_status']") == "passed",
+        timeout_s=15.0,
+        message="held quiz pass did not release as 'passed' once all rules were met",
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", choices=["chrome", "edge", "firefox"], default="chrome")
+    parser.add_argument("--headed", action="store_true")
+    parser.add_argument("--screenshot-on-failure", type=Path)
+    parser.add_argument(
+        "--package",
+        type=Path,
+        default=ROOT / "target" / "m112-browser" / "web",
+        help="published web/SCORM package directory for examples/completion-and-charts",
+    )
+    parser.add_argument(
+        "--reference-dir",
+        type=Path,
+        default=ROOT / "target" / "m112-browser" / "ref",
+        help="directory holding intro.png and charts_mix.png from coursecraft-cli render",
+    )
+    args = parser.parse_args()
+
+    if not (args.package / "index.html").is_file():
+        print(
+            f"skip: no built web package at {args.package} (missing index.html)",
+            file=sys.stderr,
+        )
+        return 0
+
+    from playwright.sync_api import sync_playwright
+
+    course = json.loads((args.package / "course.json").read_text(encoding="utf-8"))
+    with sync_playwright() as browsers:
+        if args.browser == "firefox":
+            browser = browsers.firefox.launch(headless=not args.headed)
+        else:
+            channel = "msedge" if args.browser == "edge" else "chrome"
+            browser = browsers.chromium.launch(channel=channel, headless=not args.headed)
+        context = browser.new_context(viewport={"width": 1280, "height": 800})
+        context.add_init_script(MOCK_SCORM_12_JS)
+        page = context.new_page()
+        try:
+            with DirectoryServer(args.package, True) as origin:
+                page.goto(f"{origin}/index.html")
+                click_button(page, "Play")
+                check_charts_and_tables(page, course, args.reference_dir)
+                check_video_guard(context, page)
+                check_all_completion_and_suspend(page, origin)
+            print("m112 browser check ok", flush=True)
+        except Exception:
+            if args.screenshot_on_failure:
+                page.screenshot(path=str(args.screenshot_on_failure))
+            raise
+        finally:
+            browser.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

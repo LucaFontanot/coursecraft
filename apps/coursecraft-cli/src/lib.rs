@@ -45,6 +45,8 @@ mod m110_s10_tests;
 #[cfg(test)]
 mod m110_s6_tests;
 #[cfg(test)]
+mod m112_s10_tests;
+#[cfg(test)]
 mod render_layer_tests;
 #[cfg(test)]
 mod tests;

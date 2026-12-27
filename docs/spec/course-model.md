@@ -600,17 +600,23 @@ A `chart` object stores editable series data and display options (`chart_kind`: 
 - `series`: 1..=12 series. Each series has a `name` (at most 256 bytes), `values` (matching
   `categories.len()`, where `null` is a gap and never `0`, and every present number is finite),
   `color` (`#RRGGBB` or `#RRGGBBAA`), and optional `point_colors` (at most one per category,
-  used by pie and doughnut slices; omitted when empty).
+  each `#RRGGBB` or `#RRGGBBAA`, used by pie and doughnut slices; omitted when empty).
 - `legend`: `bottom` (default, omitted), `top`, `left`, `right`, or `none`.
 - `number_format`: `auto` (default, omitted), `integer`, `decimal`, or `percent` (`75` displays
   as `75%`). Optional `prefix` and `suffix` (at most 8 characters each, omitted when empty) wrap
   every formatted value (for example `₹`, `€`, or ` kg`).
+- `title`, `category_axis_title`, and `value_axis_title`: optional strings, each at most 256 bytes.
 - `show_values` (default `false`, omitted) and `patterns` (default `false`, omitted) control
   value labels and optional bar fill patterns.
 - `min` and `max`: optional finite axis bounds; when both are set, `min < max`.
 - `font`, `text_size` (slide pixels, positive and at most `MAX_TEXT_SIZE`, omitted for automatic
-  sizing from the frame), `text_color`, and `background`: optional styling overrides.
+  sizing from the frame), `text_color` (`#RRGGBB` or `#RRGGBBAA`), and `background`: optional
+  styling overrides.
 - Validation warns when a pie or doughnut chart contains negative values or more than one series.
+- For screen readers, every chart emits a semantic `<table>` whose accessible label is
+  `object.description` (with variable substitution) when non-empty, or a generated summary of the
+  chart title, kind, series count, and category count. Missing values (`null`) read as `"No data"`
+  (`chartNoData`), and pie/doughnut tables include an extra `"Share"` (`chartShare`) column.
 
 ### Hotspots
 

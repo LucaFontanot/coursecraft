@@ -1313,3 +1313,194 @@ fn m110_s10_the_mcp_tools_apply_save_and_list_theme_packs() {
     assert_eq!(pack.description.name, "Tidy benches");
     assert!(!pack.media.is_empty());
 }
+
+#[test]
+fn m112_s10_mcp_runs_tracking_all_video_guard_and_chart_commands() {
+    let mut host = HeadlessHost::new(Session::blank("M112 MCP Checks"), None);
+
+    let messages = vec![
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "command_list",
+                "arguments": {}
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "command_run",
+                "arguments": {
+                    "id": "variable.add",
+                    "params": { "name": "reviewed", "value": false }
+                }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "command_run",
+                "arguments": {
+                    "id": "course.set_tracking",
+                    "params": {
+                        "mode": "all",
+                        "slides_viewed": { "mode": "percent", "percent": 75 },
+                        "quiz": { "slide": null },
+                        "variable": {
+                            "compare": { "variable": "reviewed", "op": "eq", "value": true }
+                        }
+                    }
+                }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "command_run",
+                "arguments": {
+                    "id": "course.set_player",
+                    "params": {
+                        "next_requires": { "kind": "videos_watched" }
+                    }
+                }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "command_run",
+                "arguments": {
+                    "id": "chart.insert",
+                    "params": {
+                        "slide": "slide1",
+                        "id": "sales_chart",
+                        "chart_kind": "column",
+                        "title": "Sales",
+                        "categories": ["Q1", "Q2"],
+                        "series": [{ "name": "North", "values": [10, null] }]
+                    }
+                }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "command_batch",
+                "arguments": {
+                    "steps": [
+                        {
+                            "id": "chart.set_data",
+                            "params": {
+                                "slide": "slide1",
+                                "object": "sales_chart",
+                                "categories": ["Q1", "Q2", "Q3"],
+                                "series": [{ "name": "North", "values": [12, 18, null] }]
+                            }
+                        },
+                        {
+                            "id": "chart.set_options",
+                            "params": {
+                                "slide": "slide1",
+                                "object": "sales_chart",
+                                "chart_kind": "doughnut",
+                                "show_values": true,
+                                "number_format": "percent",
+                                "patterns": true
+                            }
+                        },
+                        {
+                            "id": "chart.set_series_color",
+                            "params": {
+                                "slide": "slide1",
+                                "object": "sales_chart",
+                                "series": 0,
+                                "point": 1,
+                                "color": "#118855"
+                            }
+                        }
+                    ]
+                }
+            }
+        }),
+    ];
+
+    let responses = run_mcp_exchange(&messages, &mut host);
+    assert_eq!(responses.len(), messages.len());
+    for (idx, resp) in responses.iter().enumerate() {
+        let res = &resp["result"];
+        assert!(
+            res["isError"].is_null() || res["isError"] == false,
+            "MCP call {} failed: {resp:?}",
+            idx + 1
+        );
+    }
+
+    let list_text = responses[0]["result"]["content"][0]["text"]
+        .as_str()
+        .expect("command_list text");
+    for cmd in [
+        "course.set_tracking",
+        "course.set_player",
+        "slide.set_player_overrides",
+        "chart.insert",
+        "chart.set_data",
+        "chart.set_options",
+        "chart.set_series_color",
+    ] {
+        assert!(list_text.contains(cmd), "command_list missing {cmd}");
+    }
+
+    assert_eq!(
+        host.session.course.tracking.mode,
+        coursecraft_course::TrackingMode::All
+    );
+    assert_eq!(
+        host.session.course.tracking.slides_viewed,
+        Some(coursecraft_course::SlidesViewedTracking::Percent { percent: 75 })
+    );
+    assert_eq!(
+        host.session.course.player.next_requires,
+        coursecraft_course::NextRequirement::VideosWatched
+    );
+    let slide = host.session.course.play_slide("slide1").expect("slide1");
+    let chart = slide
+        .objects
+        .iter()
+        .find(|o| o.id == "sales_chart")
+        .expect("sales_chart");
+    match &chart.kind {
+        coursecraft_course::ObjectKind::Chart {
+            chart_kind,
+            categories,
+            series,
+            show_values,
+            patterns,
+            number_format,
+            ..
+        } => {
+            assert_eq!(*chart_kind, coursecraft_course::ChartKind::Doughnut);
+            assert_eq!(categories, &vec!["Q1", "Q2", "Q3"]);
+            assert_eq!(series[0].values, vec![Some(12.0), Some(18.0), None]);
+            assert_eq!(series[0].point_colors[1].0, "#118855");
+            assert!(*show_values);
+            assert!(*patterns);
+            assert_eq!(
+                *number_format,
+                coursecraft_course::ChartNumberFormat::Percent
+            );
+        }
+        other => panic!("expected Chart, got {other:?}"),
+    }
+}
