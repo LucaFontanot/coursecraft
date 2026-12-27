@@ -1592,6 +1592,46 @@ pub fn variable_reference_spans(text: &str) -> Vec<Range<usize>> {
 
 // ---------------------------------------------------------------- replace
 
+/// Optional `(max_bytes, max_chars)` bounds for chart text fields, or `None` for non-chart fields.
+#[must_use]
+pub fn chart_text_limit(course: &Course, location: &Location) -> Option<(usize, Option<usize>)> {
+    let oid = location.object.as_deref()?;
+    let sid = location.slide.as_deref()?;
+    let slide = course
+        .scenes
+        .iter()
+        .flat_map(|s| &s.slides)
+        .chain(&course.masters)
+        .chain(&course.templates)
+        .chain(&course.feedback_layouts)
+        .chain(course.banks.iter().flat_map(|b| &b.slides))
+        .find(|s| s.id == sid)?;
+    let obj = match location.layer.as_deref() {
+        Some(lid) => slide.layer(lid)?.objects.iter().find(|o| o.id == oid)?,
+        None => slide.objects.iter().find(|o| o.id == oid)?,
+    };
+    if !matches!(obj.kind, ObjectKind::Chart { .. }) {
+        return None;
+    }
+    match location.field.as_str() {
+        "prefix" | "suffix" => Some((usize::MAX, Some(crate::CHART_MAX_AFFIX_CHARS))),
+        "title" | "category_axis_title" | "value_axis_title" => {
+            Some((crate::CHART_MAX_LABEL_BYTES, None))
+        }
+        f if f.starts_with("categories/") || (f.starts_with("series/") && f.ends_with("/name")) => {
+            Some((crate::CHART_MAX_LABEL_BYTES, None))
+        }
+        _ => None,
+    }
+}
+
+/// True when `location` points to a chart's `prefix` or `suffix` (which are never interpolated as variables).
+#[must_use]
+pub fn is_chart_affix_location(course: &Course, location: &Location) -> bool {
+    matches!(location.field.as_str(), "prefix" | "suffix")
+        && chart_text_limit(course, location).is_some()
+}
+
 /// Replace the matches of `query` in one string with `replacement`. Matches
 /// that overlap a `%name%` reference are left alone and counted in `skipped`.
 /// Nothing changes when there is nothing to replace, or when the result would
@@ -1604,6 +1644,27 @@ pub fn replace_in_target(
     whole_word: bool,
     max_bytes: usize,
 ) -> ReplaceOutcome {
+    replace_in_target_limited(
+        target,
+        query,
+        replacement,
+        case_sensitive,
+        whole_word,
+        max_bytes,
+        None,
+    )
+}
+
+/// Like [`replace_in_target`], also enforcing an optional UTF-8 character limit.
+pub fn replace_in_target_limited(
+    target: StringTarget<'_>,
+    query: &str,
+    replacement: &str,
+    case_sensitive: bool,
+    whole_word: bool,
+    max_bytes: usize,
+    max_chars: Option<usize>,
+) -> ReplaceOutcome {
     match target {
         StringTarget::Plain(text) => replace_text(
             text,
@@ -1612,6 +1673,7 @@ pub fn replace_in_target(
             case_sensitive,
             whole_word,
             max_bytes,
+            max_chars,
         ),
         StringTarget::Optional(slot) => match slot.as_mut() {
             Some(text) => replace_text(
@@ -1621,6 +1683,7 @@ pub fn replace_in_target(
                 case_sensitive,
                 whole_word,
                 max_bytes,
+                max_chars,
             ),
             None => ReplaceOutcome::default(),
         },
@@ -1634,7 +1697,9 @@ pub fn replace_in_target(
                     too_long: false,
                 };
             }
-            if grows_past(&plain, &matches, replacement, max_bytes) {
+            if grows_past(&plain, &matches, replacement, max_bytes)
+                || max_chars.is_some_and(|mc| grows_past_chars(&plain, &matches, replacement, mc))
+            {
                 return ReplaceOutcome {
                     replaced: 0,
                     skipped,
@@ -1665,6 +1730,7 @@ fn replace_text(
     case_sensitive: bool,
     whole_word: bool,
     max_bytes: usize,
+    max_chars: Option<usize>,
 ) -> ReplaceOutcome {
     let (matches, skipped) = accepted_matches(text, query, case_sensitive, whole_word);
     if matches.is_empty() {
@@ -1674,7 +1740,9 @@ fn replace_text(
             too_long: false,
         };
     }
-    if grows_past(text, &matches, replacement, max_bytes) {
+    if grows_past(text, &matches, replacement, max_bytes)
+        || max_chars.is_some_and(|mc| grows_past_chars(text, &matches, replacement, mc))
+    {
         return ReplaceOutcome {
             replaced: 0,
             skipped,
@@ -1720,6 +1788,25 @@ fn grows_past(text: &str, matches: &[Range<usize>], replacement: &str, max_bytes
     let added = matches.len().saturating_mul(replacement.len());
     let new_len = text.len().saturating_sub(removed).saturating_add(added);
     new_len > max_bytes && new_len > text.len()
+}
+
+fn grows_past_chars(
+    text: &str,
+    matches: &[Range<usize>],
+    replacement: &str,
+    max_chars: usize,
+) -> bool {
+    let old_chars = text.chars().count();
+    let removed_chars: usize = matches
+        .iter()
+        .filter_map(|r| text.get(r.clone()))
+        .map(|s| s.chars().count())
+        .sum();
+    let added_chars = matches.len().saturating_mul(replacement.chars().count());
+    let new_chars = old_chars
+        .saturating_sub(removed_chars)
+        .saturating_add(added_chars);
+    new_chars > max_chars && new_chars > old_chars
 }
 
 /// `text` with each range replaced. Ranges must be sorted and non-overlapping.

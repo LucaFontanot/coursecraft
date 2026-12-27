@@ -256,6 +256,9 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.insert";
     let was_valid = s.is_playable();
     let sid: String = req(C, p, "slide")?;
+    if s.course.master(&sid).is_some() {
+        return Err(bad(C, "Charts can't be placed on a slide master."));
+    }
     let layer_id: Option<String> = opt(C, p, "layer")?;
     let chart_kind: ChartKind = opt(C, p, "chart_kind")?.unwrap_or_default();
     let title: Option<String> = opt(C, p, "title")?;

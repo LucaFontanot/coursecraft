@@ -299,6 +299,7 @@ fn object_texts(object: &Object) -> Vec<String> {
             .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
         ObjectKind::Chart {
+            chart_kind,
             title,
             category_axis_title,
             value_axis_title,
@@ -309,25 +310,70 @@ fn object_texts(object: &Object) -> Vec<String> {
             suffix,
             ..
         } => {
+            let cap_label = |s: &str| -> String {
+                let max_bytes = coursecraft_course::CHART_MAX_LABEL_BYTES;
+                if s.len() <= max_bytes {
+                    return s.to_owned();
+                }
+                let mut end = max_bytes;
+                while end > 0 && !s.is_char_boundary(end) {
+                    end -= 1;
+                }
+                s.get(..end).unwrap_or_default().to_owned()
+            };
             let mut out = Vec::new();
             for opt_text in [title, category_axis_title, value_axis_title]
                 .into_iter()
                 .flatten()
             {
-                out.extend(non_empty(opt_text));
+                let t = cap_label(opt_text);
+                out.extend(non_empty(&t));
             }
-            for cat in categories {
-                out.extend(non_empty(cat));
-            }
-            for item in series {
-                out.extend(non_empty(&item.name));
-                for value in item.values.iter().flatten() {
-                    out.push(coursecraft_course::format_chart_value(
-                        *value,
-                        *number_format,
-                        prefix.as_deref(),
-                        suffix.as_deref(),
-                    ));
+            let cats_cap = categories
+                .len()
+                .min(coursecraft_course::CHART_MAX_CATEGORIES);
+            if chart_kind.is_pie_like() {
+                if let Some(first) = series.first() {
+                    let sname = cap_label(&first.name);
+                    out.extend(non_empty(&sname));
+                    let (entries, total_weight) =
+                        coursecraft_course::pie_slice_weights(&first.values, cats_cap);
+                    for (idx, val, weight) in entries {
+                        if let Some(cat) = categories.get(idx) {
+                            let c = cap_label(cat);
+                            out.extend(non_empty(&c));
+                        }
+                        let v_str = coursecraft_course::format_chart_value(
+                            val,
+                            *number_format,
+                            prefix.as_deref(),
+                            suffix.as_deref(),
+                        );
+                        let p_str = coursecraft_course::format_chart_share(weight, total_weight);
+                        out.push(v_str);
+                        if out.last().map(String::as_str) != Some(p_str.as_str()) {
+                            out.push(p_str);
+                        }
+                    }
+                }
+            } else {
+                for cat in categories.iter().take(cats_cap) {
+                    let c = cap_label(cat);
+                    out.extend(non_empty(&c));
+                }
+                for item in series.iter().take(coursecraft_course::CHART_MAX_SERIES) {
+                    let sname = cap_label(&item.name);
+                    out.extend(non_empty(&sname));
+                    for value in item.values.iter().take(cats_cap).flatten() {
+                        if value.is_finite() {
+                            out.push(coursecraft_course::format_chart_value(
+                                *value,
+                                *number_format,
+                                prefix.as_deref(),
+                                suffix.as_deref(),
+                            ));
+                        }
+                    }
                 }
             }
             out
@@ -445,5 +491,92 @@ mod tests {
         assert!(texts.contains(&"Q1".to_owned()));
         assert!(texts.contains(&"North".to_owned()));
         assert!(texts.contains(&"₹40k".to_owned()));
+    }
+
+    #[test]
+    fn m112_f3_1_12_pie_export_lists_only_drawn_positive_first_series() {
+        let obj = Object {
+            id: "pie1".to_owned(),
+            name: "Mix".to_owned(),
+            kind: ObjectKind::Chart {
+                chart_kind: coursecraft_course::ChartKind::Pie,
+                title: Some("Mix".to_owned()),
+                categories: vec![
+                    "Keep".to_owned(),
+                    "DropNeg".to_owned(),
+                    "DropZero".to_owned(),
+                    "Keep2".to_owned(),
+                ],
+                series: vec![
+                    coursecraft_course::ChartSeries {
+                        name: "First".to_owned(),
+                        values: vec![Some(1e308), Some(-10.0), Some(0.0), Some(1e308)],
+                        color: coursecraft_course::Color("#2F6FEB".to_owned()),
+                        point_colors: Vec::new(),
+                    },
+                    coursecraft_course::ChartSeries {
+                        name: "SecondIgnored".to_owned(),
+                        values: vec![Some(99.0), Some(99.0), Some(99.0), Some(99.0)],
+                        color: coursecraft_course::Color("#E11D48".to_owned()),
+                        point_colors: Vec::new(),
+                    },
+                ],
+                legend: coursecraft_course::ChartLegendPosition::Bottom,
+                category_axis_title: None,
+                value_axis_title: None,
+                show_values: true,
+                patterns: false,
+                number_format: coursecraft_course::ChartNumberFormat::Auto,
+                prefix: None,
+                suffix: None,
+                min: None,
+                max: None,
+                font: None,
+                text_size: None,
+                text_color: None,
+                background: None,
+            },
+            frame: Rect {
+                x: 100.0,
+                y: 100.0,
+                w: 600.0,
+                h: 360.0,
+            },
+            timing: Timing::default(),
+            states: Vec::new(),
+            initial_state: "normal".to_owned(),
+            state_transition_ms: 0,
+            entrance: None,
+            exit: None,
+            motion_paths: Vec::new(),
+            emphasis: Vec::new(),
+            focus_order: None,
+            decorative: false,
+            description: None,
+            group: None,
+            former_group: None,
+            panel: None,
+            rotation: 0.0,
+            flip_h: false,
+            flip_v: false,
+            opacity: 1.0,
+            shadow: None,
+            glow: None,
+            drag: None,
+            locked: false,
+            editor_hidden: false,
+            button_set: None,
+            placeholder: None,
+            stretch: false,
+            place: None,
+        };
+        let texts = object_texts(&obj);
+        assert!(texts.contains(&"First".to_owned()));
+        assert!(texts.contains(&"Keep".to_owned()));
+        assert!(texts.contains(&"Keep2".to_owned()));
+        assert!(texts.contains(&"50%".to_owned()));
+        assert!(!texts.contains(&"SecondIgnored".to_owned()));
+        assert!(!texts.contains(&"DropNeg".to_owned()));
+        assert!(!texts.contains(&"DropZero".to_owned()));
     }
 }

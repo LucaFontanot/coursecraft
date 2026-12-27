@@ -1374,6 +1374,11 @@ fn paint_single_item(
     } else {
         0.0
     };
+    let (flip_h, flip_v) = if matches!(item.visual, Visual::Chart(_)) {
+        (false, false)
+    } else {
+        (item.flip_h, item.flip_v)
+    };
     let slide_effect = matches!(
         item.visual,
         Visual::Spotlight { .. } | Visual::DialogScrim { .. }
@@ -1390,18 +1395,13 @@ fn paint_single_item(
     let margin = effect_margin(item, scale) + outline_margin(item, scale) + 2.0;
     if !slide_effect
         && !matches!(item.visual, Visual::Marker { open: true, .. })
-        && !transformed_bounds(
-            visual_rect.expand(margin),
-            rotation,
-            item.flip_h,
-            item.flip_v,
-        )
-        .intersects(effective_clip)
+        && !transformed_bounds(visual_rect.expand(margin), rotation, flip_h, flip_v)
+            .intersects(effective_clip)
     {
         return;
     }
     let animated = !look.is_identity();
-    let transformed = rotation != 0.0 || item.flip_h || item.flip_v || animated;
+    let transformed = rotation != 0.0 || flip_h || flip_v || animated;
     let mut mask_polys: Option<Vec<Vec<egui::Pos2>>> = look.mask.as_ref().map(|m| {
         m.slide_polys(vec2(offset.0, offset.1))
             .into_iter()
@@ -1419,7 +1419,7 @@ fn paint_single_item(
         let sub_h = (frac.max_y - frac.min_y) * shifted_item_rect.height();
         t.to_screen_rect(Rect::from_min_size(pos2(sub_x, sub_y), vec2(sub_w, sub_h)))
     });
-    let turned = rotation != 0.0 || item.flip_h || item.flip_v;
+    let turned = rotation != 0.0 || flip_h || flip_v;
     if let Some(sub) = sub_screen
         && turned
     {
@@ -1435,8 +1435,8 @@ fn paint_single_item(
             crate::compose::flip_point(
                 crate::compose::rotate_point(corner, centre, rotation),
                 centre,
-                item.flip_h,
-                item.flip_v,
+                flip_h,
+                flip_v,
             )
         })
         .collect();
@@ -1453,8 +1453,8 @@ fn paint_single_item(
         centre: screen_rect.center(),
         scale: look.scale,
         rotation,
-        flip_h: item.flip_h,
-        flip_v: item.flip_v,
+        flip_h,
+        flip_v,
         offset: egui::Vec2::ZERO,
         mask: mask_polys.as_deref(),
         tint: look.tint,
@@ -1464,12 +1464,8 @@ fn paint_single_item(
     let mut item_painter = if let Some(screen_sub) = sub_screen {
         let clip = if transformed {
             let effect_margin = effect_margin(item, scale);
-            let bounds = transformed_bounds(
-                visual_rect.expand(effect_margin),
-                rotation,
-                item.flip_h,
-                item.flip_v,
-            );
+            let bounds =
+                transformed_bounds(visual_rect.expand(effect_margin), rotation, flip_h, flip_v);
             let bounds = bounds.intersect(effective_clip);
             if turned {
                 // The quad in the mask does the cutting.

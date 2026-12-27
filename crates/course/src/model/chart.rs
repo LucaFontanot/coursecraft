@@ -236,3 +236,223 @@ fn format_auto(abs: f64) -> String {
         group_thousands(&fixed)
     }
 }
+
+/// Format an axis tick value using axis-wide `step` and `max_abs` so every tick
+/// on an axis stays exact, distinct, and consistent in scientific vs fixed notation.
+#[must_use]
+pub fn format_chart_tick(
+    value: f64,
+    step: f64,
+    max_abs: f64,
+    fmt: ChartNumberFormat,
+    prefix: Option<&str>,
+    suffix: Option<&str>,
+) -> String {
+    if !value.is_finite() {
+        return "\u{2014}".to_owned();
+    }
+    let neg = value < 0.0;
+    let abs = value.abs();
+    let max_abs = if max_abs.is_finite() {
+        max_abs.abs()
+    } else {
+        abs
+    };
+    let safe_step = if step.is_finite() && step > 0.0 {
+        step
+    } else {
+        0.0
+    };
+
+    let use_sci = match fmt {
+        ChartNumberFormat::Integer => max_abs >= 1e12,
+        ChartNumberFormat::Decimal => max_abs >= 1e12 || (max_abs > 0.0 && max_abs < 1e-6),
+        ChartNumberFormat::Auto | ChartNumberFormat::Percent => {
+            max_abs >= 1e9 || (max_abs > 0.0 && max_abs < 1e-4)
+        }
+    };
+
+    let (body, is_percent) = if use_sci {
+        (
+            format_sci_axis(abs, safe_step, max_abs),
+            fmt == ChartNumberFormat::Percent,
+        )
+    } else {
+        match fmt {
+            ChartNumberFormat::Integer => (format_integer(abs), false),
+            ChartNumberFormat::Decimal => {
+                let d = tick_decimals(safe_step).max(2);
+                (format_fixed_grouped(abs, d, false), false)
+            }
+            ChartNumberFormat::Auto => {
+                let d = tick_decimals(safe_step);
+                (format_fixed_grouped(abs, d, true), false)
+            }
+            ChartNumberFormat::Percent => {
+                let d = tick_decimals(safe_step);
+                (format_fixed_grouped(abs, d, true), true)
+            }
+        }
+    };
+
+    let is_zero = is_zero_body(&body);
+    let mut out = String::new();
+    if neg && !is_zero {
+        out.push('-');
+    }
+    if let Some(p) = prefix.filter(|s| !s.is_empty()) {
+        out.push_str(p);
+    }
+    out.push_str(&body);
+    if is_percent {
+        out.push('%');
+    }
+    if let Some(s) = suffix.filter(|s| !s.is_empty()) {
+        out.push_str(s);
+    }
+    out
+}
+
+fn is_zero_body(body: &str) -> bool {
+    let body = body.split_once('e').map_or(body, |(m, _)| m);
+    !body.is_empty() && body.bytes().all(|b| b == b'0' || b == b'.')
+}
+
+fn tick_decimals(step: f64) -> usize {
+    if !step.is_finite() || step <= 0.0 {
+        return 0;
+    }
+    let mut d = (-step.log10().floor()).clamp(0.0, 12.0) as usize;
+    while d < 10 {
+        let scaled = step * 10.0_f64.powi(d as i32);
+        if !scaled.is_finite() {
+            break;
+        }
+        if (scaled - scaled.round()).abs() <= 1e-6 * scaled.abs().max(1.0) {
+            break;
+        }
+        d += 1;
+    }
+    d
+}
+
+fn format_fixed_grouped(abs: f64, decimals: usize, trim_trailing: bool) -> String {
+    if abs == 0.0 && trim_trailing {
+        return "0".to_owned();
+    }
+    let fixed = format!("{abs:.decimals$}");
+    if let Some((whole, frac)) = fixed.split_once('.') {
+        let frac = if trim_trailing {
+            frac.trim_end_matches('0')
+        } else {
+            frac
+        };
+        if frac.is_empty() {
+            group_thousands(whole)
+        } else {
+            format!("{}.{}", group_thousands(whole), frac)
+        }
+    } else {
+        group_thousands(&fixed)
+    }
+}
+
+fn format_sci_axis(abs: f64, step: f64, max_abs: f64) -> String {
+    if abs == 0.0 {
+        return "0".to_owned();
+    }
+    let exp_f = max_abs.log10().floor();
+    let pow10 = 10.0_f64.powf(exp_f);
+    let mantissa_decimals = if step > 0.0 && pow10.is_finite() && pow10 > 0.0 {
+        let m_step = step / pow10;
+        if m_step.is_finite() && m_step > 0.0 {
+            (-m_step.log10().floor()).clamp(0.0, 12.0) as usize
+        } else {
+            2
+        }
+    } else {
+        2
+    };
+    let decimals = mantissa_decimals.clamp(2, 12);
+    // Keep exponent consistent across the axis when abs is non-zero and close to max_abs.
+    let exp_i = exp_f as i32;
+    let scaled = abs / pow10;
+    if scaled.is_finite() && (0.01..1000.0).contains(&scaled) {
+        let raw = format!("{scaled:.decimals$}");
+        let trimmed = if let Some((w, f)) = raw.split_once('.') {
+            let f = f.trim_end_matches('0');
+            if f.is_empty() {
+                w.to_owned()
+            } else {
+                format!("{w}.{f}")
+            }
+        } else {
+            raw
+        };
+        format!("{trimmed}e{exp_i}")
+    } else {
+        let raw = format!("{abs:.decimals$e}");
+        if let Some((mantissa, exp)) = raw.split_once('e') {
+            let trimmed = mantissa.trim_end_matches('0').trim_end_matches('.');
+            format!("{trimmed}e{exp}")
+        } else {
+            raw
+        }
+    }
+}
+
+/// Compute scaled pie/doughnut slice weights so large values (such as `1e308`)
+/// never overflow their sum.
+///
+/// Only finite positive values up to `limit` are included. Returns
+/// `(entries, total_weight)` where each entry is `(index, value, weight)` and
+/// `weight / total_weight` is the exact slice fraction in `(0.0, 1.0]`.
+#[must_use]
+pub fn pie_slice_weights(values: &[Option<f64>], limit: usize) -> (Vec<(usize, f64, f64)>, f64) {
+    let cap = values.len().min(limit);
+    let max_v = values
+        .iter()
+        .take(cap)
+        .filter_map(|v| v.filter(|n| n.is_finite() && *n > 0.0))
+        .fold(0.0_f64, f64::max);
+    if !max_v.is_finite() || max_v <= 0.0 {
+        return (Vec::new(), 0.0);
+    }
+    let mut entries = Vec::new();
+    let mut total_weight = 0.0_f64;
+    for (idx, opt) in values.iter().take(cap).enumerate() {
+        let Some(v) = opt.filter(|n| n.is_finite() && *n > 0.0) else {
+            continue;
+        };
+        let w = v / max_v;
+        if w.is_finite() && w > 0.0 {
+            let next = total_weight + w;
+            if next.is_finite() {
+                total_weight = next;
+                entries.push((idx, v, w));
+            }
+        }
+    }
+    if !total_weight.is_finite() || total_weight <= 0.0 {
+        return (Vec::new(), 0.0);
+    }
+    (entries, total_weight)
+}
+
+/// Format a share percentage from scaled `weight` and `total_weight`.
+#[must_use]
+pub fn format_chart_share(weight: f64, total_weight: f64) -> String {
+    if !weight.is_finite() || !total_weight.is_finite() || total_weight <= 0.0 || weight < 0.0 {
+        return "0%".to_owned();
+    }
+    let pct = (weight / total_weight) * 100.0;
+    if !pct.is_finite() {
+        return "0%".to_owned();
+    }
+    let rounded = pct.round();
+    if (pct - rounded).abs() < 0.05 {
+        format!("{rounded:.0}%")
+    } else {
+        format!("{pct:.1}%")
+    }
+}

@@ -674,7 +674,7 @@ fn m112_s6_access_tree_emits_semantic_table_with_summary_alt_text_and_no_data() 
         .filter(|n| n.role == AccessRole::ColumnHeader)
         .map(|n| n.label.as_str())
         .collect();
-    assert_eq!(headers_alt, vec!["Category", "Share", "Share"]);
+    assert_eq!(headers_alt, vec!["Category", "Share", "Share (%)"]);
     let cells_alt: Vec<&str> = tree_alt
         .nodes
         .iter()
@@ -802,10 +802,12 @@ fn m112_s6_rtl_chart_text_and_export_pdf_mp4_match_canvas() {
 }
 
 #[test]
-#[ignore = "writes review PNGs to target/m112c/s6-pictures/"]
+#[ignore = "writes review PNGs to target/m112-s6-pictures/"]
 fn m112_s6_write_review_pngs() {
-    let out_dir =
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/m112c/s6-pictures");
+    let out_dir = std::path::PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../target/m112-s6-pictures"
+    ));
     std::fs::create_dir_all(&out_dir).expect("create review picture dir");
 
     let save = |name: &str, course: &Course, width: u32| {
@@ -1371,7 +1373,288 @@ fn m112_s6_write_review_pngs() {
     );
     save(
         "16_thumb_pie.png",
-        &course_with_chart(light, pie_obj, None),
+        &course_with_chart(light.clone(), pie_obj, None),
         240,
+    );
+
+    // M112 f3 review pictures:
+    let cats_64: Vec<String> = (1..=64).map(|i| format!("C{i}")).collect();
+    let cats_64_refs: Vec<&str> = cats_64.iter().map(String::as_str).collect();
+    let ser_12: Vec<ChartSeries> = (0..12)
+        .map(|si| {
+            series(
+                &format!("S{}", si + 1),
+                (0..64)
+                    .map(|ci| Some(((si * 17 + ci * 11) % 85) as f64 + 5.0))
+                    .collect(),
+                &c(&light, si),
+            )
+        })
+        .collect();
+    save(
+        "17_12x64_column.png",
+        &course_with_chart(
+            light.clone(),
+            make_chart_object(
+                "f3_12x64_col",
+                ChartKind::Column,
+                Some("12 Series x 64 Categories (Column)"),
+                cats_64_refs.clone(),
+                ser_12.clone(),
+                ChartLegendPosition::Bottom,
+                false,
+                false,
+                ChartNumberFormat::Integer,
+                None,
+                None,
+            ),
+            None,
+        ),
+        1280,
+    );
+    save(
+        "17b_12x64_bar.png",
+        &course_with_chart(
+            light.clone(),
+            make_chart_object(
+                "f3_12x64_bar",
+                ChartKind::Bar,
+                Some("12 Series x 64 Categories (Bar)"),
+                cats_64_refs,
+                ser_12,
+                ChartLegendPosition::Right,
+                false,
+                false,
+                ChartNumberFormat::Integer,
+                None,
+                None,
+            ),
+            None,
+        ),
+        1280,
+    );
+    save(
+        "18_negative_columns.png",
+        &course_with_chart(
+            light.clone(),
+            make_chart_object(
+                "f3_neg_col",
+                ChartKind::Column,
+                Some("Profit and Loss by Quarter"),
+                vec!["Q1", "Q2", "Q3", "Q4"],
+                vec![series(
+                    "Net",
+                    vec![Some(120.0), Some(-85.0), Some(0.0), Some(-42.0)],
+                    &c(&light, 0),
+                )],
+                ChartLegendPosition::Bottom,
+                true,
+                false,
+                ChartNumberFormat::Integer,
+                Some("$"),
+                None,
+            ),
+            None,
+        ),
+        1280,
+    );
+    save(
+        "19_long_prefix_bars.png",
+        &course_with_chart(
+            light.clone(),
+            make_chart_object(
+                "f3_long_prefix",
+                ChartKind::Bar,
+                Some("Revenue with Long Prefix"),
+                vec!["North", "South", "East", "West"],
+                vec![series(
+                    "FY26",
+                    vec![
+                        Some(1_250_000.0),
+                        Some(-450_000.0),
+                        Some(890_000.0),
+                        Some(0.0),
+                    ],
+                    &c(&light, 0),
+                )],
+                ChartLegendPosition::Bottom,
+                true,
+                false,
+                ChartNumberFormat::Integer,
+                Some("USD "),
+                None,
+            ),
+            None,
+        ),
+        1280,
+    );
+    let cats_16: Vec<String> = (1..=16).map(|i| format!("Slice {i}")).collect();
+    let cats_16_refs: Vec<&str> = cats_16.iter().map(String::as_str).collect();
+    let mut pie_16_obj = make_chart_object(
+        "f3_pie_16",
+        ChartKind::Pie,
+        Some("16 Slices (Overflow Legend +N)"),
+        cats_16_refs,
+        vec![ChartSeries {
+            name: "Share".to_owned(),
+            values: (0..16).map(|i| Some((16 - i) as f64)).collect(),
+            color: Color(c(&light, 0)),
+            point_colors: (0..16)
+                .map(|i| chart_default_series_color(&light, i))
+                .collect(),
+        }],
+        ChartLegendPosition::Right,
+        true,
+        false,
+        ChartNumberFormat::Integer,
+        None,
+        None,
+    );
+    pie_16_obj.frame.h = 340.0;
+    pie_16_obj.frame.y = 190.0;
+    save(
+        "20_pie_16_slices_overflow_legend.png",
+        &course_with_chart(light.clone(), pie_16_obj, None),
+        1280,
+    );
+    let mut op_obj = make_chart_object(
+        "f3_op30",
+        ChartKind::Column,
+        Some("Opacity 30%"),
+        vec!["A", "B", "C", "D"],
+        vec![
+            series(
+                "S1",
+                vec![Some(40.0), Some(65.0), Some(50.0), Some(80.0)],
+                &c(&light, 0),
+            ),
+            series(
+                "S2",
+                vec![Some(30.0), Some(45.0), Some(70.0), Some(60.0)],
+                &c(&light, 1),
+            ),
+        ],
+        ChartLegendPosition::Bottom,
+        true,
+        true,
+        ChartNumberFormat::Integer,
+        None,
+        None,
+    );
+    op_obj.opacity = 0.3;
+    save(
+        "21_opacity_30pct.png",
+        &course_with_chart(light.clone(), op_obj, None),
+        1280,
+    );
+    let mut flip_obj = make_chart_object(
+        "f3_flip",
+        ChartKind::Column,
+        Some("Flipped Chart (Must Stay Upright)"),
+        vec!["Q1", "Q2", "Q3", "Q4"],
+        vec![series(
+            "Sales",
+            vec![Some(25.0), Some(55.0), Some(40.0), Some(75.0)],
+            &c(&light, 0),
+        )],
+        ChartLegendPosition::Bottom,
+        true,
+        false,
+        ChartNumberFormat::Integer,
+        None,
+        None,
+    );
+    flip_obj.flip_h = true;
+    flip_obj.flip_v = true;
+    save(
+        "22_flipped_chart.png",
+        &course_with_chart(light.clone(), flip_obj, None),
+        1280,
+    );
+    let mut int_obj = make_chart_object(
+        "f3_int_0_14",
+        ChartKind::Column,
+        Some("Integer Axis 0 to 14"),
+        vec!["A", "B", "C", "D"],
+        vec![series(
+            "Count",
+            vec![Some(4.0), Some(7.0), Some(11.0), Some(14.0)],
+            &c(&light, 0),
+        )],
+        ChartLegendPosition::Bottom,
+        true,
+        false,
+        ChartNumberFormat::Integer,
+        None,
+        None,
+    );
+    if let ObjectKind::Chart { min, max, .. } = &mut int_obj.kind {
+        *min = Some(0.0);
+        *max = Some(14.0);
+    }
+    save(
+        "23_integer_axis_0_14.png",
+        &course_with_chart(light.clone(), int_obj, None),
+        1280,
+    );
+    save(
+        "24_phone_width_320.png",
+        &course_with_chart(
+            light.clone(),
+            make_chart_object(
+                "f3_phone",
+                ChartKind::Column,
+                Some("Phone Width 320"),
+                vec!["Q1", "Q2", "Q3", "Q4"],
+                vec![
+                    series(
+                        "North",
+                        vec![Some(40.0), Some(65.0), Some(50.0), Some(80.0)],
+                        &c(&light, 0),
+                    ),
+                    series(
+                        "South",
+                        vec![Some(30.0), Some(45.0), Some(70.0), Some(60.0)],
+                        &c(&light, 1),
+                    ),
+                ],
+                ChartLegendPosition::Bottom,
+                true,
+                false,
+                ChartNumberFormat::Integer,
+                None,
+                None,
+            ),
+            None,
+        ),
+        320,
+    );
+    save(
+        "25_pie_percent_dedup.png",
+        &course_with_chart(
+            light,
+            make_chart_object(
+                "f3_pie_pct",
+                ChartKind::Pie,
+                Some("Percent Pie (No Duplicate %)"),
+                vec!["A", "B", "C", "D"],
+                vec![ChartSeries {
+                    name: "Share".to_owned(),
+                    values: vec![Some(25.0), Some(25.0), Some(25.0), Some(25.0)],
+                    color: Color(c(&Theme::default(), 0)),
+                    point_colors: (0..4)
+                        .map(|i| chart_default_series_color(&Theme::default(), i))
+                        .collect(),
+                }],
+                ChartLegendPosition::Right,
+                true,
+                false,
+                ChartNumberFormat::Percent,
+                None,
+                None,
+            ),
+            None,
+        ),
+        1280,
     );
 }

@@ -502,18 +502,24 @@ pub(crate) fn cell_text_rect(rect: Rect, margins: [f32; 4], scale: f32) -> Rect 
 // ---------------------------------------------------------------------------
 
 use coursecraft_course::{
-    ChartKind, ChartLegendPosition, ChartNumberFormat, Rgba, button_label_color,
-    format_chart_value, relative_luminance,
+    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat,
+    Rgba, button_label_color, contrast_ratio, format_chart_share, format_chart_tick,
+    format_chart_value, pie_slice_weights, relative_luminance,
 };
 use egui::epaint::{Mesh, Vertex};
 
 use crate::compose::{ResolvedChart, ResolvedChartSeries};
 
 const CHART_MAX_TICKS: usize = 12;
+const CHART_MAX_PATTERN_STEPS: usize = 200;
 const PIE_DOUGHNUT_INNER_RATIO: f32 = 0.55;
 const PIE_MIN_LABEL_ANGLE_RAD: f32 = 18.0_f32.to_radians();
 const TINY_CHART_WIDTH_PX: f32 = 180.0;
 const TINY_CHART_HEIGHT_PX: f32 = 110.0;
+
+fn sanitize_subnormal(v: f64) -> f64 {
+    if v.is_subnormal() { 0.0 } else { v }
+}
 
 /// Value-axis bounds, step size, and tick positions computed entirely in `f64`.
 #[derive(Debug, Clone, PartialEq)]
@@ -663,24 +669,30 @@ fn collect_axis_data_bounds(
     if matches!(chart_kind, ChartKind::ColumnStacked | ChartKind::BarStacked) {
         let len = series
             .iter()
-            .map(|s| s.values.len())
+            .take(CHART_MAX_SERIES)
+            .map(|s| s.values.len().min(CHART_MAX_CATEGORIES))
             .max()
             .unwrap_or(0)
-            .max(category_count);
+            .max(category_count.min(CHART_MAX_CATEGORIES));
         for cat in 0..len {
             let (neg_sum, pos_sum, any_finite) = stacked_category_sums(series, cat);
             if any_finite {
                 has_data = true;
-                data_min = data_min.min(neg_sum);
-                data_max = data_max.max(pos_sum);
+                data_min = data_min.min(sanitize_subnormal(neg_sum));
+                data_max = data_max.max(sanitize_subnormal(pos_sum));
             }
         }
     } else {
-        for v in series.iter().flat_map(|s| s.values.iter().flatten()) {
+        for v in series
+            .iter()
+            .take(CHART_MAX_SERIES)
+            .flat_map(|s| s.values.iter().take(CHART_MAX_CATEGORIES).flatten())
+        {
             if v.is_finite() {
+                let v = sanitize_subnormal(*v);
                 has_data = true;
-                data_min = data_min.min(*v);
-                data_max = data_max.max(*v);
+                data_min = data_min.min(v);
+                data_max = data_max.max(v);
             }
         }
     }
@@ -691,20 +703,17 @@ fn stacked_category_sums(series: &[ResolvedChartSeries], cat: usize) -> (f64, f6
     let mut pos_sum = 0.0_f64;
     let mut neg_sum = 0.0_f64;
     let mut any_finite = false;
-    for s in series {
+    for s in series.iter().take(CHART_MAX_SERIES) {
         let Some(Some(v)) = s.values.get(cat) else {
             continue;
         };
         if !v.is_finite() {
             continue;
         }
+        let v = sanitize_subnormal(*v);
         any_finite = true;
-        let target = if *v >= 0.0 {
-            &mut pos_sum
-        } else {
-            &mut neg_sum
-        };
-        let next = *target + *v;
+        let target = if v >= 0.0 { &mut pos_sum } else { &mut neg_sum };
+        let next = *target + v;
         if next.is_finite() {
             *target = next;
         }
@@ -801,22 +810,35 @@ fn ensure_ordered_bounds(
     (axis_min, axis_max)
 }
 
-fn build_axis_ticks(axis_min: f64, axis_max: f64, step: f64, has_user_bounds: bool) -> Vec<f64> {
+fn build_axis_ticks(
+    axis_min: f64,
+    axis_max: f64,
+    step: &mut f64,
+    number_format: ChartNumberFormat,
+    has_user_bounds: bool,
+) -> Vec<f64> {
     let final_span = axis_max - axis_min;
-    if !final_span.is_finite() || final_span <= 0.0 || !step.is_finite() || step <= 0.0 {
+    if !final_span.is_finite() || final_span <= 0.0 {
+        return vec![axis_min, axis_max];
+    }
+    if number_format == ChartNumberFormat::Integer {
+        return build_integer_ticks(axis_min, axis_max, final_span, step);
+    }
+    if !step.is_finite() || *step <= 0.0 {
         return vec![axis_min, axis_max];
     }
     if has_user_bounds {
-        return build_user_bound_ticks(axis_min, axis_max, final_span, step);
+        return build_user_bound_ticks(axis_min, axis_max, final_span, *step);
     }
     let mut out = Vec::with_capacity(7);
-    let count_f = (final_span / step).round();
+    let count_f = (final_span / *step).round();
     let count = if count_f.is_finite() && count_f >= 1.0 {
         (count_f as usize).min(CHART_MAX_TICKS - 1)
     } else {
         4
     };
     let actual_step = final_span / count as f64;
+    *step = actual_step;
     for i in 0..=count {
         let v = if i == count {
             axis_max
@@ -835,6 +857,76 @@ fn build_axis_ticks(axis_min: f64, axis_max: f64, step: f64, has_user_bounds: bo
         vec![axis_min, axis_max]
     } else {
         out
+    }
+}
+
+fn build_integer_ticks(axis_min: f64, axis_max: f64, final_span: f64, step: &mut f64) -> Vec<f64> {
+    if final_span < 1.0 {
+        *step = 1.0;
+        let lo = axis_min.ceil();
+        let hi = axis_max.floor();
+        if !lo.is_finite() || !hi.is_finite() || lo > hi {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        let mut v = lo;
+        while v <= hi && out.len() < CHART_MAX_TICKS {
+            out.push(clean_zero(v, 1.0));
+            v += 1.0;
+        }
+        return out;
+    }
+    let mut int_step = if step.is_finite() && *step >= 1.0 {
+        step.ceil()
+    } else {
+        nice_step((final_span / 5.0).max(1.0), true, false)
+            .ceil()
+            .max(1.0)
+    };
+    for _ in 0..16 {
+        let first_idx = (axis_min / int_step).ceil();
+        let mut snapped = Vec::new();
+        if first_idx.is_finite() {
+            for k in 0..CHART_MAX_TICKS {
+                let v = (first_idx + k as f64) * int_step;
+                if !v.is_finite() || v > axis_max + 1e-9 {
+                    break;
+                }
+                if v >= axis_min - 1e-9 {
+                    let cleaned = clean_zero(v.round(), int_step);
+                    if snapped
+                        .last()
+                        .is_none_or(|prev: &f64| (cleaned - *prev).abs() >= 0.5)
+                    {
+                        snapped.push(cleaned);
+                    }
+                }
+            }
+        }
+        if snapped.len() <= 8 {
+            *step = int_step;
+            return snapped;
+        }
+        let next = nice_step(int_step * 1.1, false, false)
+            .ceil()
+            .max(int_step + 1.0);
+        if !next.is_finite() || next <= int_step {
+            *step = int_step;
+            return snapped;
+        }
+        int_step = next;
+    }
+    *step = int_step;
+    let lo = axis_min.ceil();
+    let hi = axis_max.floor();
+    if lo.is_finite() && hi.is_finite() && lo <= hi {
+        if lo == hi {
+            vec![clean_zero(lo, 1.0)]
+        } else {
+            vec![clean_zero(lo, 1.0), clean_zero(hi, 1.0)]
+        }
+    } else {
+        Vec::new()
     }
 }
 
@@ -889,8 +981,8 @@ pub fn compute_axis_scale(
     let (raw_min, raw_max) =
         raw_axis_bounds(chart_kind, number_format, data_min, data_max, has_data);
 
-    let umin = user_min.filter(|v| v.is_finite());
-    let umax = user_max.filter(|v| v.is_finite());
+    let umin = user_min.filter(|v| v.is_finite()).map(sanitize_subnormal);
+    let umax = user_max.filter(|v| v.is_finite()).map(sanitize_subnormal);
     let has_user_bounds = umin.is_some() || umax.is_some();
 
     let span = safe_span(raw_min, raw_max);
@@ -924,12 +1016,18 @@ pub fn compute_axis_scale(
         let user_rough = user_span / 5.0;
         let user_allow_25 = number_format != ChartNumberFormat::Integer || user_rough >= 10.0;
         step = nice_step(user_rough, true, user_allow_25);
-        if number_format == ChartNumberFormat::Integer && step < 1.0 && user_span >= 4.0 {
+        if number_format == ChartNumberFormat::Integer && user_span >= 1.0 && step < 1.0 {
             step = 1.0;
         }
     }
 
-    let ticks = build_axis_ticks(axis_min, axis_max, step, has_user_bounds);
+    let ticks = build_axis_ticks(
+        axis_min,
+        axis_max,
+        &mut step,
+        number_format,
+        has_user_bounds,
+    );
     AxisScale {
         min: axis_min,
         max: axis_max,
@@ -1009,16 +1107,94 @@ fn fmt_val(chart: &ResolvedChart, v: f64) -> String {
     )
 }
 
-fn fmt_pct(pct: f64) -> String {
-    if !pct.is_finite() {
-        return "0%".to_owned();
+fn fmt_tick(chart: &ResolvedChart, axis: &AxisScale, v: f64) -> String {
+    let max_abs = axis
+        .ticks
+        .iter()
+        .copied()
+        .filter(|t| t.is_finite())
+        .map(f64::abs)
+        .fold(0.0_f64, f64::max)
+        .max(axis.min.abs())
+        .max(axis.max.abs());
+    format_chart_tick(
+        v,
+        axis.step,
+        max_abs,
+        chart.number_format,
+        chart.prefix.as_deref(),
+        chart.suffix.as_deref(),
+    )
+}
+
+fn blend_rgba_over(fg: Rgba, bg: Rgba) -> Rgba {
+    let a = f64::from(fg.a) / 255.0;
+    let inv = 1.0 - a;
+    Rgba {
+        r: (f64::from(fg.r) * a + f64::from(bg.r) * inv)
+            .round()
+            .clamp(0.0, 255.0) as u8,
+        g: (f64::from(fg.g) * a + f64::from(bg.g) * inv)
+            .round()
+            .clamp(0.0, 255.0) as u8,
+        b: (f64::from(fg.b) * a + f64::from(bg.b) * inv)
+            .round()
+            .clamp(0.0, 255.0) as u8,
+        a: 255,
     }
-    let rounded = pct.round();
-    if (pct - rounded).abs() < 0.05 {
-        format!("{rounded:.0}%")
+}
+
+/// Use 78% opacity for secondary chart text unless doing so drops contrast below
+/// 4.5:1 when the author's full-opacity colour meets 4.5:1.
+fn muted_chart_text(raw_fg: Color32, raw_bg: Color32) -> Color32 {
+    let fg = color32_to_rgba(raw_fg);
+    let bg = color32_to_rgba(raw_bg);
+    let muted = with_alpha(raw_fg, 0.78);
+    let fg_eff = blend_rgba_over(fg, bg);
+    let muted_eff = blend_rgba_over(color32_to_rgba(muted), bg);
+    if contrast_ratio(fg_eff, bg) >= 4.5 && contrast_ratio(muted_eff, bg) < 4.5 {
+        raw_fg
     } else {
-        format!("{pct:.1}%")
+        muted
     }
+}
+
+/// Clip a normalized line segment `((x0, y0), (x1, y1))` against `y in [0.0, 1.0]`
+/// in `f64` before converting to screen coordinates, preventing `f32` overflow/NaN.
+fn clip_segment_y_f64(a: (f64, f64), b: (f64, f64)) -> Option<((f64, f64), (f64, f64))> {
+    let (mut x0, mut y0) = a;
+    let (mut x1, mut y1) = b;
+    if !x0.is_finite() || !y0.is_finite() || !x1.is_finite() || !y1.is_finite() {
+        return None;
+    }
+    if (y0 < 0.0 && y1 < 0.0) || (y0 > 1.0 && y1 > 1.0) {
+        return None;
+    }
+    let dy = y1 - y0;
+    if dy.abs() > 0.0 {
+        if y0 < 0.0 {
+            let t = (0.0 - y0) / dy;
+            x0 += (x1 - x0) * t;
+            y0 = 0.0;
+        } else if y0 > 1.0 {
+            let t = (1.0 - y0) / dy;
+            x0 += (x1 - x0) * t;
+            y0 = 1.0;
+        }
+        if y1 < 0.0 {
+            let t = (0.0 - y0) / (y1 - y0);
+            x1 = x0 + (x1 - x0) * t;
+            y1 = 0.0;
+        } else if y1 > 1.0 {
+            let t = (1.0 - y0) / (y1 - y0);
+            x1 = x0 + (x1 - x0) * t;
+            y1 = 1.0;
+        }
+    }
+    if !(x0.is_finite() && y0.is_finite() && x1.is_finite() && y1.is_finite()) {
+        return None;
+    }
+    Some(((x0, y0), (x1, y1)))
 }
 
 fn chart_font_id(painter: &Painter, chart: &ResolvedChart, bold: bool, size: f32) -> egui::FontId {
@@ -1199,25 +1375,32 @@ impl LabelGuard {
 /// Paint a subtle vector pattern overlay inside `rect` for series `index` (when `patterns` is on).
 /// Series 0 stays solid for the cleanest look; series 1..6 cycle diagonal `/`, dots,
 /// horizontal `-`, crosshatch `X`, vertical `|`, and reverse diagonal `\`.
+#[allow(clippy::too_many_arguments)]
 fn paint_series_pattern(
     painter: &Painter,
     rect: Rect,
     series_index: usize,
-    fill: Color32,
-    bg: Color32,
+    raw_fill: Color32,
+    raw_bg: Color32,
     scale: f32,
+    dimmed: bool,
+    opacity: f32,
 ) {
     let kind = series_index % 6;
     if kind == 0 || !rect.is_positive() || rect.width() < 3.0 || rect.height() < 3.0 {
         return;
     }
-    let ink = with_alpha(best_contrast_ink(fill, bg), 0.30);
-    let sw = (1.1 * scale).clamp(0.75, 2.0);
+    let ink = apply_dim(
+        with_alpha(best_contrast_ink(raw_fill, raw_bg), 0.30),
+        dimmed,
+        opacity,
+    );
+    let sw = (1.1 * scale).clamp(0.75 * scale.min(1.0), 2.0 * scale.max(1.0));
     let stroke = Stroke::new(sw, ink);
     let spacing = if rect.width() <= 16.0 || rect.height() <= 16.0 {
-        (5.5 * scale).clamp(4.2, 8.0)
+        (5.5 * scale).clamp(4.2 * scale.min(1.0), 8.0 * scale.max(1.0))
     } else {
-        (6.0 * scale).clamp(4.0, 12.0)
+        (6.0 * scale).clamp(4.0 * scale.min(1.0), 12.0 * scale.max(1.0))
     };
 
     let clip_diag = |x0: f32, y0: f32, x1: f32, y1: f32| {
@@ -1231,27 +1414,31 @@ fn paint_series_pattern(
             // Diagonal /
             let h = rect.height();
             let mut x = rect.left() - h;
-            while x < rect.right() + h {
+            let mut steps = 0usize;
+            while x < rect.right() + h && steps < CHART_MAX_PATTERN_STEPS {
                 clip_diag(x, rect.bottom(), x + h, rect.top());
                 x += spacing;
+                steps += 1;
             }
         }
         2 => {
             // Dots
-            let r = (1.15 * scale).clamp(0.8, 2.2);
+            let r = (1.15 * scale).clamp(0.8 * scale.min(1.0), 2.2 * scale.max(1.0));
             let step = spacing * 1.1;
             let mut row = 0usize;
             let mut y = rect.top() + step * 0.5;
-            while y < rect.bottom() - r * 0.25 {
+            let mut steps = 0usize;
+            while y < rect.bottom() - r * 0.25 && steps < CHART_MAX_PATTERN_STEPS {
                 let offset = if row.is_multiple_of(2) {
                     step * 0.5
                 } else {
                     0.0
                 };
                 let mut x = rect.left() + offset + r;
-                while x < rect.right() - r * 0.25 {
+                while x < rect.right() - r * 0.25 && steps < CHART_MAX_PATTERN_STEPS {
                     painter.circle_filled(pos2(x, y), r, ink);
                     x += step;
+                    steps += 1;
                 }
                 y += step * 0.85;
                 row += 1;
@@ -1260,9 +1447,11 @@ fn paint_series_pattern(
         3 => {
             // Horizontal lines
             let mut y = rect.top() + spacing * 0.5;
-            while y < rect.bottom() {
+            let mut steps = 0usize;
+            while y < rect.bottom() && steps < CHART_MAX_PATTERN_STEPS {
                 painter.line_segment([pos2(rect.left(), y), pos2(rect.right(), y)], stroke);
                 y += spacing;
+                steps += 1;
             }
         }
         4 => {
@@ -1270,18 +1459,22 @@ fn paint_series_pattern(
             let h = rect.height();
             let step = spacing * 1.3;
             let mut x = rect.left() - h;
-            while x < rect.right() + h {
+            let mut steps = 0usize;
+            while x < rect.right() + h && steps < CHART_MAX_PATTERN_STEPS {
                 clip_diag(x, rect.bottom(), x + h, rect.top());
                 clip_diag(x, rect.top(), x + h, rect.bottom());
                 x += step;
+                steps += 1;
             }
         }
         _ => {
             // Vertical lines
             let mut x = rect.left() + spacing * 0.5;
-            while x < rect.right() {
+            let mut steps = 0usize;
+            while x < rect.right() && steps < CHART_MAX_PATTERN_STEPS {
                 painter.line_segment([pos2(x, rect.top()), pos2(x, rect.bottom())], stroke);
                 x += spacing;
+                steps += 1;
             }
         }
     }
@@ -1410,20 +1603,24 @@ fn draw_bar_rect(
     positive: bool,
     rtl: bool,
     round_tip: bool,
-    color: Color32,
-    border_color: Color32,
+    raw_color: Color32,
+    raw_border_color: Color32,
     series_index: usize,
     patterns: bool,
     scale: f32,
+    dimmed: bool,
+    opacity: f32,
 ) {
     if !rect.is_positive() || rect.width() < 0.25 || rect.height() < 0.25 {
         return;
     }
-    let radius = if round_tip && rect.width() >= 5.0 && rect.height() >= 5.0 {
+    let fill = apply_dim(raw_color, dimmed, opacity);
+    let border_color = apply_dim(raw_border_color, dimmed, opacity);
+    let radius = if round_tip && rect.width() >= 5.0 * scale && rect.height() >= 5.0 * scale {
         let r = (2.5 * scale)
             .min(rect.width() * 0.28)
             .min(rect.height() * 0.28)
-            .clamp(0.0, 6.0) as u8;
+            .clamp(0.0, 6.0 * scale.max(1.0)) as u8;
         if horizontal {
             let right_tip = positive != rtl;
             if right_tip {
@@ -1459,23 +1656,36 @@ fn draw_bar_rect(
     } else {
         CornerRadius::ZERO
     };
-    painter.rect_filled(rect, radius, color);
+    painter.rect_filled(rect, radius, fill);
     if patterns {
-        paint_series_pattern(painter, rect, series_index, color, border_color, scale);
+        paint_series_pattern(
+            painter,
+            rect,
+            series_index,
+            raw_color,
+            raw_border_color,
+            scale,
+            dimmed,
+            opacity,
+        );
     }
-    let sw = (1.0 * scale).clamp(0.6, 1.5);
-    painter.rect_stroke(
-        rect,
-        radius,
-        Stroke::new(sw, border_color),
-        StrokeKind::Outside,
-    );
+    let thickness = rect.width().min(rect.height());
+    if thickness >= 3.5 * scale {
+        let sw = (1.0 * scale).clamp(0.6 * scale.min(1.0), 1.5 * scale.max(1.0));
+        painter.rect_stroke(
+            rect,
+            radius,
+            Stroke::new(sw, border_color),
+            StrokeKind::Outside,
+        );
+    }
 }
 
 struct LegendEntry {
     label: String,
     color: Color32,
     series_index: usize,
+    is_overflow: bool,
 }
 
 fn build_legend_entries(chart: &ResolvedChart) -> Vec<LegendEntry> {
@@ -1483,68 +1693,88 @@ fn build_legend_entries(chart: &ResolvedChart) -> Vec<LegendEntry> {
         chart
             .categories
             .iter()
+            .take(CHART_MAX_CATEGORIES)
             .enumerate()
             .map(|(i, cat)| LegendEntry {
                 label: cat.clone(),
                 color: pie_slice_color(chart, i),
                 series_index: i,
+                is_overflow: false,
             })
             .collect()
     } else {
         chart
             .series
             .iter()
+            .take(CHART_MAX_SERIES)
             .enumerate()
             .map(|(i, s)| LegendEntry {
                 label: s.name.clone(),
                 color: s.color,
                 series_index: i,
+                is_overflow: false,
             })
             .collect()
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_legend_swatch(
     painter: &Painter,
     rect: Rect,
     entry: &LegendEntry,
     chart: &ResolvedChart,
-    backdrop: Color32,
+    raw_backdrop: Color32,
     scale: f32,
+    dimmed: bool,
+    opacity: f32,
 ) {
+    if entry.is_overflow {
+        return;
+    }
+    let color = apply_dim(entry.color, dimmed, opacity);
+    let backdrop = apply_dim(raw_backdrop, dimmed, opacity);
     if chart.chart_kind == ChartKind::Line {
         let cy = rect.center().y;
         painter.line_segment(
             [pos2(rect.left(), cy), pos2(rect.right(), cy)],
-            Stroke::new((2.2 * scale).clamp(1.2, 3.5), entry.color),
+            Stroke::new(
+                (2.2 * scale).clamp(1.2 * scale.min(1.0), 3.5 * scale.max(1.0)),
+                color,
+            ),
         );
         paint_line_marker(
             painter,
             rect.center(),
-            (rect.height() * 0.34).clamp(2.2, 5.5),
+            (rect.height() * 0.34).clamp(2.2 * scale.min(1.0), 5.5 * scale.max(1.0)),
             entry.series_index,
-            entry.color,
+            color,
             backdrop,
             scale,
         );
     } else {
-        let r = (2.0 * scale).clamp(1.0, 4.0) as u8;
+        let r = (2.0 * scale).clamp(1.0 * scale.min(1.0), 4.0 * scale.max(1.0)) as u8;
         let corner = CornerRadius::same(r);
-        painter.rect_filled(rect, corner, entry.color);
+        painter.rect_filled(rect, corner, color);
         if chart.patterns && !chart.chart_kind.is_pie_like() {
             paint_series_pattern(
                 painter,
                 rect,
                 entry.series_index,
                 entry.color,
-                backdrop,
+                raw_backdrop,
                 scale,
+                dimmed,
+                opacity,
             );
         }
         painter.rect_stroke(
             rect,
             corner,
-            Stroke::new((0.75 * scale).clamp(0.5, 1.0), with_alpha(backdrop, 0.7)),
+            Stroke::new(
+                (0.75 * scale).clamp(0.5 * scale.min(1.0), 1.0 * scale.max(1.0)),
+                with_alpha(backdrop, 0.7),
+            ),
             StrokeKind::Inside,
         );
     }
@@ -1562,6 +1792,8 @@ struct LegendMetrics {
     pad: f32,
     base_size: f32,
     scale: f32,
+    dimmed: bool,
+    opacity: f32,
 }
 
 enum DeferredLegend {
@@ -1586,12 +1818,15 @@ fn layout_horizontal_legend(
     m: &LegendMetrics,
 ) -> (Vec<HorizontalLegendRow>, f32) {
     let font_id = chart_font_id(painter, chart, false, m.font_size);
-    let max_item_text_w = (max_width * 0.45).max(40.0);
+    let max_item_text_w = (max_width * 0.45).max(40.0 * m.scale.min(1.0));
+    let total_entries = entries.len();
     let mut rows: Vec<HorizontalLegendRow> = Vec::new();
     let mut cur_items: Vec<(LegendEntry, std::sync::Arc<egui::Galley>, f32)> = Vec::new();
     let mut cur_w = 0.0_f32;
     let mut cur_h = 0.0_f32;
     let mut total_h = 0.0_f32;
+    let mut shown = 0usize;
+    let mut overflowed = false;
 
     for entry in entries {
         let galley = fit_single_line(
@@ -1616,7 +1851,8 @@ fn layout_horizontal_legend(
                 total_h + m.row_gap + cur_h
             };
             if next_total_h > max_height && !rows.is_empty() {
-                return (rows, total_h);
+                overflowed = true;
+                break;
             }
             total_h = next_total_h;
             rows.push(HorizontalLegendRow {
@@ -1625,7 +1861,8 @@ fn layout_horizontal_legend(
                 row_height: cur_h,
             });
             if total_h + m.row_gap + item_h > max_height {
-                return (rows, total_h);
+                overflowed = true;
+                break;
             }
             cur_w = item_w;
             cur_h = item_h;
@@ -1634,9 +1871,10 @@ fn layout_horizontal_legend(
             cur_h = cur_h.max(item_h);
         }
         cur_items.push((entry, galley, item_w));
+        shown += 1;
     }
 
-    if !cur_items.is_empty() {
+    if !overflowed && !cur_items.is_empty() {
         let next_total_h = if rows.is_empty() {
             cur_h
         } else {
@@ -1649,8 +1887,60 @@ fn layout_horizontal_legend(
                 row_width: cur_w,
                 row_height: cur_h,
             });
+        } else {
+            shown = shown.saturating_sub(cur_items.len());
+            overflowed = true;
         }
     }
+
+    if overflowed
+        && shown < total_entries
+        && let Some(last_row) = rows.last_mut()
+    {
+        let mut dropped = total_entries.saturating_sub(shown);
+        loop {
+            let label = format!("+{dropped}");
+            let more_g = shape_text(
+                painter,
+                &label,
+                font_id.clone(),
+                text_color,
+                f32::INFINITY,
+                chart.rtl,
+            );
+            let more_w = more_g.size().x;
+            let needed = if last_row.items.is_empty() {
+                more_w
+            } else {
+                last_row.row_width + m.item_gap + more_w
+            };
+            if needed <= max_width || last_row.items.is_empty() {
+                let more_h = more_g.size().y.max(m.font_size);
+                last_row.row_width = needed;
+                last_row.row_height = last_row.row_height.max(more_h);
+                last_row.items.push((
+                    LegendEntry {
+                        label,
+                        color: Color32::TRANSPARENT,
+                        series_index: 0,
+                        is_overflow: true,
+                    },
+                    more_g,
+                    more_w,
+                ));
+                break;
+            }
+            if let Some((_, _, popped_w)) = last_row.items.pop() {
+                last_row.row_width = if last_row.items.is_empty() {
+                    0.0
+                } else {
+                    (last_row.row_width - popped_w - m.item_gap).max(0.0)
+                };
+                dropped = dropped.saturating_add(1);
+            }
+        }
+    }
+
     (rows, total_h)
 }
 
@@ -1672,7 +1962,7 @@ fn reserve_legend(
     };
     match effective_pos {
         ChartLegendPosition::Bottom | ChartLegendPosition::Top => {
-            let max_h = (inner.height() * 0.28).max(m.font_size + 4.0);
+            let max_h = (inner.height() * 0.28).max(m.font_size + 4.0 * m.scale.min(1.0));
             let (rows, h) = layout_horizontal_legend(
                 painter,
                 chart,
@@ -1697,8 +1987,8 @@ fn reserve_legend(
             DeferredLegend::Horizontal(rows, area)
         }
         ChartLegendPosition::Left | ChartLegendPosition::Right => {
-            let max_col_w = (inner.width() * 0.26).max(56.0);
-            let text_max_w = (max_col_w - m.swatch_w - m.swatch_gap).max(24.0);
+            let max_col_w = (inner.width() * 0.26).max(56.0 * m.scale.min(1.0));
+            let text_max_w = (max_col_w - m.swatch_w - m.swatch_gap).max(24.0 * m.scale.min(1.0));
             let font_id = chart_font_id(painter, chart, false, m.font_size);
             let mut items = Vec::with_capacity(entries.len());
             let mut widest = 0.0_f32;
@@ -1733,10 +2023,10 @@ fn allocate_side_legend_rect(
     m: &LegendMetrics,
 ) -> Rect {
     if chart.chart_kind.is_pie_like() {
-        let pie_gap = (m.base_size * 2.2).clamp(16.0, 38.0);
+        let pie_gap = (m.base_size * 2.2).clamp(16.0 * m.scale.min(1.0), 38.0 * m.scale.max(1.0));
         let max_pie_d = (inner.width() - col_w - pie_gap)
             .min(inner.height() * 0.92)
-            .max(40.0);
+            .max(40.0 * m.scale.min(1.0));
         let total_w = max_pie_d + pie_gap + col_w;
         let pair_left = (inner.center().x - total_w * 0.5).max(inner.left());
         let pair_right = (pair_left + total_w).min(inner.right());
@@ -1774,7 +2064,7 @@ fn paint_horizontal_legend(
     area: Rect,
     chart: &ResolvedChart,
     text_color: Color32,
-    backdrop: Color32,
+    raw_backdrop: Color32,
     m: &LegendMetrics,
 ) {
     let mut y = area.top();
@@ -1783,31 +2073,62 @@ fn paint_horizontal_legend(
             let mut x = area.center().x + row.row_width * 0.5;
             for (entry, galley, item_w) in &row.items {
                 let left = x - *item_w;
-                let swatch_rect = Rect::from_min_size(
-                    pos2(x - m.swatch_w, y + (row.row_height - m.swatch_h) * 0.5),
-                    vec2(m.swatch_w, m.swatch_h),
-                );
-                draw_legend_swatch(painter, swatch_rect, entry, chart, backdrop, m.scale);
-                let text_pos = pos2(
-                    x - m.swatch_w - m.swatch_gap - galley.size().x,
-                    y + (row.row_height - galley.size().y) * 0.5,
-                );
-                painter.galley(text_pos, galley.clone(), text_color);
+                if entry.is_overflow {
+                    let text_pos = pos2(
+                        x - galley.size().x,
+                        y + (row.row_height - galley.size().y) * 0.5,
+                    );
+                    painter.galley(text_pos, galley.clone(), text_color);
+                } else {
+                    let swatch_rect = Rect::from_min_size(
+                        pos2(x - m.swatch_w, y + (row.row_height - m.swatch_h) * 0.5),
+                        vec2(m.swatch_w, m.swatch_h),
+                    );
+                    draw_legend_swatch(
+                        painter,
+                        swatch_rect,
+                        entry,
+                        chart,
+                        raw_backdrop,
+                        m.scale,
+                        m.dimmed,
+                        m.opacity,
+                    );
+                    let text_pos = pos2(
+                        x - m.swatch_w - m.swatch_gap - galley.size().x,
+                        y + (row.row_height - galley.size().y) * 0.5,
+                    );
+                    painter.galley(text_pos, galley.clone(), text_color);
+                }
                 x = left - m.item_gap;
             }
         } else {
             let mut x = area.center().x - row.row_width * 0.5;
             for (entry, galley, item_w) in &row.items {
-                let swatch_rect = Rect::from_min_size(
-                    pos2(x, y + (row.row_height - m.swatch_h) * 0.5),
-                    vec2(m.swatch_w, m.swatch_h),
-                );
-                draw_legend_swatch(painter, swatch_rect, entry, chart, backdrop, m.scale);
-                let text_pos = pos2(
-                    x + m.swatch_w + m.swatch_gap,
-                    y + (row.row_height - galley.size().y) * 0.5,
-                );
-                painter.galley(text_pos, galley.clone(), text_color);
+                if entry.is_overflow {
+                    let text_pos = pos2(x, y + (row.row_height - galley.size().y) * 0.5);
+                    painter.galley(text_pos, galley.clone(), text_color);
+                } else {
+                    let swatch_rect = Rect::from_min_size(
+                        pos2(x, y + (row.row_height - m.swatch_h) * 0.5),
+                        vec2(m.swatch_w, m.swatch_h),
+                    );
+                    draw_legend_swatch(
+                        painter,
+                        swatch_rect,
+                        entry,
+                        chart,
+                        raw_backdrop,
+                        m.scale,
+                        m.dimmed,
+                        m.opacity,
+                    );
+                    let text_pos = pos2(
+                        x + m.swatch_w + m.swatch_gap,
+                        y + (row.row_height - galley.size().y) * 0.5,
+                    );
+                    painter.galley(text_pos, galley.clone(), text_color);
+                }
                 x += *item_w + m.item_gap;
             }
         }
@@ -1821,26 +2142,71 @@ fn paint_vertical_legend(
     area: Rect,
     chart: &ResolvedChart,
     text_color: Color32,
-    backdrop: Color32,
+    raw_backdrop: Color32,
     m: &LegendMetrics,
 ) {
-    let total_h: f32 = items
+    let row_heights: Vec<f32> = items
+        .iter()
+        .map(|(_, g)| g.size().y.max(m.swatch_h))
+        .collect();
+    let total_h: f32 = row_heights
         .iter()
         .enumerate()
-        .map(|(i, (_, g))| g.size().y.max(m.swatch_h) + if i > 0 { m.row_gap } else { 0.0 })
+        .map(|(i, h)| h + if i > 0 { m.row_gap } else { 0.0 })
         .sum();
-    let mut y = (area.center().y - total_h * 0.5).max(area.top());
-    for (entry, galley) in items {
-        let row_h = galley.size().y.max(m.swatch_h);
-        if y + row_h > area.bottom() + 2.0 {
-            break;
+    let avail_h = area.height() + 2.0 * m.scale.min(1.0);
+    let (visible_count, dropped) = if total_h <= avail_h || items.is_empty() {
+        (items.len(), 0usize)
+    } else {
+        let more_h = m.font_size.max(m.swatch_h);
+        let budget = (avail_h - more_h - m.row_gap).max(0.0);
+        let mut used = 0.0_f32;
+        let mut fit = 0usize;
+        for (i, &h) in row_heights.iter().enumerate() {
+            let add = h + if i > 0 { m.row_gap } else { 0.0 };
+            if used + add <= budget {
+                used += add;
+                fit += 1;
+            } else {
+                break;
+            }
         }
+        (fit, items.len().saturating_sub(fit))
+    };
+
+    let drawn_h: f32 = if dropped == 0 {
+        total_h
+    } else {
+        let mut h = 0.0_f32;
+        for (i, rh) in row_heights.iter().take(visible_count).enumerate() {
+            h += rh + if i > 0 { m.row_gap } else { 0.0 };
+        }
+        let more_h = m.font_size.max(m.swatch_h);
+        if visible_count > 0 {
+            h += m.row_gap + more_h;
+        } else {
+            h = more_h;
+        }
+        h
+    };
+    let mut y = (area.center().y - drawn_h * 0.5).max(area.top());
+    for (entry, galley) in items.iter().take(visible_count) {
+        let row_h = galley.size().y.max(m.swatch_h);
         if chart.rtl {
             let swatch_rect = Rect::from_min_size(
                 pos2(area.right() - m.swatch_w, y + (row_h - m.swatch_h) * 0.5),
                 vec2(m.swatch_w, m.swatch_h),
             );
-            draw_legend_swatch(painter, swatch_rect, entry, chart, backdrop, m.scale);
+            draw_legend_swatch(
+                painter,
+                swatch_rect,
+                entry,
+                chart,
+                raw_backdrop,
+                m.scale,
+                m.dimmed,
+                m.opacity,
+            );
             let text_pos = pos2(
                 area.right() - m.swatch_w - m.swatch_gap - galley.size().x,
                 y + (row_h - galley.size().y) * 0.5,
@@ -1851,7 +2217,16 @@ fn paint_vertical_legend(
                 pos2(area.left(), y + (row_h - m.swatch_h) * 0.5),
                 vec2(m.swatch_w, m.swatch_h),
             );
-            draw_legend_swatch(painter, swatch_rect, entry, chart, backdrop, m.scale);
+            draw_legend_swatch(
+                painter,
+                swatch_rect,
+                entry,
+                chart,
+                raw_backdrop,
+                m.scale,
+                m.dimmed,
+                m.opacity,
+            );
             let text_pos = pos2(
                 area.left() + m.swatch_w + m.swatch_gap,
                 y + (row_h - galley.size().y) * 0.5,
@@ -1860,9 +2235,30 @@ fn paint_vertical_legend(
         }
         y += row_h + m.row_gap;
     }
+    if dropped > 0 {
+        let font_id = chart_font_id(painter, chart, false, m.font_size);
+        let more_g = shape_text(
+            painter,
+            &format!("+{dropped}"),
+            font_id,
+            text_color,
+            f32::INFINITY,
+            chart.rtl,
+        );
+        let row_h = more_g.size().y.max(m.swatch_h);
+        let text_pos = if chart.rtl {
+            pos2(
+                area.right() - more_g.size().x,
+                y + (row_h - more_g.size().y) * 0.5,
+            )
+        } else {
+            pos2(area.left(), y + (row_h - more_g.size().y) * 0.5)
+        };
+        painter.galley(text_pos, more_g, text_color);
+    }
 }
 
-/// Paint a vertical rotated axis title centred at `center` (positive 90° on right side in RTL, -90° on left side).
+/// Paint a vertical rotated axis title centred at `center` without scanning all slide shapes.
 fn paint_rotated_text(
     painter: &Painter,
     galley: std::sync::Arc<egui::Galley>,
@@ -1870,24 +2266,16 @@ fn paint_rotated_text(
     angle: f32,
     color: Color32,
 ) {
-    let marker = painter.add(egui::Shape::Noop);
+    let rad = angle.to_radians();
+    let (s, c) = rad.sin_cos();
+    let half = galley.size() * 0.5;
     let pos = pos2(
-        center.x - galley.size().x * 0.5,
-        center.y - galley.size().y * 0.5,
+        center.x - (half.x * c - half.y * s),
+        center.y - (half.x * s + half.y * c),
     );
-    painter.galley(pos, galley, color);
-    let post = crate::mesh_post::MeshPost {
-        centre: center,
-        scale: (1.0, 1.0),
-        rotation: angle,
-        flip_h: false,
-        flip_v: false,
-        offset: egui::Vec2::ZERO,
-        mask: None,
-        tint: None,
-        opacity: 1.0,
-    };
-    super::transform_painted_shapes(painter, marker, &post);
+    painter.add(egui::Shape::Text(
+        egui::epaint::TextShape::new(pos, galley, color).with_angle(rad),
+    ));
 }
 
 /// Paint one resolved chart into `screen_rect`.
@@ -1908,6 +2296,12 @@ pub(super) fn paint_chart(
     if op <= 0.0 {
         return;
     }
+    let clip = screen_rect.intersect(painter.clip_rect());
+    if !clip.is_positive() {
+        return;
+    }
+    let clipped_painter = painter.with_clip_rect(clip);
+    let painter = &clipped_painter;
 
     if let Some(bg) = chart.background {
         painter.rect_filled(screen_rect, CornerRadius::ZERO, apply_dim(bg, dimmed, op));
@@ -1916,30 +2310,34 @@ pub(super) fn paint_chart(
     let (raw_backdrop, is_dark_bg) = effective_backdrop(chart, slide_bg);
     let backdrop = apply_dim(raw_backdrop, dimmed, op);
     let text_color = apply_dim(chart.text_color, dimmed, op);
-    let muted_text = with_alpha(text_color, 0.78);
+    let muted_text = apply_dim(muted_chart_text(chart.text_color, raw_backdrop), dimmed, op);
     let grid_color = with_alpha(text_color, if is_dark_bg { 0.18 } else { 0.13 });
     let axis_color = with_alpha(text_color, if is_dark_bg { 0.44 } else { 0.36 });
     let zero_axis_color = with_alpha(text_color, if is_dark_bg { 0.62 } else { 0.55 });
 
-    let is_tiny =
-        screen_rect.width() < TINY_CHART_WIDTH_PX || screen_rect.height() < TINY_CHART_HEIGHT_PX;
+    // Thresholds are measured in slide pixels so phones and high-DPI exports show the same parts.
+    let slide_w = screen_rect.width() / scale;
+    let slide_h = screen_rect.height() / scale;
+    let is_tiny = slide_w < TINY_CHART_WIDTH_PX || slide_h < TINY_CHART_HEIGHT_PX;
+    let max_s = scale.max(1.0);
+    let min_s = scale.min(1.0);
     let ref_dim = screen_rect.height().min(screen_rect.width() * 0.65);
     let base_size = match chart.text_size {
-        Some(sz) if sz.is_finite() && sz > 0.0 => (sz * scale).clamp(6.0, 72.0),
-        _ => (ref_dim * 0.047).clamp(8.5 * scale.clamp(0.55, 1.0), 19.0 * scale.max(1.0)),
+        Some(sz) if sz.is_finite() && sz > 0.0 => (sz * scale).clamp(1.0, 72.0 * max_s),
+        _ => (ref_dim * 0.047).clamp((8.5 * min_s).max(1.0), 19.0 * max_s),
     };
-    let title_size = (base_size * 1.30).clamp(9.0, 42.0);
-    let label_size = (base_size * 0.90).clamp(7.0, 32.0);
-    let value_size = (base_size * 0.88).clamp(6.5, 28.0);
-    let legend_size = (base_size * 0.90).clamp(7.0, 30.0);
-    let axis_title_size = (base_size * 0.96).clamp(7.5, 32.0);
+    let title_size = (base_size * 1.30).clamp((9.0 * min_s).max(1.0), 42.0 * max_s);
+    let label_size = (base_size * 0.90).clamp((7.0 * min_s).max(1.0), 32.0 * max_s);
+    let value_size = (base_size * 0.88).clamp((6.5 * min_s).max(1.0), 28.0 * max_s);
+    let legend_size = (base_size * 0.90).clamp((7.0 * min_s).max(1.0), 30.0 * max_s);
+    let axis_title_size = (base_size * 0.96).clamp((7.5 * min_s).max(1.0), 32.0 * max_s);
 
     let pad = if is_tiny {
-        (4.0 * scale.max(0.5))
+        (4.0 * scale.max(0.25))
             .min(screen_rect.width() * 0.06)
             .min(screen_rect.height() * 0.06)
     } else {
-        (base_size * 1.2).clamp(8.0, 22.0 * scale.max(1.0))
+        (base_size * 1.2).clamp(8.0 * min_s, 22.0 * max_s)
     };
     let mut inner = screen_rect.shrink(pad);
     if !inner.is_positive() {
@@ -1948,8 +2346,8 @@ pub(super) fn paint_chart(
 
     // Title
     let show_title = chart.title.as_deref().is_some_and(|t| !t.trim().is_empty())
-        && screen_rect.width() >= 120.0
-        && screen_rect.height() >= 95.0;
+        && slide_w >= 120.0
+        && slide_h >= 95.0;
     if show_title && let Some(title) = chart.title.as_deref() {
         let title_font = chart_font_id(painter, chart, true, title_size);
         let galley = fit_wrapped_lines(
@@ -1964,7 +2362,7 @@ pub(super) fn paint_chart(
         let pos = pos2(inner.center().x - galley.size().x * 0.5, inner.top());
         let h = galley.size().y;
         painter.galley(pos, galley, text_color);
-        let gap = (base_size * 0.7).clamp(4.0, 14.0);
+        let gap = (base_size * 0.7).clamp(4.0 * min_s, 14.0 * max_s);
         inner.min.y = (inner.min.y + h + gap).min(inner.max.y);
     }
 
@@ -1975,25 +2373,26 @@ pub(super) fn paint_chart(
     let legend_metrics = LegendMetrics {
         font_size: legend_size,
         swatch_w: if chart.chart_kind == ChartKind::Line {
-            (legend_size * 1.7).clamp(14.0, 28.0)
+            (legend_size * 1.7).clamp(14.0 * min_s, 28.0 * max_s)
         } else {
-            (legend_size * 1.0).clamp(10.0, 18.0)
+            (legend_size * 1.0).clamp(10.0 * min_s, 18.0 * max_s)
         },
-        swatch_h: (legend_size * 0.92).clamp(9.0, 16.0),
-        swatch_gap: (legend_size * 0.45).clamp(3.0, 8.0),
-        item_gap: (legend_size * 1.25).clamp(8.0, 22.0),
-        row_gap: (legend_size * 0.42).clamp(3.0, 8.0),
-        pad: (base_size * 1.15).clamp(8.0, 20.0),
+        swatch_h: (legend_size * 0.92).clamp(9.0 * min_s, 16.0 * max_s),
+        swatch_gap: (legend_size * 0.45).clamp(3.0 * min_s, 8.0 * max_s),
+        item_gap: (legend_size * 1.25).clamp(8.0 * min_s, 22.0 * max_s),
+        row_gap: (legend_size * 0.42).clamp(3.0 * min_s, 8.0 * max_s),
+        pad: (base_size * 1.15).clamp(8.0 * min_s, 20.0 * max_s),
         base_size,
         scale,
+        dimmed,
+        opacity: op,
     };
 
-    let deferred =
-        if chart.legend != ChartLegendPosition::None && !is_tiny && screen_rect.height() >= 130.0 {
-            reserve_legend(painter, &mut inner, chart, muted_text, &legend_metrics)
-        } else {
-            DeferredLegend::None
-        };
+    let deferred = if chart.legend != ChartLegendPosition::None && !is_tiny && slide_h >= 130.0 {
+        reserve_legend(painter, &mut inner, chart, muted_text, &legend_metrics)
+    } else {
+        DeferredLegend::None
+    };
 
     if !inner.is_positive() {
         return;
@@ -2007,7 +2406,7 @@ pub(super) fn paint_chart(
                 area,
                 chart,
                 muted_text,
-                backdrop,
+                raw_backdrop,
                 &legend_metrics,
             );
         }
@@ -2018,15 +2417,15 @@ pub(super) fn paint_chart(
                 area,
                 chart,
                 muted_text,
-                backdrop,
+                raw_backdrop,
                 &legend_metrics,
             );
         }
         DeferredLegend::None => {}
     }
 
-    let show_tick_labels = screen_rect.width() >= 140.0 && screen_rect.height() >= 90.0;
-    let show_axis_titles = !is_tiny && screen_rect.height() >= 160.0;
+    let show_tick_labels = slide_w >= 140.0 && slide_h >= 90.0;
+    let show_axis_titles = !is_tiny && slide_h >= 160.0;
     let show_value_labels = chart.show_values && !is_tiny;
 
     let style = ChartStyle {
@@ -2038,6 +2437,7 @@ pub(super) fn paint_chart(
         grid_color,
         axis_color,
         zero_axis_color,
+        raw_backdrop,
         backdrop,
         label_size,
         value_size,
@@ -2070,6 +2470,7 @@ struct ChartStyle {
     grid_color: Color32,
     axis_color: Color32,
     zero_axis_color: Color32,
+    raw_backdrop: Color32,
     backdrop: Color32,
     label_size: f32,
     value_size: f32,
@@ -2087,8 +2488,10 @@ fn paint_vertical_cartesian(
     chart: &ResolvedChart,
     st: &ChartStyle,
 ) {
-    let n_cats = chart.categories.len();
-    let n_series = chart.series.len();
+    let min_s = st.scale.min(1.0);
+    let max_s = st.scale.max(1.0);
+    let n_cats = chart.categories.len().min(CHART_MAX_CATEGORIES);
+    let n_series = chart.series.len().min(CHART_MAX_SERIES);
     let axis = compute_axis_scale(
         chart.chart_kind,
         &chart.series,
@@ -2120,7 +2523,7 @@ fn paint_vertical_cartesian(
     } else {
         None
     };
-    let val_title_gap = (st.axis_title_size * 0.72).clamp(6.0, 14.0);
+    let val_title_gap = (st.axis_title_size * 0.72).clamp(6.0 * min_s, 14.0 * max_s);
     let val_title_strip = val_title_galley
         .as_ref()
         .map_or(0.0, |g| g.size().y + val_title_gap);
@@ -2150,18 +2553,18 @@ fn paint_vertical_cartesian(
     }
 
     // Reserve value tick labels gutter.
-    let tick_gap = (st.label_size * 0.55).clamp(4.0, 10.0);
+    let tick_gap = (st.label_size * 0.55).clamp(4.0 * min_s, 10.0 * max_s);
     let tick_galleys: Vec<(f64, std::sync::Arc<egui::Galley>)> = if st.show_tick_labels {
         axis.ticks
             .iter()
             .map(|&v| {
-                let s = fmt_val(chart, v);
+                let s = fmt_tick(chart, &axis, v);
                 let g = fit_single_line(
                     painter,
                     &s,
                     &label_font,
                     st.muted_text,
-                    (area.width() * 0.22).max(28.0),
+                    (area.width() * 0.22).max(28.0 * min_s),
                     chart.rtl,
                 );
                 (v, g)
@@ -2182,27 +2585,29 @@ fn paint_vertical_cartesian(
 
     // Reserve top breathing room for outside value labels / top tick label.
     let top_pad = if st.show_value_labels && !matches!(chart.chart_kind, ChartKind::ColumnStacked) {
-        (st.value_size * 1.45).clamp(10.0, 22.0)
+        (st.value_size * 1.45).clamp(10.0 * min_s, 22.0 * max_s)
     } else if st.show_tick_labels {
-        (st.label_size * 0.65).clamp(4.0, 10.0)
+        (st.label_size * 0.65).clamp(4.0 * min_s, 10.0 * max_s)
     } else {
-        2.0
+        2.0 * min_s
     };
     let right_edge_pad = if st.show_tick_labels {
-        (st.label_size * 0.5).clamp(4.0, 10.0)
+        (st.label_size * 0.5).clamp(4.0 * min_s, 10.0 * max_s)
     } else {
-        2.0
+        2.0 * min_s
     };
 
     let (plot_left, plot_right) = if chart.rtl {
         (
             area.left() + right_edge_pad,
-            (area.right() - y_gutter - val_title_strip).max(area.left() + right_edge_pad + 4.0),
+            (area.right() - y_gutter - val_title_strip)
+                .max(area.left() + right_edge_pad + 4.0 * min_s),
         )
     } else {
         (
             area.left() + y_gutter + val_title_strip,
-            (area.right() - right_edge_pad).max(area.left() + y_gutter + val_title_strip + 4.0),
+            (area.right() - right_edge_pad)
+                .max(area.left() + y_gutter + val_title_strip + 4.0 * min_s),
         )
     };
 
@@ -2212,14 +2617,24 @@ fn paint_vertical_cartesian(
     } else {
         plot_right - plot_left
     };
-    let can_wrap = n_cats <= 12 && slot_w >= 44.0 * st.scale.max(0.6);
+    let can_wrap = n_cats <= 12 && slot_w >= 44.0 * st.scale.max(0.25);
     let mut cat_height = 0.0_f32;
     let cat_stride = if !st.show_tick_labels || n_cats == 0 {
         1
     } else {
-        let single_max = chart
+        // Shape only up to the 4 longest labels by character count instead of every category.
+        let mut by_len: Vec<(usize, usize)> = chart
             .categories
             .iter()
+            .take(n_cats)
+            .enumerate()
+            .map(|(i, c)| (i, c.chars().count()))
+            .collect();
+        by_len.sort_by_key(|&(_, len)| std::cmp::Reverse(len));
+        let single_max = by_len
+            .into_iter()
+            .take(4)
+            .filter_map(|(i, _)| chart.categories.get(i))
             .map(|c| {
                 shape_text(
                     painter,
@@ -2236,18 +2651,19 @@ fn paint_vertical_cartesian(
         let min_step = if can_wrap {
             slot_w
         } else {
-            let gap = (st.label_size * 0.65).clamp(5.0, 12.0);
+            let gap = (st.label_size * 0.65).clamp(5.0 * min_s, 12.0 * max_s);
             single_max
-                .min(110.0 * st.scale.max(0.7))
+                .min(110.0 * st.scale.max(0.25))
                 .max(st.label_size * 2.2)
                 + gap
         };
         label_stride(n_cats, slot_w, min_step)
     };
     let cat_label_max_w = if can_wrap && cat_stride == 1 {
-        (slot_w * 0.90).max(20.0)
+        (slot_w * 0.90).max(20.0 * min_s)
     } else {
-        (slot_w * cat_stride as f32 - (st.label_size * 0.45).clamp(3.0, 8.0)).max(16.0)
+        (slot_w * cat_stride as f32 - (st.label_size * 0.45).clamp(3.0 * min_s, 8.0 * max_s))
+            .max(16.0 * min_s)
     };
     let mut cat_galleys: Vec<(usize, std::sync::Arc<egui::Galley>)> = Vec::new();
     if st.show_tick_labels && n_cats > 0 {
@@ -2280,22 +2696,28 @@ fn paint_vertical_cartesian(
         }
     }
     let cat_gap = if st.show_tick_labels && n_cats > 0 {
-        (st.label_size * 0.55).clamp(3.0, 8.0)
+        (st.label_size * 0.55).clamp(3.0 * min_s, 8.0 * max_s)
     } else {
         0.0
     };
-    let bottom_value_pad = if st.show_value_labels && axis.min < 0.0 {
-        (st.value_size * 1.25).clamp(8.0, 18.0)
+    let bottom_value_pad = if st.show_value_labels
+        && !matches!(chart.chart_kind, ChartKind::ColumnStacked)
+        && axis.min < 0.0
+    {
+        (st.value_size * 1.25).clamp(8.0 * min_s, 18.0 * max_s)
     } else {
         0.0
     };
 
     let plot_rect = Rect::from_min_max(
-        pos2(plot_left, (area.top() + top_pad).min(area.bottom() - 8.0)),
+        pos2(
+            plot_left,
+            (area.top() + top_pad).min(area.bottom() - 8.0 * min_s),
+        ),
         pos2(
             plot_right,
             (area.bottom() - cat_height - cat_gap - bottom_value_pad)
-                .max(area.top() + top_pad + 8.0),
+                .max(area.top() + top_pad + 8.0 * min_s),
         ),
     );
     if !plot_rect.is_positive() {
@@ -2338,13 +2760,16 @@ fn paint_vertical_cartesian(
             continue;
         };
         let y = y_of_t(t);
+        if !y.is_finite() {
+            continue;
+        }
         let is_zero = tick_val == 0.0;
         let line_stroke = if is_zero {
             Stroke::new(
                 if axis.crosses_zero() {
-                    (1.5 * st.scale).clamp(1.0, 2.5)
+                    (1.5 * st.scale).clamp(1.0 * min_s, 2.5 * max_s)
                 } else {
-                    (1.2 * st.scale).clamp(0.8, 2.0)
+                    (1.2 * st.scale).clamp(0.8 * min_s, 2.0 * max_s)
                 },
                 if axis.crosses_zero() {
                     st.zero_axis_color
@@ -2353,7 +2778,10 @@ fn paint_vertical_cartesian(
                 },
             )
         } else {
-            Stroke::new((1.0 * st.scale).clamp(0.6, 1.4), st.grid_color)
+            Stroke::new(
+                (1.0 * st.scale).clamp(0.6 * min_s, 1.4 * max_s),
+                st.grid_color,
+            )
         };
         painter.line_segment(
             [pos2(plot_rect.left(), y), pos2(plot_rect.right(), y)],
@@ -2367,7 +2795,7 @@ fn paint_vertical_cartesian(
                 plot_rect.left() - tick_gap - g.size().x
             };
             let pos = pos2(x, y - g.size().y * 0.5);
-            let r = Rect::from_min_size(pos, g.size()).expand(1.5);
+            let r = Rect::from_min_size(pos, g.size()).expand(1.5 * min_s);
             if last_tick_rect.is_none_or(|prev| !prev.intersects(r)) {
                 painter.galley(pos, g.clone(), st.muted_text);
                 last_tick_rect = Some(r);
@@ -2382,7 +2810,10 @@ fn paint_vertical_cartesian(
                 pos2(plot_rect.left(), zero_y),
                 pos2(plot_rect.right(), zero_y),
             ],
-            Stroke::new((1.5 * st.scale).clamp(1.0, 2.5), st.zero_axis_color),
+            Stroke::new(
+                (1.5 * st.scale).clamp(1.0 * min_s, 2.5 * max_s),
+                st.zero_axis_color,
+            ),
         );
     }
 
@@ -2390,7 +2821,10 @@ fn paint_vertical_cartesian(
     if axis.min > 0.0 || axis.max < 0.0 {
         painter.line_segment(
             [plot_rect.left_bottom(), plot_rect.right_bottom()],
-            Stroke::new((1.0 * st.scale).clamp(0.7, 1.5), st.axis_color),
+            Stroke::new(
+                (1.0 * st.scale).clamp(0.7 * min_s, 1.5 * max_s),
+                st.axis_color,
+            ),
         );
     }
 
@@ -2403,10 +2837,13 @@ fn paint_vertical_cartesian(
         }
     };
 
-    // Category labels.
+    // Category labels sit below the space reserved for negative value labels.
     for (cat, g) in cat_galleys {
         let cx = cat_center_x(cat);
-        let pos = pos2(cx - g.size().x * 0.5, plot_rect.bottom() + cat_gap);
+        let pos = pos2(
+            cx - g.size().x * 0.5,
+            plot_rect.bottom() + bottom_value_pad + cat_gap,
+        );
         painter.galley(pos, g, st.muted_text);
     }
 
@@ -2414,23 +2851,26 @@ fn paint_vertical_cartesian(
         return;
     }
 
-    let mut guard = LabelGuard::new((2.0 * st.scale).clamp(1.0, 4.0));
+    let mut guard = LabelGuard::new((2.0 * st.scale).clamp(1.0 * min_s, 4.0 * max_s));
     match chart.chart_kind {
         ChartKind::Column => {
             let group_ratio = if n_series == 1 { 0.56 } else { 0.78 };
-            let group_w = (slot_w * group_ratio).min(if n_series == 1 {
-                92.0 * st.scale.max(0.5)
-            } else {
-                200.0 * st.scale.max(0.5)
-            });
-            let inner_gap = if n_series > 1 && slot_w >= 14.0 {
-                (group_w / n_series as f32 * 0.14).clamp(0.5, 3.5 * st.scale)
+            let group_w = (slot_w * group_ratio)
+                .min(if n_series == 1 {
+                    92.0 * st.scale.max(0.25)
+                } else {
+                    200.0 * st.scale.max(0.25)
+                })
+                .min(slot_w * 0.92);
+            let inner_gap = if n_series > 1 && group_w / n_series as f32 >= 3.0 * st.scale {
+                (group_w / n_series as f32 * 0.14).clamp(0.5 * min_s, 3.5 * max_s)
             } else {
                 0.0
             };
             let total_gaps = inner_gap * n_series.saturating_sub(1) as f32;
-            let bar_w = ((group_w - total_gaps) / n_series as f32).max(1.0);
+            let bar_w = ((group_w - total_gaps) / n_series as f32).max(0.0);
             let used_group_w = bar_w * n_series as f32 + total_gaps;
+            let can_label_bars = st.show_value_labels && bar_w >= st.value_size * 0.65;
 
             for cat in 0..n_cats {
                 let cx = cat_center_x(cat);
@@ -2462,59 +2902,87 @@ fn paint_vertical_cartesian(
                     };
                     let raw_bar = Rect::from_min_max(pos2(bx, top), pos2(bx + bar_w, bottom));
                     let bar = raw_bar.intersect(plot_rect);
-                    let fill = apply_dim(s.color, st.dimmed, st.opacity);
-                    draw_bar_rect(
-                        painter,
-                        bar,
-                        false,
-                        *val >= 0.0,
-                        chart.rtl,
-                        raw_bar == bar,
-                        fill,
-                        st.backdrop,
-                        s_idx,
-                        chart.patterns,
-                        st.scale,
-                    );
-                    if st.show_value_labels && bar.is_positive() {
+                    let draw_w = bar.width().max(0.0);
+                    if bar.is_positive() {
+                        draw_bar_rect(
+                            painter,
+                            bar,
+                            false,
+                            *val >= 0.0,
+                            chart.rtl,
+                            raw_bar == bar,
+                            s.color,
+                            st.raw_backdrop,
+                            s_idx,
+                            chart.patterns,
+                            st.scale,
+                            st.dimmed,
+                            st.opacity,
+                        );
+                    }
+                    let is_zero_val = *val == 0.0;
+                    if can_label_bars && (bar.is_positive() || is_zero_val) {
+                        let anchor_cx = bx + bar_w * 0.5;
+                        let anchor_top = if is_zero_val { zero_y } else { bar.top() };
+                        let anchor_bottom = if is_zero_val { zero_y } else { bar.bottom() };
+                        let approx_h = st.value_size;
+                        let approx_y = if *val >= 0.0 {
+                            anchor_top - approx_h - 3.0 * st.scale
+                        } else {
+                            anchor_bottom + 3.0 * st.scale
+                        };
+                        let approx_rect = Rect::from_min_size(
+                            pos2(anchor_cx - st.value_size * 0.4, approx_y),
+                            vec2(st.value_size * 0.8, approx_h),
+                        );
+                        let can_try_inside = !is_zero_val
+                            && bar.height() >= st.value_size + 6.0 * min_s
+                            && draw_w >= st.value_size + 6.0 * min_s
+                            && (approx_rect.top() < plot_rect.top() - st.value_size * 1.4
+                                || approx_rect.bottom() > plot_rect.bottom() + st.value_size * 1.4);
+                        if !can_try_inside
+                            && guard
+                                .placed
+                                .iter()
+                                .any(|r| r.intersects(approx_rect.expand(guard.pad)))
+                        {
+                            continue;
+                        }
                         let txt = fmt_val(chart, *val);
                         let g = shape_text(
                             painter,
                             &txt,
                             val_font.clone(),
-                            st.text_color,
+                            Color32::PLACEHOLDER,
                             f32::INFINITY,
                             chart.rtl,
                         );
                         let outside_y = if *val >= 0.0 {
-                            bar.top() - g.size().y - 3.0 * st.scale
+                            anchor_top - g.size().y - 3.0 * st.scale
                         } else {
-                            bar.bottom() + 3.0 * st.scale
+                            anchor_bottom + 3.0 * st.scale
                         };
                         let outside_rect = Rect::from_min_size(
-                            pos2(bar.center().x - g.size().x * 0.5, outside_y),
+                            pos2(anchor_cx - g.size().x * 0.5, outside_y),
                             g.size(),
                         );
-                        if bar.height() >= g.size().y + 6.0
-                            && bar.width() >= g.size().x + 6.0
+                        if !is_zero_val
+                            && bar.height() >= g.size().y + 6.0 * min_s
+                            && bar.width() >= g.size().x + 6.0 * min_s
                             && (outside_rect.top() < plot_rect.top() - st.value_size * 1.4
                                 || outside_rect.bottom() > plot_rect.bottom() + st.value_size * 1.4)
                         {
-                            let ink = best_contrast_ink(fill, st.backdrop);
+                            let ink = apply_dim(
+                                best_contrast_ink(s.color, st.raw_backdrop),
+                                st.dimmed,
+                                st.opacity,
+                            );
                             let inside_pos = pos2(
                                 bar.center().x - g.size().x * 0.5,
                                 bar.center().y - g.size().y * 0.5,
                             );
                             if guard.try_place(Rect::from_min_size(inside_pos, g.size())) {
-                                let ig = shape_text(
-                                    painter,
-                                    &txt,
-                                    val_font.clone(),
-                                    ink,
-                                    f32::INFINITY,
-                                    chart.rtl,
-                                );
-                                painter.galley(inside_pos, ig, ink);
+                                painter.galley(inside_pos, g, ink);
                             }
                         } else if guard.try_place(outside_rect) {
                             painter.galley(outside_rect.min, g, st.text_color);
@@ -2524,13 +2992,17 @@ fn paint_vertical_cartesian(
             }
         }
         ChartKind::ColumnStacked => {
-            let bar_w = (slot_w * 0.62).min(96.0 * st.scale.max(0.5)).max(1.0);
+            let bar_w = (slot_w * 0.62)
+                .min(96.0 * st.scale.max(0.25))
+                .min(slot_w * 0.92)
+                .max(0.0);
+            let can_label_bars = st.show_value_labels && bar_w >= st.value_size * 1.1;
             for cat in 0..n_cats {
                 let cx = cat_center_x(cat);
                 let bx = cx - bar_w * 0.5;
                 let mut pos_acc = 0.0_f64;
                 let mut neg_acc = 0.0_f64;
-                for (s_idx, s) in chart.series.iter().enumerate() {
+                for (s_idx, s) in chart.series.iter().take(n_series).enumerate() {
                     let Some(Some(val)) = s.values.get(cat) else {
                         continue;
                     };
@@ -2561,7 +3033,6 @@ fn paint_vertical_cartesian(
                     let bottom = y_of_t(t0);
                     let seg = Rect::from_min_max(pos2(bx, top), pos2(bx + bar_w, bottom))
                         .intersect(plot_rect);
-                    let fill = apply_dim(s.color, st.dimmed, st.opacity);
                     draw_bar_rect(
                         painter,
                         seg,
@@ -2569,15 +3040,21 @@ fn paint_vertical_cartesian(
                         *val > 0.0,
                         chart.rtl,
                         false,
-                        fill,
-                        st.backdrop,
+                        s.color,
+                        st.raw_backdrop,
                         s_idx,
                         chart.patterns,
                         st.scale,
+                        st.dimmed,
+                        st.opacity,
                     );
-                    if st.show_value_labels && seg.is_positive() {
+                    if can_label_bars && seg.height() >= st.value_size + 3.0 * min_s {
                         let txt = fmt_val(chart, *val);
-                        let ink = best_contrast_ink(fill, st.backdrop);
+                        let ink = apply_dim(
+                            best_contrast_ink(s.color, st.raw_backdrop),
+                            st.dimmed,
+                            st.opacity,
+                        );
                         let g = shape_text(
                             painter,
                             &txt,
@@ -2586,7 +3063,9 @@ fn paint_vertical_cartesian(
                             f32::INFINITY,
                             chart.rtl,
                         );
-                        if seg.height() >= g.size().y + 3.0 && seg.width() >= g.size().x + 5.0 {
+                        if seg.height() >= g.size().y + 3.0 * min_s
+                            && seg.width() >= g.size().x + 5.0 * min_s
+                        {
                             let pos = pos2(
                                 seg.center().x - g.size().x * 0.5,
                                 seg.center().y - g.size().y * 0.5,
@@ -2598,25 +3077,40 @@ fn paint_vertical_cartesian(
             }
         }
         ChartKind::Line => {
-            let line_w = (2.5 * st.scale).clamp(1.25, 4.0);
-            let base_marker_r = (4.2 * st.scale).clamp(2.5, 6.5);
+            let line_w = (2.5 * st.scale).clamp(1.25 * min_s, 4.0 * max_s);
+            let base_marker_r = (4.2 * st.scale).clamp(2.5 * min_s, 6.5 * max_s);
             let marker_r = if n_cats > 28 {
                 (slot_w * 0.28).min(base_marker_r)
             } else {
                 base_marker_r
             };
-            let show_all_markers = marker_r >= 2.0 || n_cats <= 24;
+            let show_all_markers = marker_r >= 2.0 * min_s || n_cats <= 24;
+            let plot_left_f = f64::from(plot_rect.left());
+            let plot_right_f = f64::from(plot_rect.right());
+            let plot_bottom_f = f64::from(plot_rect.bottom());
+            let plot_height_f = f64::from(plot_rect.height());
+            let slot_w_f = f64::from(slot_w);
+            let cat_x_f = |cat: usize| -> f64 {
+                let local = (cat as f64 + 0.5) * slot_w_f;
+                if chart.rtl {
+                    plot_right_f - local
+                } else {
+                    plot_left_f + local
+                }
+            };
+            let y_of_t_f = |t: f64| -> f64 { plot_bottom_f - t * plot_height_f };
+            let can_label_lines = st.show_value_labels && slot_w >= st.value_size * 0.9;
 
-            for (s_idx, s) in chart.series.iter().enumerate() {
+            for (s_idx, s) in chart.series.iter().take(n_series).enumerate() {
                 let stroke_color = apply_dim(s.color, st.dimmed, st.opacity);
                 let line_stroke = Stroke::new(line_w, stroke_color);
-                let mut prev: Option<Pos2> = None;
+                let mut prev: Option<(f64, f64)> = None;
                 let mut valid_flags = vec![false; n_cats];
                 for (cat, flag) in valid_flags.iter_mut().enumerate() {
                     *flag = matches!(s.values.get(cat), Some(Some(v)) if v.is_finite());
                 }
 
-                // Draw segments first, breaking cleanly across `None` gaps.
+                // Draw segments clipped in f64 before converting to screen Pos2, breaking across None gaps.
                 for cat in 0..n_cats {
                     let Some(Some(val)) = s.values.get(cat) else {
                         prev = None;
@@ -2626,17 +3120,22 @@ fn paint_vertical_cartesian(
                         prev = None;
                         continue;
                     }
-                    let Some(t_val) = axis.normalize_unclamped(*val) else {
+                    let Some(t_val) = axis.normalize_unclamped(sanitize_subnormal(*val)) else {
                         prev = None;
                         continue;
                     };
-                    let pt = pos2(cat_center_x(cat), y_of_t(t_val));
+                    let cur = (cat_x_f(cat), t_val);
                     if let Some(p0) = prev
-                        && let Some((ca, cb)) = clip_segment(p0, pt, plot_rect)
+                        && let Some(((cx0, cy0), (cx1, cy1))) = clip_segment_y_f64(p0, cur)
                     {
-                        painter.line_segment([ca, cb], line_stroke);
+                        let a = pos2(cx0 as f32, y_of_t_f(cy0) as f32);
+                        let b = pos2(cx1 as f32, y_of_t_f(cy1) as f32);
+                        if a.x.is_finite() && a.y.is_finite() && b.x.is_finite() && b.y.is_finite()
+                        {
+                            painter.line_segment([a, b], line_stroke);
+                        }
                     }
-                    prev = Some(pt);
+                    prev = Some(cur);
                 }
 
                 // Draw distinct markers and optional value labels over lines.
@@ -2647,11 +3146,17 @@ fn paint_vertical_cartesian(
                     if !val.is_finite() {
                         continue;
                     }
-                    let Some(t_val) = axis.normalize_unclamped(*val) else {
+                    let Some(t_val) = axis.normalize_unclamped(sanitize_subnormal(*val)) else {
                         continue;
                     };
-                    let pt = pos2(cat_center_x(cat), y_of_t(t_val));
-                    if !plot_rect.expand(1.0).contains(pt) {
+                    if !(-0.01..=1.01).contains(&t_val) {
+                        continue;
+                    }
+                    let pt = pos2(cat_x_f(cat) as f32, y_of_t_f(t_val) as f32);
+                    if !pt.x.is_finite()
+                        || !pt.y.is_finite()
+                        || !plot_rect.expand(1.0 * max_s).contains(pt)
+                    {
                         continue;
                     }
                     let isolated = (cat == 0
@@ -2669,7 +3174,24 @@ fn paint_vertical_cartesian(
                             st.scale,
                         );
                     }
-                    if st.show_value_labels {
+                    if can_label_lines {
+                        let approx_y = pt.y - marker_r - st.value_size - 3.0 * st.scale;
+                        let approx_ly = if approx_y < plot_rect.top() - st.value_size {
+                            pt.y + marker_r + 3.0 * st.scale
+                        } else {
+                            approx_y
+                        };
+                        let approx_r = Rect::from_min_size(
+                            pos2(pt.x - st.value_size * 0.4, approx_ly),
+                            vec2(st.value_size * 0.8, st.value_size),
+                        );
+                        if guard
+                            .placed
+                            .iter()
+                            .any(|p| p.intersects(approx_r.expand(guard.pad)))
+                        {
+                            continue;
+                        }
                         let txt = fmt_val(chart, *val);
                         let g = shape_text(
                             painter,
@@ -2704,8 +3226,10 @@ fn paint_horizontal_bars(
     chart: &ResolvedChart,
     st: &ChartStyle,
 ) {
-    let n_cats = chart.categories.len();
-    let n_series = chart.series.len();
+    let min_s = st.scale.min(1.0);
+    let max_s = st.scale.max(1.0);
+    let n_cats = chart.categories.len().min(CHART_MAX_CATEGORIES);
+    let n_series = chart.series.len().min(CHART_MAX_SERIES);
     let axis = compute_axis_scale(
         chart.chart_kind,
         &chart.series,
@@ -2718,7 +3242,7 @@ fn paint_horizontal_bars(
     let val_font = chart_font_id(painter, chart, true, st.value_size);
     let axis_title_font = chart_font_id(painter, chart, true, st.axis_title_size);
 
-    let title_gap = (st.axis_title_size * 0.45).clamp(3.0, 8.0);
+    let title_gap = (st.axis_title_size * 0.45).clamp(3.0 * min_s, 8.0 * max_s);
     // Category axis title (left in LTR, right in RTL).
     let cat_title_galley = if st.show_axis_titles {
         chart
@@ -2765,46 +3289,100 @@ fn paint_horizontal_bars(
         area.max.y = (area.max.y - g.size().y - title_gap).max(area.min.y);
     }
 
-    // Reserve category label gutter.
-    let cat_gap = (st.label_size * 0.6).clamp(4.0, 10.0);
-    let max_cat_w = (area.width() * 0.28).max(36.0);
-    let cat_galleys: Vec<std::sync::Arc<egui::Galley>> = if st.show_tick_labels {
-        chart
-            .categories
-            .iter()
-            .map(|c| fit_single_line(painter, c, &label_font, st.muted_text, max_cat_w, chart.rtl))
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let cat_gutter = if st.show_tick_labels && n_cats > 0 {
-        let widest = cat_galleys
-            .iter()
-            .map(|g| g.size().x)
-            .fold(0.0_f32, f32::max);
-        (widest + cat_gap).min(max_cat_w + cat_gap)
-    } else {
-        0.0
-    };
-
-    // Reserve bottom tick labels height.
-    let tick_gap = (st.label_size * 0.5).clamp(3.0, 8.0);
+    // Reserve bottom tick labels height before computing vertical slot height and category stride.
+    let tick_gap = (st.label_size * 0.5).clamp(3.0 * min_s, 8.0 * max_s);
     let tick_h = if st.show_tick_labels {
         st.label_size * 1.25 + tick_gap
     } else {
         0.0
     };
-
-    // Extra side padding for outside value labels.
-    let tip_pad = if st.show_value_labels && chart.chart_kind == ChartKind::Bar {
-        (st.value_size * 3.4).min(area.width() * 0.14)
-    } else if st.show_tick_labels {
-        (st.label_size * 1.2).clamp(6.0, 18.0)
+    let plot_top = area.top() + 2.0 * min_s;
+    let plot_bottom = (area.bottom() - tick_h).max(plot_top + 8.0 * min_s);
+    let slot_h = if n_cats > 0 {
+        (plot_bottom - plot_top) / n_cats as f32
     } else {
-        2.0
+        plot_bottom - plot_top
+    };
+    let cat_stride = label_stride(n_cats, slot_h, st.label_size * 1.35);
+
+    // Reserve category label gutter, shaping only the categories that will actually be drawn.
+    let cat_gap = (st.label_size * 0.6).clamp(4.0 * min_s, 10.0 * max_s);
+    let max_cat_w = (area.width() * 0.28).max(36.0 * min_s);
+    let mut cat_galleys: Vec<(usize, std::sync::Arc<egui::Galley>)> = Vec::new();
+    let mut widest_cat = 0.0_f32;
+    if st.show_tick_labels && n_cats > 0 {
+        for cat in (0..n_cats).step_by(cat_stride) {
+            let Some(c) = chart.categories.get(cat) else {
+                continue;
+            };
+            let g = fit_single_line(painter, c, &label_font, st.muted_text, max_cat_w, chart.rtl);
+            widest_cat = widest_cat.max(g.size().x);
+            cat_galleys.push((cat, g));
+        }
+    }
+    let cat_gutter = if st.show_tick_labels && n_cats > 0 {
+        (widest_cat + cat_gap).min(max_cat_w + cat_gap)
+    } else {
+        0.0
+    };
+
+    // Measure actual widest positive/negative value labels for outside tip padding.
+    let mut widest_pos_lbl = 0.0_f32;
+    let mut widest_neg_lbl = 0.0_f32;
+    if st.show_value_labels && chart.chart_kind == ChartKind::Bar {
+        let mut longest_pos: Option<(usize, String)> = None;
+        let mut longest_neg: Option<(usize, String)> = None;
+        for s in chart.series.iter().take(n_series) {
+            for v in s.values.iter().take(n_cats).flatten() {
+                if !v.is_finite() {
+                    continue;
+                }
+                let txt = fmt_val(chart, *v);
+                let len = txt.chars().count();
+                if *v >= 0.0 {
+                    if longest_pos.as_ref().is_none_or(|(best, _)| len > *best) {
+                        longest_pos = Some((len, txt));
+                    }
+                } else if longest_neg.as_ref().is_none_or(|(best, _)| len > *best) {
+                    longest_neg = Some((len, txt));
+                }
+            }
+        }
+        if let Some((_, txt)) = longest_pos {
+            widest_pos_lbl = shape_text(
+                painter,
+                &txt,
+                val_font.clone(),
+                st.text_color,
+                f32::INFINITY,
+                chart.rtl,
+            )
+            .size()
+            .x + 6.0 * st.scale;
+        }
+        if let Some((_, txt)) = longest_neg {
+            widest_neg_lbl = shape_text(
+                painter,
+                &txt,
+                val_font.clone(),
+                st.text_color,
+                f32::INFINITY,
+                chart.rtl,
+            )
+            .size()
+            .x + 6.0 * st.scale;
+        }
+    }
+
+    let tip_pad = if st.show_value_labels && chart.chart_kind == ChartKind::Bar {
+        widest_pos_lbl.min(area.width() * 0.26)
+    } else if st.show_tick_labels {
+        (st.label_size * 1.2).clamp(6.0 * min_s, 18.0 * max_s)
+    } else {
+        2.0 * min_s
     };
     let neg_pad = if st.show_value_labels && chart.chart_kind == ChartKind::Bar && axis.min < 0.0 {
-        (st.value_size * 2.6).min(area.width() * 0.10)
+        widest_neg_lbl.min(area.width() * 0.22)
     } else {
         0.0
     };
@@ -2813,19 +3391,16 @@ fn paint_horizontal_bars(
         (
             area.left() + tip_pad,
             (area.right() - cat_gutter - cat_title_strip - neg_pad)
-                .max(area.left() + tip_pad + 8.0),
+                .max(area.left() + tip_pad + 8.0 * min_s),
         )
     } else {
         (
             area.left() + cat_gutter + cat_title_strip + neg_pad,
             (area.right() - tip_pad)
-                .max(area.left() + cat_gutter + cat_title_strip + neg_pad + 8.0),
+                .max(area.left() + cat_gutter + cat_title_strip + neg_pad + 8.0 * min_s),
         )
     };
-    let plot_rect = Rect::from_min_max(
-        pos2(plot_left, area.top() + 2.0),
-        pos2(plot_right, (area.bottom() - tick_h).max(area.top() + 10.0)),
-    );
+    let plot_rect = Rect::from_min_max(pos2(plot_left, plot_top), pos2(plot_right, plot_bottom));
     if !plot_rect.is_positive() {
         return;
     }
@@ -2869,13 +3444,16 @@ fn paint_horizontal_bars(
             continue;
         };
         let x = x_of_t(t);
+        if !x.is_finite() {
+            continue;
+        }
         let is_zero = tick_val == 0.0;
         let line_stroke = if is_zero {
             Stroke::new(
                 if axis.crosses_zero() {
-                    (1.5 * st.scale).clamp(1.0, 2.5)
+                    (1.5 * st.scale).clamp(1.0 * min_s, 2.5 * max_s)
                 } else {
-                    (1.2 * st.scale).clamp(0.8, 2.0)
+                    (1.2 * st.scale).clamp(0.8 * min_s, 2.0 * max_s)
                 },
                 if axis.crosses_zero() {
                     st.zero_axis_color
@@ -2884,7 +3462,10 @@ fn paint_horizontal_bars(
                 },
             )
         } else {
-            Stroke::new((1.0 * st.scale).clamp(0.6, 1.4), st.grid_color)
+            Stroke::new(
+                (1.0 * st.scale).clamp(0.6 * min_s, 1.4 * max_s),
+                st.grid_color,
+            )
         };
         painter.line_segment(
             [pos2(x, plot_rect.top()), pos2(x, plot_rect.bottom())],
@@ -2894,14 +3475,14 @@ fn paint_horizontal_bars(
         if st.show_tick_labels {
             let g = shape_text(
                 painter,
-                &fmt_val(chart, tick_val),
+                &fmt_tick(chart, &axis, tick_val),
                 label_font.clone(),
                 st.muted_text,
                 f32::INFINITY,
                 chart.rtl,
             );
             let pos = pos2(x - g.size().x * 0.5, plot_rect.bottom() + tick_gap);
-            let r = Rect::from_min_size(pos, g.size()).expand2(vec2(4.0, 0.0));
+            let r = Rect::from_min_size(pos, g.size()).expand2(vec2(4.0 * min_s, 0.0));
             if last_tick_rect.is_none_or(|prev| !prev.intersects(r)) {
                 painter.galley(pos, g, st.muted_text);
                 last_tick_rect = Some(r);
@@ -2915,7 +3496,10 @@ fn paint_horizontal_bars(
                 pos2(zero_x, plot_rect.top()),
                 pos2(zero_x, plot_rect.bottom()),
             ],
-            Stroke::new((1.5 * st.scale).clamp(1.0, 2.5), st.zero_axis_color),
+            Stroke::new(
+                (1.5 * st.scale).clamp(1.0 * min_s, 2.5 * max_s),
+                st.zero_axis_color,
+            ),
         );
     }
 
@@ -2923,20 +3507,15 @@ fn paint_horizontal_bars(
         return;
     }
 
-    let slot_h = plot_rect.height() / n_cats as f32;
-    let cat_stride = label_stride(n_cats, slot_h, st.label_size * 1.35);
     if st.show_tick_labels {
-        for cat in (0..n_cats).step_by(cat_stride) {
-            let Some(g) = cat_galleys.get(cat) else {
-                continue;
-            };
+        for (cat, g) in cat_galleys {
             let cy = plot_rect.top() + (cat as f32 + 0.5) * slot_h;
             let x = if chart.rtl {
                 plot_rect.right() + neg_pad + cat_gap
             } else {
                 plot_rect.left() - neg_pad - cat_gap - g.size().x
             };
-            painter.galley(pos2(x, cy - g.size().y * 0.5), g.clone(), st.muted_text);
+            painter.galley(pos2(x, cy - g.size().y * 0.5), g, st.muted_text);
         }
     }
 
@@ -2944,28 +3523,42 @@ fn paint_horizontal_bars(
         return;
     }
 
-    let mut guard = LabelGuard::new((1.5 * st.scale).clamp(1.0, 3.0));
+    let mut guard = LabelGuard::new((1.5 * st.scale).clamp(1.0 * min_s, 3.0 * max_s));
+    let label_left_bound = if chart.rtl {
+        area.left()
+    } else {
+        plot_rect.left() - neg_pad
+    };
+    let label_right_bound = if chart.rtl {
+        plot_rect.right() + neg_pad
+    } else {
+        area.right()
+    };
+
     match chart.chart_kind {
         ChartKind::Bar => {
             let group_ratio = if n_series == 1 { 0.58 } else { 0.78 };
-            let group_h = (slot_h * group_ratio).min(if n_series == 1 {
-                72.0 * st.scale.max(0.5)
-            } else {
-                160.0 * st.scale.max(0.5)
-            });
-            let inner_gap = if n_series > 1 && slot_h >= 14.0 {
-                (group_h / n_series as f32 * 0.14).clamp(0.5, 3.0 * st.scale)
+            let group_h = (slot_h * group_ratio)
+                .min(if n_series == 1 {
+                    72.0 * st.scale.max(0.25)
+                } else {
+                    160.0 * st.scale.max(0.25)
+                })
+                .min(slot_h * 0.92);
+            let inner_gap = if n_series > 1 && group_h / n_series as f32 >= 3.0 * st.scale {
+                (group_h / n_series as f32 * 0.14).clamp(0.5 * min_s, 3.0 * max_s)
             } else {
                 0.0
             };
             let total_gaps = inner_gap * n_series.saturating_sub(1) as f32;
-            let bar_h = ((group_h - total_gaps) / n_series as f32).max(1.0);
+            let bar_h = ((group_h - total_gaps) / n_series as f32).max(0.0);
             let used_group_h = bar_h * n_series as f32 + total_gaps;
+            let can_label_bars = st.show_value_labels && bar_h >= st.value_size * 0.65;
 
             for cat in 0..n_cats {
                 let cy = plot_rect.top() + (cat as f32 + 0.5) * slot_h;
                 let g_top = cy - used_group_h * 0.5;
-                for (s_idx, s) in chart.series.iter().enumerate() {
+                for (s_idx, s) in chart.series.iter().take(n_series).enumerate() {
                     let Some(Some(val)) = s.values.get(cat) else {
                         continue;
                     };
@@ -2984,41 +3577,83 @@ fn paint_horizontal_bars(
                     };
                     let raw_bar = Rect::from_min_max(pos2(left, by), pos2(right, by + bar_h));
                     let bar = raw_bar.intersect(plot_rect);
-                    let fill = apply_dim(s.color, st.dimmed, st.opacity);
-                    draw_bar_rect(
-                        painter,
-                        bar,
-                        true,
-                        *val >= 0.0,
-                        chart.rtl,
-                        raw_bar == bar,
-                        fill,
-                        st.backdrop,
-                        s_idx,
-                        chart.patterns,
-                        st.scale,
-                    );
-                    if st.show_value_labels && bar.is_positive() {
+                    if bar.is_positive() {
+                        draw_bar_rect(
+                            painter,
+                            bar,
+                            true,
+                            *val >= 0.0,
+                            chart.rtl,
+                            raw_bar == bar,
+                            s.color,
+                            st.raw_backdrop,
+                            s_idx,
+                            chart.patterns,
+                            st.scale,
+                            st.dimmed,
+                            st.opacity,
+                        );
+                    }
+                    let is_zero_val = *val == 0.0;
+                    if can_label_bars && (bar.is_positive() || is_zero_val) {
+                        let goes_right = (*val >= 0.0) != chart.rtl;
+                        let anchor_cy = by + bar_h * 0.5;
+                        let anchor_left = if is_zero_val { zero_x } else { bar.left() };
+                        let anchor_right = if is_zero_val { zero_x } else { bar.right() };
+                        let approx_x = if goes_right {
+                            anchor_right + 4.0 * st.scale
+                        } else {
+                            anchor_left - st.value_size * 0.8 - 4.0 * st.scale
+                        };
+                        let approx_r = Rect::from_min_size(
+                            pos2(approx_x, anchor_cy - st.value_size * 0.5),
+                            vec2(st.value_size * 0.8, st.value_size),
+                        );
+                        let can_try_inside = !is_zero_val && bar.width() >= st.value_size * 1.4;
+                        if !can_try_inside
+                            && guard
+                                .placed
+                                .iter()
+                                .any(|p| p.intersects(approx_r.expand(guard.pad)))
+                        {
+                            continue;
+                        }
                         let txt = fmt_val(chart, *val);
                         let g = shape_text(
                             painter,
                             &txt,
                             val_font.clone(),
-                            st.text_color,
+                            Color32::PLACEHOLDER,
                             f32::INFINITY,
                             chart.rtl,
                         );
-                        let goes_right = (*val >= 0.0) != chart.rtl;
                         let lx = if goes_right {
-                            bar.right() + 4.0 * st.scale
+                            anchor_right + 4.0 * st.scale
                         } else {
-                            bar.left() - g.size().x - 4.0 * st.scale
+                            anchor_left - g.size().x - 4.0 * st.scale
                         };
-                        let r = Rect::from_min_size(
-                            pos2(lx, bar.center().y - g.size().y * 0.5),
-                            g.size(),
-                        );
-                        if guard.try_place(r) {
+                        let r =
+                            Rect::from_min_size(pos2(lx, anchor_cy - g.size().y * 0.5), g.size());
+                        let outside_fits = r.left() >= label_left_bound - 1.0
+                            && r.right() <= label_right_bound + 1.0;
+                        if !outside_fits
+                            && !is_zero_val
+                            && bar.width() >= g.size().x + 6.0 * min_s
+                            && bar.height() >= g.size().y + 2.0 * min_s
+                        {
+                            let ink = apply_dim(
+                                best_contrast_ink(s.color, st.raw_backdrop),
+                                st.dimmed,
+                                st.opacity,
+                            );
+                            let inside_pos = pos2(
+                                bar.center().x - g.size().x * 0.5,
+                                bar.center().y - g.size().y * 0.5,
+                            );
+                            if guard.try_place(Rect::from_min_size(inside_pos, g.size())) {
+                                painter.galley(inside_pos, g, ink);
+                            }
+                        } else if outside_fits && guard.try_place(r) {
                             painter.galley(r.min, g, st.text_color);
                         }
                     }
@@ -3026,13 +3661,17 @@ fn paint_horizontal_bars(
             }
         }
         ChartKind::BarStacked => {
-            let bar_h = (slot_h * 0.62).min(76.0 * st.scale.max(0.5)).max(1.0);
+            let bar_h = (slot_h * 0.62)
+                .min(76.0 * st.scale.max(0.25))
+                .min(slot_h * 0.92)
+                .max(0.0);
+            let can_label_bars = st.show_value_labels && bar_h >= st.value_size * 0.9;
             for cat in 0..n_cats {
                 let cy = plot_rect.top() + (cat as f32 + 0.5) * slot_h;
                 let by = cy - bar_h * 0.5;
                 let mut pos_acc = 0.0_f64;
                 let mut neg_acc = 0.0_f64;
-                for (s_idx, s) in chart.series.iter().enumerate() {
+                for (s_idx, s) in chart.series.iter().take(n_series).enumerate() {
                     let Some(Some(val)) = s.values.get(cat) else {
                         continue;
                     };
@@ -3064,7 +3703,6 @@ fn paint_horizontal_bars(
                     let seg =
                         Rect::from_min_max(pos2(xa.min(xb), by), pos2(xa.max(xb), by + bar_h))
                             .intersect(plot_rect);
-                    let fill = apply_dim(s.color, st.dimmed, st.opacity);
                     draw_bar_rect(
                         painter,
                         seg,
@@ -3072,15 +3710,21 @@ fn paint_horizontal_bars(
                         *val > 0.0,
                         chart.rtl,
                         false,
-                        fill,
-                        st.backdrop,
+                        s.color,
+                        st.raw_backdrop,
                         s_idx,
                         chart.patterns,
                         st.scale,
+                        st.dimmed,
+                        st.opacity,
                     );
-                    if st.show_value_labels && seg.is_positive() {
+                    if can_label_bars && seg.width() >= st.value_size * 1.2 {
                         let txt = fmt_val(chart, *val);
-                        let ink = best_contrast_ink(fill, st.backdrop);
+                        let ink = apply_dim(
+                            best_contrast_ink(s.color, st.raw_backdrop),
+                            st.dimmed,
+                            st.opacity,
+                        );
                         let g = shape_text(
                             painter,
                             &txt,
@@ -3089,7 +3733,9 @@ fn paint_horizontal_bars(
                             f32::INFINITY,
                             chart.rtl,
                         );
-                        if seg.width() >= g.size().x + 6.0 && seg.height() >= g.size().y + 2.0 {
+                        if seg.width() >= g.size().x + 6.0 * min_s
+                            && seg.height() >= g.size().y + 2.0 * min_s
+                        {
                             let pos = pos2(
                                 seg.center().x - g.size().x * 0.5,
                                 seg.center().y - g.size().y * 0.5,
@@ -3181,10 +3827,13 @@ fn draw_dashed_circle(painter: &Painter, center: Pos2, radius: f32, stroke: Stro
     paint_dashed_polyline(painter, &pts, true, &outline, stroke);
 }
 
+#[allow(clippy::cognitive_complexity)]
 fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, st: &ChartStyle) {
+    let min_s = st.scale.min(1.0);
+    let max_s = st.scale.max(1.0);
     let is_doughnut = chart.chart_kind == ChartKind::Doughnut;
     let radius = (area.width().min(area.height()) * 0.46).max(0.0);
-    if radius < 3.0 {
+    if radius < 3.0 * min_s {
         return;
     }
     let center = area.center();
@@ -3194,33 +3843,30 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
         0.0
     };
 
-    let mut positive_slices: Vec<(usize, f64)> = Vec::new();
-    let mut total = 0.0_f64;
-    if let Some(first) = chart.series.first() {
-        let count = chart.categories.len().max(first.values.len());
-        for i in 0..count {
-            if let Some(Some(v)) = first.values.get(i)
-                && v.is_finite()
-                && *v > 0.0
-            {
-                let next = total + *v;
-                if next.is_finite() {
-                    total = next;
-                    positive_slices.push((i, *v));
-                }
-            }
-        }
-    }
+    let (positive_slices, total_weight) = chart.series.first().map_or_else(
+        || (Vec::new(), 0.0),
+        |first| {
+            let count = chart
+                .categories
+                .len()
+                .max(first.values.len())
+                .min(CHART_MAX_CATEGORIES);
+            pie_slice_weights(&first.values, count)
+        },
+    );
 
-    if positive_slices.is_empty() || !total.is_finite() || total <= 0.0 {
-        let dash_stroke = Stroke::new((1.5 * st.scale).clamp(1.0, 2.5), st.axis_color);
+    if positive_slices.is_empty() || !total_weight.is_finite() || total_weight <= 0.0 {
+        let dash_stroke = Stroke::new(
+            (1.5 * st.scale).clamp(1.0 * min_s, 2.5 * max_s),
+            st.axis_color,
+        );
         draw_dashed_circle(painter, center, radius, dash_stroke);
         if is_doughnut {
             draw_dashed_circle(painter, center, inner_r, dash_stroke);
         }
         if !st.is_tiny && !chart.no_positive_label.trim().is_empty() {
             let font = chart_font_id(painter, chart, false, st.label_size);
-            let wrap = (radius * 1.65).max(32.0);
+            let wrap = (radius * 1.65).max(32.0 * min_s);
             let g = fit_wrapped_lines(
                 painter,
                 &chart.no_positive_label,
@@ -3241,11 +3887,12 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
     let mut boundaries: Vec<f32> = Vec::with_capacity(positive_slices.len());
     let mut label_specs: Vec<(f32, f32, Color32, f64, f64)> = Vec::new();
 
-    for &(cat_idx, val) in &positive_slices {
-        let frac = (val / total).clamp(0.0, 1.0);
+    for &(cat_idx, val, weight) in &positive_slices {
+        let frac = (weight / total_weight).clamp(0.0, 1.0);
         let sweep = std::f32::consts::TAU * frac as f32 * dir;
         let end_angle = angle + sweep;
-        let slice_color = apply_dim(pie_slice_color(chart, cat_idx), st.dimmed, st.opacity);
+        let raw_slice_color = pie_slice_color(chart, cat_idx);
+        let slice_color = apply_dim(raw_slice_color, st.dimmed, st.opacity);
         painter.add(egui::Shape::mesh(pie_slice_mesh(
             center,
             inner_r,
@@ -3256,13 +3903,16 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
         )));
         boundaries.push(angle);
         let mid = angle + sweep * 0.5;
-        label_specs.push((mid, sweep.abs(), slice_color, val, frac * 100.0));
+        label_specs.push((mid, sweep.abs(), raw_slice_color, val, weight));
         angle = end_angle;
     }
 
     // Crisp separator strokes between slices in background colour.
     if positive_slices.len() > 1 {
-        let sep_stroke = Stroke::new((1.5 * st.scale).clamp(0.9, 2.8), st.backdrop);
+        let sep_stroke = Stroke::new(
+            (1.5 * st.scale).clamp(0.9 * min_s, 2.8 * max_s),
+            st.backdrop,
+        );
         for b in boundaries {
             let (sin_a, cos_a) = b.sin_cos();
             let p0 = pos2(center.x + inner_r * cos_a, center.y + inner_r * sin_a);
@@ -3271,15 +3921,16 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
         }
     }
 
-    // Subtle crisp outer ring antialias pass isn't required, but direct labels carry meaning without colour alone.
-    let show_direct_labels = !st.is_tiny && radius >= 34.0;
+    // Direct labels carry meaning without colour alone; draw only where they fit without overlapping.
+    let show_direct_labels = !st.is_tiny && radius >= 34.0 * st.scale;
     if show_direct_labels {
         let ring_thickness = if is_doughnut {
             radius - inner_r
         } else {
             radius
         };
-        let label_r = if positive_slices.len() == 1 && !is_doughnut {
+        let single_full_pie = positive_slices.len() == 1 && !is_doughnut;
+        let label_r = if single_full_pie {
             0.0
         } else if is_doughnut {
             (inner_r + radius) * 0.5
@@ -3287,42 +3938,103 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
             radius * 0.62
         };
         let dl_size = if is_doughnut {
-            st.value_size.min(ring_thickness * 0.34).max(7.0)
+            st.value_size.min(ring_thickness * 0.34).max(1.0)
         } else {
             st.value_size
         };
         let val_font = chart_font_id(painter, chart, true, dl_size);
-        for (mid, abs_sweep, slice_color, val, pct) in label_specs {
+        let mut guard = LabelGuard::new((1.5 * st.scale).clamp(1.0 * min_s, 3.0 * max_s));
+        let line_gap = (dl_size * 0.12).max(1.0 * min_s);
+
+        for (mid, abs_sweep, raw_slice_color, val, weight) in label_specs {
             if abs_sweep < PIE_MIN_LABEL_ANGLE_RAD {
                 continue;
             }
-            let ink = best_contrast_ink(slice_color, st.backdrop);
-            let lines: Vec<String> = if st.show_value_labels {
-                let v_str = fmt_val(chart, val);
-                let p_str = fmt_pct(pct);
-                if is_doughnut && ring_thickness < dl_size * 2.9 {
-                    vec![p_str]
+            let max_w = if single_full_pie {
+                radius * 1.6
+            } else {
+                let chord =
+                    2.0 * label_r * (abs_sweep * 0.5).min(std::f32::consts::FRAC_PI_2).sin();
+                let ring_cap = if is_doughnut {
+                    ring_thickness * 1.35
                 } else {
-                    vec![v_str, p_str]
+                    radius * 1.15
+                };
+                (chord * 0.92).min(ring_cap)
+            };
+            let max_h = if is_doughnut {
+                ring_thickness * 0.92
+            } else if single_full_pie {
+                radius * 1.4
+            } else {
+                radius * 0.85
+            };
+            if max_w < dl_size * 1.4 || max_h < dl_size * 0.9 {
+                continue;
+            }
+
+            let ink = apply_dim(
+                best_contrast_ink(raw_slice_color, st.raw_backdrop),
+                st.dimmed,
+                st.opacity,
+            );
+            let p_str = format_chart_share(weight, total_weight);
+            let candidate_sets: Vec<Vec<String>> = if st.show_value_labels {
+                let v_str = fmt_val(chart, val);
+                if v_str == p_str {
+                    vec![vec![p_str]]
+                } else {
+                    vec![vec![v_str, p_str.clone()], vec![p_str]]
                 }
             } else {
-                vec![fmt_pct(pct)]
+                vec![vec![p_str]]
             };
+
             let (sin_m, cos_m) = mid.sin_cos();
             let lc = pos2(center.x + label_r * cos_m, center.y + label_r * sin_m);
-            let galleys: Vec<_> = lines
-                .iter()
-                .map(|line| shape_text(painter, line, val_font.clone(), ink, f32::INFINITY, false))
-                .collect();
-            let line_gap = (dl_size * 0.12).max(1.0);
-            let total_h: f32 = galleys.iter().map(|g| g.size().y).sum::<f32>()
-                + line_gap * galleys.len().saturating_sub(1) as f32;
-            let mut y = lc.y - total_h * 0.5;
-            for g in galleys {
-                let h = g.size().y;
-                let pos = pos2(lc.x - g.size().x * 0.5, y);
-                painter.galley(pos, g, ink);
-                y += h + line_gap;
+            for lines in candidate_sets {
+                let galleys: Vec<_> = lines
+                    .iter()
+                    .map(|line| {
+                        shape_text(
+                            painter,
+                            line,
+                            val_font.clone(),
+                            ink,
+                            f32::INFINITY,
+                            chart.rtl,
+                        )
+                    })
+                    .collect();
+                let total_w = galleys.iter().map(|g| g.size().x).fold(0.0_f32, f32::max);
+                let total_h: f32 = galleys.iter().map(|g| g.size().y).sum::<f32>()
+                    + line_gap * galleys.len().saturating_sub(1) as f32;
+                if total_w > max_w || total_h > max_h {
+                    continue;
+                }
+                let block = Rect::from_center_size(lc, vec2(total_w, total_h));
+                let corners_in_ring = [
+                    block.left_top(),
+                    block.right_top(),
+                    block.left_bottom(),
+                    block.right_bottom(),
+                ]
+                .into_iter()
+                .all(|p| {
+                    let d = (p - center).length();
+                    d <= radius * 0.99 && (!is_doughnut || d >= inner_r * 0.98)
+                });
+                if !corners_in_ring || !guard.try_place(block) {
+                    continue;
+                }
+                let mut y = lc.y - total_h * 0.5;
+                for g in galleys {
+                    let h = g.size().y;
+                    let pos = pos2(lc.x - g.size().x * 0.5, y);
+                    painter.galley(pos, g, ink);
+                    y += h + line_gap;
+                }
+                break;
             }
         }
     }

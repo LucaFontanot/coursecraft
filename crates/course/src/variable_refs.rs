@@ -14,7 +14,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::strings::{StringTarget, course_string_locations, string_mut, variable_reference_spans};
+use crate::strings::{
+    StringTarget, chart_text_limit, course_string_locations, is_chart_affix_location, string_mut,
+    variable_reference_spans,
+};
 use crate::{
     Action, Condition, Course, Event, NextRequirement, Object, ObjectKind, Slide, Trigger,
     ValueSource,
@@ -142,6 +145,9 @@ pub fn variable_use_counts(course: &Course) -> BTreeMap<String, usize> {
     };
     visit_variable_fields(course, &mut |name| bump(name));
     for item in crate::strings::course_strings(course) {
+        if is_chart_affix_location(course, &item.location) {
+            continue;
+        }
         for span in variable_reference_spans(&item.text) {
             if let Some(name) = item
                 .text
@@ -158,7 +164,18 @@ pub fn variable_use_counts(course: &Course) -> BTreeMap<String, usize> {
 /// references. Returns how many uses changed. Does not touch the variable's
 /// definition; callers rename that themselves.
 pub fn rename_variable(course: &mut Course, old: &str, new: &str) -> usize {
+    rename_variable_reporting_skipped(course, old, new).0
+}
+
+/// Like [`rename_variable`], also returning how many chart text fields were
+/// skipped because the rename would exceed their length limit.
+pub fn rename_variable_reporting_skipped(
+    course: &mut Course,
+    old: &str,
+    new: &str,
+) -> (usize, usize) {
     let mut changed = 0usize;
+    let mut skipped_too_long = 0usize;
     visit_variable_fields_mut(course, &mut |name| {
         if name == old {
             new.clone_into(name);
@@ -166,40 +183,53 @@ pub fn rename_variable(course: &mut Course, old: &str, new: &str) -> usize {
         }
     });
     for location in course_string_locations(course) {
+        if is_chart_affix_location(course, &location) {
+            continue;
+        }
+        let max_bytes = chart_text_limit(course, &location).map(|(b, _)| b);
         let Some(target) = string_mut(course, &location) else {
             continue;
         };
-        changed = changed.saturating_add(match target {
-            StringTarget::Plain(text) => rename_in_text(text, old, new),
-            StringTarget::Optional(slot) => slot
-                .as_mut()
-                .map_or(0, |text| rename_in_text(text, old, new)),
+        let (n, skipped) = match target {
+            StringTarget::Plain(text) => rename_in_text_limited(text, old, new, max_bytes),
+            StringTarget::Optional(slot) => slot.as_mut().map_or((0, false), |text| {
+                rename_in_text_limited(text, old, new, max_bytes)
+            }),
             StringTarget::Runs { text, runs } => {
                 if runs.is_empty() {
-                    rename_in_text(text, old, new)
+                    rename_in_text_limited(text, old, new, max_bytes)
                 } else {
                     // References never span runs: rename each run, then rejoin.
                     let n = runs
                         .iter_mut()
-                        .map(|run| rename_in_text(&mut run.text, old, new))
+                        .map(|run| rename_in_text_limited(&mut run.text, old, new, None).0)
                         .fold(0usize, usize::saturating_add);
                     *text = runs.iter().map(|run| run.text.as_str()).collect();
-                    n
+                    (n, false)
                 }
             }
-        });
+        };
+        changed = changed.saturating_add(n);
+        if skipped {
+            skipped_too_long = skipped_too_long.saturating_add(1);
+        }
     }
-    changed
+    (changed, skipped_too_long)
 }
 
-/// Replace each `%old%` reference in `text` with `%new%`; returns how many.
-fn rename_in_text(text: &mut String, old: &str, new: &str) -> usize {
+/// Replace each `%old%` reference in `text` with `%new%`; returns `(replaced, skipped_too_long)`.
+fn rename_in_text_limited(
+    text: &mut String,
+    old: &str,
+    new: &str,
+    max_bytes: Option<usize>,
+) -> (usize, bool) {
     let spans: Vec<_> = variable_reference_spans(text)
         .into_iter()
         .filter(|s| text.get(s.start.saturating_add(1)..s.end.saturating_sub(1)) == Some(old))
         .collect();
     if spans.is_empty() {
-        return 0;
+        return (0, false);
     }
     let mut out = String::with_capacity(text.len());
     let mut last = 0usize;
@@ -211,8 +241,19 @@ fn rename_in_text(text: &mut String, old: &str, new: &str) -> usize {
         last = span.end;
     }
     out.push_str(text.get(last..).unwrap_or_default());
+    if let Some(limit) = max_bytes
+        && out.len() > limit
+        && out.len() > text.len()
+    {
+        return (0, true);
+    }
     *text = out;
-    spans.len()
+    (spans.len(), false)
+}
+
+#[cfg(test)]
+fn rename_in_text(text: &mut String, old: &str, new: &str) -> usize {
+    rename_in_text_limited(text, old, new, None).0
 }
 
 #[cfg(test)]

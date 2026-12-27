@@ -110,6 +110,8 @@ mod m111_s1b_tests;
 #[cfg(test)]
 mod m111_s1d_tests;
 #[cfg(test)]
+mod m112_f3_chart_tests;
+#[cfg(test)]
 mod m112_s6_chart_tests;
 #[cfg(test)]
 mod m29_state_extras_tests;
@@ -239,6 +241,7 @@ pub use compose::{
     item_bounds, item_corners, item_hit_test, item_hit_test_scaled, item_link_at, item_local_point,
     overlay_screen_geometry, overlay_screen_rect, overlay_visible_clip, question_prompt_rect,
     question_prompt_rect_in, resolve_text_runs, rotate_point, slide_background_with_override,
+    stamp_authoring_chart_context,
 };
 pub use cursor::{
     CursorPictureLayout, ResolvedCursor, builtin_cursor_icon, cursor_natural_size,

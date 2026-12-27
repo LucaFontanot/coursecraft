@@ -917,6 +917,9 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                 Some(&drawn_course.theme),
                 crate::states::course_input_value(&editor.session.course, obj),
             );
+            for item in &mut composed {
+                coursecraft_render::stamp_authoring_chart_context(drawn_course, item);
+            }
         }
         if let Some(selected) = selected_marker_id
             && let Some((_, layer)) = slide.object(selected)

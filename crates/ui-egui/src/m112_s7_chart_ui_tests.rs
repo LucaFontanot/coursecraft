@@ -361,14 +361,15 @@ fn m112_s7_double_click_chart_opens_data_grid_and_rtl_layout_clean() {
 }
 
 #[test]
-#[ignore = "writes s7 review PNGs to /Users/aditya/Documents/Claude Projects/ScormCraft/target/m112c/s7-pictures/"]
+#[ignore = "writes s7 review PNGs to target/m112-s7-pictures/"]
 fn m112_s7_write_review_pngs() {
     use coursecraft_render::ThemeMode;
     use coursecraft_render::offscreen::{encode_png, render_ui};
 
-    let out_dir = std::path::Path::new(
-        "/Users/aditya/Documents/Claude Projects/ScormCraft/target/m112c/s7-pictures",
-    );
+    let out_dir = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../target/m112-s7-pictures"
+    ));
     std::fs::create_dir_all(out_dir).expect("create s7-pictures dir");
 
     let render_case =

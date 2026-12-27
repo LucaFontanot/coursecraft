@@ -176,6 +176,8 @@ pub struct ImportReport {
     pub unknown_ids: Vec<String>,
     /// Units skipped because `%var%` or `{name}` placeholders changed.
     pub placeholder_mismatch: Vec<String>,
+    /// Units skipped because the translation exceeds a chart field's length limit.
+    pub too_long: Vec<String>,
     /// Retained for compatibility with older reports. Text in any script
     /// (including right-to-left and complex shaping) is applied normally,
     /// so this is now always empty.
@@ -1575,11 +1577,73 @@ fn apply_unit(course: &mut Course, unit: &XliffUnit, report: &mut ImportReport) 
         report.placeholder_mismatch.push(unit.id.clone());
         return;
     }
+    if exceeds_chart_limit(course, &unit.id, &target_text) {
+        report.too_long.push(unit.id.clone());
+        return;
+    }
     if !set_text(course, &unit.id, target) {
         report.unknown_ids.push(unit.id.clone());
         return;
     }
     report.applied = report.applied.saturating_add(1);
+}
+
+fn exceeds_chart_limit(course: &Course, unit_id: &str, text: &str) -> bool {
+    let Some(rest) = unit_id.strip_prefix("slide/") else {
+        return false;
+    };
+    let (slide_id, layer_id, object_id, field) =
+        if let Some((sid, after_layer)) = rest.split_once("/layer/") {
+            let Some((lid, tail)) = after_layer.split_once("/object/") else {
+                return false;
+            };
+            let Some((oid, field)) = tail.split_once('/') else {
+                return false;
+            };
+            (sid, Some(lid), oid, field)
+        } else {
+            let Some((sid, tail)) = rest.split_once("/object/") else {
+                return false;
+            };
+            let Some((oid, field)) = tail.split_once('/') else {
+                return false;
+            };
+            (sid, None, oid, field)
+        };
+    let Some(slide) = course
+        .scenes
+        .iter()
+        .flat_map(|s| &s.slides)
+        .chain(&course.masters)
+        .chain(&course.templates)
+        .chain(&course.feedback_layouts)
+        .chain(course.banks.iter().flat_map(|b| &b.slides))
+        .find(|s| s.id == slide_id)
+    else {
+        return false;
+    };
+    let object = match layer_id {
+        Some(lid) => slide
+            .layer(lid)
+            .and_then(|l| l.objects.iter().find(|o| o.id == object_id)),
+        None => slide.objects.iter().find(|o| o.id == object_id),
+    };
+    let Some(object) = object else {
+        return false;
+    };
+    if !matches!(object.kind, ObjectKind::Chart { .. }) {
+        return false;
+    }
+    match field {
+        "prefix" | "suffix" => text.chars().count() > coursecraft_course::CHART_MAX_AFFIX_CHARS,
+        "title" | "category_axis_title" | "value_axis_title" => {
+            text.len() > coursecraft_course::CHART_MAX_LABEL_BYTES
+        }
+        f if f.starts_with("categories/") || (f.starts_with("series/") && f.ends_with("/name")) => {
+            text.len() > coursecraft_course::CHART_MAX_LABEL_BYTES
+        }
+        _ => false,
+    }
 }
 
 fn current_text(course: &Course, id: &str) -> Option<String> {

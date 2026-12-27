@@ -8,7 +8,7 @@ use coursecraft_course::{
     ObjectKind, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, Rect,
     Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme,
     TrackingMode, Value, VariableDef, course_string_locations, find_in_course, normalize_hex,
-    replace_in_target, string_mut,
+    string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -1197,6 +1197,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     let mut replaced = 0usize;
     let mut skipped = 0usize;
     let mut skipped_empty = 0usize;
+    let mut skipped_too_long = 0usize;
     // Looking up a string can fill in a state's `text` from its runs, so keep
     // the course as it was to restore it when nothing matches.
     let before = s.course.clone();
@@ -1226,19 +1227,27 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
         for location in &locations {
+            let chart_limit = coursecraft_course::strings::chart_text_limit(&s.course, location);
+            let (max_bytes, max_chars) = chart_limit.unwrap_or((MAX_TEXT, None));
             let Some(target) = string_mut(&mut s.course, location) else {
                 continue;
             };
             let old_plain = target_plain(&target);
-            let outcome = replace_in_target(
+            let outcome = coursecraft_course::strings::replace_in_target_limited(
                 target,
                 &query,
                 &replacement,
                 case_sensitive,
                 whole_word,
-                MAX_TEXT,
+                max_bytes,
+                max_chars,
             );
             if outcome.too_long {
+                if chart_limit.is_some() {
+                    skipped_too_long = skipped_too_long.saturating_add(1);
+                    skipped = skipped.saturating_add(outcome.skipped);
+                    continue;
+                }
                 return Err(bad(
                     C,
                     format!("the replacement would make a text longer than {MAX_TEXT} bytes"),
@@ -1272,18 +1281,26 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     if replaced == 0 {
         s.course = before;
         s.skip_undo = true;
-        return Ok(json!({
+        let mut out = json!({
             "replaced": 0,
             "skipped_variable_refs": skipped,
             "skipped_empty": skipped_empty,
-        }));
+        });
+        if skipped_too_long > 0 {
+            out["skipped_too_long"] = json!(skipped_too_long);
+        }
+        return Ok(out);
     }
     keep_valid(s, was_valid)?;
-    Ok(json!({
+    let mut out = json!({
         "replaced": replaced,
         "skipped_variable_refs": skipped,
         "skipped_empty": skipped_empty,
-    }))
+    });
+    if skipped_too_long > 0 {
+        out["skipped_too_long"] = json!(skipped_too_long);
+    }
+    Ok(out)
 }
 
 /// True for a string that validation rejects when it is blank: the course
@@ -1925,12 +1942,17 @@ pub(super) fn variable_rename(s: &mut Session, p: &Json) -> Result<Json> {
         return Ok(serde_json::json!({ "uses": 0 }));
     }
     require_free_name(s, C, &new_name)?;
-    let uses = coursecraft_course::rename_variable(&mut s.course, &name, &new_name);
+    let (uses, skipped_too_long) =
+        coursecraft_course::rename_variable_reporting_skipped(&mut s.course, &name, &new_name);
     if let Some(v) = s.course.variables.iter_mut().find(|v| v.name == name) {
         v.name = new_name;
     }
     keep_valid(s, was_valid)?;
-    Ok(serde_json::json!({ "uses": uses }))
+    let mut out = serde_json::json!({ "uses": uses });
+    if skipped_too_long > 0 {
+        out["skipped_too_long"] = serde_json::json!(skipped_too_long);
+    }
+    Ok(out)
 }
 
 /// `variable.change_type`: give the variable a value of another kind. Refused

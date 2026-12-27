@@ -1806,8 +1806,86 @@ fn m112_s5_chart_xliff_roundtrip() {
     assert_eq!(title.as_deref(), Some("[xx]Quarterly Sales[/xx]"));
     assert_eq!(category_axis_title.as_deref(), Some("[xx]Quarter[/xx]"));
     assert_eq!(value_axis_title.as_deref(), Some("[xx]Units[/xx]"));
-    assert_eq!(prefix.as_deref(), Some("[xx]$[/xx]"));
-    assert_eq!(suffix.as_deref(), Some("[xx]k[/xx]"));
+    // `[xx]$[/xx]` and `[xx]k[/xx]` are 10 chars (> CHART_MAX_AFFIX_CHARS = 8), so they are
+    // skipped and reported in `report.too_long` while the other fields apply cleanly.
+    assert_eq!(prefix.as_deref(), Some("$"));
+    assert_eq!(suffix.as_deref(), Some("k"));
+    assert_eq!(report.too_long.len(), 2, "{report:?}");
     assert_eq!(categories, &["[xx]Q1[/xx]", "[xx]Q2[/xx]"]);
     assert_eq!(series[0].name, "[xx]North[/xx]");
+}
+
+#[test]
+fn m112_f3_2_6_xliff_skips_overlong_chart_affix_and_label() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "xliff-chart-limit",
+            "title": "Chart Limit",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "c1",
+                        "kind": {
+                            "type": "chart",
+                            "chart_kind": "column",
+                            "title": "Quarterly Sales",
+                            "categories": ["Q1", "Q2"],
+                            "series": [{ "name": "North", "values": [10.0, 20.0], "color": "#2F6FEB" }],
+                            "prefix": "$",
+                            "suffix": " kg"
+                        },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 600.0, "h": 400.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("course");
+    let xml = export_xliff(&course, "fr").expect("export");
+    let mut doc = parse_xliff(xml.as_bytes()).expect("parse");
+    let plain = |s: &str| ParsedText {
+        segments: vec![TextSegment {
+            text: s.to_owned(),
+            run: None,
+        }],
+    };
+    for unit in &mut doc.units {
+        if unit.id.ends_with("/suffix") {
+            unit.target = Some(plain(" kilogrammes"));
+        } else if unit.id.ends_with("/title") {
+            unit.target = Some(plain(&"L".repeat(260)));
+        } else if unit.id.ends_with("/prefix") {
+            unit.target = Some(plain("EUR "));
+        } else if unit.id.ends_with("/categories/0") {
+            unit.target = Some(plain("T1"));
+        }
+    }
+    let (translated, report) = apply_xliff(&course, &doc);
+    assert_eq!(report.too_long.len(), 2, "{report:?}");
+    let ObjectKind::Chart {
+        title,
+        prefix,
+        suffix,
+        categories,
+        ..
+    } = &translated.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected chart");
+    };
+    assert_eq!(title.as_deref(), Some("Quarterly Sales"));
+    assert_eq!(suffix.as_deref(), Some(" kg"));
+    assert_eq!(prefix.as_deref(), Some("EUR "));
+    assert_eq!(categories[0], "T1");
+    assert!(
+        translated
+            .validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
 }

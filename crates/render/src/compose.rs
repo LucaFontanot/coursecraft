@@ -1486,6 +1486,7 @@ fn resolve_chart(
         .collect();
     let resolved_series = series
         .iter()
+        .take(coursecraft_course::CHART_MAX_SERIES)
         .enumerate()
         .map(|(i, s)| {
             let fallback = parse_color(&coursecraft_course::chart_default_series_color(
@@ -1494,12 +1495,18 @@ fn resolve_chart(
             ))
             .unwrap_or(FALLBACK_GREY);
             ResolvedChartSeries {
-                name: s.name.clone(),
-                values: s.values.clone(),
+                name: truncate_utf8_bytes(&s.name, coursecraft_course::CHART_MAX_LABEL_BYTES),
+                values: s
+                    .values
+                    .iter()
+                    .take(coursecraft_course::CHART_MAX_CATEGORIES)
+                    .copied()
+                    .collect(),
                 color: parse_color(&s.color).unwrap_or(fallback),
                 point_colors: s
                     .point_colors
                     .iter()
+                    .take(coursecraft_course::CHART_MAX_CATEGORIES)
                     .enumerate()
                     .map(|(pi, c)| {
                         parse_color(c).unwrap_or_else(|| {
@@ -1523,12 +1530,22 @@ fn resolve_chart(
         .or_else(|| theme.map(|t| t.font.clone()));
     ResolvedChart {
         chart_kind,
-        title: title.clone(),
-        categories: categories.to_vec(),
+        title: title
+            .as_deref()
+            .map(|t| truncate_utf8_bytes(t, coursecraft_course::CHART_MAX_LABEL_BYTES)),
+        categories: categories
+            .iter()
+            .take(coursecraft_course::CHART_MAX_CATEGORIES)
+            .map(|c| truncate_utf8_bytes(c, coursecraft_course::CHART_MAX_LABEL_BYTES))
+            .collect(),
         series: resolved_series,
         legend,
-        category_axis_title: category_axis_title.clone(),
-        value_axis_title: value_axis_title.clone(),
+        category_axis_title: category_axis_title
+            .as_deref()
+            .map(|t| truncate_utf8_bytes(t, coursecraft_course::CHART_MAX_LABEL_BYTES)),
+        value_axis_title: value_axis_title
+            .as_deref()
+            .map(|t| truncate_utf8_bytes(t, coursecraft_course::CHART_MAX_LABEL_BYTES)),
         show_values,
         patterns,
         number_format,
@@ -1548,11 +1565,27 @@ fn resolve_chart(
     }
 }
 
-fn stamp_authoring_chart_context(course: &Course, item: &mut DrawItem) {
+fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> String {
+    if s.len() <= max_bytes {
+        return s.to_owned();
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    s.get(..end).unwrap_or_default().to_owned()
+}
+
+/// Stamp course-level RTL direction and localized empty-pie text onto a composed chart item.
+pub fn stamp_authoring_chart_context(course: &Course, item: &mut DrawItem) {
     if let Visual::Chart(chart) = &mut item.visual {
         chart.rtl = crate::chrome::course_is_rtl(course);
         chart.no_positive_label = course.chrome_string("chartNoPositiveData").to_owned();
     }
+}
+
+fn chart_allows_flip(visible: bool, kind: &ObjectKind) -> bool {
+    visible && !matches!(kind, ObjectKind::Chart { .. })
 }
 
 fn resolve_table(
@@ -3670,6 +3703,7 @@ fn compose_object_opts(
     };
 
     let visible = !matches!(visual, Visual::Audio { .. });
+    let allow_flip = chart_allows_flip(visible, &object.kind);
     Some(DrawItem {
         hit: Hit::Object(object.id.clone()),
         rect,
@@ -3690,8 +3724,8 @@ fn compose_object_opts(
         } else {
             0.0
         },
-        flip_h: visible && state_overrides.flip_h.unwrap_or(object.flip_h),
-        flip_v: visible && state_overrides.flip_v.unwrap_or(object.flip_v),
+        flip_h: allow_flip && state_overrides.flip_h.unwrap_or(object.flip_h),
+        flip_v: allow_flip && state_overrides.flip_v.unwrap_or(object.flip_v),
         shadow: if visible {
             match state_overrides.shadow {
                 NullableOverride::Set(s) => resolve_shadow(s),

@@ -79,7 +79,8 @@ pub use effects::{
     transition_def,
 };
 pub use variable_refs::{
-    rename_variable, variable_use_counts, visit_variable_fields, visit_variable_fields_mut,
+    rename_variable, rename_variable_reporting_skipped, variable_use_counts, visit_variable_fields,
+    visit_variable_fields_mut,
 };
 
 pub use course_map::{
@@ -189,16 +190,17 @@ pub use model::{
     clamp_state_scale, clamp_state_transition_ms, d500, d1000, default_accent_color,
     default_background_color, default_bar_color, default_bar_text_color, default_theme_font,
     default_theme_text_color, effective_slider_handle_size, effective_weight,
-    embed_referrer_policy, fill, format_chart_value, format_numeric_value, format_timer_text,
-    icon_fill, icon_padding, is_auto_builtin_state, is_image_src, is_language_tag_valid,
-    is_safe_media_path, is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key,
-    is_valid_web_entry, is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma,
-    nearest_weight, normalize_rotation, normalize_table_fractions, normalize_web_url,
-    normalize_weight, path_frame_and_points, placeholders, run_weight, safe_clamp, safe_clamp_ord,
-    snap_to_step, sort_and_repair_cues, table_cell_is_visible, table_cell_owners,
-    table_fraction_offsets, timer_id_for_remaining_variable, timer_remaining_seconds,
-    timer_remaining_variable, video_host, video_watch_url, web_folder_within_caps,
-    word_bank_blanks_of, word_bank_segments, youtube_embed_id,
+    embed_referrer_policy, fill, format_chart_share, format_chart_tick, format_chart_value,
+    format_numeric_value, format_timer_text, icon_fill, icon_padding, is_auto_builtin_state,
+    is_image_src, is_language_tag_valid, is_safe_media_path, is_timer_remaining_variable_on,
+    is_valid_link_url, is_valid_trigger_key, is_valid_web_entry, is_valid_web_folder_path,
+    is_valid_web_url, language_uses_decimal_comma, nearest_weight, normalize_rotation,
+    normalize_table_fractions, normalize_web_url, normalize_weight, path_frame_and_points,
+    pie_slice_weights, placeholders, run_weight, safe_clamp, safe_clamp_ord, snap_to_step,
+    sort_and_repair_cues, table_cell_is_visible, table_cell_owners, table_fraction_offsets,
+    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
+    video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
+    youtube_embed_id,
 };
 pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_objects};
 pub use outline::{

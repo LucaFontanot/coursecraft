@@ -794,6 +794,15 @@ pub fn build_access_tree(
             if let Some(node) = target_node(player, frame, items, slide, target) {
                 nodes.push(node);
             }
+            if matches!(object.kind, ObjectKind::Chart { .. }) && !object.decorative {
+                push_chart_nodes(
+                    player,
+                    items,
+                    object,
+                    &format!("object:{}:{}", slide.id, id),
+                    &mut nodes,
+                );
+            }
             push_marker_card(player, slide, items, object, &mut nodes);
             push_link_nodes(
                 player,
@@ -1225,18 +1234,15 @@ fn push_layer_object_nodes(
             continue;
         }
         if list.contains(&target) {
+            let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
             if let Some(node) = target_node(player, frame, items, slide, &target) {
                 nodes.push(node);
             }
+            if matches!(object.kind, ObjectKind::Chart { .. }) && !object.decorative {
+                push_chart_nodes(player, items, object, &key, nodes);
+            }
             push_marker_card(player, slide, items, object, nodes);
-            push_link_nodes(
-                player,
-                slide,
-                items,
-                &object.id,
-                &format!("layer:{}:{}:{}", slide.id, layer_id, object.id),
-                nodes,
-            );
+            push_link_nodes(player, slide, items, &object.id, &key, nodes);
             push_video_control_nodes(player, frame, items, slide, list, &object.id, nodes);
         } else if content_object(slide, list, object) {
             let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
@@ -1292,18 +1298,15 @@ fn push_dialog_layer_nodes(
             if object.focus_order.is_none() {
                 continue;
             }
+            let key = format!("layer:{}:{}:{}", slide.id, dialog.id, id);
             if let Some(node) = target_node(player, frame, items, slide, target) {
                 nodes.push(node);
             }
+            if matches!(object.kind, ObjectKind::Chart { .. }) && !object.decorative {
+                push_chart_nodes(player, items, object, &key, nodes);
+            }
             push_marker_card(player, slide, items, object, nodes);
-            push_link_nodes(
-                player,
-                slide,
-                items,
-                id,
-                &format!("layer:{}:{}:{}", slide.id, dialog.id, id),
-                nodes,
-            );
+            push_link_nodes(player, slide, items, id, &key, nodes);
             push_video_control_nodes(player, frame, items, slide, list, id, nodes);
         } else if let Some((group, _)) = slide.interactive_group(id) {
             if group.focus_order.is_none() {
@@ -1425,18 +1428,15 @@ fn push_base_nodes(
         if object.focus_order.is_some() || !list.contains(&target) {
             continue;
         }
+        let key = format!("object:{}:{}", slide.id, object.id);
         if let Some(node) = target_node(player, frame, items, slide, &target) {
             nodes.push(node);
         }
+        if matches!(object.kind, ObjectKind::Chart { .. }) && !object.decorative {
+            push_chart_nodes(player, items, object, &key, nodes);
+        }
         push_marker_card(player, slide, items, object, nodes);
-        push_link_nodes(
-            player,
-            slide,
-            items,
-            &object.id,
-            &format!("object:{}:{}", slide.id, object.id),
-            nodes,
-        );
+        push_link_nodes(player, slide, items, &object.id, &key, nodes);
         push_video_control_nodes(player, frame, items, slide, list, &object.id, nodes);
     }
 }
@@ -2188,29 +2188,33 @@ fn content_node(
     })
 }
 
-fn chart_kind_label(kind: coursecraft_course::ChartKind) -> &'static str {
+fn chart_kind_label(
+    course: &coursecraft_course::Course,
+    kind: coursecraft_course::ChartKind,
+) -> &str {
     match kind {
-        coursecraft_course::ChartKind::Column => "Column",
-        coursecraft_course::ChartKind::ColumnStacked => "Stacked column",
-        coursecraft_course::ChartKind::Bar => "Bar",
-        coursecraft_course::ChartKind::BarStacked => "Stacked bar",
-        coursecraft_course::ChartKind::Line => "Line",
-        coursecraft_course::ChartKind::Pie => "Pie",
-        coursecraft_course::ChartKind::Doughnut => "Doughnut",
+        coursecraft_course::ChartKind::Column => course.chrome_string("chartKindColumn"),
+        coursecraft_course::ChartKind::ColumnStacked => {
+            course.chrome_string("chartKindColumnStacked")
+        }
+        coursecraft_course::ChartKind::Bar => course.chrome_string("chartKindBar"),
+        coursecraft_course::ChartKind::BarStacked => course.chrome_string("chartKindBarStacked"),
+        coursecraft_course::ChartKind::Line => course.chrome_string("chartKindLine"),
+        coursecraft_course::ChartKind::Pie => course.chrome_string("chartKindPie"),
+        coursecraft_course::ChartKind::Doughnut => course.chrome_string("chartKindDoughnut"),
     }
 }
 
-fn format_chart_share(value: f64, total: f64) -> String {
-    let pct = (value / total) * 100.0;
-    if !pct.is_finite() {
-        return "0%".to_owned();
+fn truncate_chart_label(s: &str) -> String {
+    let max_bytes = coursecraft_course::CHART_MAX_LABEL_BYTES;
+    if s.len() <= max_bytes {
+        return s.to_owned();
     }
-    let rounded = pct.round();
-    if (pct - rounded).abs() < 0.05 {
-        format!("{rounded:.0}%")
-    } else {
-        format!("{pct:.1}%")
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
     }
+    s.get(..end).unwrap_or_default().to_owned()
 }
 
 fn simple_table_node(key: String, role: AccessRole, label: String, rect: Rect) -> AccessNode {
@@ -2262,25 +2266,44 @@ fn push_chart_nodes(
         return;
     };
     let course = player.course();
-    let label = object
+    let is_pie_like = chart_kind.is_pie_like();
+    let cats_cap = categories
+        .len()
+        .min(coursecraft_course::CHART_MAX_CATEGORIES);
+    let series_cap = if is_pie_like {
+        series.len().min(1)
+    } else {
+        series.len().min(coursecraft_course::CHART_MAX_SERIES)
+    };
+    let (pie_entries, pie_total_weight) = if is_pie_like {
+        series.first().map_or_else(
+            || (Vec::new(), 0.0),
+            |s| coursecraft_course::pie_slice_weights(&s.values, cats_cap),
+        )
+    } else {
+        (Vec::new(), 0.0)
+    };
+    let pie_empty = is_pie_like && (pie_entries.is_empty() || pie_total_weight <= 0.0);
+
+    let mut label = object
         .description
         .as_deref()
         .filter(|text| !text.trim().is_empty())
-        .map(|text| player.display_text(text))
+        .map(|text| truncate_chart_label(&player.display_text(text)))
         .unwrap_or_else(|| {
-            let n_ser = series.len().to_string();
-            let n_cat = categories.len().to_string();
+            let n_ser = series_cap.to_string();
+            let n_cat = cats_cap.to_string();
             let summary = coursecraft_course::fill(
                 course.chrome_string("chartSummary"),
                 &[
-                    ("kind", chart_kind_label(*chart_kind)),
+                    ("kind", chart_kind_label(course, *chart_kind)),
                     ("series", &n_ser),
                     ("categories", &n_cat),
                 ],
             );
             let resolved_title = title
                 .as_deref()
-                .map(|t| player.display_text(t))
+                .map(|t| truncate_chart_label(&player.display_text(t)))
                 .unwrap_or_default();
             if !resolved_title.trim().is_empty() {
                 format!("{} \u{2014} {summary}", resolved_title.trim())
@@ -2288,6 +2311,12 @@ fn push_chart_nodes(
                 summary
             }
         });
+    if pie_empty {
+        let empty_msg = course.chrome_string("chartNoPositiveData");
+        if !empty_msg.trim().is_empty() && !label.contains(empty_msg) {
+            label = format!("{label} \u{2014} {empty_msg}");
+        }
+    }
     nodes.push(simple_table_node(
         format!("{key}:table"),
         AccessRole::Table,
@@ -2298,12 +2327,11 @@ fn push_chart_nodes(
     let no_data = course.chrome_string("chartNoData");
     let cat_header = category_axis_title
         .as_deref()
-        .map(|s| player.display_text(s))
+        .map(|s| truncate_chart_label(&player.display_text(s)))
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| course.chrome_string("chartCategory").to_owned());
 
-    let is_pie_like = chart_kind.is_pie_like();
-    let total_rows = categories.len().saturating_add(1).max(1);
+    let total_rows = cats_cap.saturating_add(1).max(1);
     let row_height = item.rect.height() / total_rows as f32;
     let row_box = |r: usize| -> Rect {
         Rect::from_min_size(
@@ -2328,8 +2356,22 @@ fn push_chart_nodes(
     if is_pie_like {
         let series_name = series
             .first()
-            .map(|s| player.display_text(&s.name))
+            .map(|s| truncate_chart_label(&player.display_text(&s.name)))
             .unwrap_or_default();
+        let raw_share_header = course.chrome_string("chartShare");
+        let share_header = if series_name
+            .trim()
+            .eq_ignore_ascii_case(raw_share_header.trim())
+        {
+            let alt = course.chrome_string("chartSharePercent");
+            if alt.trim().eq_ignore_ascii_case(series_name.trim()) {
+                format!("{raw_share_header} (%)")
+            } else {
+                alt.to_owned()
+            }
+        } else {
+            raw_share_header.to_owned()
+        };
         nodes.push(simple_table_node(
             format!("{key}:cell:0:1"),
             AccessRole::ColumnHeader,
@@ -2339,42 +2381,29 @@ fn push_chart_nodes(
         nodes.push(simple_table_node(
             format!("{key}:cell:0:2"),
             AccessRole::ColumnHeader,
-            course.chrome_string("chartShare").to_owned(),
+            share_header,
             row_box(0),
         ));
     } else {
-        for (s_idx, s) in series.iter().enumerate() {
+        for (s_idx, s) in series.iter().take(series_cap).enumerate() {
             nodes.push(simple_table_node(
                 format!("{key}:cell:0:{}", s_idx + 1),
                 AccessRole::ColumnHeader,
-                player.display_text(&s.name),
+                truncate_chart_label(&player.display_text(&s.name)),
                 row_box(0),
             ));
         }
     }
 
-    let pie_total: f64 = if is_pie_like {
-        series
-            .first()
-            .map(|s| {
-                s.values
-                    .iter()
-                    .take(categories.len())
-                    .flatten()
-                    .filter(|v| v.is_finite() && **v > 0.0)
-                    .copied()
-                    .fold(0.0_f64, |acc, v| {
-                        let next = acc + v;
-                        if next.is_finite() { next } else { acc }
-                    })
-            })
-            .unwrap_or(0.0)
+    // Build lookup of scaled weights by category index for pie/doughnut charts.
+    let pie_weight_by_cat: std::collections::BTreeMap<usize, f64> = if is_pie_like {
+        pie_entries.into_iter().map(|(i, _, w)| (i, w)).collect()
     } else {
-        0.0
+        std::collections::BTreeMap::new()
     };
 
     // Data rows
-    for (r_idx, cat) in categories.iter().enumerate() {
+    for (r_idx, cat) in categories.iter().take(cats_cap).enumerate() {
         let tree_row = r_idx + 1;
         let rect = row_box(tree_row);
         nodes.push(simple_table_node(
@@ -2386,7 +2415,7 @@ fn push_chart_nodes(
         nodes.push(simple_table_node(
             format!("{key}:cell:{tree_row}:0"),
             AccessRole::Cell,
-            player.display_text(cat),
+            truncate_chart_label(&player.display_text(cat)),
             rect,
         ));
         if is_pie_like {
@@ -2406,8 +2435,14 @@ fn push_chart_nodes(
                 None => no_data.to_owned(),
             };
             let share_text = match value {
-                Some(v) if v > 0.0 && pie_total > 0.0 => format_chart_share(v, pie_total),
-                _ => no_data.to_owned(),
+                Some(v) if v > 0.0 && pie_total_weight > 0.0 => {
+                    pie_weight_by_cat.get(&r_idx).map_or_else(
+                        || "\u{2014}".to_owned(),
+                        |&w| coursecraft_course::format_chart_share(w, pie_total_weight),
+                    )
+                }
+                Some(_) => "\u{2014}".to_owned(),
+                None => no_data.to_owned(),
             };
             nodes.push(simple_table_node(
                 format!("{key}:cell:{tree_row}:1"),
@@ -2422,7 +2457,7 @@ fn push_chart_nodes(
                 rect,
             ));
         } else {
-            for (s_idx, s) in series.iter().enumerate() {
+            for (s_idx, s) in series.iter().take(series_cap).enumerate() {
                 let value = s
                     .values
                     .get(r_idx)

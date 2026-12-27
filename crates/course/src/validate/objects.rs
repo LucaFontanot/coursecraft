@@ -2260,7 +2260,14 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                         ),
                     );
                 }
-                for (i, label) in categories.iter().enumerate() {
+                for (i, label) in categories
+                    .iter()
+                    .enumerate()
+                    .take(crate::CHART_MAX_CATEGORIES)
+                {
+                    if cx.should_stop() {
+                        return;
+                    }
                     if label.len() > crate::CHART_MAX_LABEL_BYTES {
                         cx.with_field_index("categories", i, |cx| {
                             cx.err(format!(
@@ -2276,7 +2283,10 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                         format!("a chart needs 1..={} series", crate::CHART_MAX_SERIES),
                     );
                 }
-                for (si, item) in series.iter().enumerate() {
+                for (si, item) in series.iter().enumerate().take(crate::CHART_MAX_SERIES) {
+                    if cx.should_stop() {
+                        return;
+                    }
                     cx.with_field_index("series", si, |cx| {
                         if item.name.len() > crate::CHART_MAX_LABEL_BYTES {
                             cx.err_at(
@@ -2303,7 +2313,15 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                                 ),
                             );
                         }
-                        for (vi, value) in item.values.iter().enumerate() {
+                        for (vi, value) in item
+                            .values
+                            .iter()
+                            .enumerate()
+                            .take(crate::CHART_MAX_CATEGORIES)
+                        {
+                            if cx.should_stop() {
+                                return;
+                            }
                             if let Some(v) = value
                                 && !v.is_finite()
                             {
@@ -2322,7 +2340,15 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                                 ),
                             );
                         }
-                        for (pi, pc) in item.point_colors.iter().enumerate() {
+                        for (pi, pc) in item
+                            .point_colors
+                            .iter()
+                            .enumerate()
+                            .take(crate::CHART_MAX_CATEGORIES)
+                        {
+                            if cx.should_stop() {
+                                return;
+                            }
                             if !pc.is_valid() {
                                 cx.with_field_index("point_colors", pi, |cx| {
                                     cx.err(format!("color {:?} is not #RRGGBB or #RRGGBBAA", pc.0));
@@ -2398,6 +2424,17 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 }
                 if let Some(f) = font {
                     check_font_name(course, cx, f, "font");
+                }
+                if matches!(
+                    chart_kind,
+                    crate::ChartKind::Column
+                        | crate::ChartKind::ColumnStacked
+                        | crate::ChartKind::Bar
+                        | crate::ChartKind::BarStacked
+                ) && (min.is_some_and(|v| v.is_finite() && v > 0.0)
+                    || max.is_some_and(|v| v.is_finite() && v < 0.0))
+                {
+                    cx.warn("Bars that do not start at zero can mislead.");
                 }
                 if chart_kind.is_pie_like() {
                     if series

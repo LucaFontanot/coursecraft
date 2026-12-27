@@ -314,10 +314,14 @@ fn refuse_spotlight_on_master(cmd: &str, s: &Session, sid: &str, kind: &ObjectKi
     if matches!(kind, ObjectKind::Spotlight { .. }) && s.course.master(sid).is_some() {
         return Err(bad(cmd, MASTER_SPOTLIGHT));
     }
+    if matches!(kind, ObjectKind::Chart { .. }) && s.course.master(sid).is_some() {
+        return Err(bad(cmd, MASTER_CHART));
+    }
     Ok(())
 }
 
 const MASTER_SPOTLIGHT: &str = "a master cannot hold a spotlight; add it to a slide instead";
+const MASTER_CHART: &str = "Charts can't be placed on a slide master.";
 
 /// A placeholder may only be created on a master (never on a slide or a layer),
 /// its object kind must match the placeholder kind, and a master holds at most
@@ -2224,6 +2228,12 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
             .any(|object| matches!(object.kind, ObjectKind::Spotlight { .. }))
         {
             return Err(bad(C, MASTER_SPOTLIGHT));
+        }
+        if objects
+            .iter()
+            .any(|object| matches!(object.kind, ObjectKind::Chart { .. }))
+        {
+            return Err(bad(C, MASTER_CHART));
         }
         for object in &objects {
             if let Some(ph) = object.placeholder

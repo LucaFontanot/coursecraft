@@ -250,3 +250,123 @@ fn m112_s5_chart_commands_insert_data_options_color_undo() {
     check_options_and_noop(&mut s, &cid);
     assert_hostile_params_rejected(&mut s, &cid, &pie_id);
 }
+
+#[test]
+fn m112_f3_2_6_replace_skips_overlong_chart_affix() {
+    let mut s = empty_session();
+    let ins = s
+        .execute("chart.insert", &json!({ "slide": "s1", "suffix": " kg" }))
+        .expect("insert chart");
+    let cid = ins["id"].as_str().expect("id").to_owned();
+    s.execute(
+        "object.add",
+        &json!({
+            "slide": "s1",
+            "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 40.0 },
+            "kind": { "type": "text", "text": "Weight: 5 kg" }
+        }),
+    )
+    .expect("add text");
+    let reply = s
+        .execute(
+            "course.replace",
+            &json!({ "query": "kg", "replacement": "kilograms" }),
+        )
+        .expect("replace should skip overlong chart suffix and keep going");
+    assert_eq!(reply["replaced"], 1);
+    assert_eq!(reply["skipped_too_long"], 1);
+    let ObjectKind::Chart { suffix, .. } = chart_kind_of(&s, &cid) else {
+        panic!("expected chart");
+    };
+    assert_eq!(suffix.as_deref(), Some(" kg"));
+    assert!(s.is_playable());
+}
+
+#[test]
+fn m112_f3_2_6_variable_rename_skips_overlong_chart_label() {
+    let mut s = empty_session();
+    s.execute("variable.add", &json!({ "name": "x", "value": "hello" }))
+        .expect("var");
+    let long_title = format!("{} %x%", "T".repeat(250));
+    let ins = s
+        .execute(
+            "chart.insert",
+            &json!({ "slide": "s1", "title": long_title, "prefix": "%x%" }),
+        )
+        .expect("insert chart");
+    let cid = ins["id"].as_str().expect("id").to_owned();
+    let reply = s
+        .execute(
+            "variable.rename",
+            &json!({ "name": "x", "new_name": "very_long_variable" }),
+        )
+        .expect("rename");
+    assert_eq!(reply["skipped_too_long"], 1);
+    let ObjectKind::Chart { title, prefix, .. } = chart_kind_of(&s, &cid) else {
+        panic!("expected chart");
+    };
+    assert_eq!(prefix.as_deref(), Some("%x%"));
+    assert!(title.as_deref().is_some_and(|t| t.ends_with("%x%")));
+    assert!(s.is_playable());
+}
+
+#[test]
+fn m112_f3_6_4_refuse_chart_insert_paste_and_set_on_master() {
+    let mut s = empty_session();
+    let m = s
+        .execute("master.add", &json!({ "title": "Main Master" }))
+        .expect("master.add");
+    let mid = m["id"].as_str().expect("master id").to_owned();
+    let err_ins = s
+        .execute("chart.insert", &json!({ "slide": mid }))
+        .expect_err("chart.insert on master must fail");
+    assert!(
+        err_ins
+            .to_string()
+            .contains("Charts can't be placed on a slide master."),
+        "{err_ins}"
+    );
+
+    let ins = s
+        .execute("chart.insert", &json!({ "slide": "s1" }))
+        .expect("insert on slide");
+    let cid = ins["id"].as_str().expect("id").to_owned();
+    let obj = s.course.scenes[0].slides[0]
+        .object(&cid)
+        .expect("chart obj")
+        .0
+        .clone();
+    let err_paste = s
+        .execute("object.paste", &json!({ "slide": mid, "objects": [obj] }))
+        .expect_err("object.paste chart onto master must fail");
+    assert!(
+        err_paste
+            .to_string()
+            .contains("Charts can't be placed on a slide master."),
+        "{err_paste}"
+    );
+
+    let txt = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": mid,
+                "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 40.0 },
+                "kind": { "type": "text", "text": "Hi" }
+            }),
+        )
+        .expect("add text on master");
+    let tid = txt["id"].as_str().expect("tid").to_owned();
+    let err_set = s
+        .execute(
+            "object.update",
+            &json!({ "slide": mid, "object": tid, "kind": obj.kind }),
+        )
+        .expect_err("object.update kind=chart on master must fail");
+    assert!(
+        err_set
+            .to_string()
+            .contains("Charts can't be placed on a slide master."),
+        "{err_set}"
+    );
+}

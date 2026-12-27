@@ -267,8 +267,10 @@ impl Walk<'_> {
             }
         }
         let text_style = map.contains_key("font") && map.contains_key("size");
+        let is_chart =
+            map.get("type").and_then(Value::as_str) == Some("chart") && map.contains_key("font");
         here.in_text_style = text_style;
-        if text_style || place.key == "runs" || place.key == "caption_style" {
+        if text_style || is_chart || place.key == "runs" || place.key == "caption_style" {
             self.fonts(map, place.family.as_deref(), here.title, text_style);
         }
         let own_family = map

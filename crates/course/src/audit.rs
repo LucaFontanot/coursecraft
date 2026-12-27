@@ -1724,7 +1724,9 @@ pub(crate) fn composite_above(mut background: Rgba, text: Frame, above: &[&Objec
             continue;
         }
         match &object.kind {
-            ObjectKind::Image { .. } | ObjectKind::Video { .. } => return Background::Unknown,
+            ObjectKind::Image { .. } | ObjectKind::Video { .. } | ObjectKind::Chart { .. } => {
+                return Background::Unknown;
+            }
             ObjectKind::Path { path } => {
                 let has_fill = path.closed
                     && (path.fill_style.is_some()

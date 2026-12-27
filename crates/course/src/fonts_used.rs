@@ -255,6 +255,7 @@ fn collect_object_faces(out: &mut Used<'_>, obj: &Object) {
             font: Some(family), ..
         } => {
             push_used_face(out, family, 400, false);
+            push_used_face(out, family, 700, false);
         }
         _ => {}
     }

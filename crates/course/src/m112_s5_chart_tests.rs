@@ -435,3 +435,224 @@ fn m112_s5_chart_retheme_contrast_strings_fonts_and_audit() {
         check_selection_contrast(&audit_course, &audit_course.scenes[0].slides[0], "chart_1");
     assert_eq!(check.status, crate::ContrastStatus::Fail);
 }
+
+#[test]
+fn m112_f3_1_1_format_chart_tick_distinct_and_consistent() {
+    let t_dec: Vec<String> = [0.0, 0.001, 0.002, 0.003, 0.004]
+        .iter()
+        .map(|&v| crate::format_chart_tick(v, 0.001, 0.004, ChartNumberFormat::Decimal, None, None))
+        .collect();
+    assert_eq!(t_dec, vec!["0.000", "0.001", "0.002", "0.003", "0.004"]);
+
+    let t_auto: Vec<String> = [100.0, 100.01, 100.02, 100.03, 100.04]
+        .iter()
+        .map(|&v| crate::format_chart_tick(v, 0.01, 100.04, ChartNumberFormat::Auto, None, None))
+        .collect();
+    assert_eq!(t_auto, vec!["100", "100.01", "100.02", "100.03", "100.04"]);
+
+    let t_sci: Vec<String> = [999_000_000.0, 1_000_000_000.0, 1_001_000_000.0]
+        .iter()
+        .map(|&v| {
+            crate::format_chart_tick(
+                v,
+                1_000_000.0,
+                1_001_000_000.0,
+                ChartNumberFormat::Auto,
+                None,
+                None,
+            )
+        })
+        .collect();
+    assert_eq!(t_sci, vec!["0.999e9", "1e9", "1.001e9"]);
+}
+
+#[test]
+fn m112_f3_1_3_pie_slice_weights_no_overflow() {
+    let (entries, total) = crate::pie_slice_weights(&[Some(1e308), Some(1e308)], 64);
+    assert_eq!(entries.len(), 2);
+    assert!((total - 2.0).abs() < 1e-12);
+    assert_eq!(crate::format_chart_share(entries[0].2, total), "50%");
+    assert_eq!(crate::format_chart_share(entries[1].2, total), "50%");
+}
+
+#[test]
+fn m112_f3_1_9_bar_nonzero_baseline_warning() {
+    for kind in [
+        ChartKind::Column,
+        ChartKind::ColumnStacked,
+        ChartKind::Bar,
+        ChartKind::BarStacked,
+    ] {
+        let mut obj = sample_chart(kind);
+        if let ObjectKind::Chart { min, .. } = &mut obj.kind {
+            *min = Some(50.0);
+        }
+        let issues = course_with_object(obj).validate();
+        assert!(
+            issues.iter().any(|w| w.severity == crate::Severity::Warning
+                && w.message == "Bars that do not start at zero can mislead."),
+            "expected baseline warning for {kind:?}: {issues:?}"
+        );
+    }
+    let mut line = sample_chart(ChartKind::Line);
+    if let ObjectKind::Chart { min, .. } = &mut line.kind {
+        *min = Some(50.0);
+    }
+    let issues = course_with_object(line).validate();
+    assert!(
+        !issues.iter().any(|w| w.severity == crate::Severity::Warning
+            && w.message == "Bars that do not start at zero can mislead."),
+        "line chart should not warn on nonzero min"
+    );
+}
+
+#[test]
+fn m112_f3_1_12_fonts_used_includes_chart_bold() {
+    let mut obj = sample_chart(ChartKind::Column);
+    if let ObjectKind::Chart { font, .. } = &mut obj.kind {
+        *font = Some("CustomChartFont".into());
+    }
+    let course = course_with_object(obj);
+    let weights = crate::used_font_weights(&course);
+    assert!(
+        weights
+            .iter()
+            .any(|(f, w, i)| f == "CustomChartFont" && *w == 400 && !*i),
+        "missing weight 400: {weights:?}"
+    );
+    assert!(
+        weights
+            .iter()
+            .any(|(f, w, i)| f == "CustomChartFont" && *w == 700 && !*i),
+        "missing weight 700: {weights:?}"
+    );
+}
+
+#[test]
+fn m112_f3_2_4_retheme_updates_chart_font() {
+    let mut obj = sample_chart(ChartKind::Column);
+    let mut course = course_with_object(obj.clone());
+    let old_font = course.theme.font.clone();
+    if let ObjectKind::Chart { font, .. } = &mut obj.kind {
+        *font = Some(old_font);
+    }
+    course.scenes[0].slides[0].objects[0] = obj;
+    let mut next_theme = course.theme.clone();
+    next_theme.font = "Georgia".into();
+    let (rethemed, report) = apply_theme(&course, &next_theme).expect("retheme");
+    assert!(report.fonts >= 1, "expected font change count: {report:?}");
+    let ObjectKind::Chart { font, .. } = &rethemed.scenes[0].slides[0].objects[0].kind else {
+        panic!("expected chart");
+    };
+    assert_eq!(font.as_deref(), Some("Georgia"));
+}
+
+#[test]
+fn m112_f3_2_6_affix_not_variable_ref_and_rename_respects_limit() {
+    let mut obj = sample_chart(ChartKind::Column);
+    if let ObjectKind::Chart {
+        title,
+        prefix,
+        suffix,
+        ..
+    } = &mut obj.kind
+    {
+        *prefix = Some("%x%".into());
+        *suffix = Some("%x%".into());
+        *title = Some(format!("{} %x%", "A".repeat(250)));
+    }
+    let mut course = course_with_object(obj);
+    let counts = crate::variable_use_counts(&course);
+    assert_eq!(counts.get("x"), Some(&1), "only title counts: {counts:?}");
+    let (changed, skipped) =
+        crate::rename_variable_reporting_skipped(&mut course, "x", "very_long_variable");
+    assert_eq!(changed, 0);
+    assert_eq!(skipped, 1);
+    let ObjectKind::Chart {
+        title,
+        prefix,
+        suffix,
+        ..
+    } = &course.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected chart");
+    };
+    assert_eq!(prefix.as_deref(), Some("%x%"));
+    assert_eq!(suffix.as_deref(), Some("%x%"));
+    assert!(title.as_deref().is_some_and(|t| t.ends_with("%x%")));
+    assert!(
+        course
+            .validate()
+            .iter()
+            .all(|i| i.severity != crate::Severity::Error)
+    );
+}
+
+#[test]
+fn m112_f3_3_1_hostile_chart_validation_stops_at_limit() {
+    let mut obj = sample_chart(ChartKind::Column);
+    if let ObjectKind::Chart {
+        categories, series, ..
+    } = &mut obj.kind
+    {
+        *categories = (0..100).map(|i| format!("C{i}")).collect();
+        *series = (0..2000)
+            .map(|i| ChartSeries {
+                name: format!("S{i}"),
+                values: vec![Some(f64::NAN); 200],
+                color: Color("bad".into()),
+                point_colors: vec![Color("bad".into()); 10],
+            })
+            .collect();
+    }
+    let start = std::time::Instant::now();
+    let issues = course_with_object(obj).validate();
+    let elapsed = start.elapsed();
+    let err_count = issues
+        .iter()
+        .filter(|i| i.severity == crate::Severity::Error)
+        .count();
+    assert!(err_count <= 2000, "too many issues: {err_count}");
+    assert!(elapsed.as_secs() < 1, "validation took {elapsed:?}");
+}
+
+#[test]
+fn m112_f3_5_1_text_over_chart_contrast_unknown() {
+    let chart = sample_chart(ChartKind::Column);
+    let mut text_obj: Object = serde_json::from_value(serde_json::json!({
+        "id": "t1",
+        "name": "Text",
+        "kind": { "type": "text", "text": "Over chart" },
+        "frame": { "x": 400.0, "y": 250.0, "w": 200.0, "h": 40.0 }
+    }))
+    .expect("text");
+    text_obj.id = "t1".into();
+    let mut course = course_with_object(chart);
+    course.scenes[0].slides[0].objects.push(text_obj);
+    let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "t1");
+    assert!(
+        matches!(check.status, crate::ContrastStatus::Unknown { .. }),
+        "expected unknown contrast, got {:?}",
+        check.status
+    );
+}
+
+#[test]
+fn m112_f3_5_4_chart_on_master_validation_error() {
+    let chart = sample_chart(ChartKind::Column);
+    let mut course = course_with_object(chart.clone());
+    let master_json = serde_json::json!({
+        "id": "m1",
+        "title": "Master",
+        "objects": [chart]
+    });
+    let master: crate::Slide = serde_json::from_value(master_json).expect("master");
+    course.masters.push(master);
+    course.scenes[0].slides[0].objects.clear();
+    let issues = course.validate();
+    assert!(
+        issues.iter().any(|e| e.severity == crate::Severity::Error
+            && e.message == "Charts can't be placed on a slide master."),
+        "expected master chart error: {issues:?}"
+    );
+}
