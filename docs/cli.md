@@ -379,7 +379,7 @@ course.add_font      -                        -          {"src": "fonts/<file>.t
 course.remove_font   -                        -          {"family": string, "style"?: style} or {"src": "fonts/<file>.ttf"}
 course.export_xliff  -                        -          {"target_language": string, "format"?: "xliff"|"xliff2"|"csv"}
 course.import_xliff  -                        -          {"xliff": string, "language"?: string}
-language.report      -                        -          {"language"?: tag}  (how far each further language is and the `parts` it translates; with `language`, also every text with its `state` (translated, missing, out_of_date, broken) and every media slot)
+language.report      -                        -          {"language"?: tag}  (how far each further language is and the `parts` it translates, counting only those: `part_status` gives each one's `total` and `done`, its texts and the files set; with `language`, also every text with its `state` (translated, missing, out_of_date, broken) and every media slot)
 language.add         -                        -          {"language": tag, "name"?: string, "parts"?: ["slides"|"media"|"player"|"captions"]}  (`parts` are the ones translated; left out: all)
 language.update      -                        -          {"language": tag, "tag"?: tag, "name"?: string|null, "parts"?: ["slides"|"media"|"player"|"captions"]}
 language.remove      -                        -          {"language": tag}

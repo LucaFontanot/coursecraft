@@ -525,6 +525,7 @@ pub fn show_translate_window(
                 );
                 ui.add_space(6.0);
 
+                let before = editor.ui.translate.target_language.clone();
                 let form = Form::new(ui, &[crate::tl!("Translate to")]);
                 form.row(ui, crate::tl!("Translate to"), |ui, _| {
                     crate::widgets::text_field(
@@ -550,6 +551,12 @@ pub fn show_translate_window(
                         });
                 });
                 let target = editor.ui.translate.target_language.trim().to_string();
+                // A language may have parts off: another one, another count.
+                if before != editor.ui.translate.target_language
+                    && editor.ui.translate.rows.is_empty()
+                {
+                    editor.ui.translate.units = collect_units(&editor.session.course, &target);
+                }
                 let valid = is_language_tag_valid(&target);
                 if !valid && !target.is_empty() {
                     ui.label(

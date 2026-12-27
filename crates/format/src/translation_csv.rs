@@ -24,8 +24,8 @@ use crate::review_csv::{
 };
 use crate::xliff::{
     MAX_UNIT_BYTES, MAX_UNITS, MAX_XLIFF_BYTES, ParsedText, XliffDocument, XliffError, XliffUnit,
-    check_export_unit_size, collect_units, parse_marked_text, reject_control_chars,
-    translation_units, xml_safe_text,
+    check_export_unit_size, parse_marked_text, reject_control_chars, translation_units,
+    units_for_file, xml_safe_text,
 };
 
 const RUNS: &str = "runs";
@@ -36,7 +36,7 @@ const RUNS: &str = "runs";
 /// Returns [`XliffError::ExportUnitTooLarge`] naming a unit the importer would
 /// refuse.
 pub fn export_translation_csv(course: &Course) -> Result<String, XliffError> {
-    fill_translation_csv(course, &BTreeMap::new())
+    fill_translation_csv(course, "", &BTreeMap::new())
 }
 
 /// [`export_translation_csv`] with the targets in `targets` (unit id to text in
@@ -47,6 +47,7 @@ pub fn export_translation_csv(course: &Course) -> Result<String, XliffError> {
 /// markers do not parse.
 pub fn fill_translation_csv(
     course: &Course,
+    target_language: &str,
     targets: &BTreeMap<String, String>,
 ) -> Result<String, XliffError> {
     let mut out = String::from('\u{feff}');
@@ -54,8 +55,8 @@ pub fn fill_translation_csv(
         &mut out,
         &["id", "format", "source", "target"].map(str::to_owned),
     );
-    let marked = translation_units(course, "");
-    for (unit, marked) in collect_units(course).iter().zip(marked) {
+    let marked = translation_units(course, target_language);
+    for (unit, marked) in units_for_file(course, target_language).iter().zip(marked) {
         let (format, source) = if unit.runs.is_some() {
             (RUNS, marked.source)
         } else {

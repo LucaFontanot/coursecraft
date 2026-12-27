@@ -642,3 +642,138 @@ fn the_translated_label_of_the_list_of_languages_is_published() {
     let italian = course_in_language(&c, "it").unwrap();
     assert_eq!(italian.chrome_string("courseLanguage"), "Scegli la lingua");
 }
+
+/// One slide with a text, a picture and a narrated clip with captions.
+fn mixed() -> Course {
+    let frame = json!({ "x": 0, "y": 0, "w": 100, "h": 40 });
+    course(json!({
+        "id": "s1",
+        "title": "Hello",
+        "notes": "Say hello",
+        "objects": [
+            { "id": "t", "frame": frame, "kind": { "type": "text", "text": "Words" } },
+            { "id": "i", "frame": frame,
+              "kind": { "type": "image", "src": "images/a.png", "alt": "A picture" } },
+            { "id": "a", "frame": frame,
+              "kind": { "type": "audio", "src": "audio/a.mp3", "captions": "captions/a.vtt" } },
+        ],
+    }))
+}
+
+fn file(src: &str) -> LanguageFile {
+    LanguageFile {
+        source: None,
+        src: src.to_owned(),
+    }
+}
+
+fn text_ids(c: &Course) -> Vec<String> {
+    language_texts(c, "it")
+        .unwrap()
+        .into_iter()
+        .map(|text| text.id)
+        .collect()
+}
+
+#[test]
+fn a_part_that_is_off_is_not_work_to_do() {
+    let mut c = mixed();
+    set_translation(&mut c, "it", "slide/s1/object/t/text", Some("Parole")).unwrap();
+    set_translation(&mut c, "it", "slide/s1/title", Some("Ciao")).unwrap();
+    let all = language_status(&c, "it").unwrap();
+    c.languages[0].off = [LanguagePart::Slides].into();
+
+    let ids = text_ids(&c);
+    assert!(!ids.iter().any(|id| id.contains("/object/")), "{ids:?}");
+    assert!(ids.contains(&"slide/s1/title".to_owned()), "{ids:?}");
+    let status = language_status(&c, "it").unwrap();
+    assert!(status.texts < all.texts);
+    assert_eq!((status.translated, status.texts), (1, ids.len()));
+    assert_eq!(status.missing, ids.len() - 1);
+    assert!(status.unused.is_empty(), "{:?}", status.unused);
+    assert!(!status.parts.contains_key(&LanguagePart::Slides));
+}
+
+#[test]
+fn files_of_a_part_that_is_off_are_not_listed() {
+    let mut c = mixed();
+    let slots = |c: &Course| -> Vec<String> {
+        language_media(c, "it")
+            .unwrap()
+            .into_iter()
+            .map(|file| file.slot)
+            .collect()
+    };
+    c.languages[0]
+        .media
+        .insert("slide/s1/object/i/image".to_owned(), file("images/it.png"));
+    c.languages[0].off = [LanguagePart::Media].into();
+    assert_eq!(slots(&c), ["slide/s1/object/a/captions"]);
+    let status = language_status(&c, "it").unwrap();
+    assert_eq!(status.files, 0);
+    assert!(status.unused.is_empty(), "{:?}", status.unused);
+
+    // Captions made for a recording of the language's own are not used while
+    // that recording is not.
+    c.languages[0]
+        .media
+        .insert("slide/s1/object/a/audio".to_owned(), file("audio/it.mp3"));
+    assert!(slots(&c).is_empty());
+}
+
+#[test]
+fn each_part_that_is_on_says_how_far_it_is() {
+    let mut c = mixed();
+    set_translation(&mut c, "it", "slide/s1/object/t/text", Some("Parole")).unwrap();
+    c.languages[0]
+        .media
+        .insert("slide/s1/object/i/image".to_owned(), file("images/it.png"));
+    c.languages[0].off = [LanguagePart::Player].into();
+    let status = language_status(&c, "it").unwrap();
+    let of = |part| status.parts[&part];
+    assert!(!status.parts.contains_key(&LanguagePart::Player));
+    // The text and the picture's description; a file counts only when set.
+    assert_eq!(of(LanguagePart::Slides), PartStatus { total: 2, done: 1 });
+    assert_eq!(of(LanguagePart::Media), PartStatus { total: 1, done: 1 });
+    // The notes, without a captions file.
+    assert_eq!(of(LanguagePart::Captions), PartStatus { total: 1, done: 0 });
+}
+
+#[test]
+fn an_export_leaves_out_what_is_off() {
+    use crate::translation::{TranslationFormat, export_translation};
+    let mut c = mixed();
+    set_translation(&mut c, "it", "slide/s1/object/t/text", Some("Parole")).unwrap();
+    c.languages[0].off = [LanguagePart::Slides].into();
+    for format in [
+        TranslationFormat::Xliff12,
+        TranslationFormat::Xliff2,
+        TranslationFormat::Csv,
+    ] {
+        let out = export_translation(&c, "it", format).unwrap();
+        assert!(!out.contains("/object/"), "{format:?}: {out}");
+        assert!(out.contains("slide/s1/title"), "{format:?}: {out}");
+        let other = export_translation(&c, "de", format).unwrap();
+        assert!(other.contains("slide/s1/object/t/text"), "{format:?}");
+    }
+    // What the AI is asked to translate, and the file it is applied from.
+    let asked = translation_units(&c, "it");
+    assert!(!asked.iter().any(|unit| unit.id.contains("/object/")));
+    let filled = crate::xliff::fill_xliff(&c, "it", &Default::default()).unwrap();
+    assert!(!filled.contains("/object/"), "{filled}");
+}
+
+#[test]
+fn an_import_for_a_part_that_is_off_is_kept() {
+    let mut c = mixed();
+    let xliff = crate::xliff::export_xliff(&c, "it")
+        .unwrap()
+        .replace("Words</source>", "Words</source><target>Parole</target>");
+    c.languages[0].off = [LanguagePart::Slides].into();
+    let report = import_language(&mut c, "it", &parse_xliff(xliff.as_bytes()).unwrap()).unwrap();
+    assert_eq!(report.applied, 1);
+    let id = "slide/s1/object/t/text";
+    assert_eq!(c.languages[0].texts[id].text, "Parole");
+    let shown = serde_json::to_string(&course_in_language(&c, "it").unwrap()).unwrap();
+    assert!(!shown.contains("Parole"), "{shown}");
+}

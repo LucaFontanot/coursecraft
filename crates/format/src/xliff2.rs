@@ -22,9 +22,9 @@ use quick_xml::reader::Reader;
 
 use crate::xliff::{
     MAX_DEPTH, MAX_UNITS, MAX_XLIFF_BYTES, ParsedText, Section, UnitBuilder, XliffDocument,
-    XliffError, XliffUnit, attribute, check_export_unit_size, collect_units, export_unit_bytes,
-    local_name, parse_marked_text, reject_control_chars, reject_declarations, resolve_reference,
-    run_index, xml_safe_text,
+    XliffError, XliffUnit, attribute, check_export_unit_size, export_unit_bytes, local_name,
+    parse_marked_text, reject_control_chars, reject_declarations, resolve_reference, run_index,
+    units_for_file, xml_safe_text,
 };
 
 /// XLIFF 2.0 namespace.
@@ -51,8 +51,8 @@ pub fn fill_xliff2(
     targets: &BTreeMap<String, String>,
 ) -> Result<String, XliffError> {
     let source_language = escape(course.language.as_deref().unwrap_or("en"));
+    let units = units_for_file(course, target_language);
     let target_language = escape(target_language);
-    let units = collect_units(course);
     let mut out = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <xliff xmlns=\"{XLIFF2_NS}\" version=\"2.0\" srcLang=\"{source_language}\" trgLang=\"{target_language}\">\n  \

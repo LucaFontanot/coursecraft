@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use coursecraft_course::{
     CHROME_STRINGS, Course, Object, ObjectKind, Paragraph, StateExtraKind, TextRun,
-    align_paragraphs, player_label,
+    align_paragraphs, language_part, player_label,
 };
 use quick_xml::events::attributes::Attribute;
 use quick_xml::events::{BytesDecl, BytesStart, BytesText, Event};
@@ -220,9 +220,9 @@ impl ExportUnit<'_> {
 /// exceeds the [`MAX_UNIT_BYTES`] limit the importer enforces, so an export
 /// is never written that its own importer would refuse.
 pub fn export_xliff(course: &Course, target_language: &str) -> Result<String, XliffError> {
+    let units = units_for_file(course, target_language);
     let source_language = xml_safe_text(course.language.as_deref().unwrap_or("en"));
     let target_language = xml_safe_text(target_language);
-    let units = collect_units(course);
     for unit in &units {
         check_export_unit_size(&unit.id, export_unit_bytes(unit, None))?;
     }
@@ -273,11 +273,11 @@ pub struct TranslationUnit {
 
 /// Every string that [`export_xliff`] would write, as `{ id, source }`.
 ///
-/// `target_language` is accepted so callers can pass the language they will
-/// fill in; it does not change the list.
+/// When `target_language` is a further language of the course, the texts of
+/// the parts it has off are left out.
 #[must_use]
-pub fn translation_units(course: &Course, _target_language: &str) -> Vec<TranslationUnit> {
-    collect_units(course)
+pub fn translation_units(course: &Course, target_language: &str) -> Vec<TranslationUnit> {
+    units_for_file(course, target_language)
         .into_iter()
         .map(|unit| TranslationUnit {
             source: unit.marked(),
@@ -303,9 +303,9 @@ pub fn fill_xliff(
     target_language: &str,
     targets: &std::collections::BTreeMap<String, String>,
 ) -> Result<String, XliffError> {
+    let units = units_for_file(course, target_language);
     let source_language = xml_safe_text(course.language.as_deref().unwrap_or("en"));
     let target_language = xml_safe_text(target_language);
-    let units = collect_units(course);
     let mut parsed: Vec<Option<ParsedText>> = Vec::with_capacity(units.len());
     for unit in &units {
         let target = targets
@@ -611,6 +611,16 @@ fn write_segments(writer: &mut Writer<Vec<u8>>, text: &ParsedText) -> std::io::R
         }
     }
     Ok(())
+}
+
+/// The texts a translation file for `target_language` holds: all of them,
+/// without those of the parts a further language of the course has off.
+pub(crate) fn units_for_file<'a>(course: &'a Course, target_language: &str) -> Vec<ExportUnit<'a>> {
+    let mut units = collect_units(course);
+    if let Some(language) = course.course_language(target_language) {
+        units.retain(|unit| language.translates(language_part(&unit.id)));
+    }
+    units
 }
 
 pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {

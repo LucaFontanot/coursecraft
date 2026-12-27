@@ -616,3 +616,24 @@ fn m53_b30_replace_course_resets_course_bound_ai_and_ignores_stale_replies() {
     );
     assert!(h.editor.ui.speech.mp3.is_none());
 }
+
+#[test]
+fn another_target_language_is_asked_only_for_its_parts() {
+    let mut course = small_course();
+    let mut italian = coursecraft_course::CourseLanguage::new("it");
+    italian.off = [coursecraft_course::LanguagePart::Slides].into();
+    course.languages.push(italian);
+    let mut h = harness(course);
+    open(&mut h);
+    let all = h.editor.ui.translate.units.len();
+    let combo = h.find_text("Common languages").expect("language list");
+    h.click_at(combo);
+    h.idle_frame();
+    let choice = h.find_text("Italian (it)").expect("Italian");
+    h.click_at(choice);
+    h.idle_frame();
+    assert_eq!(h.editor.ui.translate.target_language, "it");
+    let units = &h.editor.ui.translate.units;
+    assert!(units.len() < all, "{} of {all}", units.len());
+    assert!(!units.iter().any(|unit| unit.id.contains("/object/")));
+}

@@ -251,6 +251,26 @@ fn parts_are_set_updated_reported_and_undone() {
 }
 
 #[test]
+fn the_report_counts_only_the_parts_that_are_on() {
+    let mut s = session();
+    let before = s.execute("language.report", &json!({})).unwrap();
+    s.execute(
+        "language.update",
+        &json!({ "language": "fr", "parts": ["player"] }),
+    )
+    .unwrap();
+    let report = s
+        .execute("language.report", &json!({ "language": "fr" }))
+        .unwrap();
+    assert!(report["texts"].as_u64() < before["languages"][0]["texts"].as_u64());
+    assert_eq!(report["translated"], 0);
+    assert_eq!(
+        report["part_status"],
+        json!({ "player": { "total": report["texts"], "done": 0 } })
+    );
+}
+
+#[test]
 fn switching_a_part_off_deletes_nothing() {
     let mut s = session();
     let texts = s.course.languages[0].texts.clone();

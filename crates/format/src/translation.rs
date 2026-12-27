@@ -59,8 +59,9 @@ impl TranslationFormat {
     }
 }
 
-/// Every learner-visible string of `course` in `format`. CSV carries no
-/// language, so `target_language` is not written there.
+/// Every learner-visible string of `course` in `format`, without those of the
+/// parts the target language has off. CSV carries no language, so
+/// `target_language` is not written there.
 ///
 /// When `target_language` is a further language of the course, the texts that
 /// are translated, and not out of date, have their translation as the target.
@@ -81,7 +82,7 @@ pub fn export_translation(
     match format {
         TranslationFormat::Xliff12 => fill_xliff(course, target_language, &done),
         TranslationFormat::Xliff2 => fill_xliff2(course, target_language, &done),
-        TranslationFormat::Csv => fill_translation_csv(course, &done),
+        TranslationFormat::Csv => fill_translation_csv(course, target_language, &done),
     }
 }
 

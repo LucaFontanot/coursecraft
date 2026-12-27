@@ -105,6 +105,14 @@ fn status_json(course: &Course, language: &CourseLanguage) -> Json {
             .filter(|part| language.translates(*part))
             .map(LanguagePart::id)
             .collect::<Vec<_>>(),
+        "part_status": status
+            .parts
+            .iter()
+            .map(|(part, count)| {
+                let count = json!({ "total": count.total, "done": count.done });
+                (part.id().to_owned(), count)
+            })
+            .collect::<serde_json::Map<_, _>>(),
         "texts": status.texts,
         "translated": status.translated,
         "missing": status.missing,

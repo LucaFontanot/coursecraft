@@ -71,7 +71,14 @@ pub struct LanguageMedia {
     pub out_of_date: bool,
 }
 
-/// How far one language is.
+/// How far one part of a language is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PartStatus {
+    pub total: usize,
+    pub done: usize,
+}
+
+/// How far one language is. It counts the parts that are on.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LanguageStatus {
     pub texts: usize,
@@ -85,6 +92,8 @@ pub struct LanguageStatus {
     /// Stored ids and slots the course does not have any more. They are never
     /// used.
     pub unused: Vec<String>,
+    /// Each part that is on: its texts and, of its files, those that are set.
+    pub parts: BTreeMap<LanguagePart, PartStatus>,
 }
 
 /// Why a translation cannot be stored.
@@ -172,15 +181,18 @@ fn labels_need_translation(tag: &str) -> bool {
     player_label_language(Some(tag)) == "en" && !base.eq_ignore_ascii_case("en")
 }
 
-/// The texts of `course` to translate into `tag`. A player label counts only
-/// when the author typed it or the language has no built-in labels.
-fn units_for<'a>(course: &'a Course, tag: &str) -> Vec<ExportUnit<'a>> {
-    let all_labels = labels_need_translation(tag);
+/// The texts of `course` to translate into `language`, those of the parts that
+/// are on. A player label counts only when the author typed it or the language
+/// has no built-in labels.
+fn units_for<'a>(course: &'a Course, language: &CourseLanguage) -> Vec<ExportUnit<'a>> {
+    let all_labels = labels_need_translation(&language.tag);
     let mut units = collect_units(course);
     units.retain(|unit| {
-        unit.id
-            .strip_prefix("chrome/")
-            .is_none_or(|key| all_labels || course.strings.contains_key(key))
+        language.translates(language_part(&unit.id))
+            && unit
+                .id
+                .strip_prefix("chrome/")
+                .is_none_or(|key| all_labels || course.strings.contains_key(key))
     });
     units
 }
@@ -249,13 +261,13 @@ fn resolve(
     }
 }
 
-/// Every text to translate into `tag`, in course order. `None` when the
-/// course has no such further language.
+/// Every text to translate into `tag`, in course order; a part that is off has
+/// none. `None` when the course has no such further language.
 #[must_use]
 pub fn language_texts(course: &Course, tag: &str) -> Option<Vec<LanguageText>> {
     let language = course.course_language(tag)?;
     Some(
-        units_for(course, &language.tag)
+        units_for(course, language)
             .into_iter()
             .map(|unit| {
                 let source = unit.marked();
@@ -275,7 +287,8 @@ pub fn language_texts(course: &Course, tag: &str) -> Option<Vec<LanguageText>> {
     )
 }
 
-/// Every media slot of the course with its file in `tag`. `None` when the
+/// Every media slot of the course with its file in `tag`, without those whose
+/// file learners would not get ([`CourseLanguage::uses_slot`]). `None` when the
 /// course has no such further language.
 #[must_use]
 pub fn language_media(course: &Course, tag: &str) -> Option<Vec<LanguageMedia>> {
@@ -283,6 +296,7 @@ pub fn language_media(course: &Course, tag: &str) -> Option<Vec<LanguageMedia>> 
     Some(
         language_media_slots(course)
             .into_iter()
+            .filter(|slot| language.uses_slot(&slot.id))
             .map(|slot| {
                 let file = language.media.get(&slot.id);
                 LanguageMedia {
@@ -307,9 +321,19 @@ pub fn language_status(course: &Course, tag: &str) -> Option<LanguageStatus> {
     let media = language_media(course, tag)?;
     let mut status = LanguageStatus {
         texts: texts.len(),
+        parts: LanguagePart::ALL
+            .into_iter()
+            .filter(|part| language.translates(*part))
+            .map(|part| (part, PartStatus::default()))
+            .collect(),
         ..LanguageStatus::default()
     };
     for text in &texts {
+        count_in(
+            &mut status.parts,
+            &text.id,
+            text.state == TextState::Translated,
+        );
         let count = match text.state {
             TextState::Translated => &mut status.translated,
             TextState::Missing => &mut status.missing,
@@ -318,10 +342,21 @@ pub fn language_status(course: &Course, tag: &str) -> Option<LanguageStatus> {
         };
         *count = count.saturating_add(1);
     }
-    status.files = media.iter().filter(|file| file.src.is_some()).count();
+    for file in media.iter().filter(|file| file.src.is_some()) {
+        count_in(&mut status.parts, &file.slot, true);
+        status.files = status.files.saturating_add(1);
+    }
     status.files_out_of_date = media.iter().filter(|file| file.out_of_date).count();
     status.unused = unused_ids(course, language);
     Some(status)
+}
+
+/// Count one text or file in its part.
+fn count_in(parts: &mut BTreeMap<LanguagePart, PartStatus>, id: &str, done: bool) {
+    if let Some(part) = parts.get_mut(&language_part(id)) {
+        part.total = part.total.saturating_add(1);
+        part.done = part.done.saturating_add(usize::from(done));
+    }
 }
 
 /// How deep components may stand inside each other when the text of a part is
