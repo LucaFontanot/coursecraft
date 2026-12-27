@@ -949,3 +949,38 @@ fn m112_f4_flip_buttons_disabled_for_chart_only_enabled_with_other() {
             .flip_h
     );
 }
+
+#[test]
+fn hunt0220_c_chart_grid_apply_rounds_large_decimal_values() {
+    let kind: ObjectKind = serde_json::from_value(serde_json::json!({
+        "type": "chart",
+        "chart_kind": "column",
+        "title": "Big numbers",
+        "categories": ["A", "B", "C"],
+        "series": [{
+            "name": "S",
+            "values": [1000000000.25, 500000000.75, 5e-10],
+            "color": "#2F6FEB"
+        }]
+    }))
+    .expect("chart kind");
+    let editor = ChartDataEditor::from_object("sl1".to_owned(), "c1".to_owned(), &kind)
+        .expect("chart grid opens");
+    let params = editor.to_command_params().expect("apply payload");
+    let values = params["series"][0]["values"].as_array().expect("values");
+    assert_eq!(
+        values[0].as_f64(),
+        Some(1000000000.25),
+        "opening the grid and Apply must not round 1000000000.25: {values:?}"
+    );
+    assert_eq!(
+        values[1].as_f64(),
+        Some(500000000.75),
+        "opening the grid and Apply must not round 500000000.75: {values:?}"
+    );
+    assert_eq!(
+        values[2].as_f64(),
+        Some(5e-10),
+        "opening the grid and Apply must not turn a small positive value into 0: {values:?}"
+    );
+}

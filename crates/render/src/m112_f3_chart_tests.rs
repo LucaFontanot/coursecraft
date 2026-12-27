@@ -1002,3 +1002,29 @@ fn m112_f3_5_4_master_chart_still_draws_without_crash() {
     let (prims, _) = paint_course_prims(&course, 1280);
     assert!(!prims.is_empty());
 }
+
+#[test]
+fn hunt0220_c_chart_axis_collapses_at_extreme_finite_min() {
+    let rs = |vals: Vec<Option<f64>>| ResolvedChartSeries {
+        name: "S".to_owned(),
+        values: vals,
+        color: egui::Color32::BLUE,
+        point_colors: Vec::new(),
+    };
+    let axis = crate::paint::compute_axis_scale(
+        ChartKind::Line,
+        &[rs(vec![Some(10.0), Some(20.0)])],
+        2,
+        ChartNumberFormat::Auto,
+        Some(f64::MAX),
+        None,
+    );
+    assert!(
+        axis.min < axis.max,
+        "a valid finite user min must leave a usable axis, got {axis:?}"
+    );
+    assert!(
+        axis.normalize(10.0).is_some() && axis.normalize(20.0).is_some(),
+        "values must map onto the axis, got {axis:?}"
+    );
+}
