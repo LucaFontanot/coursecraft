@@ -2033,6 +2033,7 @@ pub struct RodioBackend {
     last_frames: std::collections::HashMap<String, Arc<VideoFrame>>,
     video_errors: std::collections::HashMap<String, String>,
     ended: Vec<String>,
+    failures: Vec<(String, MediaFailure)>,
     volume: f32,
     rate: f32,
     /// Per-object volume, applied on top of the player volume. Missing is 1.0.
@@ -2085,6 +2086,7 @@ impl RodioBackend {
             last_frames: std::collections::HashMap::new(),
             video_errors: std::collections::HashMap::new(),
             ended: Vec::new(),
+            failures: Vec::new(),
             volume: 1.0,
             rate: 1.0,
             object_volumes: std::collections::HashMap::new(),
@@ -2110,6 +2112,7 @@ impl RodioBackend {
             last_frames: std::collections::HashMap::new(),
             video_errors: std::collections::HashMap::new(),
             ended: Vec::new(),
+            failures: Vec::new(),
             volume: 1.0,
             rate: 1.0,
             object_volumes: std::collections::HashMap::new(),
@@ -2475,6 +2478,7 @@ impl RodioBackend {
 impl MediaBackend for RodioBackend {
     fn play(&mut self, object: &str, src: &str, kind: MediaKind, bytes: Arc<[u8]>) {
         self.ended.retain(|id| id != object);
+        self.failures.retain(|(id, _)| id != object);
         if kind == MediaKind::Video {
             // Returns true immediately (worker owns decoding); UI never blocks.
             if self.start_video(object, src, bytes) {
@@ -2482,10 +2486,9 @@ impl MediaBackend for RodioBackend {
                 // turns it into a rodio sink on later &mut ticks.
             } else if !self.videos.contains_key(object) {
                 // Decode failure: warn once (inside start_video) and report
-                // ended immediately so triggers don't hang. Cue-bearing
-                // videos are handled by the driver fallback, which suppresses
-                // this ended while simulating.
-                self.ended.push(object.to_string());
+                // a load failure so hosts emit MediaFailed before ending.
+                self.failures
+                    .push((object.to_string(), MediaFailure::LoadFailed));
             }
             return;
         }
@@ -2581,6 +2584,7 @@ impl MediaBackend for RodioBackend {
 
     fn stop(&mut self, object: &str) {
         self.ended.retain(|id| id != object);
+        self.failures.retain(|(id, _)| id != object);
         self.clip_bounds.remove(object);
         self.pending.remove(object);
         if let Some(track) = self.tracks.remove(object) {
@@ -2601,6 +2605,7 @@ impl MediaBackend for RodioBackend {
         self.last_frames.clear();
         self.video_errors.clear();
         self.ended.clear();
+        self.failures.clear();
     }
 
     fn seek(&mut self, object: &str, ms: u64) {
@@ -2847,12 +2852,18 @@ impl MediaBackend for RodioBackend {
         }
         let mut res = std::mem::take(&mut self.ended);
         res.extend(finished);
-        for (obj, _, _) in video_ended {
-            if !res.contains(&obj) {
+        for (obj, failed, _) in video_ended {
+            if failed.is_some() {
+                self.failures.push((obj, MediaFailure::LoadFailed));
+            } else if !res.contains(&obj) {
                 res.push(obj);
             }
         }
         res
+    }
+
+    fn take_failures(&mut self) -> Vec<(String, MediaFailure)> {
+        std::mem::take(&mut self.failures)
     }
 
     fn position_ms(&self, object: &str) -> Option<u64> {
@@ -2943,6 +2954,26 @@ type EndedQueue = Arc<std::sync::Mutex<Vec<(String, u64)>>>;
 /// Failure-queue entry: object, track generation (0 = unconditional) and why.
 #[cfg(target_arch = "wasm32")]
 type FailureQueue = Arc<std::sync::Mutex<Vec<(String, u64, MediaFailure)>>>;
+
+/// Monotonic wall-clock timestamp in milliseconds for elapsed-time tracking.
+/// On native targets this uses `std::time::Instant` relative to first call;
+/// on wasm32 it uses `window.performance.now()` (falling back to `0.0`).
+#[must_use]
+pub fn monotonic_now_ms() -> f64 {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::sync::OnceLock;
+        static EPOCH: OnceLock<std::time::Instant> = OnceLock::new();
+        let epoch = EPOCH.get_or_init(std::time::Instant::now);
+        epoch.elapsed().as_secs_f64() * 1000.0
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        web_sys::window()
+            .and_then(|w| w.performance())
+            .map_or(0.0, |p| p.now())
+    }
+}
 
 /// Object id to the generation of its current track.
 #[cfg(target_arch = "wasm32")]

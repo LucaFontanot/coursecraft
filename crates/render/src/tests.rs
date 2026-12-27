@@ -3268,6 +3268,7 @@ mod media_driver {
                 object: "trimmed".to_owned(),
                 at_ms: 1500.0,
                 duration_ms: None,
+                since_ms: None,
             }],
             "only the object with a trim end is reported"
         );
@@ -3292,9 +3293,14 @@ mod media_driver {
         );
         assert_eq!(
             followups,
-            vec![Input::MediaEnded {
-                object: "audio1".to_owned()
-            }]
+            vec![
+                Input::MediaFailed {
+                    object: "audio1".to_owned()
+                },
+                Input::MediaEnded {
+                    object: "audio1".to_owned()
+                }
+            ]
         );
         let unknown = driver.apply(
             &player,
@@ -9848,6 +9854,7 @@ fn desktop_cue_simulation_uses_the_same_media_time_input_as_the_web() {
                 object: "vid".into(),
                 at_ms,
                 duration_ms: None,
+                since_ms: None,
             });
             let preview_effects = preview.handle(&input);
             assert_eq!(web_effects, preview_effects);

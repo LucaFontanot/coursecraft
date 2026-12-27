@@ -175,19 +175,23 @@ fn rodio_backend_no_device_reports_ended() {
     let mut backend = crate::RodioBackend::new_without_device();
     let bytes: Arc<[u8]> = tiny_wav_bytes().into();
 
-    // Video reports ended on desktop. The file now opens on the worker
-    // thread (never the UI thread), so poll until the failed open is
+    // Video reports LoadFailed on desktop via take_failures(). The file now opens
+    // on the worker thread (never the UI thread), so poll until the failed open is
     // reported instead of expecting it synchronously.
     backend.play("v1", "movie.mp4", MediaKind::Video, Arc::clone(&bytes));
-    let mut ended = Vec::new();
+    let mut failures = Vec::new();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-    while ended.is_empty() && std::time::Instant::now() < deadline {
-        ended = backend.take_ended();
-        if ended.is_empty() {
+    while failures.is_empty() && std::time::Instant::now() < deadline {
+        let _ = backend.take_ended();
+        failures = backend.take_failures();
+        if failures.is_empty() {
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
     }
-    assert_eq!(ended, vec!["v1"]);
+    assert_eq!(
+        failures,
+        vec![("v1".to_owned(), crate::MediaFailure::LoadFailed)]
+    );
 
     // Audio without device reports ended immediately so triggers don't hang
     backend.play("a1", "sound.wav", MediaKind::Audio, Arc::clone(&bytes));
@@ -2118,5 +2122,42 @@ fn m109_b4_paused_worker_seek_resolves_untrimmed_trailing_cut_from_removed_ms() 
     assert!(
         pts < 8_000,
         "paused seek to untrimmed trailing cut published removed frame at {pts} ms"
+    );
+}
+
+#[test]
+fn m112_s3b_rodio_backend_reports_load_failed_on_broken_video() {
+    let mut backend = crate::RodioBackend::new_without_device();
+    backend.play(
+        "vid1",
+        "broken.mp4",
+        MediaKind::Video,
+        Arc::from(&b"not a valid video file"[..]),
+    );
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let mut saw_failure = false;
+    let mut saw_ended = false;
+    while std::time::Instant::now() < deadline && !saw_failure {
+        if backend.take_ended().iter().any(|id| id == "vid1") {
+            saw_ended = true;
+        }
+        if backend
+            .take_failures()
+            .iter()
+            .any(|(id, f)| id == "vid1" && *f == crate::MediaFailure::LoadFailed)
+        {
+            saw_failure = true;
+        }
+        if !saw_failure {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+    assert!(
+        saw_failure,
+        "broken video must report MediaFailure::LoadFailed via take_failures"
+    );
+    assert!(
+        !saw_ended,
+        "broken video must not be placed directly in take_ended"
     );
 }

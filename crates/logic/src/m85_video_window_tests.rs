@@ -567,6 +567,7 @@ fn m85_s7_video_window_holds_autoplay_and_player_resume_handovers() {
         object: "v_cue".into(),
         at_ms: 500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(
         p.media_state("v_cue"),

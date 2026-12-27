@@ -3363,6 +3363,20 @@ fn target_node(
                 ),
                 ChromeButton::Next => {
                     disabled = !player.can_next();
+                    let (value, hint) = if disabled {
+                        let tooltip_key = match player.next_locked_reason() {
+                            Some(coursecraft_logic::NextLockedReason::VideosWatched) => {
+                                "nextLockedVideosTooltip"
+                            }
+                            _ => "nextLockedTooltip",
+                        };
+                        (
+                            Some(course.chrome_string("locked").to_owned()),
+                            Some(course.chrome_string(tooltip_key).to_owned()),
+                        )
+                    } else {
+                        (None, None)
+                    };
                     (
                         course.chrome_string("nextSlide").to_owned(),
                         frame
@@ -3370,9 +3384,9 @@ fn target_node(
                             .or_else(|| frame.strip_rect())
                             .unwrap_or(Rect::NOTHING),
                         AccessRole::Button,
+                        value,
                         None,
-                        None,
-                        None,
+                        hint,
                     )
                 }
                 ChromeButton::Submit => {

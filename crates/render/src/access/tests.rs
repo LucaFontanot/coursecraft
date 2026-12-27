@@ -3917,8 +3917,14 @@ fn m67_s8_locked_next_and_drawer_row_use_disabled_and_current_flags() {
     assert!(next.disabled, "locked Next must set disabled=true");
     assert!(!next.is_disabled_input(), "locked Next must stay tabbable");
     assert_eq!(
-        next.value, None,
-        "locked Next must not put 'locked' in value"
+        next.value.as_deref(),
+        Some("locked"),
+        "locked Next must expose 'locked' in value"
+    );
+    assert_eq!(
+        next.hint.as_deref(),
+        Some("Complete this slide to continue"),
+        "locked Next must expose its tooltip in hint"
     );
 
     // Drawer open: current row and locked row.
@@ -4467,5 +4473,82 @@ fn hunt0191_b_merged_header_cell_access_rect_covers_span() {
         (header.rect.width() - 400.0).abs() < 0.5,
         "merged header spans both 200 px columns; accessible rect is {:?}",
         header.rect
+    );
+}
+
+#[test]
+fn m112_s3b_next_button_tooltip_and_access_value_when_video_locked() {
+    let text = json!({
+        "schema_version": 1,
+        "id": "m112-s3b-next-access",
+        "title": "Next Access",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Video Slide",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "v1",
+                        "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                },
+                { "id": "s2", "title": "After", "objects": [] }
+            ]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&text).expect("course");
+    let mut p = player(&c);
+
+    // Locked by video guard.
+    let tree = tree_for(&p, true, true);
+    let next = find(&tree, |n| n.key == "chrome:next").expect("next button");
+    assert!(next.disabled);
+    assert_eq!(next.value.as_deref(), Some("locked"));
+    assert_eq!(
+        next.hint.as_deref(),
+        Some("Watch all videos on this slide to continue")
+    );
+
+    // Unlocked after video completes (or fails).
+    p.handle(&Input::MediaFailed {
+        object: "v1".into(),
+    });
+    let tree_after = tree_for(&p, true, true);
+    let next_after = find(&tree_after, |n| n.key == "chrome:next").expect("next button");
+    assert!(!next_after.disabled);
+    assert_eq!(next_after.value, None);
+    assert_eq!(next_after.hint, None);
+
+    // Contrast: timeline_ends uses nextLockedTooltip.
+    let tl_text = json!({
+        "schema_version": 1,
+        "id": "m112-s3b-tl-access",
+        "title": "Timeline Access",
+        "player": { "next_requires": { "kind": "timeline_ends" } },
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [
+                { "id": "s1", "title": "First", "duration_ms": 5000, "objects": [] },
+                { "id": "s2", "title": "Second", "objects": [] }
+            ]
+        }]
+    })
+    .to_string();
+    let tl_c = Course::from_json(&tl_text).expect("course");
+    let tl_p = player(&tl_c);
+    let tl_tree = tree_for(&tl_p, true, true);
+    let tl_next = find(&tl_tree, |n| n.key == "chrome:next").expect("next button");
+    assert!(tl_next.disabled);
+    assert_eq!(tl_next.value.as_deref(), Some("locked"));
+    assert_eq!(
+        tl_next.hint.as_deref(),
+        Some("Complete this slide to continue")
     );
 }

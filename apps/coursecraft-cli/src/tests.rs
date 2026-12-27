@@ -2080,6 +2080,7 @@ fn simulate_an_inserted_question_cue_pauses_shows_the_layer_and_resumes() {
         object: video.clone(),
         at_ms: 1000.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(at_cue.iter().any(|effect| matches!(
         effect,

@@ -8,7 +8,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
-use coursecraft_course::{BACKGROUND_AUDIO_ID, ClipMap, MediaCut, ObjectKind, Slide, Trim};
+use coursecraft_course::{
+    BACKGROUND_AUDIO_ID, ClipMap, MediaCut, NextRequirement, ObjectKind, Slide, Trim,
+};
 use coursecraft_logic::{Effect, Input, MediaOp, Player};
 use coursecraft_media::{Cue, cue_text_at, parse_webvtt};
 use coursecraft_playback::{
@@ -289,11 +291,32 @@ pub struct MediaSignal {
     token: u64,
 }
 
+/// Real monotonic clock state for one playing video under the video guard.
+#[derive(Debug, Clone, Copy)]
+struct WatchClock {
+    last_report_ms: f64,
+    last_pos_ms: Option<u64>,
+    last_duration_ms: Option<u64>,
+}
+
+fn elapsed_ms_since(last_ms: f64, now_ms: f64) -> Option<u64> {
+    if last_ms.is_finite() && now_ms.is_finite() && now_ms >= last_ms {
+        Some((now_ms - last_ms).round().clamp(0.0, u64::MAX as f64) as u64)
+    } else {
+        None
+    }
+}
+
 /// Drives a [`MediaBackend`] from runtime effects.
 pub struct MediaDriver {
     next_token: u64,
     plays: HashMap<String, u64>,
     base_positions: HashMap<String, u64>,
+    /// Monotonic clock returning milliseconds (overridable in tests).
+    clock: Box<dyn Fn() -> f64>,
+    /// Per-video real-time tracking while playing, so hidden tabs report true
+    /// uncapped elapsed time (`since_ms`) and pauses do not inflate it.
+    watch_clocks: HashMap<String, WatchClock>,
     backend: Box<dyn MediaBackend>,
     pending: Vec<PendingPlay>,
     /// Objects that currently have a live backend track (playing or paused).
@@ -346,6 +369,8 @@ impl MediaDriver {
             next_token: 0,
             plays: HashMap::new(),
             base_positions: HashMap::new(),
+            clock: Box::new(coursecraft_playback::monotonic_now_ms),
+            watch_clocks: HashMap::new(),
             pending: Vec::new(),
             live: HashSet::new(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -366,6 +391,23 @@ impl MediaDriver {
             caption_prefs: coursecraft_course::CaptionPrefs::default(),
             hold_failures: false,
             issues: BTreeMap::new(),
+        }
+    }
+
+    /// Override the monotonic clock used to measure elapsed playback time
+    /// (`since_ms`) for video-watch progress reporting.
+    #[must_use]
+    pub fn with_clock(mut self, clock: impl Fn() -> f64 + 'static) -> Self {
+        self.clock = Box::new(clock);
+        self
+    }
+
+    fn now_ms(&self) -> f64 {
+        let now = (self.clock)();
+        if now.is_finite() && now >= 0.0 {
+            now
+        } else {
+            0.0
         }
     }
 
@@ -474,6 +516,7 @@ impl MediaDriver {
             .retain(|id, _| self.pending.iter().any(|p| p.object == *id));
         self.muted_videos.clear();
         self.trailing_cut_ended.clear();
+        self.watch_clocks.clear();
         self.issues.clear();
         self.shown_video = None;
         self.shown_text = None;
@@ -492,6 +535,7 @@ impl MediaDriver {
     pub fn stop_all(&mut self) {
         self.plays.clear();
         self.base_positions.clear();
+        self.watch_clocks.clear();
         self.pending.clear();
         self.issues.clear();
         self.live.clear();
@@ -553,9 +597,9 @@ impl MediaDriver {
             .into_iter()
             .filter_map(|input| {
                 let token = match &input {
-                    Input::MediaEnded { object } | Input::MediaTime { object, .. } => {
-                        *self.plays.get(object)?
-                    }
+                    Input::MediaEnded { object }
+                    | Input::MediaTime { object, .. }
+                    | Input::MediaFailed { object } => *self.plays.get(object)?,
                     _ => 0,
                 };
                 Some(MediaSignal { input, token })
@@ -565,7 +609,10 @@ impl MediaDriver {
 
     /// Check at dequeue time. An earlier input may have replaced this play.
     pub fn current_input(&mut self, signal: MediaSignal) -> Option<Input> {
-        if let Input::MediaEnded { object } | Input::MediaTime { object, .. } = &signal.input {
+        if let Input::MediaEnded { object }
+        | Input::MediaTime { object, .. }
+        | Input::MediaFailed { object } = &signal.input
+        {
             if self.plays.get(object) != Some(&signal.token) {
                 return None;
             }
@@ -573,6 +620,7 @@ impl MediaDriver {
                 self.plays.remove(object);
                 self.issues.remove(object);
                 self.wanted_positions.remove(object);
+                self.watch_clocks.remove(object);
             }
         }
         Some(signal.input)
@@ -597,6 +645,7 @@ impl MediaDriver {
 
     fn stop_track(&mut self, object: &str) {
         self.plays.remove(object);
+        self.watch_clocks.remove(object);
         self.pending.retain(|p| p.object != object);
         self.issues.remove(object);
         self.live.remove(object);
@@ -703,6 +752,7 @@ impl MediaDriver {
                     } if self.has_backend_track(object) => {
                         self.pending.retain(|p| p.object != *object);
                         self.issues.remove(object);
+                        self.watch_clocks.remove(object);
                         self.backend.pause(object);
                     }
                     Effect::Media {
@@ -726,6 +776,7 @@ impl MediaDriver {
                         // start the track unseen, and its end would be dropped as stale.
                         self.pending.retain(|p| p.object != *object);
                         self.issues.remove(object);
+                        self.watch_clocks.remove(object);
                         self.backend.pause(object);
                     }
                     MediaOp::Stop => self.stop_track(object),
@@ -739,6 +790,11 @@ impl MediaDriver {
                         continue;
                     }
                     self.wanted_positions.insert(object.clone(), *ms);
+                    let now = self.now_ms();
+                    if let Some(wc) = self.watch_clocks.get_mut(object) {
+                        wc.last_report_ms = now;
+                        wc.last_pos_ms = Some(*ms);
+                    }
                     // Refresh the backend's clip bounds over the file
                     // length it knows now (it may not have known it when
                     // the play started), before the seek is applied.
@@ -794,10 +850,12 @@ impl MediaDriver {
                         self.cued_sim_ends.clear();
                     }
                     self.base_positions.clear();
+                    self.watch_clocks.clear();
                     self.muted_videos.clear();
                     self.trailing_cut_ended.clear();
                 }
                 Effect::LightboxOpened { .. } | Effect::LightboxClosed { .. } => {
+                    self.watch_clocks.clear();
                     if matches!(effect, Effect::LightboxOpened { .. }) {
                         self.save_base_positions(player);
                     } else {
@@ -952,12 +1010,16 @@ impl MediaDriver {
     fn report_failure(&mut self, object: &str, failure: MediaFailure, out: &mut Vec<Input>) {
         #[cfg(not(target_arch = "wasm32"))]
         self.cued_sim_ends.remove(object);
+        self.watch_clocks.remove(object);
         if self.hold_failures {
             self.issues.insert(object.to_owned(), failure);
             if failure == MediaFailure::LoadFailed {
                 self.live.remove(object);
                 #[cfg(not(target_arch = "wasm32"))]
                 self.simulated_videos.remove(object);
+                out.push(Input::MediaFailed {
+                    object: object.to_owned(),
+                });
             }
         } else {
             self.live.remove(object);
@@ -965,6 +1027,9 @@ impl MediaDriver {
             self.wanted_positions.remove(object);
             #[cfg(not(target_arch = "wasm32"))]
             self.simulated_videos.remove(object);
+            out.push(Input::MediaFailed {
+                object: object.to_owned(),
+            });
             out.push(Input::MediaEnded {
                 object: object.to_owned(),
             });
@@ -1048,6 +1113,14 @@ impl MediaDriver {
 
     fn finish_start(&mut self, object: &str) {
         self.live.insert(object.to_owned());
+        self.watch_clocks.insert(
+            object.to_owned(),
+            WatchClock {
+                last_report_ms: self.now_ms(),
+                last_pos_ms: self.pending_seeks.get(object).copied(),
+                last_duration_ms: self.backend.duration_ms(object),
+            },
+        );
         if let Some(ms) = self.pending_seeks.remove(object) {
             self.backend.seek(object, ms);
         }
@@ -1082,6 +1155,19 @@ impl MediaDriver {
             }
             self.live.remove(&object);
             self.pending_seeks.remove(&object);
+            if let Some(wc) = self.watch_clocks.remove(&object) {
+                let dur = self.backend.duration_ms(&object).or(wc.last_duration_ms);
+                let end_pos = self.backend.position_ms(&object).or(dur);
+                let since_ms = elapsed_ms_since(wc.last_report_ms, self.now_ms());
+                if let Some(pos) = end_pos {
+                    inputs.push(Input::MediaTime {
+                        object: object.clone(),
+                        at_ms: pos as f64,
+                        duration_ms: dur,
+                        since_ms,
+                    });
+                }
+            }
             ended.insert(object.clone());
             inputs.push(Input::MediaEnded { object });
         }
@@ -1127,6 +1213,24 @@ impl MediaDriver {
         }
         for (object, failure) in self.backend.take_failures() {
             if self.plays.contains_key(&object) && !ended.contains(&object) {
+                #[cfg(not(target_arch = "wasm32"))]
+                if failure == MediaFailure::LoadFailed {
+                    if self.simulated_videos.contains_key(&object) {
+                        continue;
+                    }
+                    if let Some((start_ms, end_ms)) = self.cued_sim_ends.remove(&object)
+                        && self.backend.video_error(&object).is_some()
+                        && (end_ms.is_some() || self.backend.duration_ms(&object).is_some())
+                    {
+                        let pos = self
+                            .pending_seeks
+                            .remove(&object)
+                            .or_else(|| self.wanted_positions.get(&object).copied())
+                            .unwrap_or(start_ms);
+                        self.simulated_videos.entry(object).or_insert(pos);
+                        continue;
+                    }
+                }
                 self.report_failure(&object, failure, &mut inputs);
             }
         }
@@ -1148,7 +1252,8 @@ impl MediaDriver {
         let Some(slide) = player.current_slide() else {
             return Vec::new();
         };
-        let tracked: Vec<(String, MediaOptions, bool)> = slide
+        let watch_guard_active = player.next_rule() == NextRequirement::VideosWatched;
+        let tracked: Vec<(String, MediaOptions, bool, bool)> = slide
             .objects
             .iter()
             .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
@@ -1168,10 +1273,12 @@ impl MediaDriver {
                         fade_in_ms: *fade_in_ms,
                         fade_out_ms: *fade_out_ms,
                     };
-                    let needs_time =
-                        !cues.is_empty() || options.trim_end_ms.is_some() || options.has_cuts();
+                    let needs_time = watch_guard_active
+                        || !cues.is_empty()
+                        || options.trim_end_ms.is_some()
+                        || options.has_cuts();
                     let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
-                    (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
+                    (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time, true))
                 }
                 ObjectKind::Audio {
                     trim,
@@ -1189,16 +1296,23 @@ impl MediaDriver {
                     };
                     let needs_time = options.trim_end_ms.is_some() || options.has_cuts();
                     let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
-                    (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
+                    (needs_time || has_fade)
+                        .then(|| (object.id.clone(), options, needs_time, false))
                 }
                 _ => None,
             })
             .collect();
         let mut inputs = Vec::new();
-        for (object, opts, needs_time) in tracked {
+        for (object, opts, needs_time, is_video) in tracked {
             if !player.is_media_playing(&object) {
                 continue;
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            let is_simulated = video_has_cues(player, &object)
+                && !self.backend.is_video_decoding(&object)
+                && self.simulated_videos.contains_key(&object);
+            #[cfg(target_arch = "wasm32")]
+            let is_simulated = false;
             #[cfg(not(target_arch = "wasm32"))]
             let (position, sim_ended) = if video_has_cues(player, &object)
                 && !self.backend.is_video_decoding(&object)
@@ -1242,13 +1356,42 @@ impl MediaDriver {
                     self.backend.set_object_fade_gain(&object, gain);
                 }
                 if needs_time {
+                    let (duration_ms, since_ms) = if watch_guard_active && is_video {
+                        let now = self.now_ms();
+                        let prev_dur = self
+                            .watch_clocks
+                            .get(&object)
+                            .and_then(|wc| wc.last_duration_ms);
+                        let elapsed = self
+                            .watch_clocks
+                            .get(&object)
+                            .and_then(|wc| elapsed_ms_since(wc.last_report_ms, now));
+                        let since = if is_simulated {
+                            Some(elapsed.map_or(dt_ms, |e| e.max(dt_ms)))
+                        } else {
+                            elapsed
+                        };
+                        self.watch_clocks.insert(
+                            object.clone(),
+                            WatchClock {
+                                last_report_ms: now,
+                                last_pos_ms: Some(report_pos),
+                                last_duration_ms: file_dur.or(prev_dur),
+                            },
+                        );
+                        (file_dur, since)
+                    } else {
+                        (None, None)
+                    };
                     inputs.push(Input::MediaTime {
                         object: object.clone(),
                         at_ms: report_pos as f64,
-                        duration_ms: None,
+                        duration_ms,
+                        since_ms,
                     });
                 }
                 if sim_ended || trailing_end.is_some() {
+                    self.watch_clocks.remove(&object);
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         self.simulated_videos.remove(&object);
@@ -2209,6 +2352,7 @@ mod tests {
                 object: "cut".to_owned(),
                 at_ms: 3100.0,
                 duration_ms: None,
+                since_ms: None,
             }],
             "a clip with cuts reports time even without a trim end or cues"
         );
@@ -2442,6 +2586,7 @@ mod tests {
                     object: "vid".to_owned(),
                     at_ms: 8000.0,
                     duration_ms: None,
+                    since_ms: None,
                 },
                 Input::MediaEnded {
                     object: "vid".to_owned(),
@@ -2469,6 +2614,243 @@ mod tests {
             !inner.recorded_calls().iter().any(|c| c == "seek:vid:10000"),
             "must never seek backend into/past trailing cut: {:?}",
             inner.recorded_calls()
+        );
+    }
+
+    #[test]
+    fn m112_s3b_media_driver_reports_plain_video_time_since_ms_and_failure_modes() {
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        #[derive(Clone)]
+        struct DurClockBackend {
+            inner: NullBackend,
+            duration: Rc<Cell<Option<u64>>>,
+            ended_pos_none: Rc<Cell<bool>>,
+        }
+        impl MediaBackend for DurClockBackend {
+            fn play(&mut self, object: &str, src: &str, kind: MediaKind, bytes: Arc<[u8]>) {
+                self.inner.play(object, src, kind, bytes);
+            }
+            fn pause(&mut self, object: &str) {
+                self.inner.pause(object);
+            }
+            fn stop(&mut self, object: &str) {
+                self.inner.stop(object);
+            }
+            fn stop_all(&mut self) {
+                self.inner.stop_all();
+            }
+            fn seek(&mut self, object: &str, ms: u64) {
+                self.inner.seek(object, ms);
+            }
+            fn set_volume(&mut self, volume: f32) {
+                self.inner.set_volume(volume);
+            }
+            fn set_rate(&mut self, rate: f32) {
+                self.inner.set_rate(rate);
+            }
+            fn take_ended(&mut self) -> Vec<String> {
+                self.inner.take_ended()
+            }
+            fn take_failures(&mut self) -> Vec<(String, MediaFailure)> {
+                self.inner.take_failures()
+            }
+            fn position_ms(&self, object: &str) -> Option<u64> {
+                if self.ended_pos_none.get() {
+                    None
+                } else {
+                    self.inner.position_ms(object)
+                }
+            }
+            fn duration_ms(&self, _object: &str) -> Option<u64> {
+                self.duration.get()
+            }
+            fn layout_video(&mut self, object: &str, rect: Option<[f32; 4]>) {
+                self.inner.layout_video(object, rect);
+            }
+        }
+        struct Ready;
+        impl MediaSource for Ready {
+            fn get(&self, _src: &str) -> MediaFetch {
+                MediaFetch::Ready(Arc::from(&[1u8][..]))
+            }
+        }
+
+        let course = Course::from_json(
+            r#"{
+              "schema_version": 1,
+              "id": "m112-s3b-driver",
+              "title": "Driver Test",
+              "player": { "next_requires": { "kind": "videos_watched" } },
+              "scenes": [{
+                "id": "sc1", "title": "Main",
+                "slides": [{
+                  "id": "s1", "title": "Slide", "duration_ms": 5000,
+                  "objects": [{
+                    "id": "v1",
+                    "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                  }]
+                }]
+              }]
+            }"#,
+        )
+        .expect("course");
+
+        // 1. Plain video reports MediaTime with duration_ms & uncapped since_ms across hidden tab;
+        //    finishing while hidden emits final MediaTime(since_ms) before MediaEnded.
+        let clock = Rc::new(Cell::new(0.0f64));
+        let clock_clone = Rc::clone(&clock);
+        let inner = NullBackend::new();
+        let ended_pos_none = Rc::new(Cell::new(false));
+        let backend = DurClockBackend {
+            inner: inner.clone(),
+            duration: Rc::new(Cell::new(Some(60_000))),
+            ended_pos_none: Rc::clone(&ended_pos_none),
+        };
+        let mut player = Player::new(&course).expect("player");
+        let mut driver = MediaDriver::new()
+            .with_backend(Box::new(backend))
+            .with_clock(move || clock_clone.get());
+        let fx = player.handle(&Input::Start);
+        driver.apply(&player, &fx, Some(&Ready));
+
+        clock.set(30_000.0);
+        inner.set_position_ms("v1", 30_000);
+        let inputs = driver.media_time_inputs(&player, 1000);
+        assert_eq!(
+            inputs,
+            vec![Input::MediaTime {
+                object: "v1".to_owned(),
+                at_ms: 30_000.0,
+                duration_ms: Some(60_000),
+                since_ms: Some(30_000),
+            }]
+        );
+        for i in &inputs {
+            player.handle(i);
+        }
+        assert!(!player.can_next());
+
+        // Video finishes while hidden for another 30 s; element.ended() makes position_ms None.
+        clock.set(60_000.0);
+        ended_pos_none.set(true);
+        inner.mark_ended("v1");
+        let polled: Vec<Input> = driver
+            .poll(Some(&Ready))
+            .into_iter()
+            .filter_map(|s| driver.current_input(s))
+            .collect();
+        assert_eq!(
+            polled,
+            vec![
+                Input::MediaTime {
+                    object: "v1".to_owned(),
+                    at_ms: 60_000.0,
+                    duration_ms: Some(60_000),
+                    since_ms: Some(30_000),
+                },
+                Input::MediaEnded {
+                    object: "v1".to_owned(),
+                },
+            ]
+        );
+        for i in &polled {
+            player.handle(i);
+        }
+        assert!(player.can_next(), "hidden-tab end must unlock Next");
+
+        // 2. External seek (30 s jump in 1 s real time) stays a skip and does NOT unlock Next.
+        let clock2 = Rc::new(Cell::new(0.0f64));
+        let clock2_clone = Rc::clone(&clock2);
+        let inner2 = NullBackend::new();
+        let backend2 = DurClockBackend {
+            inner: inner2.clone(),
+            duration: Rc::new(Cell::new(Some(60_000))),
+            ended_pos_none: Rc::new(Cell::new(false)),
+        };
+        let mut p2 = Player::new(&course).expect("player");
+        let mut d2 = MediaDriver::new()
+            .with_backend(Box::new(backend2))
+            .with_clock(move || clock2_clone.get());
+        let fx2 = p2.handle(&Input::Start);
+        d2.apply(&p2, &fx2, Some(&Ready));
+        clock2.set(1_000.0);
+        inner2.set_position_ms("v1", 30_000);
+        let inputs2 = d2.media_time_inputs(&p2, 1000);
+        assert_eq!(
+            inputs2,
+            vec![Input::MediaTime {
+                object: "v1".to_owned(),
+                at_ms: 30_000.0,
+                duration_ms: Some(60_000),
+                since_ms: Some(1_000),
+            }]
+        );
+        for i in &inputs2 {
+            p2.handle(i);
+        }
+        clock2.set(31_000.0);
+        inner2.mark_ended("v1");
+        for s in d2.poll(Some(&Ready)) {
+            if let Some(i) = d2.current_input(s) {
+                p2.handle(&i);
+            }
+        }
+        assert!(
+            !p2.can_next(),
+            "external 30s jump in 1s must not unlock Next"
+        );
+
+        // 3. hold_failures = true: LoadFailed emits MediaFailed (no MediaEnded);
+        //    AutoplayBlocked emits neither.
+        let inner3 = NullBackend::new();
+        let mut p3 = Player::new(&course).expect("player");
+        let mut d3 = MediaDriver::new().with_backend(Box::new(inner3.clone()));
+        d3.set_hold_failures(true);
+        let fx3 = p3.handle(&Input::Start);
+        d3.apply(&p3, &fx3, Some(&Ready));
+        inner3.mark_failed("v1", MediaFailure::AutoplayBlocked);
+        assert!(d3.poll(Some(&Ready)).is_empty());
+        assert_eq!(d3.issue(), Some(("v1", MediaFailure::AutoplayBlocked)));
+
+        inner3.mark_failed("v1", MediaFailure::LoadFailed);
+        let load_fail: Vec<Input> = d3
+            .poll(Some(&Ready))
+            .into_iter()
+            .filter_map(|s| d3.current_input(s))
+            .collect();
+        assert_eq!(
+            load_fail,
+            vec![Input::MediaFailed {
+                object: "v1".to_owned(),
+            }]
+        );
+        assert_eq!(d3.issue(), Some(("v1", MediaFailure::LoadFailed)));
+
+        // 4. hold_failures = false: LoadFailed emits MediaFailed BEFORE MediaEnded.
+        let inner4 = NullBackend::new();
+        let mut p4 = Player::new(&course).expect("player");
+        let mut d4 = MediaDriver::new().with_backend(Box::new(inner4.clone()));
+        let fx4 = p4.handle(&Input::Start);
+        d4.apply(&p4, &fx4, Some(&Ready));
+        inner4.mark_failed("v1", MediaFailure::LoadFailed);
+        let desk_fail: Vec<Input> = d4
+            .poll(Some(&Ready))
+            .into_iter()
+            .filter_map(|s| d4.current_input(s))
+            .collect();
+        assert_eq!(
+            desk_fail,
+            vec![
+                Input::MediaFailed {
+                    object: "v1".to_owned(),
+                },
+                Input::MediaEnded {
+                    object: "v1".to_owned(),
+                },
+            ]
         );
     }
 }

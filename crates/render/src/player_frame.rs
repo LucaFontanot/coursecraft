@@ -3671,7 +3671,13 @@ fn draw_secondary_controls(
         let tooltip = if unlocked {
             player.course().chrome_string("nextTooltip")
         } else {
-            player.course().chrome_string("nextLockedTooltip")
+            let key = match player.next_locked_reason() {
+                Some(coursecraft_logic::NextLockedReason::VideosWatched) => {
+                    "nextLockedVideosTooltip"
+                }
+                _ => "nextLockedTooltip",
+            };
+            player.course().chrome_string(key)
         };
         if button(
             ui,

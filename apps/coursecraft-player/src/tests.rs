@@ -1058,6 +1058,7 @@ fn player_click_and_keyboard_on_video_plays_pauses_and_fires_cues_without_placeh
             object: "vid".to_owned(),
             at_ms: 600.0,
             duration_ms: None,
+            since_ms: None,
         },
         None,
     );
@@ -5830,4 +5831,91 @@ fn courselogic_player(course: &Course) -> coursecraft_logic::Player<'_> {
     let mut p = coursecraft_logic::Player::new(course).expect("player");
     p.handle(&Input::Start);
     p
+}
+
+#[test]
+fn m112_s3b_player_app_video_guard_unlocks_on_media_failed_and_exposes_locked_access() {
+    let course = Course::from_json(
+        r##"{
+            "schema_version": 1,
+            "id": "m112-s3b-player",
+            "title": "Player Guard",
+            "slide_size": { "w": 640, "h": 360 },
+            "player": { "next_requires": { "kind": "videos_watched" } },
+            "variables": [{ "name": "ended_fired", "value": false }],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [
+                    {
+                        "id": "s1",
+                        "title": "Video",
+                        "duration_ms": 5000,
+                        "objects": [{
+                            "id": "vid1",
+                            "kind": { "type": "video", "src": "clip.mp4", "autoplay": true },
+                            "frame": { "x": 0, "y": 0, "w": 320, "h": 180 }
+                        }],
+                        "triggers": [{
+                            "when": { "event": "media_ends", "object": "vid1" },
+                            "action": { "action": "set_variable", "variable": "ended_fired", "value": true }
+                        }]
+                    },
+                    { "id": "s2", "title": "Next Slide", "duration_ms": 1000, "objects": [] }
+                ]
+            }]
+        }"##,
+    )
+    .expect("course");
+    let course: &'static Course = Box::leak(Box::new(course.for_play().into_owned()));
+    let dir = std::env::temp_dir().join(format!("cc-m112-s3b-player-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(dir.join("media"));
+    let _ = std::fs::write(dir.join("media").join("clip.mp4"), b"dummy");
+    let course_path = dir.join("course.json");
+    let backend = coursecraft_playback::NullBackend::new();
+    let mut playing = Playing::new(course, false, Some(&course_path))
+        .expect("playing")
+        .with_backend(Box::new(backend.clone()));
+    playing.media.set_hold_failures(true);
+    playing.frame.awaiting_start = false;
+    playing.handle_input(&Input::Start, None);
+    assert_eq!(
+        playing.player.next_locked_reason(),
+        Some(coursecraft_logic::NextLockedReason::VideosWatched)
+    );
+    let tree = coursecraft_render::access::build_access_tree(
+        &playing.player,
+        &playing.frame,
+        &[],
+        true,
+        true,
+    );
+    let next = tree
+        .nodes
+        .iter()
+        .find(|n| n.key == "chrome:next")
+        .expect("next button");
+    assert!(next.disabled);
+    assert_eq!(next.value.as_deref(), Some("locked"));
+    assert_eq!(
+        next.hint.as_deref(),
+        Some("Watch all videos on this slide to continue")
+    );
+
+    // Web-mode load failure unlocks Next without firing media_ends triggers.
+    let _ = playing.poll_media(None);
+    backend.mark_failed("vid1", coursecraft_playback::MediaFailure::LoadFailed);
+    let _ = playing.poll_media(None);
+    assert!(playing.player.can_next(), "LoadFailed must unlock Next");
+    assert_eq!(
+        playing.player.state().variables.get("ended_fired"),
+        Some(&coursecraft_course::Value::Bool(false)),
+        "web LoadFailed must not fire media_ends"
+    );
+    assert_eq!(
+        playing.media.issue(),
+        Some(("vid1", coursecraft_playback::MediaFailure::LoadFailed)),
+        "Retry banner issue stays visible"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

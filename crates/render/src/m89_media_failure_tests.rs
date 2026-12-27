@@ -170,7 +170,17 @@ fn m89_load_failure_from_the_backend_is_kept_apart_and_stop_clears_it() {
     let _ = driver.apply(&player, &effects, Some(&source));
 
     backend.mark_failed("aud1", MediaFailure::LoadFailed);
-    assert!(driver.poll(Some(&source)).is_empty());
+    let polled: Vec<Input> = driver
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(
+        polled,
+        vec![Input::MediaFailed {
+            object: "aud1".into()
+        }]
+    );
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
 
     // Retry drops the broken track and plays again.
@@ -183,7 +193,22 @@ fn m89_load_failure_from_the_backend_is_kept_apart_and_stop_clears_it() {
     let mut plain = MediaDriver::new().with_backend(Box::new(backend.clone()));
     let _ = plain.apply(&player, &effects, Some(&source));
     backend.mark_failed("aud1", MediaFailure::AutoplayBlocked);
-    assert_eq!(plain.poll(Some(&source)).len(), 1);
+    let plain_polled: Vec<Input> = plain
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| plain.current_input(s))
+        .collect();
+    assert_eq!(
+        plain_polled,
+        vec![
+            Input::MediaFailed {
+                object: "aud1".into(),
+            },
+            Input::MediaEnded {
+                object: "aud1".into(),
+            },
+        ]
+    );
     assert!(plain.issue().is_none());
 }
 
@@ -488,7 +513,17 @@ fn m90_t2_media_driver_streams_via_play_url_and_keeps_m89_states() {
         .borrow_mut()
         .failures
         .push(("aud1".to_owned(), MediaFailure::LoadFailed));
-    assert!(driver.poll(Some(&source)).is_empty());
+    let polled: Vec<Input> = driver
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(
+        polled,
+        vec![Input::MediaFailed {
+            object: "aud1".into()
+        }]
+    );
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
     assert_eq!(ended(&driver.retry(&player, "aud1", Some(&source))), 0);
     assert!(driver.issue().is_none());
@@ -549,7 +584,17 @@ fn m90_t2_fresh_play_after_load_failed_stops_errored_track_but_not_autoplay_bloc
         .borrow_mut()
         .failures
         .push(("aud1".to_owned(), MediaFailure::LoadFailed));
-    assert!(driver.poll(Some(&source)).is_empty());
+    let polled: Vec<Input> = driver
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(
+        polled,
+        vec![Input::MediaFailed {
+            object: "aud1".into()
+        }]
+    );
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
     let replayed = driver.apply(&player, std::slice::from_ref(&fresh_play), Some(&source));
     assert_eq!(ended(&replayed), 0);

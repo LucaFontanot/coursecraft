@@ -111,6 +111,7 @@ fn media_time(p: &mut Player<'_>, object: &str, at_ms: f64) -> Vec<Effect> {
         object: object.into(),
         at_ms,
         duration_ms: None,
+        since_ms: None,
     })
 }
 
@@ -1081,6 +1082,7 @@ mod huntm109_d_tests {
             object: object.into(),
             at_ms,
             duration_ms: None,
+            since_ms: None,
         })
     }
 

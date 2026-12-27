@@ -687,6 +687,11 @@ pub enum Input {
         at_ms: f64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         duration_ms: Option<u64>,
+        /// Uncapped real time in ms since the host's last report for this
+        /// video while it was playing (so a hidden tab does not look like a
+        /// skip).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        since_ms: Option<u64>,
     },
     /// A media element failed to load or decode in the host.
     #[serde(rename = "media_failed")]
@@ -1241,8 +1246,6 @@ pub struct Lightbox {
     pub base_held_media_ends: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub base_media_cut_seek: BTreeMap<String, CutSeekState>,
-    #[serde(skip)]
-    pub base_video_watch_progress: BTreeMap<String, VideoWatchProgress>,
 }
 
 /// Runtime-only contiguous playthrough progress for one video on the current slide.
@@ -1607,9 +1610,10 @@ pub struct PlayerState {
     /// Durable: `slide_id -> set of watched video object ids` (persisted in `cc3:` section 12).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub videos_watched: BTreeMap<String, BTreeSet<String>>,
-    /// Runtime-only: contiguous watch progress for videos on the current slide.
+    /// Runtime-only: contiguous watch progress per `slide_id -> video_id`,
+    /// kept for the whole session and cleared by restart.
     #[serde(skip)]
-    pub video_watch_progress: BTreeMap<String, VideoWatchProgress>,
+    pub video_watch_progress: BTreeMap<String, BTreeMap<String, VideoWatchProgress>>,
     /// Runtime-only: `slide_id -> set of video object ids that failed to load/decode`.
     #[serde(skip)]
     pub video_guard_failed: BTreeMap<String, BTreeSet<String>>,
@@ -2978,7 +2982,8 @@ impl<'c> Player<'c> {
     }
 
     /// The rule that decides when Next unlocks on the current slide.
-    fn next_rule(&self) -> NextRequirement {
+    #[must_use]
+    pub fn next_rule(&self) -> NextRequirement {
         self.effective_player().next_requires
     }
 

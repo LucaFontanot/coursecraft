@@ -477,11 +477,25 @@ impl<'a> Exporter<'a> {
         if self.exit {
             return;
         }
+        self.report_failed_videos(media, t);
+        if self.exit {
+            return;
+        }
         self.report_media_times(media, t);
         if self.exit {
             return;
         }
         self.finish_ended_media(audio_ended, media, t);
+    }
+
+    fn report_failed_videos(&mut self, media: &dyn ExportMedia, t: u64) {
+        for object in self.video.take_failed() {
+            let effects = self.player.handle(&Input::MediaFailed { object });
+            self.apply(&effects, media, t);
+            if self.exit {
+                return;
+            }
+        }
     }
 
     fn finish_ended_media(&mut self, mut ended: Vec<String>, media: &dyn ExportMedia, t: u64) {
@@ -534,7 +548,9 @@ impl<'a> Exporter<'a> {
         let Some(slide) = self.player.current_slide() else {
             return;
         };
-        for object in tracked_media_ids(slide) {
+        let watch_guard =
+            self.player.next_rule() == coursecraft_course::NextRequirement::VideosWatched;
+        for object in tracked_media_ids(slide, watch_guard) {
             if !self.player.is_media_playing(&object) {
                 continue;
             }
@@ -546,10 +562,12 @@ impl<'a> Exporter<'a> {
             let Some(ms) = position else {
                 continue;
             };
+            let duration_ms = self.video.duration_ms(&object);
             let effects = self.player.handle(&Input::MediaTime {
                 object,
                 at_ms: ms as f64,
-                duration_ms: None,
+                duration_ms,
+                since_ms: None,
             });
             self.apply(&effects, media, t);
             if self.exit {
@@ -632,10 +650,10 @@ impl<'a> Exporter<'a> {
     }
 }
 
-/// Media objects whose cues, trim end or removed parts need the runtime's
-/// clock (the runtime seeks over a removed part; the mixer and video track
-/// then follow exactly).
-pub(crate) fn tracked_media_ids(slide: &Slide) -> Vec<String> {
+/// Media objects whose cues, trim end, removed parts, or video-watch guard
+/// need the runtime's clock (the runtime seeks over a removed part; the mixer
+/// and video track then follow exactly).
+pub(crate) fn tracked_media_ids(slide: &Slide, watch_guard: bool) -> Vec<String> {
     slide
         .objects
         .iter()
@@ -644,7 +662,8 @@ pub(crate) fn tracked_media_ids(slide: &Slide) -> Vec<String> {
             ObjectKind::Video {
                 cues, trim, cuts, ..
             } => {
-                !cues.is_empty()
+                watch_guard
+                    || !cues.is_empty()
                     || trim.as_ref().is_some_and(|trim| trim.end_ms.is_some())
                     || !ClipMap::new(*trim, cuts, None).is_plain()
             }
@@ -751,6 +770,7 @@ pub(crate) struct VideoPlayback {
     width: u32,
     states: HashMap<String, VideoState>,
     frames: HashMap<String, Arc<VideoFrame>>,
+    failed: Vec<String>,
 }
 
 impl VideoPlayback {
@@ -759,7 +779,17 @@ impl VideoPlayback {
             width,
             states: HashMap::new(),
             frames: HashMap::new(),
+            failed: Vec::new(),
         }
+    }
+
+    pub(crate) fn take_failed(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.failed)
+    }
+
+    pub(crate) fn duration_ms(&self, object: &str) -> Option<u64> {
+        let dur = self.states.get(object)?.file.duration_ms();
+        (dur > 0).then_some(dur)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -792,23 +822,28 @@ impl VideoPlayback {
         self.stop(object);
         let Some(bytes) = media.bytes(src) else {
             warnings.push(format!("video {src} is missing; showing its poster"));
+            self.failed.push(object.to_owned());
             return;
         };
         if bytes.is_empty() {
             warnings.push(format!("video {src} is empty; showing its poster"));
+            self.failed.push(object.to_owned());
             return;
         }
         let suffix = crate::audio_mix::temp_suffix(src);
         let Ok(mut temp) = tempfile::Builder::new().suffix(&suffix).tempfile() else {
             warnings.push(format!("video {src} could not be prepared"));
+            self.failed.push(object.to_owned());
             return;
         };
         if temp.write_all(&bytes).is_err() {
             warnings.push(format!("video {src} could not be written"));
+            self.failed.push(object.to_owned());
             return;
         }
         let Ok(mut file) = VideoFile::open(temp.path()) else {
             warnings.push(format!("video {src} could not be opened"));
+            self.failed.push(object.to_owned());
             return;
         };
         file.set_max_width(self.width);

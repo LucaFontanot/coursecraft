@@ -2020,6 +2020,7 @@ fn media_time_past_trim_end_stops_and_fires_media_ends_once() {
         object: "aud_base1".into(),
         at_ms: 3000.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(
         has(&fx, &media_effect("aud_base1", MediaOp::Stop)),
@@ -2059,6 +2060,7 @@ fn media_time_before_trim_end_changes_nothing() {
         object: "aud_base1".into(),
         at_ms: 2000.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.is_empty(), "{fx:?}");
     assert!(p.is_media_playing("aud_base1"));
@@ -2074,6 +2076,7 @@ fn untrimmed_audio_ignores_media_time() {
         object: "aud_base1".into(),
         at_ms: 4000.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.is_empty(), "{fx:?}");
     assert!(p.is_media_playing("aud_base1"));
@@ -8630,6 +8633,7 @@ fn cue_fires_once_per_crossing_and_several_in_one_report_in_order() {
             object: "vid".into(),
             at_ms: 500.0,
             duration_ms: None,
+            since_ms: None,
         }))
         .is_empty()
     );
@@ -8638,6 +8642,7 @@ fn cue_fires_once_per_crossing_and_several_in_one_report_in_order() {
         object: "vid".into(),
         at_ms: 2500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(cue_effects(&fx), vec!["c1".to_owned(), "c2".to_owned()]);
     assert!(has(
@@ -8654,6 +8659,7 @@ fn cue_fires_once_per_crossing_and_several_in_one_report_in_order() {
             object: "vid".into(),
             at_ms: 2600.0,
             duration_ms: None,
+            since_ms: None,
         }))
         .is_empty()
     );
@@ -8662,6 +8668,7 @@ fn cue_fires_once_per_crossing_and_several_in_one_report_in_order() {
             object: "vid".into(),
             at_ms: 3100.0,
             duration_ms: None,
+            since_ms: None,
         })),
         vec!["c3".to_owned()]
     );
@@ -8680,6 +8687,7 @@ fn forward_seek_skips_cues_and_backward_seek_rearms_them() {
             object: "vid".into(),
             at_ms: 3100.0,
             duration_ms: None,
+            since_ms: None,
         }))
         .is_empty()
     );
@@ -8690,6 +8698,7 @@ fn forward_seek_skips_cues_and_backward_seek_rearms_them() {
             object: "vid".into(),
             at_ms: 1500.0,
             duration_ms: None,
+            since_ms: None,
         })),
         vec!["c1".to_owned()]
     );
@@ -8705,6 +8714,7 @@ fn replaying_the_slide_rearms_every_cue() {
             object: "vid".into(),
             at_ms: 1500.0,
             duration_ms: None,
+            since_ms: None,
         })),
         vec!["c1".to_owned()]
     );
@@ -8715,6 +8725,7 @@ fn replaying_the_slide_rearms_every_cue() {
             object: "vid".into(),
             at_ms: 1500.0,
             duration_ms: None,
+            since_ms: None,
         })),
         vec!["c1".to_owned()],
         "a fresh visit re-arms all cues"
@@ -8731,6 +8742,7 @@ fn a_pausing_cue_holds_the_video_and_play_media_resumes_without_refiring() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(cue_effects(&fx), vec!["c1".to_owned()]);
     assert_eq!(p.media_state("vid"), Some(MediaPlaybackState::PausedAtCue));
@@ -8748,6 +8760,7 @@ fn a_pausing_cue_holds_the_video_and_play_media_resumes_without_refiring() {
             object: "vid".into(),
             at_ms: 1010.0,
             duration_ms: None,
+            since_ms: None,
         }))
         .is_empty()
     );
@@ -8756,6 +8769,7 @@ fn a_pausing_cue_holds_the_video_and_play_media_resumes_without_refiring() {
             object: "vid".into(),
             at_ms: 2100.0,
             duration_ms: None,
+            since_ms: None,
         })),
         vec!["c2".to_owned()]
     );
@@ -8771,6 +8785,7 @@ fn the_learners_play_control_resumes_a_cue_hold_unless_the_layer_has_control() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     let fx = p.handle(&Input::PlayerResume);
     assert!(has(&fx, &media_effect("vid", MediaOp::Play)));
@@ -8785,6 +8800,7 @@ fn the_learners_play_control_resumes_a_cue_hold_unless_the_layer_has_control() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(p.state().visible_layers, vec!["l1".to_owned()]);
     let fx = p.handle(&Input::PlayerResume);
@@ -8815,6 +8831,7 @@ fn cue_progress_is_not_in_suspend_data_and_resume_keeps_the_same_pass() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
 
     // Saving the same session keeps cue progress in PlayerState, so the same
@@ -8830,6 +8847,7 @@ fn cue_progress_is_not_in_suspend_data_and_resume_keeps_the_same_pass() {
             object: "vid".into(),
             at_ms: 1600.0,
             duration_ms: None,
+            since_ms: None,
         }))
         .is_empty()
     );
@@ -8847,6 +8865,7 @@ fn cue_progress_is_not_in_suspend_data_and_resume_keeps_the_same_pass() {
             object: "vid".into(),
             at_ms: 1500.0,
             duration_ms: None,
+            since_ms: None,
         })),
         vec!["c1".to_owned()],
         "cues after the saved position are armed again"
@@ -8865,6 +8884,7 @@ fn preview_and_web_style_time_reports_produce_the_same_effects() {
             object: "vid".into(),
             at_ms,
             duration_ms: None,
+            since_ms: None,
         };
         assert_eq!(web.handle(&input), preview.handle(&input));
     }
@@ -8879,6 +8899,7 @@ fn media_time_on_a_non_video_warns_and_changes_nothing() {
         object: "play".into(),
         at_ms: 1000.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(warned(&fx));
     assert!(cue_effects(&fx).is_empty());
@@ -8886,6 +8907,7 @@ fn media_time_on_a_non_video_warns_and_changes_nothing() {
         object: "vid".into(),
         at_ms: f64::NAN,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(warned(&fx));
 }
@@ -12794,6 +12816,7 @@ fn video_cues_borrow_fires_pauses_and_seeks_backwards_correctly() {
         object: "vid".into(),
         at_ms: 600.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(has(
         &fx1,
@@ -12807,11 +12830,13 @@ fn video_cues_borrow_fires_pauses_and_seeks_backwards_correctly() {
         object: "vid".into(),
         at_ms: 100.0,
         duration_ms: None,
+        since_ms: None,
     });
     let fx2 = p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 600.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(has(
         &fx2,
@@ -12825,6 +12850,7 @@ fn video_cues_borrow_fires_pauses_and_seeks_backwards_correctly() {
         object: "vid".into(),
         at_ms: 1100.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(has(
         &fx3,
@@ -19398,6 +19424,7 @@ fn m68_s2_long_tick_preserves_paused_at_cue_video() {
         object: "vid".into(),
         at_ms: 600.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(p.media_state("vid"), Some(MediaPlaybackState::PausedAtCue));
 
@@ -20270,6 +20297,7 @@ fn m76_s4_toggle_media_resumes_held_cue() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(cue_effects(&fx), vec!["c1".to_owned()]);
     assert_eq!(p.media_state("vid"), Some(MediaPlaybackState::PausedAtCue));
@@ -20286,6 +20314,7 @@ fn m76_s4_toggle_media_resumes_held_cue() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(
         cue_effects(&fx).is_empty(),
@@ -20297,6 +20326,7 @@ fn m76_s4_toggle_media_resumes_held_cue() {
         object: "vid".into(),
         at_ms: 2500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(cue_effects(&fx), vec!["c2".to_owned()]);
 }
@@ -22326,6 +22356,7 @@ fn m112_s3_video_guard_holds_until_played_through_and_survives_revisit_and_repla
             object: "v1".into(),
             at_ms: 500.0,
             duration_ms: None,
+            since_ms: None,
         }
     );
 
@@ -22363,6 +22394,7 @@ fn m112_s3_video_guard_holds_until_played_through_and_survives_revisit_and_repla
                 object: "v1".into(),
                 at_ms: t as f64,
                 duration_ms: Some(10000),
+                since_ms: None,
             });
         }
         assert!(p.can_next(), "revisit={revisit:?}");
@@ -22395,6 +22427,7 @@ fn m112_s3_video_guard_holds_until_played_through_and_survives_revisit_and_repla
             object: "v1".into(),
             at_ms: t as f64,
             duration_ms: Some(10000),
+            since_ms: None,
         });
     }
     assert!(p.can_next());
@@ -22428,6 +22461,7 @@ fn m112_s3_video_guard_seek_ahead_does_not_count_rewind_resumes() {
         object: "v1".into(),
         at_ms: 1000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p2.handle(&Input::VideoSeek {
         object: "v1".into(),
@@ -22438,6 +22472,7 @@ fn m112_s3_video_guard_seek_ahead_does_not_count_rewind_resumes() {
         object: "v1".into(),
         at_ms: 9000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p2.handle(&Input::MediaEnded {
         object: "v1".into(),
@@ -22461,6 +22496,7 @@ fn m112_s3_video_guard_seek_ahead_does_not_count_rewind_resumes() {
             object: "v1".into(),
             at_ms: t as f64,
             duration_ms: Some(10000),
+            since_ms: None,
         });
     }
     assert!(
@@ -22476,11 +22512,13 @@ fn m112_s3_video_guard_seek_ahead_does_not_count_rewind_resumes() {
         object: "v1".into(),
         at_ms: 9000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p3.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 10000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     assert!(
         !p3.can_next(),
@@ -22495,12 +22533,14 @@ fn m112_s3_video_guard_seek_ahead_does_not_count_rewind_resumes() {
             object: "v1".into(),
             at_ms: t as f64,
             duration_ms: Some(10000),
+            since_ms: None,
         });
     }
     p4.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 9600.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p4.handle(&Input::VideoSeek {
         object: "v1".into(),
@@ -22529,12 +22569,14 @@ fn m112_s3_video_guard_stall_is_not_a_skip() {
         object: "v1".into(),
         at_ms: 8000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p.handle(&Input::Tick { ms: 2000 });
     p.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 10000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     assert!(
         p.can_next(),
@@ -22549,16 +22591,19 @@ fn m112_s3_video_guard_stall_is_not_a_skip() {
         object: "v1".into(),
         at_ms: 8000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p2.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 9500.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p2.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 10000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     assert!(
         !p2.can_next(),
@@ -22574,11 +22619,13 @@ fn m112_s3_video_guard_stall_is_not_a_skip() {
         object: "v1".into(),
         at_ms: 8000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p3.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 10000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     assert!(p3.can_next(), "2x speed stall allowance scales with speed");
 
@@ -22592,11 +22639,13 @@ fn m112_s3_video_guard_stall_is_not_a_skip() {
         object: "v1".into(),
         at_ms: 8000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     p4.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 10000.0,
         duration_ms: Some(10000),
+        since_ms: None,
     });
     assert!(!p4.can_next(), "paused wall time must not unlock a jump");
 }
@@ -22623,33 +22672,39 @@ fn m112_s3_video_guard_trims_cuts_and_2x_speed() {
         object: "v1".into(),
         at_ms: 2000.0,
         duration_ms: Some(12000),
+        since_ms: None,
     });
     p.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 3900.0,
         duration_ms: Some(12000),
+        since_ms: None,
     });
     // Report inside removed cut should not break frontier.
     p.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 5000.0,
         duration_ms: Some(12000),
+        since_ms: None,
     });
     // Jump cleanly across the cut at 2x speed (clip time 1900 -> 2200).
     p.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 6200.0,
         duration_ms: Some(12000),
+        since_ms: None,
     });
     p.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 8500.0,
         duration_ms: Some(12000),
+        since_ms: None,
     });
     p.handle(&Input::MediaTime {
         object: "v1".into(),
         at_ms: 9800.0,
         duration_ms: Some(12000),
+        since_ms: None,
     });
     assert!(
         p.can_next(),
@@ -22888,6 +22943,7 @@ fn m112_s3_cc3_videos_watched_roundtrip_and_compact() {
             object: "v1".into(),
             at_ms: t as f64,
             duration_ms: Some(10000),
+            since_ms: None,
         });
     }
     let saved = encode_suspend(&c, p.state());
@@ -22992,6 +23048,231 @@ fn m112_s3_cc3_videos_watched_roundtrip_and_compact() {
     );
     let big_decoded = decode_suspend(&big, &big_saved).expect("decode 100 video slides");
     assert_eq!(big_decoded.videos_watched.len(), 100);
+}
+
+#[test]
+fn m112_s3b_hidden_tab_since_ms_counts_and_short_jump_does_not() {
+    let c = m112_s3_video_course(serde_json::json!({
+        "id": "v1",
+        "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+    }));
+
+    // 1. 30 s hidden tab (Ticker capped at 1000 ms, host supplies since_ms = 30_000) counts.
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 1000 });
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 30_000.0,
+        duration_ms: Some(60_000),
+        since_ms: Some(30_000),
+    });
+    assert!(!p.can_next(), "halfway through 60s video");
+    p.handle(&Input::Tick { ms: 1000 });
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 60_000.0,
+        duration_ms: Some(60_000),
+        since_ms: Some(30_000),
+    });
+    assert!(
+        p.can_next(),
+        "two 30s hidden-tab intervals must count as watched"
+    );
+
+    // 2. 30 s jump in 1 s (since_ms = 1_000) does NOT count (external seek / skip).
+    let mut p2 = Player::new(&c).expect("player");
+    p2.handle(&Input::Start);
+    p2.handle(&Input::Tick { ms: 1000 });
+    p2.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 30_000.0,
+        duration_ms: Some(60_000),
+        since_ms: Some(1_000),
+    });
+    p2.handle(&Input::Tick { ms: 1000 });
+    p2.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 60_000.0,
+        duration_ms: Some(60_000),
+        since_ms: Some(30_000),
+    });
+    assert!(
+        !p2.can_next(),
+        "30s jump in 1s must break frontier and stay locked"
+    );
+
+    // 3. At 0.5x speed, 30 s jump in 30 s real time exceeds allowance (16,750 ms).
+    let mut p3 = Player::new(&c).expect("player");
+    p3.handle(&Input::Start);
+    p3.handle(&Input::SetSpeed { rate: 0.5 });
+    p3.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 30_000.0,
+        duration_ms: Some(60_000),
+        since_ms: Some(30_000),
+    });
+    p3.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 60_000.0,
+        duration_ms: Some(60_000),
+        since_ms: Some(60_000),
+    });
+    assert!(
+        !p3.can_next(),
+        "30s jump in 30s at 0.5x speed must not be credited"
+    );
+
+    // 4. Hostile since_ms: Some(0) falls back to tick wall counter and never panics.
+    let mut p4 = Player::new(&c).expect("player");
+    p4.handle(&Input::Start);
+    p4.handle(&Input::Tick { ms: 8000 });
+    p4.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 8000.0,
+        duration_ms: Some(8000),
+        since_ms: Some(0),
+    });
+    assert!(
+        p4.can_next(),
+        "since_ms: Some(0) must fall back to tick wall counter"
+    );
+}
+
+#[test]
+fn m112_s3b_video_watch_progress_survives_slide_revisit_and_clears_on_restart() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "vg-revisit-progress",
+        "title": "Revisit Progress",
+        "player": { "navigation": "free", "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Video Slide",
+                    "duration_ms": 5000,
+                    "revisit": "resume",
+                    "objects": [{
+                        "id": "v1",
+                        "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }, {
+                        "id": "rst",
+                        "kind": { "type": "button", "label": "Restart" },
+                        "frame": { "x": 0.0, "y": 200.0, "w": 80.0, "h": 30.0 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "click", "object": "rst" },
+                        "action": { "action": "restart_course" }
+                    }]
+                },
+                {
+                    "id": "s2",
+                    "title": "Other",
+                    "duration_ms": 1000,
+                    "objects": []
+                }
+            ]
+        }]
+    });
+    let c = Course::from_json(&json.to_string()).expect("course");
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+
+    // Watch 9 of 10 minutes (540,000 of 600,000 ms).
+    for step in 1..=18 {
+        p.handle(&Input::MediaTime {
+            object: "v1".into(),
+            at_ms: (step * 30_000) as f64,
+            duration_ms: Some(600_000),
+            since_ms: Some(30_000),
+        });
+    }
+    assert!(!p.can_next(), "still 1 minute left");
+
+    // Leave to s2, spend 60 s there, then return to s1.
+    p.handle(&Input::GoTo { slide: "s2".into() });
+    p.handle(&Input::Tick { ms: 60_000 });
+    p.handle(&Input::GoTo { slide: "s1".into() });
+    assert!(!p.can_next());
+
+    // Time spent on s2 must NOT count as wall allowance on s1 (jump to 590 s in 1 s stays locked).
+    let mut p_away = Player::resume(&c, p.state().clone()).expect("resume");
+    p_away.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 590_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(1_000),
+    });
+    p_away.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 600_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(10_000),
+    });
+    assert!(
+        !p_away.can_next(),
+        "time spent away on s2 must not credit a skip on s1"
+    );
+
+    // Continuing normally from 540 s to 600 s unlocks Next (progress survived leaving s1!).
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 540_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(0),
+    });
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 570_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(30_000),
+    });
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 600_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(30_000),
+    });
+    assert!(
+        p.can_next(),
+        "resuming from 9 of 10 minutes after leaving and returning must unlock Next"
+    );
+
+    // Restart clears session watch progress as well as watched marks.
+    p.handle(&Input::Click {
+        object: "rst".into(),
+    });
+    assert!(!p.can_next(), "restart must lock Next again");
+    assert_eq!(
+        p.state()
+            .video_watch_progress
+            .get("s1")
+            .and_then(|m| m.get("v1"))
+            .map(|e| e.furthest_clip_ms),
+        Some(0.0),
+        "restart must reset furthest_clip_ms to 0.0 (fresh autoplay on s1)"
+    );
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 540_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(1_000),
+    });
+    p.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 600_000.0,
+        duration_ms: Some(600_000),
+        since_ms: Some(60_000),
+    });
+    assert!(
+        !p.can_next(),
+        "after restart, jumping to 540s must not reuse pre-restart progress"
+    );
 }
 
 #[test]

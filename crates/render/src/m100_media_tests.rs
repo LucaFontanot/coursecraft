@@ -449,7 +449,12 @@ fn m100_s16d_held_failure_clears_on_end_and_slide_change() {
 
     backend.mark_failed("v", MediaFailure::LoadFailed);
     backend.mark_failed(BACKGROUND_AUDIO_ID, MediaFailure::AutoplayBlocked);
-    assert!(driver.poll(Some(&spy)).is_empty());
+    let polled: Vec<Input> = driver
+        .poll(Some(&spy))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(polled, vec![Input::MediaFailed { object: "v".into() }]);
     assert!(driver.issue().is_some());
 
     backend.mark_ended("w");
@@ -664,7 +669,13 @@ fn m100_s16e_missing_cued_desktop_video_ends_and_advances_slide() {
 
         let start = player.handle(&Input::Start);
         let followups = driver.apply(&player, &start, Some(&Missing));
-        assert_eq!(followups, vec![Input::MediaEnded { object: "v".into() }]);
+        assert_eq!(
+            followups,
+            vec![
+                Input::MediaFailed { object: "v".into() },
+                Input::MediaEnded { object: "v".into() },
+            ]
+        );
         assert!(driver.poll(Some(&Missing)).is_empty());
         assert!(driver.media_time_inputs(&player, 7000).is_empty());
 
@@ -762,7 +773,13 @@ fn m100_s16e_simulated_cued_video_ends_at_duration_or_trim_and_fails_without_eit
         let start = player.handle(&Input::Start);
         let followups = driver.apply(&player, &start, Some(&Ready));
         if expect_immediate_fail {
-            assert_eq!(followups, vec![Input::MediaEnded { object: "v".into() }]);
+            assert_eq!(
+                followups,
+                vec![
+                    Input::MediaFailed { object: "v".into() },
+                    Input::MediaEnded { object: "v".into() },
+                ]
+            );
             for input in followups {
                 let fx = player.handle(&input);
                 let _ = driver.apply(&player, &fx, Some(&Ready));
@@ -822,6 +839,7 @@ fn m109_s4_simulated_clock_skips_the_removed_part() {
             object: "v".to_owned(),
             at_ms: 3500.0,
             duration_ms: None,
+            since_ms: None,
         }],
         "the simulated clock jumps over the removed part"
     );
@@ -871,7 +889,16 @@ fn m100_s16e_retry_restores_trim_seek_and_settings() {
 
         let calls_before = backend.recorded_calls().len();
         backend.mark_failed("v", failure);
-        assert!(driver.poll(Some(&Ready)).is_empty());
+        let polled: Vec<Input> = driver
+            .poll(Some(&Ready))
+            .into_iter()
+            .filter_map(|s| driver.current_input(s))
+            .collect();
+        if failure == MediaFailure::LoadFailed {
+            assert_eq!(polled, vec![Input::MediaFailed { object: "v".into() }]);
+        } else {
+            assert!(polled.is_empty());
+        }
         assert_eq!(driver.issue(), Some(("v", failure)));
         assert!(driver.retry(&player, "v", Some(&Ready)).is_empty());
         assert_eq!(driver.issue(), None);
@@ -912,7 +939,16 @@ fn m100_s16e_retry_restores_trim_seek_and_settings() {
             },
         );
         backend.mark_failed("v", failure);
-        assert!(driver.poll(Some(&Ready)).is_empty());
+        let polled: Vec<Input> = driver
+            .poll(Some(&Ready))
+            .into_iter()
+            .filter_map(|s| driver.current_input(s))
+            .collect();
+        if failure == MediaFailure::LoadFailed {
+            assert_eq!(polled, vec![Input::MediaFailed { object: "v".into() }]);
+        } else {
+            assert!(polled.is_empty());
+        }
         assert!(driver.retry(&player, "v", Some(&Ready)).is_empty());
         assert_eq!(backend.position_ms("v"), Some(5500));
         assert_eq!(backend.object_volume("v"), Some(0.4));
@@ -934,7 +970,12 @@ fn m100_s16e_retry_restores_trim_seek_and_settings() {
     send(&mut player, &mut driver, Input::Start);
     let calls_before = backend.recorded_calls().len();
     backend.mark_failed("v", MediaFailure::LoadFailed);
-    assert!(driver.poll(Some(&Ready)).is_empty());
+    let polled: Vec<Input> = driver
+        .poll(Some(&Ready))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(polled, vec![Input::MediaFailed { object: "v".into() }]);
     assert!(driver.retry(&player, "v", Some(&Ready)).is_empty());
     let retry_calls = &backend.recorded_calls()[calls_before..];
     assert!(
@@ -1259,6 +1300,7 @@ fn m100_s16e_stale_cued_sim_ends_does_not_hang_next_slide_and_preserves_seek() {
             object: "v".into(),
             at_ms: 3500.0,
             duration_ms: None,
+            since_ms: None,
         }]
     );
 }

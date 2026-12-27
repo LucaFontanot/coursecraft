@@ -112,6 +112,7 @@ fn b5_1_lightbox_preserves_video_cues_and_jump_skips_spurious_play() {
         object: "vid".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.contains(&Effect::CueReached {
         object: "vid".into(),
@@ -145,6 +146,7 @@ fn b5_1_lightbox_preserves_video_cues_and_jump_skips_spurious_play() {
         object: "vid".into(),
         at_ms: 1600.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(
         !fx.iter()
@@ -155,6 +157,7 @@ fn b5_1_lightbox_preserves_video_cues_and_jump_skips_spurious_play() {
         object: "vid".into(),
         at_ms: 2100.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.contains(&Effect::CueReached {
         object: "vid".into(),
@@ -392,6 +395,7 @@ fn b5_3_playback_speed_carry_pause_and_seek() {
         object: "vid1".into(),
         at_ms: 2600.0,
         duration_ms: None,
+        since_ms: None,
     });
     let cue_ids: Vec<&str> = fx
         .iter()
@@ -410,12 +414,14 @@ fn b5_3_playback_speed_carry_pause_and_seek() {
         object: "vid1".into(),
         at_ms: 1500.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(p.variable("v_cue_fired"), Some(&Value::Number(1.0)));
     let fx = p.handle(&Input::MediaTime {
         object: "vid1".into(),
         at_ms: 2600.0,
         duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.contains(&Effect::CueReached {
         object: "vid1".into(),

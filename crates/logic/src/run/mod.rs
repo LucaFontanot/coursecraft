@@ -728,8 +728,9 @@ impl<'c> Player<'c> {
                 object,
                 at_ms,
                 duration_ms,
+                since_ms,
             } => {
-                if !self.media_time(object, *at_ms, *duration_ms, &mut q, out) {
+                if !self.media_time(object, *at_ms, *duration_ms, *since_ms, &mut q, out) {
                     return;
                 }
             }
@@ -2254,6 +2255,7 @@ impl<'c> Player<'c> {
         object: &str,
         at_ms: f64,
         duration_ms: Option<u64>,
+        since_ms: Option<u64>,
         q: &mut Queue,
         out: &mut Vec<Effect>,
     ) -> bool {
@@ -2289,7 +2291,7 @@ impl<'c> Player<'c> {
             return false;
         }
         if is_video {
-            self.record_video_watch_time(object, at_ms, &map);
+            self.record_video_watch_time(object, at_ms, &map, since_ms);
         }
         // The effective end ends the clip exactly like a natural end, but
         // cues up to it fire first, even when this one report steps over
@@ -2847,10 +2849,12 @@ impl<'c> Player<'c> {
         };
         self.st.media_cut_seek.remove(object);
         let clip_len = map.clip_length_ms().map(|len| len as f64);
+        let slide_id = self.slide().map(|s| s.id.clone());
         let already_at_end = clip_len.is_some_and(|len| {
-            self.st
-                .video_watch_progress
-                .get(object)
+            slide_id
+                .as_deref()
+                .and_then(|sid| self.st.video_watch_progress.get(sid))
+                .and_then(|m| m.get(object))
                 .is_some_and(|entry| entry.furthest_clip_ms + VIDEO_END_TOLERANCE_MS >= len)
         });
         let target_clip_ms = map
@@ -6285,12 +6289,16 @@ impl<'c> Player<'c> {
         // Any slide-timeline seek on a video updates its contiguous watch
         // frontier so scrubbing the slide seekbar forward never bypasses
         // `NextRequirement::VideosWatched`.
+        let slide_id = self.slide().map(|s| s.id.clone());
         for obj in objects {
             if !matches!(obj.kind, ObjectKind::Video { .. }) {
                 continue;
             }
             let tracked = self.st.media_playback.contains_key(&obj.id)
-                || self.st.video_watch_progress.contains_key(&obj.id);
+                || slide_id
+                    .as_deref()
+                    .and_then(|sid| self.st.video_watch_progress.get(sid))
+                    .is_some_and(|m| m.contains_key(&obj.id));
             let past_start = position > obj.timing.start_ms;
             if tracked || past_start {
                 let map = clip_map_of(obj, None);
@@ -6305,33 +6313,59 @@ impl<'c> Player<'c> {
         if wall_ms == 0 || self.st.reviewing_from.is_some() {
             return;
         }
+        let Some(slide_id) = self.slide().map(|s| s.id.as_str()) else {
+            return;
+        };
+        let Some(progress) = self.st.video_watch_progress.get_mut(slide_id) else {
+            return;
+        };
         let dt = f64::from(wall_ms);
         for (id, state) in &self.st.media_playback {
             if *state == MediaPlaybackState::Playing
-                && let Some(entry) = self.st.video_watch_progress.get_mut(id)
+                && let Some(entry) = progress.get_mut(id)
             {
                 entry.wall_since_report_ms += dt;
             }
         }
     }
 
+    pub(crate) fn reset_slide_video_watch_wall(&mut self) {
+        let Some(slide_id) = self.slide().map(|s| s.id.as_str()) else {
+            return;
+        };
+        if let Some(progress) = self.st.video_watch_progress.get_mut(slide_id) {
+            for entry in progress.values_mut() {
+                entry.wall_since_report_ms = 0.0;
+            }
+        }
+    }
+
     fn reset_video_watch_wall(&mut self, object: &str) {
-        if let Some(entry) = self.st.video_watch_progress.get_mut(object) {
+        let Some(slide_id) = self.slide().map(|s| s.id.as_str()) else {
+            return;
+        };
+        if let Some(entry) = self
+            .st
+            .video_watch_progress
+            .get_mut(slide_id)
+            .and_then(|m| m.get_mut(object))
+        {
             entry.wall_since_report_ms = 0.0;
         }
     }
 
     fn init_video_watch_fresh(&mut self, object: &str) {
-        let is_video = self
-            .slide()
-            .and_then(|s| s.object(object))
-            .is_some_and(|(obj, _)| matches!(obj.kind, ObjectKind::Video { .. }));
-        if !is_video {
+        let Some(slide_id) = self.slide().and_then(|s| {
+            let (obj, _) = s.object(object)?;
+            matches!(obj.kind, ObjectKind::Video { .. }).then(|| s.id.clone())
+        }) else {
             return;
-        }
+        };
         let entry = self
             .st
             .video_watch_progress
+            .entry(slide_id)
+            .or_default()
             .entry(object.to_owned())
             .or_default();
         entry.at_frontier = true;
@@ -6345,9 +6379,14 @@ impl<'c> Player<'c> {
         target_clip_ms: f64,
         clip_len_ms: Option<f64>,
     ) {
+        let Some(slide_id) = self.slide().map(|s| s.id.clone()) else {
+            return;
+        };
         let entry = self
             .st
             .video_watch_progress
+            .entry(slide_id)
+            .or_default()
             .entry(object.to_owned())
             .or_insert_with(|| crate::VideoWatchProgress {
                 at_frontier: true,
@@ -6363,7 +6402,13 @@ impl<'c> Player<'c> {
         entry.wall_since_report_ms = 0.0;
     }
 
-    fn record_video_watch_time(&mut self, object: &str, at_ms: f64, map: &ClipMap) {
+    fn record_video_watch_time(
+        &mut self,
+        object: &str,
+        at_ms: f64,
+        map: &ClipMap,
+        since_ms: Option<u64>,
+    ) {
         let Some(slide_id) = self.slide().map(|s| s.id.clone()) else {
             return;
         };
@@ -6390,6 +6435,8 @@ impl<'c> Player<'c> {
         let entry = self
             .st
             .video_watch_progress
+            .entry(slide_id.clone())
+            .or_default()
             .entry(object.to_owned())
             .or_insert_with(|| crate::VideoWatchProgress {
                 at_frontier: true,
@@ -6398,8 +6445,11 @@ impl<'c> Player<'c> {
         if let Some(len) = clip_len {
             entry.known_clip_len_ms = Some(len);
         }
-        let wall_allowance = entry.wall_since_report_ms * raw_speed * VIDEO_WALL_MARGIN_FACTOR
-            + VIDEO_FRONTIER_SLOP_MS;
+        let elapsed_ms = since_ms.map_or(entry.wall_since_report_ms, |s| {
+            entry.wall_since_report_ms.max(s as f64)
+        });
+        let wall_allowance =
+            elapsed_ms * raw_speed * VIDEO_WALL_MARGIN_FACTOR + VIDEO_FRONTIER_SLOP_MS;
         let step_allowance = fixed_allowance.max(wall_allowance);
         if clip_ms <= entry.furthest_clip_ms + VIDEO_FRONTIER_SLOP_MS {
             entry.at_frontier = true;
@@ -6437,7 +6487,8 @@ impl<'c> Player<'c> {
         let watched = self
             .st
             .video_watch_progress
-            .get(object)
+            .get(&slide_id)
+            .and_then(|m| m.get(object))
             .is_some_and(|entry| {
                 if !entry.at_frontier {
                     return false;
