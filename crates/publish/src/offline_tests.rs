@@ -84,7 +84,7 @@ fn the_worker_lists_the_packages_own_files_and_their_sizes() {
     let files = build(&hello(true), PackageStandard::Web);
     let expected: BTreeMap<String, usize> = files
         .iter()
-        .filter(|f| f.path != WORKER_PATH)
+        .filter(|f| f.path != WORKER_PATH && f.path != crate::PACKAGE_MARKER)
         .map(|f| (f.path.clone(), f.bytes.len()))
         .collect();
     assert_eq!(listed(&files), expected);

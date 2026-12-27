@@ -3552,6 +3552,51 @@ fn m53_b45_disk_cli_media_blocks_symlink_escape() {
     ));
 }
 
+/// The browser keeps a file only when it has the size the worker lists.
+#[test]
+fn an_offline_folder_holds_every_file_as_its_worker_lists_it() {
+    let scratch = scratch_dir("test-offline-folder");
+    let example =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course/course.json");
+    let mut course: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(example).expect("read")).expect("JSON");
+    course["editor"]["last_publish"] =
+        serde_json::json!({ "standard": "scorm12", "offline": true });
+    let course_path = scratch.join("course.json");
+    std::fs::write(&course_path, course.to_string()).expect("write course");
+    let player_dir = scratch.join("fake-player");
+    std::fs::create_dir_all(&player_dir).expect("create fake player dir");
+    std::fs::write(
+        player_dir.join("index.html"),
+        "<!doctype html><html><head></head></html>",
+    )
+    .expect("write fake index.html");
+    let out_dir = scratch.join("package");
+    let code = run(Cli {
+        cmd: Cmd::Publish {
+            course: course_path,
+            player: Some(player_dir),
+            out: None,
+            out_dir: Some(out_dir.clone()),
+            standard: StandardArg::Web,
+            language: None,
+            each_language: false,
+        },
+    })
+    .expect("run publish");
+    assert_eq!(code, ExitCode::SUCCESS);
+    let worker = std::fs::read_to_string(out_dir.join("coursecraft-offline.js")).expect("worker");
+    let (_, rest) = worker.split_once("const FILES = ").expect("list");
+    let sizes: std::collections::BTreeMap<String, u64> =
+        serde_json::from_str(rest.split_once(";\n").expect("end of list").0).expect("JSON");
+    assert!(sizes.contains_key("course.json"));
+    for (path, size) in sizes {
+        let found = std::fs::metadata(out_dir.join(&path)).expect(&path).len();
+        assert_eq!(found, size, "{path}");
+    }
+    let _ = std::fs::remove_dir_all(&scratch);
+}
+
 #[test]
 fn m54_i11_publish_out_dir_removes_stale_files_across_standard_switch() {
     let scratch = scratch_dir("test-m54-i11-stale-out-dir");

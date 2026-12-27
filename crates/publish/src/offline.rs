@@ -19,8 +19,9 @@ pub(crate) const WORKER_PATH: &str = "coursecraft-offline.js";
 /// The launch page's meta tag naming the build the worker belongs to.
 const META_NAME: &str = "coursecraft-offline";
 const WORKER: &str = include_str!("offline.js");
-/// Read by an LMS or a server, never by the page.
-const NOT_KEPT: [&str; 2] = ["cmi5.xml", "tincan.xml"];
+/// Read by an LMS, a server or the next publish, never by the page, which names its standard
+/// itself. A publish into a folder also writes the marker anew, with the list of its files.
+const NOT_KEPT: [&str; 3] = ["cmi5.xml", "tincan.xml", crate::PACKAGE_MARKER];
 
 /// Whether a package of `course` for `standard` works offline.
 pub(crate) fn wanted(course: &Course, standard: PackageStandard, for_review: bool) -> bool {
