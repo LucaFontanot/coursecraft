@@ -475,13 +475,12 @@ pub fn remove_unused(course: &mut Course) -> Vec<String> {
 /// component's translations as its own. Nothing of a part that is off stays,
 /// nor a language that translates only captions: its files are caption tracks.
 pub fn keep_shown_only(course: &mut Course) {
-    let mut languages = std::mem::take(&mut course.languages);
-    if languages.is_empty() {
+    if course.languages.is_empty() {
         return;
     }
     if course.has_component_data() {
         for text in following_texts(course) {
-            for language in &mut languages {
+            for language in &mut course.languages {
                 if let Some(stored) = language.texts.get(&text.from).cloned() {
                     language.texts.insert(text.id.clone(), stored);
                 } else {
@@ -493,15 +492,16 @@ pub fn keep_shown_only(course: &mut Course) {
     }
     // After the texts of copies are found: a copy with other tracks than its
     // component would no longer read as it.
-    course.languages = languages;
     apply_caption_parts(course);
+    course.languages.retain(CourseLanguage::is_offered);
+    // Listed while the course has its languages: the label of the list of
+    // languages is a text only then.
+    let sources: HashMap<String, String> = collect_units(course)
+        .iter()
+        .map(|unit| (unit.id.clone(), unit.marked()))
+        .collect();
     let mut languages = std::mem::take(&mut course.languages);
-    languages.retain(CourseLanguage::is_offered);
     {
-        let sources: HashMap<String, String> = collect_units(course)
-            .iter()
-            .map(|unit| (unit.id.clone(), unit.marked()))
-            .collect();
         let slots: HashMap<String, String> = language_media_slots(course)
             .into_iter()
             .map(|slot| (slot.id, slot.src.to_owned()))

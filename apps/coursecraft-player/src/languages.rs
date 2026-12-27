@@ -385,6 +385,55 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_in_a_course_file_keeps_its_components_translation() {
+        let mut two = course();
+        let clip = |id: &str| {
+            serde_json::json!({
+                "id": id, "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }, "description": "Said",
+                "kind": { "type": "audio", "src": "v.mp3", "captions": "v.vtt" }
+            })
+        };
+        let mut copy = clip("voice2");
+        copy["group"] = "g1".into();
+        let slide = &mut two.scenes[0].slides[0];
+        slide.objects.push(serde_json::from_value(copy).unwrap());
+        slide.component_copies = serde_json::from_value(serde_json::json!([
+            { "group": "g1", "component": "card", "parts": { "voice": "voice2" } }
+        ]))
+        .unwrap();
+        two.components = serde_json::from_value(serde_json::json!([
+            { "id": "card", "title": "Card", "objects": [clip("voice")] }
+        ]))
+        .unwrap();
+        let words = "component/card/object/voice/description";
+        coursecraft_format::languages::set_translation(&mut two, "it", words, Some("Detto"))
+            .unwrap();
+        let mut french = CourseLanguage::new("fr");
+        french.off = [
+            LanguagePart::Slides,
+            LanguagePart::Media,
+            LanguagePart::Player,
+        ]
+        .into();
+        french.media.insert(
+            "slide/s1/object/voice2/captions".to_owned(),
+            coursecraft_course::LanguageFile {
+                source: None,
+                src: "fr.vtt".to_owned(),
+            },
+        );
+        two.languages.push(french);
+        let text = two.to_json().unwrap();
+        let loaded = crate::load::parse_for_play(&text, "course.json").unwrap();
+        let mut playing = Playing::from_course(loaded.play, false).unwrap();
+        playing.offer_languages(loaded.authored.unwrap(), &["it".to_owned()]);
+        let object = &playing.player.course().scenes[0].slides[0].objects[0];
+        assert_eq!(object.description.as_deref(), Some("Detto"));
+        let tracks = object.kind.caption_tracks();
+        assert!(tracks.iter().any(|track| track.src == "fr.vtt"));
+    }
+
+    #[test]
     fn a_session_locale_is_read_as_a_tag() {
         assert_eq!(session_tag("it_IT.UTF-8").as_deref(), Some("it-IT"));
         assert_eq!(session_tag("C.UTF-8"), None);

@@ -481,3 +481,33 @@ fn a_part_comes_back_on_only_when_the_course_still_plays() {
     s.execute("language.update", &parts(json!(["player", "media"])))
         .unwrap();
 }
+
+#[test]
+fn a_course_shown_in_one_language_gets_further_ones_after_its_language_changes() {
+    let mut course = session().course;
+    course.languages[0].off = [coursecraft_course::LanguagePart::Slides].into();
+    let mut s = Session::new(course_in_language(&course, "fr").unwrap());
+    let shown = s.course.shown.clone();
+    assert!(shown.is_some());
+    let german = json!({ "language": "de" });
+    let refused = s.execute("language.add", &german).unwrap_err().to_string();
+    assert!(
+        refused.contains("change the course language first"),
+        "{refused}"
+    );
+
+    // The language sent along unchanged with another setting changes nothing.
+    let title = json!({ "title": "Other", "language": "fr" });
+    s.execute("course.update", &title).unwrap();
+    assert_eq!(s.course.shown, shown);
+
+    let before = s.course.clone();
+    s.execute("course.update", &json!({ "language": "en" }))
+        .unwrap();
+    assert_eq!(s.course.shown, None);
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.course, before);
+    s.execute("edit.redo", &json!({})).unwrap();
+    assert_eq!(s.course.shown, None);
+    s.execute("language.add", &german).unwrap();
+}

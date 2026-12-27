@@ -2370,7 +2370,8 @@ fn run_export_mp4(
             ));
         }
     }
-    let loaded = load_project_any(&course)?;
+    let mut loaded = load_project_any(&course)?;
+    coursecraft_course::apply_caption_parts(&mut loaded.course);
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -2484,7 +2485,8 @@ fn run_export_pdf(
     options: coursecraft_export::ReviewOptions,
 ) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
-    let loaded = load_project_any(&course)?;
+    let mut loaded = load_project_any(&course)?;
+    coursecraft_course::apply_caption_parts(&mut loaded.course);
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -2518,7 +2520,8 @@ fn run_export_docx(
     options: coursecraft_export::ReviewOptions,
 ) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
-    let loaded = load_project_any(&course)?;
+    let mut loaded = load_project_any(&course)?;
+    coursecraft_course::apply_caption_parts(&mut loaded.course);
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
     {

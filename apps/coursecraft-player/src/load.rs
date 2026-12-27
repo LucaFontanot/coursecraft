@@ -228,9 +228,11 @@ pub fn parse_for_play(text: &str, source: &str) -> Result<LoadedCourse, String> 
     if course.build_id.is_none() {
         course.build_id = Some(coursecraft_course::Course::derive_build_id(text, ""));
     }
-    // A package has these already; a course file played as written has not.
-    coursecraft_course::apply_caption_parts(&mut course);
     let authored = course.several_languages().then(|| course.clone());
+    // A package has these already; a course file played as written has not. The
+    // course as written goes without: a copy with other tracks than its component
+    // would no longer show the component's translations.
+    coursecraft_course::apply_caption_parts(&mut course);
     if course.masters_need_play() {
         course = course.for_play().into_owned();
     }

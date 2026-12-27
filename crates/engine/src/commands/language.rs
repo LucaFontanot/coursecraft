@@ -202,6 +202,12 @@ pub(super) fn language_add(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let tag = req::<String>(C, p, "language")?.trim().to_owned();
     free_tag(s, C, &tag)?;
+    if s.course.shown.is_some() {
+        return Err(EngineError::Invalid(
+            "this course shows one language of another course: change the course language first"
+                .to_owned(),
+        ));
+    }
     // Checked here too: a course that already had errors is not validated.
     if s.course.languages.len() >= MAX_COURSE_LANGUAGES {
         return Err(EngineError::Invalid(format!(

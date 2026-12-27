@@ -4,10 +4,10 @@
 
 use super::Ctx;
 use crate::{
-    Course, CourseLanguage, LanguagePart, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
-    MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
-    MAX_UNIT_ID_BYTES, is_language_tag_valid, is_safe_media_path, media_slot_role,
-    same_language_tag,
+    Course, CourseLanguage, LanguagePart, MAX_CAPTION_TRACKS, MAX_COURSE_LANGUAGES,
+    MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES,
+    MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES, is_language_tag_valid, is_safe_media_path,
+    media_slot_role, same_language_tag,
 };
 
 pub(super) fn check_languages<'a>(course: &'a Course, cx: &mut Ctx<'a>) {
@@ -61,6 +61,30 @@ pub(super) fn check_languages<'a>(course: &'a Course, cx: &mut Ctx<'a>) {
             check_texts(language, cx);
             check_media(language, cx);
         });
+    }
+    if !cx.skip_warnings {
+        warn_full_clips(course, cx);
+    }
+}
+
+/// Captions of a language with nothing else on become tracks of their clips,
+/// which hold only so many.
+fn warn_full_clips(course: &Course, cx: &mut Ctx<'_>) {
+    for clip in crate::caption_tracks::full_clips(course) {
+        let left_out: Vec<&str> = clip
+            .languages
+            .iter()
+            .map(|language| language.display_name())
+            .collect();
+        cx.warn_at(
+            "languages",
+            format!(
+                "object {:?} on slide {:?} has more than {MAX_CAPTION_TRACKS} caption languages beside its first captions: learners do not get {}",
+                clip.object,
+                clip.slide,
+                left_out.join(", ")
+            ),
+        );
     }
 }
 

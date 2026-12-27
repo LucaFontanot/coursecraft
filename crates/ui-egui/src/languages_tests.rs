@@ -170,3 +170,36 @@ fn a_captions_only_language_is_no_choice_and_its_captions_are_in_preview() {
     let (object, _) = preview.slide(&slide).unwrap().object(&sound).unwrap();
     assert_eq!(object.kind.caption_tracks()[0].src, "it.vtt");
 }
+
+#[test]
+fn an_export_of_the_main_language_leaves_out_captions_that_are_off() {
+    let (mut h, _) = harness();
+    let slide = h.editor.selection.slide.clone();
+    let added = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "audio", "src": "voice.mp3",
+                          "caption_tracks": [{ "src": "it.vtt", "language": "it" }] },
+                "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+            }),
+        )
+        .expect("adds a sound");
+    let sound = added["id"].as_str().expect("id").to_owned();
+    let first = |h: &TestHarness| {
+        let scope = coursecraft_course::PublishScope::default();
+        let course = h.editor.course_to_export(&scope).expect("exports");
+        let (object, _) = course.slide(&slide).unwrap().object(&sound).unwrap();
+        object.kind.captions_in(None).map(str::to_owned)
+    };
+    assert_eq!(first(&h).as_deref(), Some("it.vtt"));
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": ["slides", "media", "player"] }),
+        )
+        .expect("updates");
+    assert_eq!(first(&h), None);
+}

@@ -74,6 +74,7 @@ pub(super) fn course_update(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
     if let Some(v) = map.get("language") {
+        let before = s.course.language.clone();
         match v {
             Json::Null => s.course.language = None,
             Json::String(tag) => {
@@ -87,6 +88,11 @@ pub(super) fn course_update(s: &mut Session, p: &Json) -> Result<Json> {
                 }
             }
             _ => return Err(bad(C, "`language`: expected string or null")),
+        }
+        // The author says what the course is in now: it is no longer one
+        // shown in a language of another course.
+        if s.course.language != before {
+            s.course.shown = None;
         }
     }
     keep_valid(s, was_valid)?;

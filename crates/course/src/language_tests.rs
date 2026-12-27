@@ -310,3 +310,42 @@ fn a_clip_with_several_caption_tracks_shows_the_one_of_the_language() {
         "captions of another recording go"
     );
 }
+
+#[test]
+fn captions_a_clip_has_no_room_for_are_a_warning() {
+    let mut full = course(json!({}));
+    let slot = "slide/s1/object/clip/captions";
+    let file = LanguageFile {
+        source: None,
+        src: "more.vtt".to_owned(),
+    };
+    for i in 0..MAX_CAPTION_TRACKS {
+        let mut language = CourseLanguage::new(format!("it-x{i}"));
+        language.off = [
+            LanguagePart::Slides,
+            LanguagePart::Media,
+            LanguagePart::Player,
+        ]
+        .into();
+        language.media.insert(slot.to_owned(), file.clone());
+        full.languages.push(language);
+    }
+    let warnings = |course: &Course| -> Vec<String> {
+        let issues = course.validate().into_iter();
+        issues
+            .filter(|issue| issue.severity == Severity::Warning)
+            .map(|issue| issue.message)
+            .filter(|message| message.contains("caption"))
+            .collect()
+    };
+    assert_eq!(warnings(&full), Vec::<String>::new());
+    let mut last = full.languages[0].clone();
+    last.tag = "de".to_owned();
+    full.languages.push(last);
+    let found = warnings(&full);
+    assert_eq!(found.len(), 1, "{found:?}");
+    for part in ["\"clip\"", "\"s1\"", "15", "Deutsch"] {
+        assert!(found[0].contains(part), "{part}: {found:?}");
+    }
+    assert_eq!(errors(&full), Vec::<String>::new());
+}

@@ -15,9 +15,9 @@ use coursecraft_course::{
     BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, ComponentCopy, Course,
     CourseLanguage, EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer,
     MotionPath, NamedTextStyle, Object, ObjectKind, PlayerMenu, PlayerSettings, Question,
-    QuestionBank, QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size,
-    Slide, SlideCue, SlideCursor, SlidePlayerOverrides, StateDef, TextLevel, Theme,
-    TrackingSettings, Transition, Trigger, VariableDef,
+    QuestionBank, QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene,
+    ShownLanguage, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, StateDef, TextLevel,
+    Theme, TrackingSettings, Transition, Trigger, VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -1129,6 +1129,7 @@ pub(crate) struct CourseHeaderSnapshot {
     pub(crate) build_id: Option<String>,
     pub(crate) comments: Vec<Comment>,
     pub(crate) languages: Vec<CourseLanguage>,
+    pub(crate) shown: Option<ShownLanguage>,
 }
 
 impl CourseHeaderSnapshot {
@@ -1166,8 +1167,7 @@ impl CourseHeaderSnapshot {
             build_id,
             comments,
             languages,
-            // No command changes it.
-            shown: _,
+            shown,
         } = course;
         Self {
             schema_version: *schema_version,
@@ -1194,6 +1194,7 @@ impl CourseHeaderSnapshot {
             build_id: build_id.clone(),
             comments: comments.clone(),
             languages: languages.clone(),
+            shown: shown.clone(),
         }
     }
 
@@ -1224,6 +1225,7 @@ impl CourseHeaderSnapshot {
             build_id: s_build_id,
             comments: s_comments,
             languages: s_languages,
+            shown: s_shown,
         } = self;
         let Course {
             schema_version,
@@ -1256,8 +1258,7 @@ impl CourseHeaderSnapshot {
             build_id,
             comments,
             languages,
-            // No command changes it.
-            shown: _,
+            shown,
         } = course;
         *schema_version = s_schema_version;
         *id = s_id;
@@ -1283,6 +1284,7 @@ impl CourseHeaderSnapshot {
         *build_id = s_build_id;
         *comments = s_comments;
         *languages = s_languages;
+        *shown = s_shown;
     }
 }
 
@@ -1313,6 +1315,7 @@ pub(crate) struct CourseHeaderPatch {
     pub(crate) build_id: Option<Option<String>>,
     pub(crate) comments: Option<Vec<Comment>>,
     pub(crate) languages: Option<Vec<CourseLanguage>>,
+    pub(crate) shown: Option<Option<ShownLanguage>>,
 }
 
 impl CourseHeaderPatch {
@@ -1345,6 +1348,7 @@ impl CourseHeaderPatch {
             build_id: b_build_id,
             comments: b_comments,
             languages: b_languages,
+            shown: b_shown,
         } = before;
         let Course {
             schema_version: a_schema_version,
@@ -1377,8 +1381,7 @@ impl CourseHeaderPatch {
             build_id: a_build_id,
             comments: a_comments,
             languages: a_languages,
-            // No command changes it.
-            shown: _,
+            shown: a_shown,
         } = after;
 
         let mut changed = false;
@@ -1407,6 +1410,7 @@ impl CourseHeaderPatch {
             build_id: diff_field(b_build_id, a_build_id, &mut changed),
             comments: diff_field(b_comments, a_comments, &mut changed),
             languages: diff_field(b_languages, a_languages, &mut changed),
+            shown: diff_field(b_shown, a_shown, &mut changed),
         };
         changed.then_some(patch)
     }
@@ -1438,6 +1442,7 @@ impl CourseHeaderPatch {
             build_id: p_build_id,
             comments: p_comments,
             languages: p_languages,
+            shown: p_shown,
         } = self;
         let Course {
             schema_version,
@@ -1470,8 +1475,7 @@ impl CourseHeaderPatch {
             build_id,
             comments,
             languages,
-            // No command changes it.
-            shown: _,
+            shown,
         } = course;
         swap_if_some(p_schema_version, schema_version);
         swap_if_some(p_id, id);
@@ -1497,6 +1501,7 @@ impl CourseHeaderPatch {
         swap_if_some(p_build_id, build_id);
         swap_if_some(p_comments, comments);
         swap_if_some(p_languages, languages);
+        swap_if_some(p_shown, shown);
     }
 
     /// Rough heap + stack footprint in bytes for memory-budget diagnostics.
@@ -2348,8 +2353,7 @@ impl CourseDelta {
             build_id: b_build_id,
             comments: b_comments,
             languages: b_languages,
-            // No command changes it.
-            shown: _,
+            shown: b_shown,
         } = before;
 
         let header_snap = CourseHeaderSnapshot {
@@ -2377,6 +2381,7 @@ impl CourseDelta {
             build_id: b_build_id,
             comments: b_comments,
             languages: b_languages,
+            shown: b_shown,
         };
         let header_patch = CourseHeaderPatch::diff(header_snap, after);
 
@@ -4339,6 +4344,13 @@ mod tests {
         });
         // 10. language
         assert_header_field_roundtrip(&base, |c| c.language = Some("fr-CA".to_owned()));
+        assert_header_field_roundtrip(&base, |c| {
+            c.shown = Some(coursecraft_course::ShownLanguage {
+                tag: "fr".to_owned(),
+                slides: "en".to_owned(),
+                captions: "fr".to_owned(),
+            });
+        });
         // 11. strings
         assert_header_field_roundtrip(&base, |c| {
             c.strings.insert("play".to_owned(), "Lire".to_owned());
@@ -4855,6 +4867,7 @@ mod tests {
             editor: None,
             comments: None,
             languages: None,
+            shown: None,
         }));
         let valid_slide_delta = SlideDelta::Fields(Box::new(SlideFieldPatch {
             hide_from_menu: None,
@@ -5032,6 +5045,7 @@ mod tests {
                     editor: None,
                     comments: None,
                     languages: None,
+                    shown: None,
                 }),
                 slides: vec![
                     (

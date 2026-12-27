@@ -576,3 +576,69 @@ fn a_published_course_shows_the_same_in_every_language() {
         assert!(published.course_language("de").is_none());
     }
 }
+
+#[test]
+fn captions_become_tracks_everywhere_and_a_copy_keeps_its_components_words() {
+    let clip = |id: &str| {
+        json!({
+            "id": id, "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }, "description": "Said",
+            "kind": { "type": "audio", "src": "v.mp3", "captions": "v.vtt" }
+        })
+    };
+    let mut copy = clip("voice2");
+    copy["group"] = json!("g1");
+    let mut c = course(json!({
+        "id": "s1", "title": "Hello", "master": "m", "objects": [copy],
+        "layers": [{ "id": "more", "name": "More", "objects": [clip("over")] }],
+        "component_copies": [{ "group": "g1", "component": "card", "parts": { "voice": "voice2" } }]
+    }));
+    c.components = serde_json::from_value(
+        json!([{ "id": "card", "title": "Card", "objects": [clip("voice")] }]),
+    )
+    .unwrap();
+    c.masters = serde_json::from_value(
+        json!([{ "id": "m", "title": "Master", "objects": [clip("jingle")] }]),
+    )
+    .unwrap();
+    let words = "component/card/object/voice/description";
+    let own = "slide/s1/object/voice2/description";
+    assert_eq!(translated_text_id(&c, own).as_deref(), Some(words));
+    set_translation(&mut c, "it", words, Some("Detto")).unwrap();
+    let mut french = CourseLanguage::new("fr");
+    french.off = CAPTIONS_ONLY.into();
+    c.languages.push(french);
+    for slot in [
+        "slide/s1/object/voice2",
+        "slide/s1/object/over",
+        "master/m/object/jingle",
+    ] {
+        set_language_file(&mut c, "fr", &format!("{slot}/captions"), Some("fr.vtt")).unwrap();
+    }
+
+    keep_shown_only(&mut c);
+    let slide = &c.scenes[0].slides[0];
+    for object in [
+        &slide.objects[0],
+        &slide.layers[0].objects[0],
+        &c.masters[0].objects[0],
+    ] {
+        let tracks = object.kind.caption_tracks();
+        assert_eq!(tracks.len(), 1, "{}", object.id);
+        assert_eq!(tracks[0].src, "fr.vtt");
+    }
+    assert_eq!(c.languages[0].texts[own].text, "Detto");
+    let italian = course_in_language(&c, "it").unwrap();
+    let shown = &italian.scenes[0].slides[0].objects[0];
+    assert_eq!(shown.description.as_deref(), Some("Detto"));
+}
+
+#[test]
+fn the_translated_label_of_the_list_of_languages_is_published() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let id = "chrome/courseLanguage";
+    set_translation(&mut c, "it", id, Some("Scegli la lingua")).unwrap();
+    keep_shown_only(&mut c);
+    assert!(c.languages[0].texts.contains_key(id));
+    let italian = course_in_language(&c, "it").unwrap();
+    assert_eq!(italian.chrome_string("courseLanguage"), "Scegli la lingua");
+}

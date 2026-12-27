@@ -260,7 +260,7 @@ impl Editor {
         scope: &coursecraft_course::PublishScope,
         holds_all: bool,
     ) -> Result<Course, String> {
-        let course = self.session.course.scoped_for_publish(scope)?;
+        let mut course = self.session.course.scoped_for_publish(scope)?;
         let one = self.publish_language();
         // What is wrong in the main language is said by the publisher itself.
         if course.first_error().is_none() {
@@ -273,8 +273,13 @@ impl Editor {
                 return Err(problem.to_string());
             }
         }
-        let one = one.and_then(|tag| course_for_language_package(&course, tag));
-        Ok(one.unwrap_or(course))
+        if let Some(one) = one.and_then(|tag| course_for_language_package(&course, tag)) {
+            return Ok(one);
+        }
+        if !holds_all {
+            apply_caption_parts(&mut course);
+        }
+        Ok(course)
     }
 
     /// The one language to publish, while the course has several.
