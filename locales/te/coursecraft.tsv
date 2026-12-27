@@ -12,6 +12,7 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 మరియు 
+	 kg	 kg
 	 min	 నిమి
 	 ms	 ms
 	 or 	 లేదా 
@@ -156,6 +157,7 @@
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	ఒకసారి డౌన్‌లోడ్ చేసుకున్నాక అకౌంట్ లేకుండా, ఇంటర్నెట్ లేకుండానే ఈ కంప్యూటర్‌లో పని చేసే ఉచిత, సహజమైన వాయిస్. ఇది ఆడియోను రియల్ టైమ్ కంటే కొంచెం నెమ్మదిగా తయారు చేస్తుంది.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	స్నేహపూర్వక లుక్: క్రీమ్ పేజీలు, మృదువైన గుండ్రని ఆకారాలు, రెండు వెచ్చని యాక్సెంట్ రంగులు.
 	A labelled dot with a short note.	చిన్న నోట్ ఉన్న లేబుల్ చుక్క.
+	A language translates at least one thing. Remove the language instead.	ప్రతి భాషలో కనీసం ఒక్కటైనా అనువాదం అవుతుంది. ఏదీ వద్దనుకుంటే భాషను తీసివేయండి.
 	A lightbox cannot show the slide it is on	లైట్‌బాక్స్ తాను ఉన్న స్లైడ్‌నే చూపలేదు
 	A linked spotlight's holes follow its objects	లింక్ చేసిన స్పాట్‌లైట్ కటౌట్‌లు దాని ఆబ్జెక్ట్‌లతో పాటు కదులుతాయి
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	లాక్ చేసిన ఆబ్జెక్ట్‌ను అన్‌లాక్ చేసే వరకు కదిలించలేరు, సైజ్ మార్చలేరు, తిప్పలేరు, ఫ్లిప్ చేయలేరు, టెక్స్ట్ సవరించలేరు, తొలగించలేరు.
@@ -231,6 +233,7 @@
 	Accent 6	యాక్సెంట్ 6
 	Accent colour	యాక్సెంట్ రంగు
 	Accents	యాక్సెంట్‌లు
+	Accepted answer	అంగీకరించే జవాబు
 	Accepted answers	అంగీకరించే జవాబులు
 	Accepted answers, one per line:	అంగీకరించే జవాబులు, లైన్‌కు ఒకటి:
 	Accessibility	యాక్సెసిబిలిటీ
@@ -442,6 +445,7 @@
 	All shapes	అన్ని ఆకారాలు
 	All slides ({total})	అన్ని స్లైడ్‌లు ({total})
 	All statuses	అన్ని స్టేటస్‌లు
+	All that is read on the slides, with questions and alternative texts.	ప్రశ్నలు, ప్రత్యామ్నాయ టెక్స్ట్‌లతో సహా స్లైడ్‌లలో చదివేదంతా.
 	All triggers	అన్ని ట్రిగ్గర్‌లు
 	All triggers in the course	కోర్సులోని అన్ని ట్రిగ్గర్‌లు
 	All {gallery}	అన్ని {gallery}
@@ -480,6 +484,7 @@
 	Already using the default text	ఇప్పటికే డిఫాల్ట్ టెక్స్ట్ వాడుతోంది
 	Also download word-timing helper (about {size}) for Sync to narration with a script	స్క్రిప్ట్‌తో నరేషన్‌కు సింక్ చేయడానికి పదాల టైమింగ్ హెల్పర్ కూడా డౌన్‌లోడ్ చేయి (సుమారు {size})
 	Also send xAPI statements to an LRS	LRSకి xAPI స్టేట్‌మెంట్‌లు కూడా పంపు
+	Also texts already translated	ఇప్పటికే అనువదించిన టెక్స్ట్‌లు కూడా
 	Alt	Alt
 	Alt + Drag	Alt + లాగు
 	Alt text	ఆల్ట్ టెక్స్ట్
@@ -509,6 +514,7 @@
 	Animations…	యానిమేషన్లు…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	మరో క్లిప్ (“{src}”) ఇప్పుడు ట్రాన్‌స్క్రైబ్ అవుతోంది. అది పూర్తయ్యే వరకు ఆగండి లేదా ముందు రద్దు చేయండి.
 	Another colour	మరో రంగు
+	Another language	మరో భాష
 	Another variable	మరో వేరియబుల్
 	Answered and given feedback as usual, but adds nothing to the quiz score	మామూలుగానే జవాబిచ్చి ఫీడ్‌బ్యాక్ పొందుతారు, కానీ క్విజ్ స్కోర్‌కు ఏమీ కలవదు
 	Answers	జవాబులు
@@ -545,6 +551,7 @@
 	Apply layout	లేఅవుట్ అప్లై చేయి
 	Apply master	మాస్టర్ అప్లై చేయి
 	Apply media edits	మీడియా మార్పులు అప్లై చేయి
+	Apply or close the AI translation into {language} first	ముందు {language} భాషలోకి AI అనువాదాన్ని అప్లై చేయండి లేదా మూసివేయండి
 	Apply or manage named text styles for consistent typography.	ఒకేలాంటి టైపోగ్రఫీ కోసం పేరున్న టెక్స్ట్ స్టైల్స్‌ను అప్లై చేయండి లేదా మేనేజ్ చేయండి.
 	Apply order	క్రమం అప్లై చేయి
 	Apply shadow or bevel effects to the selected button.	ఎంచుకున్న బటన్‌కు నీడ లేదా బెవెల్ ఎఫెక్ట్‌లు అప్లై చేయండి.
@@ -626,6 +633,7 @@
 	Automatic (completion stays)	ఆటోమేటిక్ (పూర్తయింది అలాగే ఉంటుంది)
 	Automatic (quiz result wins)	ఆటోమేటిక్ (క్విజ్ ఫలితమే ముఖ్యం)
 	Automatic (system)	ఆటోమేటిక్ (సిస్టమ్)
+	Automatic colour	ఆటోమేటిక్ రంగు
 	Automatic marker label position	ఆటోమేటిక్ మార్కర్ లేబుల్ స్థానం
 	Automatic marker label width	ఆటోమేటిక్ మార్కర్ లేబుల్ వెడల్పు
 	Automatic means the seekbar controls this layer only if it pauses the base timeline.	ఆటోమేటిక్ అంటే ఈ లేయర్ బేస్ టైమ్‌లైన్‌ను పాజ్ చేస్తేనే సీక్‌బార్ దీన్ని కంట్రోల్ చేస్తుంది.
@@ -758,6 +766,7 @@
 	Button Icons	బటన్ ఐకాన్లు
 	Button Styles	బటన్ స్టైల్స్
 	Button Tools	బటన్ టూల్స్
+	Button label	బటన్ లేబుల్
 	Button set	బటన్ సెట్
 	Button text style is shared by all states	బటన్ టెక్స్ట్ స్టైల్ అన్ని స్టేట్‌లకూ ఒకటే
 	Buttons	బటన్‌లు
@@ -810,6 +819,7 @@
 	Captions from transcript…	ట్రాన్‌స్క్రిప్ట్ నుండి క్యాప్షన్‌లు…
 	Captions in another language	మరో భాషలో క్యాప్షన్‌లు
 	Captions need an API endpoint	క్యాప్షన్‌లకు API ఎండ్‌పాయింట్ కావాలి
+	Captions of sound and video, and slide notes shown as transcript.	ఆడియో, వీడియోల క్యాప్షన్‌లు, ట్రాన్‌స్క్రిప్ట్‌గా చూపించే స్లైడ్ నోట్స్.
 	Captions removed	క్యాప్షన్‌లు తీసేశాం
 	Captions saved	క్యాప్షన్‌లు సేవ్ అయ్యాయి
 	Captions…	క్యాప్షన్‌లు…
@@ -925,6 +935,7 @@
 	Choose a file…	ఒక ఫైల్ ఎంచుకో…
 	Choose a font family for the selected text.	ఎంచుకున్న టెక్స్ట్ కోసం ఫాంట్ ఎంచుకోండి.
 	Choose a hotspot image.	ఒక హాట్‌స్పాట్ చిత్రం ఎంచుకోండి.
+	Choose a language	ఒక భాషను ఎంచుకోండి
 	Choose a layer	లేయర్ ఎంచుకోండి
 	Choose a marker	మార్కర్ ఎంచుకోండి
 	Choose a model.	ఒక మోడల్ ఎంచుకోండి.
@@ -946,12 +957,14 @@
 	Choose an image	చిత్రాన్ని ఎంచుకోండి
 	Choose an object	ఆబ్జెక్ట్ ఎంచుకోండి
 	Choose at least one slide master or design.	కనీసం ఒక స్లైడ్ మాస్టర్ లేదా డిజైన్ ఎంచుకోండి.
+	Choose at least one thing to translate	అనువదించడానికి కనీసం ఒక్కటైనా ఎంచుకోండి
 	Choose at most 20 drop targets.	గరిష్ఠంగా 20 డ్రాప్ టార్గెట్‌లు ఎంచుకోండి.
 	Choose each place from a list	ప్రతి స్థానాన్ని జాబితా నుండి ఎంచుకోండి
 	Choose file…	ఫైల్ ఎంచుకో…
 	Choose folder…	ఫోల్డర్ ఎంచుకో…
 	Choose how values and axis ticks are formatted.	విలువలు మరియు యాక్సిస్ అంకెలు ఎలా కనిపించాలో ఎంచుకోండి.
 	Choose image…	చిత్రాన్ని ఎంచుకో…
+	Choose it in the list, or type its tag beside it.	జాబితాలో ఎంచుకోండి, లేదా పక్కన దాని కోడ్ టైప్ చేయండి.
 	Choose or create heading and body font pairs for this theme.	ఈ థీమ్‌కు హెడింగ్, బాడీ ఫాంట్ జంటలను ఎంచుకోండి లేదా తయారు చేయండి.
 	Choose or customise the colour palette for this theme.	ఈ థీమ్ రంగుల ప్యాలెట్ ఎంచుకోండి లేదా మార్చుకోండి.
 	Choose or customise the theme colour palette.	థీమ్ రంగుల ప్యాలెట్ ఎంచుకోండి లేదా మార్చుకోండి.
@@ -1028,6 +1041,7 @@
 	Close (Esc)	మూసివేయి (Esc)
 	Close Feedback Layouts	ఫీడ్‌బ్యాక్ లేఅవుట్‌లు మూసేయి
 	Close Master View	మాస్టర్ వ్యూ మూసేయి
+	Close and lose	మూసివేసి కోల్పో
 	Close and reopen	మూసి మళ్లీ తెరువు
 	Close component	కాంపోనెంట్ మూసివేయి
 	Close feedback layouts	ఫీడ్‌బ్యాక్ లేఅవుట్‌లు మూసివేయి
@@ -1183,6 +1197,7 @@
 	Copy the selected object's format. Double-click to keep it on.	ఎంచుకున్న ఆబ్జెక్ట్ ఫార్మాట్ కాపీ చేయండి. ఆన్‌లో ఉంచడానికి డబుల్-క్లిక్ చేయండి.
 	Copy the selected objects or text to the clipboard.	ఎంచుకున్న ఆబ్జెక్ట్‌లు లేదా టెక్స్ట్‌ను క్లిప్‌బోర్డ్‌కు కాపీ చేయండి.
 	Copy the selected slides to the clipboard.	ఎంచుకున్న స్లైడ్‌లను క్లిప్‌బోర్డ్‌కు కాపీ చేయండి.
+	Copy the table to paste it into a spreadsheet	స్ప్రెడ్‌షీట్‌లో పేస్ట్ చేయడానికి పట్టికను కాపీ చేయి
 	Copy to clipboard	క్లిప్‌బోర్డ్‌కు కాపీ చేయి
 	Copyright	కాపీరైట్
 	Corner	మూల ఆకారం
@@ -1793,6 +1808,7 @@
 	Every text on a known background is readable.	తెలిసిన నేపథ్యంపై ఉన్న ప్రతి టెక్స్ట్ చదవగలిగేలా ఉంది.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	ప్రాపర్టీస్ › ఆబ్జెక్ట్ › టెక్స్ట్‌లో అన్ని టెక్స్ట్ సెట్టింగ్‌లు: ఫాంట్, పేరా, టెక్స్ట్ బాక్స్. టెక్స్ట్ సవరించేటప్పుడు దానంతట అదే తెరుచుకుంటుంది.
 	Every trigger of the course in one list: find, open, turn off or delete many at once.	కోర్సులోని ప్రతి ట్రిగ్గర్ ఒకే జాబితాలో: ఒకేసారి అనేకం కనుగొనండి, తెరవండి, ఆఫ్ చేయండి లేదా తొలగించండి.
+	Everything	అంతా
 	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	స్లైడ్‌లపై ఉన్నవన్నీ ఉంచవచ్చు. రంగులు, ఫాంట్‌లు, స్థానాలు, ప్లేయర్ LMSపై ఆధారపడతాయి.
 	Exactly	ఖచ్చితంగా
 	Exceeds course slide count ({total}); completes when all slides are viewed.	కోర్సు స్లైడ్ సంఖ్య ({total}) కంటే ఎక్కువ; అన్ని స్లైడ్‌లు చూశాక పూర్తవుతుంది.
@@ -2249,6 +2265,7 @@
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) ఫైల్ ఇంపోర్ట్ చేయి
 	Import PowerPoint…	PowerPoint ఇంపోర్ట్ చేయి…
 	Import an existing SCORM package as a new project.	ఉన్న SCORM ప్యాకేజ్‌ను కొత్త ప్రాజెక్ట్‌గా ఇంపోర్ట్ చేయండి.
+	Import and export	ఇంపోర్ట్, ఎక్స్‌పోర్ట్
 	Import anyway	అయినా ఇంపోర్ట్ చేయి
 	Import feedback…	ఫీడ్‌బ్యాక్ ఇంపోర్ట్ చేయి…
 	Import picture…	చిత్రం ఇంపోర్ట్ చేయి…
@@ -2479,6 +2496,7 @@
 	Keep at least one question type selected	కనీసం ఒక ప్రశ్న రకం ఎంచుకుని ఉంచండి
 	Keep both	రెండూ ఉంచు
 	Keep each credit line under 200 characters	ప్రతి క్రెడిట్ లైన్ 200 అక్షరాల లోపు ఉంచండి
+	Keep editing	సవరించడం కొనసాగించు
 	Keep only selection	ఎంచుకున్నది మాత్రమే ఉంచు
 	Keep other layers visible	ఇతర లేయర్‌లు కనిపిస్తూనే ఉంచు
 	Keep picture's shape	చిత్రం ఆకారం ఉంచు
@@ -2517,7 +2535,9 @@
 	Label width	లేబుల్ వెడల్పు
 	Lagoon	లగూన్
 	Language	భాష
+	Language shown: {language}	చూపిస్తున్న భాష: {language}
 	Languages	భాషలు
+	Languages and Captions	భాషలు, క్యాప్షన్‌లు
 	Laptop	ల్యాప్‌టాప్
 	Large download and slower; rough word times that the helper then sharpens.	పెద్ద డౌన్‌లోడ్, కొంచెం నెమ్మది; సుమారుగా పదాల టైమింగ్ ఇస్తుంది, ఆ తర్వాత హెల్పర్ దాన్ని కచ్చితంగా సరిచేస్తుంది.
 	Large download; fast for its size, with rough word times the helper sharpens.	పెద్ద డౌన్‌లోడ్; దాని సైజుతో పోలిస్తే వేగంగా పని చేస్తుంది, సుమారుగా ఇచ్చే పదాల టైమింగ్‌ను హెల్పర్ సరిచేస్తుంది.
@@ -2569,6 +2589,7 @@
 	Learners can open the slides they have already seen.	లెర్నర్లు ఇప్పటికే చూసిన స్లైడ్‌లను మాత్రమే తెరవగలరు.
 	Learners can play the slide slower or faster.	లెర్నర్లు స్లైడ్‌ను నెమ్మదిగా లేదా వేగంగా ప్లే చేయగలరు.
 	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	లెర్నర్లు ఇప్పటికీ మెనూ నుండి వేరే స్లైడ్ ఎంచుకోవచ్చు. దీన్ని ఆపడానికి "నావిగేషన్"ను "పరిమితం"గా పెట్టండి.
+	Learners choose among these languages. What is not translated shows the main language.	లెర్నర్‌లు ఈ భాషల నుండి ఎంచుకుంటారు. అనువదించనిది ప్రధాన భాషలో కనిపిస్తుంది.
 	Learners click {picture}; edit the regions in the Question panel.	లెర్నర్‌లు {picture} పై క్లిక్ చేస్తారు; ప్రాంతాలను ప్రశ్న ప్యానెల్‌లో సవరించండి.
 	Learners type their own answer. It is not graded.	లెర్నర్‌లు సొంత జవాబు టైప్ చేస్తారు. దానికి గ్రేడ్ ఇవ్వరు.
 	Learners without {family} will see Inter.	{family} లేని లెర్నర్‌లకు Inter కనిపిస్తుంది.
@@ -2688,6 +2709,7 @@
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	మాగ్నెటిక్ డిస్క్
 	Magnifier	భూతద్దం
+	Main language	ప్రధాన భాష
 	Make	తయారు చేయి
 	Make Narration Again…	నరేషన్ మళ్లీ తయారు చేయి…
 	Make a menu of your own	మీ సొంత మెనూ తయారు చేయి
@@ -2797,6 +2819,7 @@
 	Menu access	మెనూ యాక్సెస్
 	Menu navigation is disabled on this slide.	ఈ స్లైడ్‌లో మెనూ నావిగేషన్ ఆఫ్‌లో ఉంది.
 	Menu text	మెనూ టెక్స్ట్
+	Menu, titles, buttons and labels, glossary and resources.	మెనూ, టైటిల్స్, బటన్‌లు, లేబుల్‌లు, గ్లాసరీ, రిసోర్సెస్.
 	Merge	మెర్జ్ చేయి
 	Merge Cells	గడులను కలుపు
 	Merge down	కిందికి కలుపు
@@ -3151,6 +3174,8 @@
 	Not scored yet	ఇంకా స్కోర్ లేదు
 	Not set	సెట్ చేయలేదు
 	Not shown: an object on the slide draws this answer	చూపం: స్లైడ్‌లోని ఆబ్జెక్ట్ ఈ జవాబును చూపిస్తుంది
+	Not stored in {parts}: {count}	సేవ్ కానివి ({parts}): {count}
+	Not stored, for a language the course no longer has: {count}	కోర్సులో ఇప్పుడు లేని భాషకు సంబంధించి సేవ్ కానివి: {count}
 	Not supported: 	సపోర్ట్ లేదు: 
 	Not supported: {detail}	సపోర్ట్ లేదు: {detail}
 	Notched right arrow	నాచ్ కుడి బాణం
@@ -3169,6 +3194,7 @@
 	Nothing would change: the course already has this look.	ఏమీ మారదు: కోర్సుకు ఇప్పటికే ఈ రూపం ఉంది.
 	Notification	నోటిఫికేషన్
 	Now	ఇప్పుడు
+	Now only clips have captions in this language. The first change adds it to the course.	ప్రస్తుతం క్లిప్‌లకు మాత్రమే ఈ భాషలో క్యాప్షన్‌లు ఉన్నాయి. మొదటి మార్పు ఈ భాషను కోర్సుకు జోడిస్తుంది.
 	Nudge / move clip parts (Shift: larger)	క్లిప్ భాగాలు కొంచెం జరుపు (Shift: ఎక్కువ)
 	Number	సంఖ్య
 	Number Format	సంఖ్య ఫార్మాట్
@@ -3244,7 +3270,9 @@
 	One way takes {seconds} s	ఒక దిశకు {seconds} సె పడుతుంది
 	Only a relative path can move on: turn Relative on	సాపేక్ష పాత్ మాత్రమే ముందుకు కదలగలదు: రిలేటివ్‌ను ఆన్ చేయండి
 	Only available for Tablet or Phone	టాబ్లెట్ లేదా ఫోన్‌కు మాత్రమే
+	Only clips have captions in this language. Remove them in the clip's properties.	క్లిప్‌లకు మాత్రమే ఈ భాషలో క్యాప్షన్‌లు ఉన్నాయి. వాటిని క్లిప్ ప్రాపర్టీస్‌లో తీసివేయండి.
 	Only if a condition is true	ఒక షరతు నిజమైతే మాత్రమే
+	Only its captions are translated: the slides look the same	దీని క్యాప్షన్‌లు మాత్రమే అనువదించబడ్డాయి: స్లైడ్‌లు అలాగే కనిపిస్తాయి
 	Only multiple choice and true/false questions have feedback by choice	మల్టిపుల్ చాయిస్, నిజం/అబద్ధం ప్రశ్నలకు మాత్రమే ఎంపిక వారీ ఫీడ్‌బ్యాక్ ఉంటుంది
 	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	ఆకారాలు, బటన్‌లు, చిత్రాలు, పట్టికలు, మూసిన డ్రాయింగ్‌లకు మాత్రమే లోపలి నీడ ఉంటుంది
 	Only texts and buttons can hold one. The learner picks the objects themselves	టెక్స్ట్‌లు, బటన్‌లు మాత్రమే ఒకదాన్ని కలిగి ఉండగలవు. లెర్నర్ ఆబ్జెక్ట్‌లనే ఎంచుకుంటారు
@@ -3382,7 +3410,9 @@
 	Package size: {before} → about {after}	ప్యాకేజ్ సైజ్: {before} → దాదాపు {after}
 	Package size: {size}	ప్యాకేజ్ సైజ్: {size}
 	Padding	ప్యాడింగ్
+	Pair left	జతలో ఎడమ వైపు
 	Pair prompts on the left with matching items on the right.	ఎడమ వైపు ఉన్నవాటిని కుడి వైపు సరిపోయే ఐటమ్‌లతో జత చేయండి.
+	Pair right	జతలో కుడి వైపు
 	Pairs	జతలు
 	Palette	ప్యాలెట్
 	Pan canvas	కాన్వాస్ జరుపు
@@ -3531,9 +3561,11 @@
 	Picture:	చిత్రం:
 	Picture: {src}	చిత్రం: {src}
 	Pictures	చిత్రాలు
+	Pictures and media	చిత్రాలు, మీడియా
 	Pictures or media on “{name}” whose file is missing	“{name}”లో ఫైల్ లేని చిత్రాలు లేదా మీడియా
 	Pictures with transparency never become JPEG	ట్రాన్స్‌పరెన్సీ ఉన్న చిత్రాలు ఎప్పుడూ JPEG గా మారవు
 	Pictures, sound and video	చిత్రాలు, ధ్వని, వీడియో
+	Pictures, sound, video and the covers of videos.	చిత్రాలు, ఆడియో, వీడియో, వీడియోల కవర్‌లు.
 	Picture…	చిత్రం…
 	Pie	పై ఆకారం
 	Pie and doughnut charts have no axes	పై మరియు డోనట్ చార్ట్‌లకు యాక్సిస్‌లు ఉండవు
@@ -3693,6 +3725,7 @@
 	Question bank {title}	ప్రశ్నల బ్యాంక్ {title}
 	Question banks	ప్రశ్నల బ్యాంక్‌లు
 	Question circle	ప్రశ్న వృత్తం
+	Question prompt	ప్రశ్న టెక్స్ట్
 	Question slides from a spreadsheet.	స్ప్రెడ్‌షీట్ నుండి ప్రశ్న స్లైడ్‌లు.
 	Question text	ప్రశ్న టెక్స్ట్
 	Question type	ప్రశ్న రకం
@@ -3740,6 +3773,9 @@
 	Read-only variables the player keeps up to date	ప్లేయర్ అప్‌డేట్ చేస్తూ ఉండే, చదవడానికి మాత్రమే వేరియబుల్‌లు
 	Reading direction	చదివే దిశ
 	Reading part {part} of {total}	{total} లో {part}వ భాగం చదువుతోంది
+	Reads a translated file into the language the file is for. Add that language first.	అనువదించిన ఫైల్‌ను అది ఏ భాషకు చెందినదో ఆ భాషలోకి చదువుతుంది. ముందు ఆ భాషను జోడించండి.
+	Reads a translated file into {language}. The main language stays as it is.	అనువదించిన ఫైల్‌ను {language} భాషలోకి చదువుతుంది. ప్రధాన భాష అలాగే ఉంటుంది.
+	Reads a translated file. While the course has one language, its texts replace those of the course.	అనువదించిన ఫైల్‌ను చదువుతుంది. కోర్సులో ఒకే భాష ఉన్నంత వరకు, ఫైల్‌లోని టెక్స్ట్‌లు కోర్సు టెక్స్ట్‌ల స్థానంలోకి వస్తాయి.
 	Ready-made frames and looks for the picture.	చిత్రానికి రెడీమేడ్ ఫ్రేమ్‌లు, రూపాలు.
 	Recent	ఇటీవలి
 	Recent courses	ఇటీవలి కోర్సులు
@@ -3849,6 +3885,7 @@
 	Remove word bank word	పదాల బ్యాంక్ పదం తీసేయి
 	Remove your menu	మీ మెనూ తీసివేయి
 	Remove {family} ({style})	{family} ({style}) ను తీసివేయి
+	Remove {language} and its translations?	{language} భాషను, దాని అనువాదాలను తీసివేయాలా?
 	Removed part	తీసేసిన భాగం
 	Removed part end, {time}	తీసేసిన భాగం ముగింపు, {time}
 	Removed part start, {time}	తీసేసిన భాగం ప్రారంభం, {time}
@@ -4561,6 +4598,7 @@
 	Show the correct answers	సరైన జవాబులు చూపు
 	Show the player bar	ప్లేయర్ బార్ చూపు
 	Show the slide in the source file, then import it again.	మూల ఫైల్‌లో స్లైడ్‌ను చూపేలా చేసి, మళ్లీ ఇంపోర్ట్ చేయండి.
+	Show this language on the canvas and in Preview	ఈ భాషను కాన్వాస్‌పై, ప్రివ్యూలో చూపించు
 	Show two decimal places with thousands separators.	వేల కామాలతో రెండు దశాంశ స్థానాలను చూపించండి.
 	Show value	విలువ చూపు
 	Show warnings	హెచ్చరికలు చూపు
@@ -4642,6 +4680,7 @@
 	Slide size…	స్లైడ్ సైజ్…
 	Slide templates	స్లైడ్ టెంప్లేట్‌లు
 	Slide text	స్లైడ్ టెక్స్ట్
+	Slide texts	స్లైడ్ టెక్స్ట్‌లు
 	Slide title	స్లైడ్ టైటిల్
 	Slide transition	స్లైడ్ ట్రాన్సిషన్
 	Slide {number}	స్లైడ్ {number}
@@ -4710,6 +4749,7 @@
 	Sort glossary	గ్లాసరీ క్రమంలో పెట్టు
 	Sort glossary terms alphabetically (A–Z)	గ్లాసరీ పదాలను అక్షర క్రమంలో పెట్టు (A–Z)
 	Sort:	సార్ట్:
+	Sound	ఆడియో
 	Sound Effect	సౌండ్ ఎఫెక్ట్
 	Sound action button	సౌండ్ యాక్షన్ బటన్
 	Sounds whose channels carry the same signal become mono	ఛానెల్‌లలో ఒకే సిగ్నల్ ఉన్న సౌండ్‌లు మోనో అవుతాయి
@@ -4975,7 +5015,11 @@
 	Text-to-Speech…	టెక్స్ట్-టు-స్పీచ్…
 	Text-to-speech	టెక్స్ట్-టు-స్పీచ్
 	Text-to-speech model	టెక్స్ట్-టు-స్పీచ్ మోడల్
+	Texts	టెక్స్ట్‌లు
+	Texts ({count})	టెక్స్ట్‌లు ({count})
+	Texts not stored	సేవ్ కాని టెక్స్ట్‌లు
 	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	సొంత క్లిక్ ట్రిగ్గర్ లేని టెక్స్ట్‌లు, బటన్‌లు, చిత్రాలు, ఐకాన్‌లు, ఆకారాలు జవాబులు కావచ్చు.
+	Texts: {count} not stored	టెక్స్ట్‌లు: {count} సేవ్ కాలేదు
 	That clip cannot hold a transcript.	ఆ క్లిప్ ట్రాన్‌స్క్రిప్ట్ ఉంచలేదు.
 	That clipboard payload can't be pasted	ఆ క్లిప్‌బోర్డ్ డేటాను పేస్ట్ చేయలేరు
 	That clipboard payload has no slide	ఆ క్లిప్‌బోర్డ్ డేటాలో స్లైడ్ లేదు
@@ -5003,7 +5047,9 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	బండిల్ చేసిన ప్లేయర్‌లో index.html లేదు. `cargo xtask build-player` రన్ చేసి ఎడిటర్‌ను మళ్లీ బిల్డ్ చేయండి.
 	The button	బటన్
 	The button has no border	ఈ బటన్‌కు అంచు లేదు
+	The canvas and Preview show this language now	కాన్వాస్, ప్రివ్యూ ఇప్పుడు ఈ భాషను చూపిస్తున్నాయి
 	The caption file for this clip is missing.	ఈ క్లిప్ క్యాప్షన్ ఫైల్ లేదు.
+	The captions stay in {language}.	క్యాప్షన్‌లు {language} భాషలోనే ఉంటాయి.
 	The cells marked in red are not numbers. Leave a cell blank for a gap.	ఎరుపు రంగులో గుర్తించిన సెల్‌లు సంఖ్యలు కావు. గ్యాప్ కోసం సెల్‌ను ఖాళీగా వదలండి.
 	The chart data grid was closed because the chart is no longer there.	చార్ట్ ఇప్పుడు లేదు కాబట్టి చార్ట్ డేటా గ్రిడ్ మూసేశాం.
 	The chart data grid was closed because the course changed.	కోర్సు మారింది కాబట్టి చార్ట్ డేటా గ్రిడ్ మూసేశాం.
@@ -5013,6 +5059,7 @@
 	The clipboard holds text only, so it has no formatting	క్లిప్‌బోర్డ్‌లో టెక్స్ట్ మాత్రమే ఉంది, కాబట్టి ఫార్మాటింగ్ లేదు
 	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	ప్రశ్న స్క్రీన్‌పై ఉన్నంతసేపు గడియారం నడుస్తుంది. అది ముగిశాక, జవాబు ఉన్నట్లే సమర్పించబడి ప్రశ్న మూసుకుంటుంది.
 	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	గడియారం మొదటి ప్రశ్నతో మొదలవుతుంది. అది ముగిశాక, అప్పటివరకు ఇచ్చిన జవాబులతో క్విజ్ సమర్పించబడుతుంది.
+	The colour comes from the theme, stands out from the background and differs from the others	రంగు థీమ్ నుండి వస్తుంది, బ్యాక్‌గ్రౌండ్‌పై స్పష్టంగా కనిపిస్తుంది, మిగతా రంగులకు భిన్నంగా ఉంటుంది
 	The comment exceeds {n} bytes	కామెంట్ {n} బైట్‌లు దాటింది
 	The copied objects have no text to paste	కాపీ చేసిన ఆబ్జెక్ట్‌లలో పేస్ట్ చేయడానికి టెక్స్ట్ లేదు
 	The course already has this language	కోర్సులో ఈ భాష ఇప్పటికే ఉంది
@@ -5028,12 +5075,15 @@
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	కోర్సుకు సొంత స్లైడ్ మాస్టర్ లేదు, కాబట్టి ప్యాక్‌కు కోర్సు రంగుల్లో సాధారణ స్లైడ్ డిజైన్‌లు వస్తాయి.
 	The course has not started yet.	కోర్సు ఇంకా మొదలవలేదు.
 	The course identifier, as reported to the LMS or LRS.	LMS లేదా LRS కు పంపే కోర్సు ఐడెంటిఫైయర్.
+	The course is only in {language}. Add a language to translate it.	కోర్సు {language} భాషలో మాత్రమే ఉంది. దాన్ని అనువదించడానికి ఒక భాషను జోడించండి.
 	The course itself is not changed.	కోర్సు మాత్రం మారదు.
 	The course language code, such as en or it-IT.	కోర్సు భాష కోడ్, ఉదాహరణకు en లేదా it-IT.
+	The course no longer has this language.	ఈ భాష ఇప్పుడు కోర్సులో లేదు.
 	The course opens on the slide they were on.	వారు ఉన్న స్లైడ్‌పై కోర్సు తెరుచుకుంటుంది.
 	The course title.	కోర్సు టైటిల్.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	కోర్సు రంగులే ప్యాక్ సొంత రంగులు. మీరు జోడించినప్పుడు కోర్సులో ఉన్న రంగులను వేరియంట్ ఉంచుకుంటుంది.
 	The course's embedded fonts.	కోర్సులో ఎంబెడ్ చేసిన ఫాంట్‌లు.
+	The course's languages and translation files.	కోర్సు భాషలు, అనువాద ఫైళ్లు.
 	The current scene's position in the course (1 is the first scene).	కోర్సులో ప్రస్తుత సీన్ స్థానం (మొదటి సీన్ 1).
 	The current scene's title.	ప్రస్తుత సీన్ టైటిల్.
 	The current slide's identifier.	ప్రస్తుత స్లైడ్ ఐడెంటిఫైయర్.
@@ -5105,7 +5155,9 @@
 	The picture has no border	ఈ చిత్రానికి అంచు లేదు
 	The picture has no style	ఈ చిత్రానికి స్టైల్ లేదు
 	The picture is gone; nothing was replaced	చిత్రం లేదు; ఏదీ రీప్లేస్ కాలేదు
+	The pictures and media stay in {language}.	చిత్రాలు, మీడియా {language} భాషలోనే ఉంటాయి.
 	The player has no room for more buttons	ప్లేయర్‌లో మరిన్ని బటన్‌లకు చోటు లేదు
+	The player stays in {language}.	ప్లేయర్ {language} భాషలోనే ఉంటుంది.
 	The player uses the theme's Accent 1. Change it under Design › Colours.	ప్లేయర్ థీమ్ యొక్క యాక్సెంట్ 1 ని వాడుతుంది. దీన్ని డిజైన్ › రంగులు కింద మార్చండి.
 	The player's Next button	ప్లేయర్ తదుపరి బటన్
 	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	ప్లేయర్ సొంత కీలు: మునుపటి, తదుపరి కోసం బాణాలు, Space, M, C. Tab, Enter, Esc, కీ ట్రిగ్గర్‌లు ఎల్లప్పుడూ పని చేస్తాయి.
@@ -5146,6 +5198,7 @@
 	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	స్లైడ్‌కు మొత్తం విండో ఉంటుంది. ప్రతి స్లైడ్‌కు ముందుకు వెళ్లే సొంత మార్గం కావాలి: బటన్, ట్రిగ్గర్ లేదా దానంతట అదే ముందుకు వెళ్లడం.
 	The slide is as large as the window lets it.	విండో అనుమతించినంత పెద్దగా స్లైడ్ ఉంటుంది.
 	The slide never grows past its own size. It shrinks in a small window.	స్లైడ్ దాని సొంత పరిమాణం దాటి ఎప్పుడూ పెరగదు. చిన్న విండోలో కుంచించుకుంటుంది.
+	The slides stay in {language}.	స్లైడ్‌లు {language} భాషలోనే ఉంటాయి.
 	The speed was limited to 1–10000 px/s, so the path takes a different time now.	వేగం 1–10000 px/sకు పరిమితమైంది, కాబట్టి పాత్‌కు ఇప్పుడు వేరే సమయం పడుతుంది.
 	The start screen offers Resume and Start over.	ప్రారంభ స్క్రీన్ కొనసాగించు, మళ్లీ ప్రారంభించు ఎంపికలు ఇస్తుంది.
 	The strip with the controls. Off, the slide has the whole window.	కంట్రోల్‌లు ఉండే పట్టీ. ఆఫ్ అయితే, స్లైడ్‌కు మొత్తం విండో ఉంటుంది.
@@ -5155,6 +5208,7 @@
 	The texts went into {language}. The main language stays as it was.	టెక్స్ట్‌లు {language}లోకి వెళ్లాయి. ప్రధాన భాష మునుపటిలాగే ఉంది.
 	The transcript has too many words to save. The previous transcript was kept.	సేవ్ చేయడానికి ట్రాన్‌స్క్రిప్ట్‌లో మరీ ఎక్కువ పదాలు ఉన్నాయి. పాత ట్రాన్‌స్క్రిప్ట్‌నే ఉంచాం.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	ట్రాన్‌స్క్రిప్ట్ సేవ్ చేయడానికి మరీ పెద్దది (4 MB కంటే ఎక్కువ). పాత ట్రాన్‌స్క్రిప్ట్‌నే ఉంచాం.
+	The translations are shown here first. Nothing changes until you click Apply.	అనువాదాలు ముందు ఇక్కడ కనిపిస్తాయి. మీరు “అప్లై చేయి” క్లిక్ చేసే వరకు ఏదీ మారదు.
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	ఎడిటర్ తెరిచి ఉండగా ట్రిగ్గర్ మారింది లేదా తీసేయబడింది, అందుకే సేవ్ కాలేదు. సవరించడానికి మళ్లీ తెరవండి.
 	The variables are open in their own window.	వేరియబుల్స్ వాటి స్వంత విండోలో తెరిచి ఉన్నాయి.
 	The word-timing helper can align a script. Download a transcription model for audio-only transcription.	పదాల టైమింగ్ హెల్పర్ స్క్రిప్ట్‌ను సరిపెట్టగలదు. ఆడియో నుండి మాత్రమే ట్రాన్‌స్క్రైబ్ చేయడానికి ట్రాన్‌స్క్రిప్షన్ మోడల్ డౌన్‌లోడ్ చేయండి.
@@ -5184,6 +5238,7 @@
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name}లోని ఈ ఫైళ్లను మరో యాప్ లేదా కంప్యూటర్ మార్చింది: {list}. మీ దగ్గర ఉన్నదానితో ఓవర్‌రైట్ చేయండి, లేదా కాపీ సేవ్ చేసి రెండూ ఉంచండి.
 	These rows are in the comments already	ఈ వరుసలు ఇప్పటికే కామెంట్‌లలో ఉన్నాయి
 	These slides use their own setting: {slides}	ఈ స్లైడ్‌లు సొంత సెట్టింగ్ వాడతాయి: {slides}
+	These stay in {language}: {parts}.	ఇవి {language} భాషలోనే ఉంటాయి: {parts}.
 	These tools can work on the open course while this app is running.	ఈ యాప్ నడుస్తున్నంత సేపు, ఈ టూల్స్ తెరిచిన కోర్సుపై పని చేయగలవు.
 	Thick	మందపాటి
 	Thick dark mat	మందపాటి ముదురు మ్యాట్
@@ -5227,6 +5282,7 @@
 	This is everything that would be shared besides your text.	మీ టెక్స్ట్ కాకుండా షేర్ చేయబడేది ఇదంతా మాత్రమే.
 	This is the end of the preview	ఇది ప్రివ్యూ ముగింపు
 	This label is too long	ఈ లేబుల్ మరీ పొడవుగా ఉంది
+	This language has no texts to translate	ఈ భాషలో అనువదించడానికి టెక్స్ట్‌లు లేవు
 	This language uses a script the bundled font may not draw. The translation will still be saved.	ఈ భాష వాడే లిపిని బండిల్ చేసిన ఫాంట్ చూపించలేకపోవచ్చు. అయినా అనువాదం సేవ్ అవుతుంది.
 	This layer	ఈ లేయర్
 	This layer (owner)	ఈ లేయర్ (ఓనర్)
@@ -5325,6 +5381,7 @@
 	Title placeholder	టైటిల్ ప్లేస్‌హోల్డర్
 	Titles	టైటిల్స్
 	To state	ఏ స్టేట్‌కు
+	To translate	అనువదించాల్సినవి
 	Today's date (YYYY-MM-DD), set by the player.	ఈరోజు తేదీ (YYYY-MM-DD), ప్లేయర్ దీన్ని సెట్ చేస్తుంది.
 	Toggle	టాగుల్ చేయి
 	Toggle a bulleted list on the selected paragraphs.	ఎంచుకున్న పేరాలపై బుల్లెట్ జాబితా ఆన్ లేదా ఆఫ్ చేయండి.
@@ -5374,6 +5431,8 @@
 	Transition to This Slide	ఈ స్లైడ్‌కు ట్రాన్సిషన్
 	Transitions	ట్రాన్సిషన్‌లు
 	Translate	అనువదించు
+	Translate and lose	అనువదించి కోల్పో
+	Translate it	ఈ భాగాన్ని అనువదించు
 	Translate text	టెక్స్ట్ అనువదించు
 	Translate to	దీనిలోకి అనువదించు
 	Translate with AI	AI తో అనువదించు
@@ -5383,6 +5442,9 @@
 	Translation file saved	అనువాద ఫైల్ సేవ్ అయింది
 	Translation files (*.xlf, *.xliff, *.csv)	అనువాద ఫైల్‌లు (*.xlf, *.xliff, *.csv)
 	Translation import report	అనువాదం ఇంపోర్ట్ రిపోర్ట్
+	Translations	అనువాదాలు
+	Translations not applied	అప్లై చేయని అనువాదాలు
+	Translations…	అనువాదాలు…
 	Transparency	ట్రాన్స్‌పరెన్సీ
 	Trapezoid	ట్రెపీజియం
 	Triangle	త్రిభుజం
@@ -5619,6 +5681,7 @@
 	Video Editor	వీడియో ఎడిటర్
 	Video Options	వీడియో ఆప్షన్లు
 	Video Tools	వీడియో టూల్స్
+	Video cover	వీడియో కవర్
 	Video cue reached	వీడియో క్యూ చేరినప్పుడు
 	Video editing needs the desktop app	వీడియో ఎడిటింగ్‌కు డెస్క్‌టాప్ యాప్ కావాలి
 	Video editor	వీడియో ఎడిటర్
@@ -5691,6 +5754,7 @@
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	లెర్నర్ పూర్తి చేసినప్పుడు CourseCraft LMSకి పంపేది. మీ LMS అడిగే దానికి తగ్గట్టుగా ఎంచుకోండి.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	ఈ ప్రాంతానికి స్క్రీన్ రీడర్ యూజర్ వినేది. కొన్ని తప్పు ప్రాంతాలకు కూడా లేబుల్ పెట్టండి.
 	What changes in a cartridge	కార్ట్రిడ్జ్‌లో ఏం మారుతుంది
+	What do you want to translate?	మీరు ఏమి అనువదించాలనుకుంటున్నారు?
 	What happened?	ఏం జరిగింది?
 	What should the summary cover?	సారాంశంలో ఏం ఉండాలి?
 	What should this text say?	ఈ టెక్స్ట్ ఏం చెప్పాలి?
@@ -5778,6 +5842,7 @@
 	Write a reply first	ముందు రిప్లై రాయండి
 	Write down what an audio or video clip says, with the time of each word. Works offline.	ఆడియో లేదా వీడియో క్లిప్‌లో చెప్పినదాన్ని ప్రతి పదం సమయంతో రాసిపెట్టండి. ఆఫ్‌లైన్‌లో పనిచేస్తుంది.
 	Write each blank's correct word between braces.	ప్రతి ఖాళీ సరైన పదాన్ని బ్రేస్‌ల మధ్య రాయండి.
+	Writes a file with the texts, to translate it outside CourseCraft.	CourseCraft వెలుపల అనువదించడానికి టెక్స్ట్‌లను ఒక ఫైల్‌లో రాస్తుంది.
 	Writing	రాయడం
 	Writing package…	ప్యాకేజ్ రాస్తోంది…
 	X	X
@@ -5856,6 +5921,7 @@
 	built in	బిల్ట్-ఇన్
 	builtin:	builtin:
 	camera zoom	కెమెరా జూమ్
+	captions	క్యాప్షన్‌లు
 	choice_layer_combo_{i}	choice_layer_combo_{i}
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
@@ -5927,6 +5993,7 @@
 	normal text	సాధారణ టెక్స్ట్
 	not ({condition})	({condition}) కాదు
 	not attempted	ప్రయత్నించలేదు
+	not counted in this preview	ఈ ప్రివ్యూలో లెక్కలోకి రాదు
 	not decided	నిర్ణయించలేదు
 	not met	పూర్తి కాలేదు
 	not reported	రిపోర్ట్ చేయలేదు
@@ -5938,6 +6005,8 @@
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
 	passed	పాస్
+	pictures and media	చిత్రాలు, మీడియా
+	player	ప్లేయర్
 	previous slide	మునుపటి స్లైడ్
 	progress body	ప్రోగ్రెస్ బాడీ
 	question bank	ప్రశ్నల బ్యాంక్
@@ -5951,6 +6020,7 @@
 	selected	సెలెక్టెడ్
 	seq_text_{cid}	seq_text_{cid}
 	sess-{launch_seq}	sess-{launch_seq}
+	slide texts	స్లైడ్ టెక్స్ట్‌లు
 	slide timeline	స్లైడ్ టైమ్‌లైన్
 	slides	స్లైడ్‌లు
 	slide{n}	slide{n}
@@ -5967,6 +6037,7 @@
 	text box	టెక్స్ట్ బాక్స్
 	text boxes	టెక్స్ట్ బాక్స్‌లు
 	text is hard to read on the background	బ్యాక్‌గ్రౌండ్‌పై టెక్స్ట్ చదవడం కష్టంగా ఉంది
+	the Captions window	క్యాప్షన్‌ల విండో
 	the dictionary stopped responding	నిఘంటువు స్పందించడం ఆపింది
 	the focus arrives on {object}	ఫోకస్ {object}కు వచ్చినప్పుడు
 	the focus leaves {object}	ఫోకస్ {object} నుండి వెళ్లినప్పుడు
@@ -6061,6 +6132,7 @@
 	{label} ({n})	{label} ({n})
 	{label} options	{label} ఆప్షన్లు
 	{label} {shown_name}	{label} {shown_name}
+	{label}, {name}	{label}, {name}
 	{label}: {ids}	{label}: {ids}
 	{label}\n{extra}	{label}\n{extra}
 	{label}\n{reason}	{label}\n{reason}
@@ -6759,7 +6831,11 @@
 @plural	{n} state|{n} states	{n} స్టేట్|{n} స్టేట్‌లు
 @plural	{n} text box, this design has room for {room}|{n} text boxes, this design has room for {room}	{n} టెక్స్ట్ బాక్స్ ఉంది, ఈ డిజైన్‌లో {room} కు మాత్రమే చోటు ఉంది|{n} టెక్స్ట్ బాక్స్‌లు ఉన్నాయి, ఈ డిజైన్‌లో {room} కు మాత్రమే చోటు ఉంది
 @plural	{n} text changes colour so it stays readable.|{n} texts change colour so they stay readable.	చదవడానికి స్పష్టంగా ఉండేలా {n} టెక్స్ట్ రంగు మారుతుంది.|చదవడానికి స్పష్టంగా ఉండేలా {n} టెక్స్ట్‌ల రంగు మారుతుంది.
+@plural	{n} text could not be stored. Close and lose it?|{n} texts could not be stored. Close and lose them?	{n} టెక్స్ట్‌ను సేవ్ చేయలేకపోయాం. మూసివేసి దాన్ని కోల్పోవాలా?|{n} టెక్స్ట్‌లను సేవ్ చేయలేకపోయాం. మూసివేసి వాటిని కోల్పోవాలా?
+@plural	{n} text not stored|{n} texts not stored	{n} టెక్స్ట్ సేవ్ కాలేదు|{n} టెక్స్ట్‌లు సేవ్ కాలేదు
 @plural	{n} thing to check|{n} things to check	చెక్ చేయాల్సింది {n}|చెక్ చేయాల్సినవి {n}
+@plural	{n} translation is not applied. Close and lose it?|{n} translations are not applied. Close and lose them?	{n} అనువాదం అప్లై కాలేదు. మూసివేసి దాన్ని కోల్పోవాలా?|{n} అనువాదాలు అప్లై కాలేదు. మూసివేసి వాటిని కోల్పోవాలా?
+@plural	{n} translation is not applied. Translate again and lose it?|{n} translations are not applied. Translate again and lose them?	{n} అనువాదం అప్లై కాలేదు. మళ్లీ అనువదించి దాన్ని కోల్పోవాలా?|{n} అనువాదాలు అప్లై కాలేదు. మళ్లీ అనువదించి వాటిని కోల్పోవాలా?
 @plural	{n} trigger|{n} triggers	{n} ట్రిగ్గర్|{n} ట్రిగ్గర్‌లు
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} వీడియో ఉంది, ఈ డిజైన్‌లో {room} కు మాత్రమే చోటు ఉంది|{n} వీడియోలు ఉన్నాయి, ఈ డిజైన్‌లో {room} కు మాత్రమే చోటు ఉంది
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} హెచ్చరిక. అయినా మీరు పబ్లిష్ చేయవచ్చు.|{n} హెచ్చరికలు. అయినా మీరు పబ్లిష్ చేయవచ్చు.
@@ -6812,4 +6888,4 @@ timeline target	this layer	ఈ లేయర్ టైమ్‌లైన్
 timeline target	timeline	టైమ్‌లైన్
 verb	Format	ఫార్మాట్ చేయి
 verb	Open…	తెరువు…
-# end-of-catalog 6801
+# end-of-catalog 6877

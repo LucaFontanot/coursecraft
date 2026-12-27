@@ -12,6 +12,7 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 und 
+	 kg	 kg
 	 min	 min
 	 ms	 ms
 	 or 	 oder 
@@ -156,6 +157,7 @@
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	Eine kostenlose, natürlich klingende Stimme, die auf diesem Computer läuft – nach dem Download ohne Konto und ohne Internet. Die Erstellung dauert etwas länger als Echtzeit.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	Freundlicher Look: cremefarbene Seiten, weich abgerundete Formen und zwei warme Akzente.
 	A labelled dot with a short note.	Ein beschrifteter Punkt mit kurzer Notiz.
+	A language translates at least one thing. Remove the language instead.	In einer Sprache wird mindestens ein Teil übersetzt. Entfernen Sie andernfalls die Sprache.
 	A lightbox cannot show the slide it is on	Eine Lightbox kann nicht die Folie zeigen, auf der sie liegt
 	A linked spotlight's holes follow its objects	Die Ausschnitte eines verknüpften Spotlights folgen seinen Objekten
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	Ein gesperrtes Objekt kann nicht verschoben, skaliert, gedreht, gespiegelt, im Text bearbeitet oder gelöscht werden, bis Sie es entsperren.
@@ -231,6 +233,7 @@
 	Accent 6	Akzent 6
 	Accent colour	Akzentfarbe
 	Accents	Akzente
+	Accepted answer	Gültige Antwort
 	Accepted answers	Gültige Antworten
 	Accepted answers, one per line:	Gültige Antworten, eine pro Zeile:
 	Accessibility	Barrierefreiheit
@@ -442,6 +445,7 @@
 	All shapes	Alle Formen
 	All slides ({total})	Alle Folien ({total})
 	All statuses	Alle Status
+	All that is read on the slides, with questions and alternative texts.	Alles, was auf den Folien zu lesen ist, einschließlich Fragen und Alternativtexten.
 	All triggers	Alle Trigger
 	All triggers in the course	Alle Trigger im Kurs
 	All {gallery}	Alle {gallery}
@@ -480,6 +484,7 @@
 	Already using the default text	Der Standardtext wird schon verwendet
 	Also download word-timing helper (about {size}) for Sync to narration with a script	Auch Wort-Timing-Hilfsmodell (etwa {size}) für „Mit Vertonung synchronisieren“ mit Skript herunterladen
 	Also send xAPI statements to an LRS	Auch xAPI-Statements an einen LRS senden
+	Also texts already translated	Auch bereits übersetzte Texte
 	Alt	Alt
 	Alt + Drag	Alt + Ziehen
 	Alt text	Alternativtext
@@ -509,6 +514,7 @@
 	Animations…	Animationen…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	Gerade wird ein anderer Clip („{src}“) transkribiert. Warten Sie, bis er fertig ist, oder brechen Sie zuerst ab.
 	Another colour	Andere Farbe
+	Another language	Andere Sprache
 	Another variable	Eine andere Variable
 	Answered and given feedback as usual, but adds nothing to the quiz score	Wird wie gewohnt beantwortet und mit Feedback versehen, zählt aber nicht zur Quizpunktzahl
 	Answers	Antworten
@@ -545,6 +551,7 @@
 	Apply layout	Layout anwenden
 	Apply master	Master anwenden
 	Apply media edits	Medienänderungen übernehmen
+	Apply or close the AI translation into {language} first	Zuerst die KI-Übersetzung in {language} anwenden oder schließen
 	Apply or manage named text styles for consistent typography.	Benannte Textstile für eine einheitliche Schrift anwenden oder verwalten.
 	Apply order	Reihenfolge anwenden
 	Apply shadow or bevel effects to the selected button.	Schatten- oder Abschrägungseffekte auf die ausgewählte Schaltfläche anwenden.
@@ -626,6 +633,7 @@
 	Automatic (completion stays)	Automatisch (Abschluss bleibt)
 	Automatic (quiz result wins)	Automatisch (Quizergebnis zählt)
 	Automatic (system)	Automatisch (System)
+	Automatic colour	Automatische Farbe
 	Automatic marker label position	Automatische Position der Markerbeschriftung
 	Automatic marker label width	Automatische Breite der Markerbeschriftung
 	Automatic means the seekbar controls this layer only if it pauses the base timeline.	„Automatisch“ heißt: Die Fortschrittsleiste steuert diese Ebene nur, wenn sie die Basis-Zeitleiste anhält.
@@ -758,6 +766,7 @@
 	Button Icons	Schaltflächensymbole
 	Button Styles	Schaltflächenstile
 	Button Tools	Schaltflächentools
+	Button label	Schaltflächenbeschriftung
 	Button set	Schaltflächen-Set
 	Button text style is shared by all states	Der Textstil der Schaltfläche gilt für alle Zustände
 	Buttons	Schaltflächen
@@ -810,6 +819,7 @@
 	Captions from transcript…	Untertitel aus Transkript…
 	Captions in another language	Untertitel in einer anderen Sprache
 	Captions need an API endpoint	Für Untertitel ist ein API-Endpunkt nötig
+	Captions of sound and video, and slide notes shown as transcript.	Untertitel von Audio und Video sowie Foliennotizen, die als Transkript angezeigt werden.
 	Captions removed	Untertitel entfernt
 	Captions saved	Untertitel gespeichert
 	Captions…	Untertitel…
@@ -925,6 +935,7 @@
 	Choose a file…	Datei auswählen…
 	Choose a font family for the selected text.	Schriftart für den markierten Text wählen.
 	Choose a hotspot image.	Wählen Sie ein Hotspot-Bild.
+	Choose a language	Sprache auswählen
 	Choose a layer	Ebene wählen
 	Choose a marker	Marker auswählen
 	Choose a model.	Wählen Sie ein Modell.
@@ -946,12 +957,14 @@
 	Choose an image	Bild auswählen
 	Choose an object	Objekt auswählen
 	Choose at least one slide master or design.	Wählen Sie mindestens einen Folienmaster oder ein Foliendesign.
+	Choose at least one thing to translate	Wählen Sie mindestens einen Teil zum Übersetzen aus
 	Choose at most 20 drop targets.	Wählen Sie höchstens 20 Ablageziele.
 	Choose each place from a list	Jeden Platz aus einer Liste wählen
 	Choose file…	Datei auswählen…
 	Choose folder…	Ordner wählen…
 	Choose how values and axis ticks are formatted.	Festlegen, wie Werte und Achsenbeschriftungen formatiert werden.
 	Choose image…	Bild auswählen…
+	Choose it in the list, or type its tag beside it.	Wählen Sie sie in der Liste aus oder geben Sie daneben ihr Kürzel ein.
 	Choose or create heading and body font pairs for this theme.	Schriftpaare für Überschriften und Fließtext dieses Designs wählen oder erstellen.
 	Choose or customise the colour palette for this theme.	Die Farbpalette dieses Designs wählen oder anpassen.
 	Choose or customise the theme colour palette.	Die Farbpalette des Designs wählen oder anpassen.
@@ -1028,6 +1041,7 @@
 	Close (Esc)	Schließen (Esc)
 	Close Feedback Layouts	Feedback-Layouts schließen
 	Close Master View	Masteransicht schließen
+	Close and lose	Schließen und verlieren
 	Close and reopen	Schließen und neu öffnen
 	Close component	Komponente schließen
 	Close feedback layouts	Feedback-Layouts schließen
@@ -1183,6 +1197,7 @@
 	Copy the selected object's format. Double-click to keep it on.	Die Formatierung des ausgewählten Objekts kopieren. Ein Doppelklick lässt das Werkzeug aktiv.
 	Copy the selected objects or text to the clipboard.	Die ausgewählten Objekte oder den Text kopieren.
 	Copy the selected slides to the clipboard.	Die ausgewählten Folien in die Zwischenablage kopieren.
+	Copy the table to paste it into a spreadsheet	Tabelle kopieren, um sie in eine Tabellenkalkulation einzufügen
 	Copy to clipboard	In die Zwischenablage kopieren
 	Copyright	Copyright
 	Corner	Ecke
@@ -1793,6 +1808,7 @@
 	Every text on a known background is readable.	Alle Texte auf bekanntem Hintergrund sind lesbar.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	Alle Texteinstellungen: Schrift, Absatz, Textfeld, unter „Eigenschaften › Objekt › Text“. Öffnet sich beim Textbearbeiten von selbst.
 	Every trigger of the course in one list: find, open, turn off or delete many at once.	Alle Trigger des Kurses in einer Liste: viele auf einmal finden, öffnen, ausschalten oder löschen.
+	Everything	Alles
 	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	Alles auf den Folien kann erhalten bleiben. Farben, Schriftarten, Positionen und der Player sind Sache des LMS.
 	Exactly	Genau
 	Exceeds course slide count ({total}); completes when all slides are viewed.	Mehr als die Folienzahl des Kurses ({total}); abgeschlossen, wenn alle Folien angesehen wurden.
@@ -2249,6 +2265,7 @@
 	Import PowerPoint (.pptx) file	PowerPoint-Datei (.pptx) importieren
 	Import PowerPoint…	PowerPoint importieren…
 	Import an existing SCORM package as a new project.	Ein vorhandenes SCORM-Paket als neues Projekt importieren.
+	Import and export	Import und Export
 	Import anyway	Trotzdem importieren
 	Import feedback…	Feedback importieren…
 	Import picture…	Bild importieren…
@@ -2479,6 +2496,7 @@
 	Keep at least one question type selected	Mindestens ein Fragetyp muss ausgewählt bleiben
 	Keep both	Beide behalten
 	Keep each credit line under 200 characters	Jede Zeile für Mitwirkende muss unter 200 Zeichen bleiben
+	Keep editing	Weiter bearbeiten
 	Keep only selection	Nur Auswahl behalten
 	Keep other layers visible	Andere Ebenen sichtbar lassen
 	Keep picture's shape	Form des Bildes behalten
@@ -2517,7 +2535,9 @@
 	Label width	Beschriftungsbreite
 	Lagoon	Lagune
 	Language	Sprache
+	Language shown: {language}	Angezeigte Sprache: {language}
 	Languages	Sprachen
+	Languages and Captions	Sprachen und Untertitel
 	Laptop	Laptop
 	Large download and slower; rough word times that the helper then sharpens.	Großer Download und langsamer; grobe Wortzeiten, die das Hilfsmodell anschließend verfeinert.
 	Large download; fast for its size, with rough word times the helper sharpens.	Großer Download; schnell für seine Größe, mit groben Wortzeiten, die das Hilfsmodell verfeinert.
@@ -2569,6 +2589,7 @@
 	Learners can open the slides they have already seen.	Lernende können nur Folien öffnen, die sie schon gesehen haben.
 	Learners can play the slide slower or faster.	Lernende können die Folie langsamer oder schneller abspielen.
 	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Lernende können im Menü weiterhin eine andere Folie wählen. Stellen Sie die Navigation auf „Eingeschränkt“, um das zu verhindern.
+	Learners choose among these languages. What is not translated shows the main language.	Lernende wählen unter diesen Sprachen. Was nicht übersetzt ist, erscheint in der Hauptsprache.
 	Learners click {picture}; edit the regions in the Question panel.	Lernende klicken auf {picture}; die Klickbereiche bearbeiten Sie im Bereich „Frage“.
 	Learners type their own answer. It is not graded.	Lernende tippen ihre eigene Antwort. Sie wird nicht bewertet.
 	Learners without {family} will see Inter.	Lernende ohne {family} sehen Inter.
@@ -2688,6 +2709,7 @@
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	Magnetplatte
 	Magnifier	Lupe
+	Main language	Hauptsprache
 	Make	Erstellen
 	Make Narration Again…	Vertonung neu erzeugen…
 	Make a menu of your own	Eigenes Menü erstellen
@@ -2797,6 +2819,7 @@
 	Menu access	Menüzugriff
 	Menu navigation is disabled on this slide.	Die Menünavigation ist auf dieser Folie deaktiviert.
 	Menu text	Menütext
+	Menu, titles, buttons and labels, glossary and resources.	Menü, Titel, Schaltflächen und Beschriftungen, Glossar und Ressourcen.
 	Merge	Verbinden
 	Merge Cells	Zellen verbinden
 	Merge down	Nach unten verbinden
@@ -3151,6 +3174,8 @@
 	Not scored yet	Noch keine Punkte
 	Not set	Nicht festgelegt
 	Not shown: an object on the slide draws this answer	Nicht angezeigt: Ein Objekt auf der Folie stellt diese Antwort dar
+	Not stored in {parts}: {count}	Nicht gespeichert in {parts}: {count}
+	Not stored, for a language the course no longer has: {count}	Nicht gespeichert, für eine Sprache, die der Kurs nicht mehr hat: {count}
 	Not supported: 	Nicht unterstützt: 
 	Not supported: {detail}	Nicht unterstützt: {detail}
 	Notched right arrow	Gekerbter Pfeil rechts
@@ -3169,6 +3194,7 @@
 	Nothing would change: the course already has this look.	Nichts würde sich ändern: Der Kurs sieht schon so aus.
 	Notification	Benachrichtigungen
 	Now	Jetzt
+	Now only clips have captions in this language. The first change adds it to the course.	Derzeit haben nur Clips Untertitel in dieser Sprache. Mit der ersten Änderung wird sie dem Kurs hinzugefügt.
 	Nudge / move clip parts (Shift: larger)	Objekte leicht verschieben / Clipteile bewegen (Shift: größere Schritte)
 	Number	Zahl
 	Number Format	Zahlenformat
@@ -3244,7 +3270,9 @@
 	One way takes {seconds} s	Eine Richtung dauert {seconds} s
 	Only a relative path can move on: turn Relative on	Nur ein relativer Pfad kann weiterbewegen: Aktivieren Sie „Relativ“
 	Only available for Tablet or Phone	Nur für Tablet oder Smartphone
+	Only clips have captions in this language. Remove them in the clip's properties.	Nur Clips haben Untertitel in dieser Sprache. Entfernen Sie sie in den Eigenschaften des Clips.
 	Only if a condition is true	Nur wenn eine Bedingung wahr ist
+	Only its captions are translated: the slides look the same	Nur die Untertitel sind übersetzt: Die Folien sehen gleich aus
 	Only multiple choice and true/false questions have feedback by choice	Nur bei Fragen mit Einfachauswahl und Richtig/Falsch gibt es Feedback je Antwort
 	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	Nur Formen, Schaltflächen, Bilder, Tabellen und geschlossene Zeichnungen haben einen inneren Schatten
 	Only texts and buttons can hold one. The learner picks the objects themselves	Nur Texte und Schaltflächen können eines aufnehmen. Lernende wählen die Objekte selbst an
@@ -3382,7 +3410,9 @@
 	Package size: {before} → about {after}	Paketgröße: {before} → etwa {after}
 	Package size: {size}	Paketgröße: {size}
 	Padding	Innenabstand
+	Pair left	Paar, linke Seite
 	Pair prompts on the left with matching items on the right.	Begriffe links den passenden Einträgen rechts zuordnen.
+	Pair right	Paar, rechte Seite
 	Pairs	Paare
 	Palette	Palette
 	Pan canvas	Arbeitsfläche verschieben
@@ -3531,9 +3561,11 @@
 	Picture:	Bild:
 	Picture: {src}	Bild: {src}
 	Pictures	Bilder
+	Pictures and media	Bilder und Medien
 	Pictures or media on “{name}” whose file is missing	Bilder oder Medien auf „{name}“, deren Datei fehlt
 	Pictures with transparency never become JPEG	Bilder mit Transparenz werden nie zu JPEG
 	Pictures, sound and video	Bilder, Ton und Video
+	Pictures, sound, video and the covers of videos.	Bilder, Audio, Video und die Titelbilder der Videos.
 	Picture…	Bild…
 	Pie	Kreisausschnitt
 	Pie and doughnut charts have no axes	Kreis- und Ringdiagramme haben keine Achsen
@@ -3693,6 +3725,7 @@
 	Question bank {title}	Fragenpool {title}
 	Question banks	Fragenpools
 	Question circle	Fragezeichen im Kreis
+	Question prompt	Fragetext
 	Question slides from a spreadsheet.	Fragenfolien aus einer Tabelle.
 	Question text	Fragetext
 	Question type	Fragetyp
@@ -3740,6 +3773,9 @@
 	Read-only variables the player keeps up to date	Schreibgeschützte Variablen, die der Player aktuell hält
 	Reading direction	Leserichtung
 	Reading part {part} of {total}	Teil {part} von {total} wird gelesen
+	Reads a translated file into the language the file is for. Add that language first.	Liest eine übersetzte Datei in die Sprache ein, für die sie bestimmt ist. Fügen Sie diese Sprache zuerst hinzu.
+	Reads a translated file into {language}. The main language stays as it is.	Liest eine übersetzte Datei in {language} ein. Die Hauptsprache bleibt unverändert.
+	Reads a translated file. While the course has one language, its texts replace those of the course.	Liest eine übersetzte Datei ein. Solange der Kurs nur eine Sprache hat, ersetzen die Texte der Datei die des Kurses.
 	Ready-made frames and looks for the picture.	Fertige Rahmen und Looks für das Bild.
 	Recent	Zuletzt verwendet
 	Recent courses	Zuletzt geöffnete Kurse
@@ -3849,6 +3885,7 @@
 	Remove word bank word	Wort aus Wortliste entfernen
 	Remove your menu	Eigenes Menü entfernen
 	Remove {family} ({style})	{family} ({style}) entfernen
+	Remove {language} and its translations?	{language} und die zugehörigen Übersetzungen entfernen?
 	Removed part	Entfernter Teil
 	Removed part end, {time}	Ende des entfernten Teils, {time}
 	Removed part start, {time}	Anfang des entfernten Teils, {time}
@@ -4561,6 +4598,7 @@
 	Show the correct answers	Die richtigen Antworten anzeigen
 	Show the player bar	Player-Leiste anzeigen
 	Show the slide in the source file, then import it again.	Blenden Sie die Folie in der Quelldatei ein und importieren Sie sie erneut.
+	Show this language on the canvas and in Preview	Diese Sprache auf der Arbeitsfläche und in der Vorschau anzeigen
 	Show two decimal places with thousands separators.	Zwei Dezimalstellen mit Tausendertrennzeichen anzeigen.
 	Show value	Wert anzeigen
 	Show warnings	Warnungen anzeigen
@@ -4642,6 +4680,7 @@
 	Slide size…	Foliengröße…
 	Slide templates	Folienvorlagen
 	Slide text	Folientext
+	Slide texts	Folientexte
 	Slide title	Folientitel
 	Slide transition	Folienübergang
 	Slide {number}	Folie {number}
@@ -4710,6 +4749,7 @@
 	Sort glossary	Glossar sortieren
 	Sort glossary terms alphabetically (A–Z)	Glossarbegriffe alphabetisch sortieren (A–Z)
 	Sort:	Sortieren:
+	Sound	Audio
 	Sound Effect	Soundeffekt
 	Sound action button	Schaltfläche Ton
 	Sounds whose channels carry the same signal become mono	Tonspuren mit gleichem Signal auf beiden Kanälen werden zu Mono
@@ -4975,7 +5015,11 @@
 	Text-to-Speech…	Text-zu-Sprache…
 	Text-to-speech	Text-zu-Sprache
 	Text-to-speech model	Modell für Text-zu-Sprache
+	Texts	Texte
+	Texts ({count})	Texte ({count})
+	Texts not stored	Nicht gespeicherte Texte
 	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	Texte, Schaltflächen, Bilder, Symbole und Formen ohne eigenen Klick-Trigger können Antworten sein.
+	Texts: {count} not stored	Texte: {count} nicht gespeichert
 	That clip cannot hold a transcript.	Dieser Clip kann kein Transkript haben.
 	That clipboard payload can't be pasted	Diese Daten aus der Zwischenablage können nicht eingefügt werden
 	That clipboard payload has no slide	Diese Daten aus der Zwischenablage enthalten keine Folie
@@ -5003,7 +5047,9 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	Im mitgelieferten Player fehlt die Datei index.html. Führen Sie `cargo xtask build-player` aus und erstellen Sie den Editor neu.
 	The button	Die Schaltfläche
 	The button has no border	Die Schaltfläche hat keinen Rahmen
+	The canvas and Preview show this language now	Arbeitsfläche und Vorschau zeigen jetzt diese Sprache
 	The caption file for this clip is missing.	Die Untertiteldatei zu diesem Clip fehlt.
+	The captions stay in {language}.	Die Untertitel bleiben in {language}.
 	The cells marked in red are not numbers. Leave a cell blank for a gap.	Die rot markierten Zellen enthalten keine Zahlen. Für eine Lücke lassen Sie die Zelle leer.
 	The chart data grid was closed because the chart is no longer there.	Die Datentabelle des Diagramms wurde geschlossen, weil das Diagramm nicht mehr vorhanden ist.
 	The chart data grid was closed because the course changed.	Die Datentabelle des Diagramms wurde geschlossen, weil der Kurs geändert wurde.
@@ -5013,6 +5059,7 @@
 	The clipboard holds text only, so it has no formatting	Die Zwischenablage enthält nur Text, also keine Formatierung
 	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	Die Uhr läuft, solange die Frage auf dem Bildschirm ist. Endet sie, wird die Antwort im aktuellen Stand abgesendet und die Frage geschlossen.
 	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	Die Uhr startet bei der ersten Frage. Endet sie, wird das Quiz mit den bis dahin gegebenen Antworten abgesendet.
+	The colour comes from the theme, stands out from the background and differs from the others	Die Farbe stammt aus dem Design, hebt sich vom Hintergrund ab und unterscheidet sich von den anderen
 	The comment exceeds {n} bytes	Der Kommentar ist größer als {n} Byte
 	The copied objects have no text to paste	Die kopierten Objekte haben keinen Text zum Einfügen
 	The course already has this language	Der Kurs hat diese Sprache bereits
@@ -5028,12 +5075,15 @@
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	Der Kurs hat keinen eigenen Folienmaster, deshalb bekommt das Paket die Standard-Foliendesigns in den Kursfarben.
 	The course has not started yet.	Der Kurs ist noch nicht gestartet.
 	The course identifier, as reported to the LMS or LRS.	Die Kurskennung, wie sie an das LMS oder LRS gemeldet wird.
+	The course is only in {language}. Add a language to translate it.	Den Kurs gibt es nur in {language}. Fügen Sie eine Sprache hinzu, um ihn zu übersetzen.
 	The course itself is not changed.	Der Kurs selbst wird nicht geändert.
 	The course language code, such as en or it-IT.	Der Sprachcode des Kurses, zum Beispiel de oder de-DE.
+	The course no longer has this language.	Der Kurs hat diese Sprache nicht mehr.
 	The course opens on the slide they were on.	Der Kurs öffnet sich auf der Folie, auf der sie waren.
 	The course title.	Der Kurstitel.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	Die Farben des Kurses sind die eigenen des Pakets. Eine Variante behält die Farben, die der Kurs beim Hinzufügen hat.
 	The course's embedded fonts.	Die eingebetteten Schriftarten des Kurses.
+	The course's languages and translation files.	Die Sprachen des Kurses und die Übersetzungsdateien.
 	The current scene's position in the course (1 is the first scene).	Die Position der aktuellen Szene im Kurs (1 ist die erste Szene).
 	The current scene's title.	Der Titel der aktuellen Szene.
 	The current slide's identifier.	Die Kennung der aktuellen Folie.
@@ -5105,7 +5155,9 @@
 	The picture has no border	Das Bild hat keinen Rahmen
 	The picture has no style	Das Bild hat keinen Stil
 	The picture is gone; nothing was replaced	Das Bild ist weg; nichts wurde ersetzt
+	The pictures and media stay in {language}.	Die Bilder und Medien bleiben in {language}.
 	The player has no room for more buttons	Der Player hat keinen Platz für weitere Schaltflächen
+	The player stays in {language}.	Der Player bleibt in {language}.
 	The player uses the theme's Accent 1. Change it under Design › Colours.	Der Player nutzt Akzent 1 des Designs. Ändern Sie ihn unter Design › Farben.
 	The player's Next button	Weiter-Schaltfläche des Players
 	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	Die eigenen Tasten des Players: Pfeiltasten für Zurück und Weiter, Leertaste, M und C. Tab, Enter, Esc und Tasten-Trigger funktionieren immer.
@@ -5146,6 +5198,7 @@
 	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	Die Folie hat das ganze Fenster. Jede Folie braucht einen eigenen Weg weiter: eine Schaltfläche, einen Trigger oder automatisches Weitergehen.
 	The slide is as large as the window lets it.	Die Folie ist so groß, wie es das Fenster erlaubt.
 	The slide never grows past its own size. It shrinks in a small window.	Die Folie wird nie größer als ihre eigene Größe. In einem kleinen Fenster schrumpft sie.
+	The slides stay in {language}.	Die Folien bleiben in {language}.
 	The speed was limited to 1–10000 px/s, so the path takes a different time now.	Die Geschwindigkeit wurde auf 1–10000 px/s begrenzt, daher dauert der Pfad jetzt anders lang.
 	The start screen offers Resume and Start over.	Der Startbildschirm bietet „Fortsetzen“ und „Neu beginnen“ an.
 	The strip with the controls. Off, the slide has the whole window.	Die Leiste mit den Steuerelementen. Ist sie aus, hat die Folie das ganze Fenster.
@@ -5155,6 +5208,7 @@
 	The texts went into {language}. The main language stays as it was.	Die Texte wurden in {language} eingetragen. Die Hauptsprache blieb unverändert.
 	The transcript has too many words to save. The previous transcript was kept.	Das Transkript hat zu viele Wörter zum Speichern. Das vorherige Transkript wurde beibehalten.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	Das Transkript ist zu groß zum Speichern (über 4 MB). Das vorherige Transkript wurde beibehalten.
+	The translations are shown here first. Nothing changes until you click Apply.	Die Übersetzungen werden zuerst hier angezeigt. Es ändert sich nichts, bis Sie auf „Anwenden“ klicken.
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	Der Trigger wurde geändert oder entfernt, während der Editor offen war, und daher nicht gespeichert. Öffnen Sie ihn erneut zum Bearbeiten.
 	The variables are open in their own window.	Die Variablen sind in einem eigenen Fenster geöffnet.
 	The word-timing helper can align a script. Download a transcription model for audio-only transcription.	Das Wort-Timing-Hilfsmodell kann ein Skript abgleichen. Für die Transkription nur aus Audio laden Sie ein Transkriptionsmodell.
@@ -5184,6 +5238,7 @@
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	Diese Dateien in {name} wurden von einer anderen App oder einem anderen Computer geändert: {list}. Mit Ihrem Stand überschreiben oder beides behalten, indem Sie eine Kopie speichern.
 	These rows are in the comments already	Diese Zeilen sind bereits in den Kommentaren
 	These slides use their own setting: {slides}	Diese Folien haben eine eigene Einstellung: {slides}
+	These stay in {language}: {parts}.	In {language} bleiben: {parts}.
 	These tools can work on the open course while this app is running.	Diese Werkzeuge können am geöffneten Kurs arbeiten, solange diese App läuft.
 	Thick	Stark
 	Thick dark mat	Breites dunkles Passepartout
@@ -5227,6 +5282,7 @@
 	This is everything that would be shared besides your text.	Das ist alles, was außer Ihrem Text geteilt würde.
 	This is the end of the preview	Das ist das Ende der Vorschau
 	This label is too long	Diese Beschriftung ist zu lang
+	This language has no texts to translate	Diese Sprache hat keine Texte zum Übersetzen
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Diese Sprache nutzt ein Schriftsystem, das die mitgelieferte Schriftart eventuell nicht darstellen kann. Die Übersetzung wird trotzdem gespeichert.
 	This layer	Diese Ebene
 	This layer (owner)	Diese Ebene (eigene)
@@ -5325,6 +5381,7 @@
 	Title placeholder	Titelplatzhalter
 	Titles	Titel
 	To state	Zu Zustand
+	To translate	Zu übersetzen
 	Today's date (YYYY-MM-DD), set by the player.	Das heutige Datum (JJJJ-MM-TT), vom Player gesetzt.
 	Toggle	Umschalten
 	Toggle a bulleted list on the selected paragraphs.	Aufzählungszeichen für die markierten Absätze ein- oder ausschalten.
@@ -5374,6 +5431,8 @@
 	Transition to This Slide	Übergang zu dieser Folie
 	Transitions	Übergänge
 	Translate	Übersetzen
+	Translate and lose	Übersetzen und verlieren
+	Translate it	Diesen Teil übersetzen
 	Translate text	Text übersetzen
 	Translate to	Übersetzen in
 	Translate with AI	Mit KI übersetzen
@@ -5383,6 +5442,9 @@
 	Translation file saved	Übersetzungsdatei gespeichert
 	Translation files (*.xlf, *.xliff, *.csv)	Übersetzungsdateien (*.xlf, *.xliff, *.csv)
 	Translation import report	Bericht zum Übersetzungsimport
+	Translations	Übersetzungen
+	Translations not applied	Nicht angewendete Übersetzungen
+	Translations…	Übersetzungen…
 	Transparency	Transparenz
 	Trapezoid	Trapez
 	Triangle	Dreieck
@@ -5619,6 +5681,7 @@
 	Video Editor	Videoeditor
 	Video Options	Videooptionen
 	Video Tools	Videotools
+	Video cover	Titelbild des Videos
 	Video cue reached	Video-Cuepoint erreicht
 	Video editing needs the desktop app	Für die Videobearbeitung brauchen Sie die Desktop-App
 	Video editor	Videoeditor
@@ -5691,6 +5754,7 @@
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	Was CourseCraft an das LMS sendet, wenn Lernende fertig sind. Passen Sie es an das an, was Ihr LMS erwartet.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	Was ein Screenreader für diesen Bereich vorliest. Beschriften Sie auch einige falsche Bereiche.
 	What changes in a cartridge	Was sich in einer Cartridge ändert
+	What do you want to translate?	Was möchten Sie übersetzen?
 	What happened?	Was ist passiert?
 	What should the summary cover?	Was soll die Zusammenfassung abdecken?
 	What should this text say?	Was soll in diesem Text stehen?
@@ -5778,6 +5842,7 @@
 	Write a reply first	Schreiben Sie zuerst eine Antwort
 	Write down what an audio or video clip says, with the time of each word. Works offline.	Schreibt auf, was ein Audio- oder Videoclip sagt, mit Zeitstempel für jedes Wort. Funktioniert offline.
 	Write each blank's correct word between braces.	Schreiben Sie das richtige Wort jeder Lücke in geschweifte Klammern.
+	Writes a file with the texts, to translate it outside CourseCraft.	Schreibt eine Datei mit den Texten, um sie außerhalb von CourseCraft zu übersetzen.
 	Writing	Schreiben
 	Writing package…	Paket wird geschrieben…
 	X	X
@@ -5856,6 +5921,7 @@
 	built in	integriert
 	builtin:	builtin:
 	camera zoom	Kamerazoom
+	captions	Untertitel
 	choice_layer_combo_{i}	choice_layer_combo_{i}
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
@@ -5927,6 +5993,7 @@
 	normal text	normaler Text
 	not ({condition})	nicht ({condition})
 	not attempted	nicht begonnen
+	not counted in this preview	wird in dieser Vorschau nicht gezählt
 	not decided	nicht entschieden
 	not met	nicht erfüllt
 	not reported	nicht gemeldet
@@ -5938,6 +6005,8 @@
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
 	passed	bestanden
+	pictures and media	Bilder und Medien
+	player	Player
 	previous slide	vorherigen Folie
 	progress body	Fortschrittsdaten
 	question bank	Fragenpool
@@ -5951,6 +6020,7 @@
 	selected	ausgewählt
 	seq_text_{cid}	seq_text_{cid}
 	sess-{launch_seq}	sess-{launch_seq}
+	slide texts	Folientexte
 	slide timeline	Folien-Zeitleiste
 	slides	Folien
 	slide{n}	slide{n}
@@ -5967,6 +6037,7 @@
 	text box	Textfeld
 	text boxes	Textfelder
 	text is hard to read on the background	Text ist auf dem Hintergrund schwer lesbar
+	the Captions window	das Fenster „Untertitel“
 	the dictionary stopped responding	das Wörterbuch reagiert nicht mehr
 	the focus arrives on {object}	der Fokus gelangt auf {object}
 	the focus leaves {object}	der Fokus verlässt {object}
@@ -6061,6 +6132,7 @@
 	{label} ({n})	{label} ({n})
 	{label} options	Optionen für {label}
 	{label} {shown_name}	{label} {shown_name}
+	{label}, {name}	{label}, {name}
 	{label}: {ids}	{label}: {ids}
 	{label}\n{extra}	{label}\n{extra}
 	{label}\n{reason}	{label}\n{reason}
@@ -6759,7 +6831,11 @@
 @plural	{n} state|{n} states	{n} Zustand|{n} Zustände
 @plural	{n} text box, this design has room for {room}|{n} text boxes, this design has room for {room}	{n} Textfeld, dieses Foliendesign hat Platz für {room}|{n} Textfelder, dieses Foliendesign hat Platz für {room}
 @plural	{n} text changes colour so it stays readable.|{n} texts change colour so they stay readable.	{n} Text ändert die Farbe, damit er lesbar bleibt.|{n} Texte ändern die Farbe, damit sie lesbar bleiben.
+@plural	{n} text could not be stored. Close and lose it?|{n} texts could not be stored. Close and lose them?	{n} Text konnte nicht gespeichert werden. Schließen und den Text verlieren?|{n} Texte konnten nicht gespeichert werden. Schließen und die Texte verlieren?
+@plural	{n} text not stored|{n} texts not stored	{n} Text nicht gespeichert|{n} Texte nicht gespeichert
 @plural	{n} thing to check|{n} things to check	{n} Punkt zu prüfen|{n} Punkte zu prüfen
+@plural	{n} translation is not applied. Close and lose it?|{n} translations are not applied. Close and lose them?	{n} Übersetzung ist nicht angewendet. Schließen und sie verlieren?|{n} Übersetzungen sind nicht angewendet. Schließen und sie verlieren?
+@plural	{n} translation is not applied. Translate again and lose it?|{n} translations are not applied. Translate again and lose them?	{n} Übersetzung ist nicht angewendet. Erneut übersetzen und sie verlieren?|{n} Übersetzungen sind nicht angewendet. Erneut übersetzen und sie verlieren?
 @plural	{n} trigger|{n} triggers	{n} Trigger|{n} Trigger
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} Video, dieses Foliendesign hat Platz für {room}|{n} Videos, dieses Foliendesign hat Platz für {room}
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} Warnung. Sie können trotzdem veröffentlichen.|{n} Warnungen. Sie können trotzdem veröffentlichen.
@@ -6812,4 +6888,4 @@ timeline target	this layer	Zeitleiste dieser Ebene
 timeline target	timeline	Zeitleiste
 verb	Format	Formatieren
 verb	Open…	Öffnen…
-# end-of-catalog 6801
+# end-of-catalog 6877

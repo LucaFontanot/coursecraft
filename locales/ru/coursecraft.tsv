@@ -12,6 +12,7 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 и 
+	 kg	 kg
 	 min	 мин
 	 ms	 мс
 	 or 	 или 
@@ -156,6 +157,7 @@
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	Бесплатный естественно звучащий голос, который работает на этом компьютере — без учётной записи и интернета после скачивания. Аудио создаётся медленнее реального времени.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	Дружелюбный стиль: кремовые страницы, мягкие скруглённые формы и два тёплых акцента.
 	A labelled dot with a short note.	Точка с подписью и короткой заметкой.
+	A language translates at least one thing. Remove the language instead.	Для языка переводится хотя бы что-то одно. Если ничего не нужно, удалите язык.
 	A lightbox cannot show the slide it is on	Лайтбокс не может показывать слайд, на котором открыт
 	A linked spotlight's holes follow its objects	Вырезы связанного прожектора следуют за его объектами
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	Заблокированный объект нельзя перемещать, менять по размеру, поворачивать, отражать, редактировать или удалять, пока вы его не разблокируете.
@@ -231,6 +233,7 @@
 	Accent 6	Акцент 6
 	Accent colour	Акцентный цвет
 	Accents	Акценты
+	Accepted answer	Допустимый ответ
 	Accepted answers	Допустимые ответы
 	Accepted answers, one per line:	Допустимые ответы (по одному на строку):
 	Accessibility	Специальные возможности
@@ -442,6 +445,7 @@
 	All shapes	Все фигуры
 	All slides ({total})	Все слайды ({total})
 	All statuses	Все статусы
+	All that is read on the slides, with questions and alternative texts.	Всё, что можно прочитать на слайдах, включая вопросы и замещающие тексты.
 	All triggers	Все триггеры
 	All triggers in the course	Все триггеры курса
 	All {gallery}	Все: {gallery}
@@ -480,6 +484,7 @@
 	Already using the default text	Уже используется текст по умолчанию
 	Also download word-timing helper (about {size}) for Sync to narration with a script	Также скачать помощник тайминга слов (около {size}) для синхронизации с озвучкой по тексту
 	Also send xAPI statements to an LRS	Также отправлять события xAPI в LRS
+	Also texts already translated	Также уже переведённые тексты
 	Alt	Alt
 	Alt + Drag	Alt + перетаскивание
 	Alt text	Замещающий текст
@@ -509,6 +514,7 @@
 	Animations…	Анимации…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	Сейчас расшифровывается другой клип («{src}»). Дождитесь завершения или отмените его.
 	Another colour	Другой цвет
+	Another language	Другой язык
 	Another variable	Другая переменная
 	Answered and given feedback as usual, but adds nothing to the quiz score	Учащийся отвечает и получает обратную связь как обычно, но баллы в итог теста не добавляются
 	Answers	Ответы
@@ -545,6 +551,7 @@
 	Apply layout	Применить макет
 	Apply master	Применить образец
 	Apply media edits	Применить правки медиа
+	Apply or close the AI translation into {language} first	Сначала примените или закройте перевод AI на язык {language}
 	Apply or manage named text styles for consistent typography.	Применить именованные стили текста или управлять ими для единой типографики.
 	Apply order	Применить порядок
 	Apply shadow or bevel effects to the selected button.	Применить эффекты тени или скоса к выбранной кнопке.
@@ -626,6 +633,7 @@
 	Automatic (completion stays)	Автоматически (завершение сохраняется)
 	Automatic (quiz result wins)	Автоматически (по результату теста)
 	Automatic (system)	Автоматически (системный)
+	Automatic colour	Автоматический цвет
 	Automatic marker label position	Автоположение подписи маркера
 	Automatic marker label width	Автоширина подписи маркера
 	Automatic means the seekbar controls this layer only if it pauses the base timeline.	«Автоматически» означает, что полоса перемотки управляет этим слоем, только если он приостанавливает базовую шкалу времени.
@@ -758,6 +766,7 @@
 	Button Icons	Значки кнопок
 	Button Styles	Стили кнопок
 	Button Tools	Инструменты кнопки
+	Button label	Надпись на кнопке
 	Button set	Набор кнопок
 	Button text style is shared by all states	Стиль текста кнопки общий для всех состояний
 	Buttons	Кнопки
@@ -810,6 +819,7 @@
 	Captions from transcript…	Субтитры из расшифровки…
 	Captions in another language	Субтитры на другом языке
 	Captions need an API endpoint	Для субтитров нужен адрес API
+	Captions of sound and video, and slide notes shown as transcript.	Субтитры аудио и видео, а также заметки к слайдам, показываемые как расшифровка.
 	Captions removed	Субтитры удалены
 	Captions saved	Субтитры сохранены
 	Captions…	Субтитры…
@@ -925,6 +935,7 @@
 	Choose a file…	Выбрать файл…
 	Choose a font family for the selected text.	Выбрать шрифт для выделенного текста.
 	Choose a hotspot image.	Выберите изображение активной области.
+	Choose a language	Выберите язык
 	Choose a layer	Выбрать слой
 	Choose a marker	Выберите маркер
 	Choose a model.	Выберите модель.
@@ -946,12 +957,14 @@
 	Choose an image	Выберите изображение
 	Choose an object	Выберите объект
 	Choose at least one slide master or design.	Выберите хотя бы один образец слайдов или оформление.
+	Choose at least one thing to translate	Выберите хотя бы одно для перевода
 	Choose at most 20 drop targets.	Выберите не более 20 целевых областей.
 	Choose each place from a list	Выбирать каждое место из списка
 	Choose file…	Выбрать файл…
 	Choose folder…	Выбрать папку…
 	Choose how values and axis ticks are formatted.	Выбрать формат значений и делений осей.
 	Choose image…	Выбрать изображение…
+	Choose it in the list, or type its tag beside it.	Выберите его в списке или введите рядом его код.
 	Choose or create heading and body font pairs for this theme.	Выбрать или создать пары шрифтов для заголовков и основного текста темы.
 	Choose or customise the colour palette for this theme.	Выбрать или настроить цветовую палитру для этой темы.
 	Choose or customise the theme colour palette.	Выбрать или настроить цветовую палитру темы.
@@ -1028,6 +1041,7 @@
 	Close (Esc)	Закрыть (Esc)
 	Close Feedback Layouts	Закрыть макеты обратной связи
 	Close Master View	Закрыть режим образца
+	Close and lose	Закрыть и потерять
 	Close and reopen	Закрыть и открыть снова
 	Close component	Закрыть компонент
 	Close feedback layouts	Закрыть макеты обратной связи
@@ -1183,6 +1197,7 @@
 	Copy the selected object's format. Double-click to keep it on.	Скопировать формат выбранного объекта. Двойной клик удерживает режим включённым.
 	Copy the selected objects or text to the clipboard.	Скопировать выбранные объекты или текст в буфер обмена.
 	Copy the selected slides to the clipboard.	Скопировать выбранные слайды в буфер обмена.
+	Copy the table to paste it into a spreadsheet	Скопировать таблицу, чтобы вставить её в электронную таблицу
 	Copy to clipboard	Копировать в буфер обмена
 	Copyright	Знак авторского права
 	Corner	Уголок
@@ -1793,6 +1808,7 @@
 	Every text on a known background is readable.	Все тексты на известном фоне читаемы.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	Все настройки текста — шрифт, абзац, текстовое поле — в «Свойства › Объект › Текст». Открывается автоматически при правке текста.
 	Every trigger of the course in one list: find, open, turn off or delete many at once.	Все триггеры курса в одном списке: находите, открывайте, отключайте и удаляйте сразу много.
+	Everything	Всё
 	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	Всё, что на слайдах, можно сохранить. Цвета, шрифты, положение и плеер определяет LMS.
 	Exactly	Точно
 	Exceeds course slide count ({total}); completes when all slides are viewed.	Превышает число слайдов курса ({total}); завершится после просмотра всех слайдов.
@@ -2249,6 +2265,7 @@
 	Import PowerPoint (.pptx) file	Импортировать файл PowerPoint (.pptx)
 	Import PowerPoint…	Импорт PowerPoint…
 	Import an existing SCORM package as a new project.	Импортировать готовый пакет SCORM как новый проект.
+	Import and export	Импорт и экспорт
 	Import anyway	Всё равно импортировать
 	Import feedback…	Импорт обратной связи…
 	Import picture…	Импортировать рисунок…
@@ -2479,6 +2496,7 @@
 	Keep at least one question type selected	Оставьте выбранным хотя бы один тип вопроса
 	Keep both	Оставить оба
 	Keep each credit line under 200 characters	Каждая строка благодарностей не должна превышать 200 символов
+	Keep editing	Продолжить правку
 	Keep only selection	Оставить только выделенное
 	Keep other layers visible	Оставлять другие слои видимыми
 	Keep picture's shape	Сохранить пропорции рисунка
@@ -2517,7 +2535,9 @@
 	Label width	Ширина подписи
 	Lagoon	Лагуна
 	Language	Язык
+	Language shown: {language}	Показан язык: {language}
 	Languages	Языки
+	Languages and Captions	Языки и субтитры
 	Laptop	Ноутбук
 	Large download and slower; rough word times that the helper then sharpens.	Большой размер загрузки и медленнее в работе; грубые тайминги слов, которые затем уточняет помощник.
 	Large download; fast for its size, with rough word times the helper sharpens.	Большой размер загрузки; быстрая для своего объёма, с грубыми таймингами слов, которые уточняет помощник.
@@ -2569,6 +2589,7 @@
 	Learners can open the slides they have already seen.	Учащиеся могут открывать только уже просмотренные слайды.
 	Learners can play the slide slower or faster.	Учащиеся могут ускорять или замедлять воспроизведение слайда.
 	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Учащиеся всё ещё могут выбрать другой слайд в меню. Чтобы этого избежать, выберите для параметра «Навигация» значение «Ограниченный».
+	Learners choose among these languages. What is not translated shows the main language.	Учащиеся выбирают из этих языков. Непереведённое показывается на основном языке.
 	Learners click {picture}; edit the regions in the Question panel.	Учащиеся нажимают на {picture}; области можно настроить на панели «Вопрос».
 	Learners type their own answer. It is not graded.	Учащиеся вводят собственный ответ. Вопрос не оценивается.
 	Learners without {family} will see Inter.	Учащиеся без шрифта {family} увидят Inter.
@@ -2688,6 +2709,7 @@
 	Made Up Grotesk	Вымышленный гротеск
 	Magnetic disk	Магнитный диск
 	Magnifier	Лупа
+	Main language	Основной язык
 	Make	Создать
 	Make Narration Again…	Создать озвучку заново…
 	Make a menu of your own	Создать своё меню
@@ -2797,6 +2819,7 @@
 	Menu access	Доступ к меню
 	Menu navigation is disabled on this slide.	Навигация через меню на этом слайде отключена.
 	Menu text	Текст меню
+	Menu, titles, buttons and labels, glossary and resources.	Меню, заголовки, кнопки и надписи, глоссарий и ресурсы.
 	Merge	Объединить
 	Merge Cells	Объединить ячейки
 	Merge down	Объединить вниз
@@ -3151,6 +3174,8 @@
 	Not scored yet	Пока не оценено
 	Not set	Не задано
 	Not shown: an object on the slide draws this answer	Не отображается: этот ответ выводит объект на слайде
+	Not stored in {parts}: {count}	Не сохранено ({parts}): {count}
+	Not stored, for a language the course no longer has: {count}	Не сохранено, для языка, которого больше нет в курсе: {count}
 	Not supported: 	Не поддерживается: 
 	Not supported: {detail}	Не поддерживается: {detail}
 	Notched right arrow	Стрелка с вырезом вправо
@@ -3169,6 +3194,7 @@
 	Nothing would change: the course already has this look.	Ничего не изменится: в курсе уже используется это оформление.
 	Notification	Уведомления
 	Now	Сейчас
+	Now only clips have captions in this language. The first change adds it to the course.	Сейчас на этом языке есть только субтитры клипов. Первое изменение добавит его в курс.
 	Nudge / move clip parts (Shift: larger)	Сдвиг / перемещение частей клипа (с Shift — больше)
 	Number	Число
 	Number Format	Формат чисел
@@ -3244,7 +3270,9 @@
 	One way takes {seconds} s	Путь в одну сторону занимает {seconds} с
 	Only a relative path can move on: turn Relative on	Продолжать движение может только относительная траектория: включите «Относительная»
 	Only available for Tablet or Phone	Доступно только для планшета или телефона
+	Only clips have captions in this language. Remove them in the clip's properties.	На этом языке есть только субтитры клипов. Удалите их в свойствах клипа.
 	Only if a condition is true	Только если условие выполнено
+	Only its captions are translated: the slides look the same	Переведены только субтитры: слайды выглядят так же
 	Only multiple choice and true/false questions have feedback by choice	Обратная связь по вариантам доступна только для вопросов с одним вариантом и «Верно / Неверно»
 	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	Внутренняя тень есть только у фигур, кнопок, рисунков, таблиц и замкнутых контуров
 	Only texts and buttons can hold one. The learner picks the objects themselves	Принять могут только тексты и кнопки. Учащийся выбирает сами объекты
@@ -3382,7 +3410,9 @@
 	Package size: {before} → about {after}	Размер пакета: {before} → около {after}
 	Package size: {size}	Размер пакета: {size}
 	Padding	Внутренний отступ
+	Pair left	Левая часть пары
 	Pair prompts on the left with matching items on the right.	Сопоставьте пункты слева с подходящими элементами справа.
+	Pair right	Правая часть пары
 	Pairs	Пары
 	Palette	Палитра
 	Pan canvas	Перемещение холста
@@ -3531,9 +3561,11 @@
 	Picture:	Рисунок:
 	Picture: {src}	Рисунок: {src}
 	Pictures	Рисунки
+	Pictures and media	Рисунки и медиа
 	Pictures or media on “{name}” whose file is missing	Рисунки или медиа на «{name}», файлы которых отсутствуют
 	Pictures with transparency never become JPEG	Рисунки с прозрачностью никогда не конвертируются в JPEG
 	Pictures, sound and video	Рисунки, звук и видео
+	Pictures, sound, video and the covers of videos.	Рисунки, аудио, видео и обложки видео.
 	Picture…	Рисунок…
 	Pie	Сектор
 	Pie and doughnut charts have no axes	У круговых и кольцевых диаграмм нет осей
@@ -3693,6 +3725,7 @@
 	Question bank {title}	Банк вопросов «{title}»
 	Question banks	Банки вопросов
 	Question circle	Вопрос в круге
+	Question prompt	Текст вопроса
 	Question slides from a spreadsheet.	Слайды с вопросами из таблицы.
 	Question text	Текст вопроса
 	Question type	Тип вопроса
@@ -3740,6 +3773,9 @@
 	Read-only variables the player keeps up to date	Переменные только для чтения, которые плеер обновляет сам
 	Reading direction	Направление чтения
 	Reading part {part} of {total}	Чтение части {part} из {total}
+	Reads a translated file into the language the file is for. Add that language first.	Загружает переведённый файл в тот язык, для которого он предназначен. Сначала добавьте этот язык.
+	Reads a translated file into {language}. The main language stays as it is.	Загружает переведённый файл в язык {language}. Основной язык не изменится.
+	Reads a translated file. While the course has one language, its texts replace those of the course.	Загружает переведённый файл. Пока в курсе один язык, тексты из файла заменяют тексты курса.
 	Ready-made frames and looks for the picture.	Готовые рамки и стили для рисунка.
 	Recent	Последние
 	Recent courses	Недавние курсы
@@ -3849,6 +3885,7 @@
 	Remove word bank word	Удалить слово из банка слов
 	Remove your menu	Удалить своё меню
 	Remove {family} ({style})	Удалить {family} ({style})
+	Remove {language} and its translations?	Удалить язык {language} и его переводы?
 	Removed part	Удалённый фрагмент
 	Removed part end, {time}	Конец удалённого фрагмента, {time}
 	Removed part start, {time}	Начало удалённого фрагмента, {time}
@@ -4561,6 +4598,7 @@
 	Show the correct answers	Показывать правильные ответы
 	Show the player bar	Показывать панель плеера
 	Show the slide in the source file, then import it again.	Покажите слайд в исходном файле, затем импортируйте его снова.
+	Show this language on the canvas and in Preview	Показать этот язык на холсте и в предпросмотре
 	Show two decimal places with thousands separators.	Показывать два знака после запятой и разделители разрядов.
 	Show value	Показывать значение
 	Show warnings	Показать предупреждения
@@ -4642,6 +4680,7 @@
 	Slide size…	Размер слайда…
 	Slide templates	Шаблоны слайдов
 	Slide text	Текст слайда
+	Slide texts	Тексты слайдов
 	Slide title	Заголовок слайда
 	Slide transition	Переход слайда
 	Slide {number}	Слайд {number}
@@ -4710,6 +4749,7 @@
 	Sort glossary	Сортировать глоссарий
 	Sort glossary terms alphabetically (A–Z)	Отсортировать термины глоссария по алфавиту (А–Я)
 	Sort:	Сортировка:
+	Sound	Аудио
 	Sound Effect	Звуковой эффект
 	Sound action button	Кнопка «Звук»
 	Sounds whose channels carry the same signal become mono	Звук с одинаковым сигналом в обоих каналах становится моно
@@ -4975,7 +5015,11 @@
 	Text-to-Speech…	Синтез речи…
 	Text-to-speech	Текст в речь
 	Text-to-speech model	Модель синтеза речи
+	Texts	Тексты
+	Texts ({count})	Тексты ({count})
+	Texts not stored	Несохранённые тексты
 	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	Ответами могут быть тексты, кнопки, рисунки, значки и фигуры без собственного триггера щелчка.
+	Texts: {count} not stored	Тексты, не сохранено: {count}
 	That clip cannot hold a transcript.	К этому клипу нельзя прикрепить расшифровку.
 	That clipboard payload can't be pasted	Эти данные из буфера обмена нельзя вставить
 	That clipboard payload has no slide	В буфере обмена нет слайда
@@ -5003,7 +5047,9 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	Во встроенном плеере отсутствует файл index.html. Запустите `cargo xtask build-player` и пересоберите редактор.
 	The button	Кнопка
 	The button has no border	У кнопки нет границы
+	The canvas and Preview show this language now	Холст и предпросмотр сейчас показывают этот язык
 	The caption file for this clip is missing.	Файл субтитров для этого клипа отсутствует.
+	The captions stay in {language}.	Субтитры остаются на языке {language}.
 	The cells marked in red are not numbers. Leave a cell blank for a gap.	В ячейках, выделенных красным, не числа. Оставьте ячейку пустой для пропуска.
 	The chart data grid was closed because the chart is no longer there.	Таблица данных диаграммы закрыта, так как диаграммы больше нет.
 	The chart data grid was closed because the course changed.	Таблица данных диаграммы закрыта, так как курс изменился.
@@ -5013,6 +5059,7 @@
 	The clipboard holds text only, so it has no formatting	В буфере обмена только текст без форматирования
 	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	Часы идут, пока вопрос на экране. Когда время выйдет, ответ отправится как есть, и вопрос закроется.
 	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	Часы запускаются на первом вопросе. Когда время выйдет, тест отправится с уже данными ответами.
+	The colour comes from the theme, stands out from the background and differs from the others	Цвет берётся из темы, выделяется на фоне и отличается от остальных
 	The comment exceeds {n} bytes	Комментарий превышает {n} байт
 	The copied objects have no text to paste	В скопированных объектах нет текста для вставки
 	The course already has this language	В курсе уже есть этот язык
@@ -5028,12 +5075,15 @@
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	У курса нет собственного образца слайдов, поэтому набор получит стандартные варианты оформления слайдов в цветах курса.
 	The course has not started yet.	Курс ещё не начат.
 	The course identifier, as reported to the LMS or LRS.	Идентификатор курса, передаваемый в LMS или LRS.
+	The course is only in {language}. Add a language to translate it.	Курс есть только на языке {language}. Добавьте язык, чтобы перевести его.
 	The course itself is not changed.	Сам курс не изменяется.
 	The course language code, such as en or it-IT.	Код языка курса, например en или ru-RU.
+	The course no longer has this language.	В курсе больше нет этого языка.
 	The course opens on the slide they were on.	Курс открывается на слайде, где учащийся остановился.
 	The course title.	Название курса.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	Цвета курса становятся основными цветами набора. Вариант сохраняет цвета, которые были у курса в момент добавления.
 	The course's embedded fonts.	Встроенные шрифты курса.
+	The course's languages and translation files.	Языки курса и файлы перевода.
 	The current scene's position in the course (1 is the first scene).	Номер текущей сцены в курсе (1 — первая сцена).
 	The current scene's title.	Название текущей сцены.
 	The current slide's identifier.	Идентификатор текущего слайда.
@@ -5105,7 +5155,9 @@
 	The picture has no border	У рисунка нет границы
 	The picture has no style	К рисунку не применён стиль
 	The picture is gone; nothing was replaced	Рисунок удалён; ничего не заменено
+	The pictures and media stay in {language}.	Рисунки и медиа остаются на языке {language}.
 	The player has no room for more buttons	В плеере нет места для новых кнопок
+	The player stays in {language}.	Плеер остаётся на языке {language}.
 	The player uses the theme's Accent 1. Change it under Design › Colours.	Плеер использует цвет «Акцент 1» из темы. Изменить его можно в «Дизайн › Цвета».
 	The player's Next button	Кнопка «Далее» в плеере
 	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	Собственные клавиши плеера: стрелки для «Назад» и «Далее», пробел, M и C. Tab, Enter, Esc и клавишные триггеры работают всегда.
@@ -5146,6 +5198,7 @@
 	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	Слайду отдано всё окно. На каждом слайде нужен свой переход дальше: кнопка, триггер или автопереход.
 	The slide is as large as the window lets it.	Слайд настолько велик, насколько позволяет окно.
 	The slide never grows past its own size. It shrinks in a small window.	Слайд не увеличивается сверх своего размера. В маленьком окне он уменьшается.
+	The slides stay in {language}.	Слайды остаются на языке {language}.
 	The speed was limited to 1–10000 px/s, so the path takes a different time now.	Скорость ограничена диапазоном 1–10000 px/s, поэтому траектория теперь занимает другое время.
 	The start screen offers Resume and Start over.	На стартовом экране есть «Продолжить» и «Начать сначала».
 	The strip with the controls. Off, the slide has the whole window.	Полоса с элементами управления. Если выключена, слайду отдано всё окно.
@@ -5155,6 +5208,7 @@
 	The texts went into {language}. The main language stays as it was.	Тексты добавлены в язык {language}. Основной язык не изменился.
 	The transcript has too many words to save. The previous transcript was kept.	В расшифровке слишком много слов для сохранения. Предыдущая расшифровка сохранена.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	Расшифровка слишком большая для сохранения (более 4 МБ). Предыдущая расшифровка сохранена.
+	The translations are shown here first. Nothing changes until you click Apply.	Сначала переводы показываются здесь. Ничего не изменится, пока вы не нажмёте «Применить».
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	Триггер изменился или был удалён, пока редактор был открыт, поэтому изменения не сохранены. Откройте его снова для редактирования.
 	The variables are open in their own window.	Переменные открыты в отдельном окне.
 	The word-timing helper can align a script. Download a transcription model for audio-only transcription.	Помощник тайминга слов умеет привязывать текст. Скачайте модель расшифровки для расшифровки только по аудио.
@@ -5184,6 +5238,7 @@
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	Эти файлы в {name} были изменены другим приложением или на другом компьютере: {list}. Перезаписать их вашей версией или сохранить копию, чтобы оставить оба варианта?
 	These rows are in the comments already	Эти строки уже есть в комментариях
 	These slides use their own setting: {slides}	Эти слайды используют собственную настройку: {slides}
+	These stay in {language}: {parts}.	На языке {language} остаются: {parts}.
 	These tools can work on the open course while this app is running.	Эти инструменты могут работать с открытым курсом, пока запущено приложение.
 	Thick	Толстый
 	Thick dark mat	Толстое тёмное паспарту
@@ -5227,6 +5282,7 @@
 	This is everything that would be shared besides your text.	Это всё, что будет отправлено помимо вашего текста.
 	This is the end of the preview	Конец предпросмотра
 	This label is too long	Эта подпись слишком длинная
+	This language has no texts to translate	На этом языке нет текстов для перевода
 	This language uses a script the bundled font may not draw. The translation will still be saved.	В этом языке используется письменность, которую встроенный шрифт может не отображать. Перевод всё равно будет сохранён.
 	This layer	Этот слой
 	This layer (owner)	Этот слой (владелец)
@@ -5325,6 +5381,7 @@
 	Title placeholder	Заполнитель заголовка
 	Titles	Заголовки
 	To state	В состояние
+	To translate	Не переведено
 	Today's date (YYYY-MM-DD), set by the player.	Сегодняшняя дата (ГГГГ-ММ-ДД), задаётся плеером.
 	Toggle	Переключить
 	Toggle a bulleted list on the selected paragraphs.	Включить или выключить маркированный список для выбранных абзацев.
@@ -5374,6 +5431,8 @@
 	Transition to This Slide	Переход к этому слайду
 	Transitions	Переходы
 	Translate	Перевести
+	Translate and lose	Перевести и потерять
+	Translate it	Перевести эту часть
 	Translate text	Перевести текст
 	Translate to	Перевести на
 	Translate with AI	Перевести с AI
@@ -5383,6 +5442,9 @@
 	Translation file saved	Файл перевода сохранён
 	Translation files (*.xlf, *.xliff, *.csv)	Файлы перевода (*.xlf, *.xliff, *.csv)
 	Translation import report	Отчёт об импорте перевода
+	Translations	Переводы
+	Translations not applied	Непримененные переводы
+	Translations…	Переводы…
 	Transparency	Прозрачность
 	Trapezoid	Трапеция
 	Triangle	Треугольник
@@ -5619,6 +5681,7 @@
 	Video Editor	Видеоредактор
 	Video Options	Параметры видео
 	Video Tools	Инструменты видео
+	Video cover	Обложка видео
 	Video cue reached	Достигнута метка видео
 	Video editing needs the desktop app	Редактирование видео доступно только в настольном приложении
 	Video editor	Видеоредактор
@@ -5691,6 +5754,7 @@
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	Что CourseCraft отправляет в LMS по завершении курса. Выберите формат, который ожидает ваша LMS.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	Что услышит пользователь скринридера для этой области. Подпишите и часть неверных областей.
 	What changes in a cartridge	Что меняется в пакете Common Cartridge
+	What do you want to translate?	Что вы хотите перевести?
 	What happened?	Что произошло?
 	What should the summary cover?	Что должно войти в сводку?
 	What should this text say?	О чём должен быть этот текст?
@@ -5778,6 +5842,7 @@
 	Write a reply first	Сначала напишите ответ
 	Write down what an audio or video clip says, with the time of each word. Works offline.	Расшифровать речь в аудио- или видеоклипе с таймингом каждого слова. Работает офлайн.
 	Write each blank's correct word between braces.	Напишите правильное слово для каждого пропуска в фигурных скобках.
+	Writes a file with the texts, to translate it outside CourseCraft.	Создаёт файл с текстами, чтобы перевести их вне CourseCraft.
 	Writing	Текст и правописание
 	Writing package…	Запись пакета…
 	X	X
@@ -5856,6 +5921,7 @@
 	built in	встроенная
 	builtin:	builtin:
 	camera zoom	масштабирование камеры
+	captions	субтитры
 	choice_layer_combo_{i}	choice_layer_combo_{i}
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
@@ -5927,6 +5993,7 @@
 	normal text	обычный текст
 	not ({condition})	не ({condition})
 	not attempted	не начато
+	not counted in this preview	не учитывается в этом предпросмотре
 	not decided	не определено
 	not met	не выполнено
 	not reported	не передано
@@ -5938,6 +6005,8 @@
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
 	passed	пройдено
+	pictures and media	рисунки и медиа
+	player	плеер
 	previous slide	предыдущему слайду
 	progress body	данные прогресса
 	question bank	банк вопросов
@@ -5951,6 +6020,7 @@
 	selected	выбрано
 	seq_text_{cid}	seq_text_{cid}
 	sess-{launch_seq}	sess-{launch_seq}
+	slide texts	тексты слайдов
 	slide timeline	шкала времени слайда
 	slides	слайдов
 	slide{n}	slide{n}
@@ -5967,6 +6037,7 @@
 	text box	текстовое поле
 	text boxes	текстовые поля
 	text is hard to read on the background	текст плохо читается на этом фоне
+	the Captions window	окно «Субтитры»
 	the dictionary stopped responding	словарь перестал отвечать
 	the focus arrives on {object}	фокус переходит на {object}
 	the focus leaves {object}	фокус уходит с {object}
@@ -6061,6 +6132,7 @@
 	{label} ({n})	{label} ({n})
 	{label} options	Параметры: {label}
 	{label} {shown_name}	{label} {shown_name}
+	{label}, {name}	{label}, {name}
 	{label}: {ids}	{label}: {ids}
 	{label}\n{extra}	{label}\n{extra}
 	{label}\n{reason}	{label}\n{reason}
@@ -6759,7 +6831,11 @@
 @plural	{n} state|{n} states	{n} состояние|{n} состояния|{n} состояний
 @plural	{n} text box, this design has room for {room}|{n} text boxes, this design has room for {room}	{n} текстовое поле (мест в этом оформлении: {room})|{n} текстовых поля (мест в этом оформлении: {room})|{n} текстовых полей (мест в этом оформлении: {room})
 @plural	{n} text changes colour so it stays readable.|{n} texts change colour so they stay readable.	{n} фрагмент текста меняет цвет, чтобы оставаться читаемым.|{n} фрагмента текста меняют цвет, чтобы оставаться читаемыми.|{n} фрагментов текста меняют цвет, чтобы оставаться читаемыми.
+@plural	{n} text could not be stored. Close and lose it?|{n} texts could not be stored. Close and lose them?	Не удалось сохранить {n} текст. Закрыть и потерять его?|Не удалось сохранить {n} текста. Закрыть и потерять их?|Не удалось сохранить {n} текстов. Закрыть и потерять их?
+@plural	{n} text not stored|{n} texts not stored	{n} текст не сохранён|{n} текста не сохранено|{n} текстов не сохранено
 @plural	{n} thing to check|{n} things to check	{n} пункт на проверку|{n} пункта на проверку|{n} пунктов на проверку
+@plural	{n} translation is not applied. Close and lose it?|{n} translations are not applied. Close and lose them?	{n} перевод не применён. Закрыть и потерять его?|{n} перевода не применено. Закрыть и потерять их?|{n} переводов не применено. Закрыть и потерять их?
+@plural	{n} translation is not applied. Translate again and lose it?|{n} translations are not applied. Translate again and lose them?	{n} перевод не применён. Перевести заново и потерять его?|{n} перевода не применено. Перевести заново и потерять их?|{n} переводов не применено. Перевести заново и потерять их?
 @plural	{n} trigger|{n} triggers	{n} триггер|{n} триггера|{n} триггеров
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} видео (мест в этом оформлении: {room})|{n} видео (мест в этом оформлении: {room})|{n} видео (мест в этом оформлении: {room})
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} предупреждение. Вы всё равно можете опубликовать курс.|{n} предупреждения. Вы всё равно можете опубликовать курс.|{n} предупреждений. Вы всё равно можете опубликовать курс.
@@ -6812,4 +6888,4 @@ timeline target	this layer	шкала времени этого слоя
 timeline target	timeline	шкала времени
 verb	Format	Форматировать
 verb	Open…	Открыть…
-# end-of-catalog 6801
+# end-of-catalog 6877

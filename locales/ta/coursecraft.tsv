@@ -12,6 +12,7 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 மற்றும் 
+	 kg	 kg
 	 min	 நிமி
 	 ms	 ms
 	 or 	 அல்லது 
@@ -156,6 +157,7 @@
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	ஒருமுறை பதிவிறக்கியதும் கணக்கோ இணையமோ இல்லாமல் இந்தக் கணினியிலேயே இயங்கும் இலவச, இயல்பான குரல். ஆடியோ உருவாக்க சற்று அதிக நேரம் எடுக்கும்.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	இனிமையான தோற்றம்: கிரீம் நிறப் பக்கங்கள், மென்மையான வளைமூலை வடிவங்கள், இரண்டு இதமான அக்சென்ட் நிறங்கள்.
 	A labelled dot with a short note.	சிறு குறிப்புடன் லேபிள் உள்ள புள்ளி.
+	A language translates at least one thing. Remove the language instead.	ஒரு மொழியில் குறைந்தது ஒன்றாவது மொழிபெயர்க்கப்படும். எதுவும் வேண்டாமெனில் மொழியை அகற்றவும்.
 	A lightbox cannot show the slide it is on	லைட்பாக்ஸ் தான் இருக்கும் ஸ்லைடையே காட்ட முடியாது
 	A linked spotlight's holes follow its objects	இணைத்த ஸ்பாட்லைட்டின் துளைகள் அதன் ஆப்ஜெக்ட்களைப் பின்தொடரும்
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	பூட்டிய ஆப்ஜெக்ட்டைப் பூட்டைத் திறக்கும் வரை நகர்த்த, அளவு மாற்ற, சுழற்ற, புரட்ட, டெக்ஸ்ட் திருத்த, நீக்க முடியாது.
@@ -231,6 +233,7 @@
 	Accent 6	அக்சென்ட் 6
 	Accent colour	அக்சென்ட் நிறம்
 	Accents	அக்சென்ட்கள்
+	Accepted answer	ஏற்கும் பதில்
 	Accepted answers	ஏற்கும் பதில்கள்
 	Accepted answers, one per line:	ஏற்கும் பதில்கள், ஒரு வரிக்கு ஒன்று:
 	Accessibility	அணுகல்தன்மை
@@ -442,6 +445,7 @@
 	All shapes	அனைத்து வடிவங்களும்
 	All slides ({total})	எல்லா ஸ்லைடுகளும் ({total})
 	All statuses	எல்லா நிலைகளும்
+	All that is read on the slides, with questions and alternative texts.	கேள்விகள், மாற்று டெக்ஸ்ட் உட்பட ஸ்லைடுகளில் படிக்கும் அனைத்தும்.
 	All triggers	எல்லா ட்ரிகர்களும்
 	All triggers in the course	கோர்ஸில் உள்ள எல்லா ட்ரிகர்களும்
 	All {gallery}	எல்லா {gallery}
@@ -480,6 +484,7 @@
 	Already using the default text	ஏற்கனவே இயல்புநிலை டெக்ஸ்ட்தான் உள்ளது
 	Also download word-timing helper (about {size}) for Sync to narration with a script	ஸ்கிரிப்ட்டுடன் “நரேஷனுடன் ஒத்திசை” பயன்படுத்த, சொல் நேர உதவியையும் (சுமார் {size}) பதிவிறக்கவும்
 	Also send xAPI statements to an LRS	ஒரு LRS-க்கும் xAPI statements அனுப்பு
+	Also texts already translated	ஏற்கெனவே மொழிபெயர்த்த டெக்ஸ்ட்டுகளும்
 	Alt	Alt
 	Alt + Drag	Alt + இழுத்தல்
 	Alt text	ஆல்ட் டெக்ஸ்ட்
@@ -509,6 +514,7 @@
 	Animations…	அனிமேஷன்கள்…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	இன்னொரு கிளிப் (“{src}”) இப்போது டிரான்ஸ்கிரைப் ஆகிறது. அது முடியும் வரை காத்திருக்கவும் அல்லது முதலில் ரத்துசெய்யவும்.
 	Another colour	வேறு நிறம்
+	Another language	வேறு மொழி
 	Another variable	இன்னொரு வேரியபிள்
 	Answered and given feedback as usual, but adds nothing to the quiz score	வழக்கம்போல் பதிலளித்து ஃபீட்பேக் தரப்படும், ஆனால் க்விஸ் ஸ்கோரில் எதுவும் சேராது
 	Answers	பதில்கள்
@@ -545,6 +551,7 @@
 	Apply layout	லேஅவுட்டைப் பயன்படுத்து
 	Apply master	மாஸ்டரைப் பயன்படுத்து
 	Apply media edits	மீடியா திருத்தங்களைப் பயன்படுத்து
+	Apply or close the AI translation into {language} first	முதலில் {language} மொழிக்கான AI மொழிபெயர்ப்பைப் பயன்படுத்தவும் அல்லது மூடவும்
 	Apply or manage named text styles for consistent typography.	ஒரே மாதிரியான எழுத்தமைப்புக்கு, பெயரிட்ட டெக்ஸ்ட் ஸ்டைல்களைப் பயன்படுத்தவும் அல்லது நிர்வகிக்கவும்.
 	Apply order	வரிசையைப் பயன்படுத்து
 	Apply shadow or bevel effects to the selected button.	தேர்ந்தெடுத்த பட்டனுக்கு நிழல் அல்லது பெவல் எஃபெக்ட் பயன்படுத்தவும்.
@@ -626,6 +633,7 @@
 	Automatic (completion stays)	தானியங்கி (நிறைவு தக்கவைக்கப்படும்)
 	Automatic (quiz result wins)	தானியங்கி (க்விஸ் முடிவே வெல்லும்)
 	Automatic (system)	தானியங்கி (சிஸ்டம்)
+	Automatic colour	தானியங்கி நிறம்
 	Automatic marker label position	தானியங்கி மார்க்கர் லேபிள் இடம்
 	Automatic marker label width	தானியங்கி மார்க்கர் லேபிள் அகலம்
 	Automatic means the seekbar controls this layer only if it pauses the base timeline.	“தானியங்கி” என்றால், இந்த லேயர் அடிப்படை டைம்லைனை இடைநிறுத்தினால் மட்டுமே சீக்பார் அதைக் கட்டுப்படுத்தும்.
@@ -758,6 +766,7 @@
 	Button Icons	பட்டன் ஐகான்கள்
 	Button Styles	பட்டன் ஸ்டைல்கள்
 	Button Tools	பட்டன் கருவிகள்
+	Button label	பட்டன் லேபிள்
 	Button set	பட்டன் தொகுப்பு
 	Button text style is shared by all states	பட்டன் டெக்ஸ்ட் ஸ்டைல் எல்லா ஸ்டேட்களுக்கும் பொது
 	Buttons	பட்டன்கள்
@@ -810,6 +819,7 @@
 	Captions from transcript…	டிரான்ஸ்கிரிப்ட்டிலிருந்து கேப்ஷன்கள்…
 	Captions in another language	வேறு மொழியில் கேப்ஷன்கள்
 	Captions need an API endpoint	கேப்ஷன்களுக்கு API எண்ட்பாயிண்ட் தேவை
+	Captions of sound and video, and slide notes shown as transcript.	ஆடியோ, வீடியோவின் கேப்ஷன்கள், டிரான்ஸ்கிரிப்ட்டாகக் காட்டப்படும் ஸ்லைடு குறிப்புகள்.
 	Captions removed	கேப்ஷன்கள் நீக்கப்பட்டன
 	Captions saved	கேப்ஷன்கள் சேமிக்கப்பட்டன
 	Captions…	கேப்ஷன்கள்…
@@ -925,6 +935,7 @@
 	Choose a file…	ஒரு ஃபைலைத் தேர்ந்தெடு…
 	Choose a font family for the selected text.	தேர்ந்தெடுத்த டெக்ஸ்ட்டுக்கு ஒரு ஃபான்ட்டைத் தேர்ந்தெடுக்கவும்.
 	Choose a hotspot image.	ஒரு ஹாட்ஸ்பாட் படத்தைத் தேர்வுசெய்யவும்.
+	Choose a language	ஒரு மொழியைத் தேர்ந்தெடுக்கவும்
 	Choose a layer	ஒரு லேயரைத் தேர்ந்தெடுக்கவும்
 	Choose a marker	மார்க்கரைத் தேர்ந்தெடு
 	Choose a model.	ஒரு மாடலைத் தேர்ந்தெடுக்கவும்.
@@ -946,12 +957,14 @@
 	Choose an image	ஒரு படத்தைத் தேர்ந்தெடு
 	Choose an object	ஆப்ஜெக்ட்டைத் தேர்ந்தெடு
 	Choose at least one slide master or design.	குறைந்தது ஒரு ஸ்லைடு மாஸ்டர் அல்லது டிசைனைத் தேர்வுசெய்யவும்.
+	Choose at least one thing to translate	மொழிபெயர்க்க குறைந்தது ஒன்றைத் தேர்ந்தெடுக்கவும்
 	Choose at most 20 drop targets.	அதிகபட்சம் 20 டிராப் இலக்குகளைத் தேர்வுசெய்யவும்.
 	Choose each place from a list	ஒவ்வொரு இடத்தையும் ஒரு பட்டியலிலிருந்து தேர்ந்தெடு
 	Choose file…	ஃபைலைத் தேர்வுசெய்…
 	Choose folder…	ஃபோல்டரைத் தேர்வுசெய்…
 	Choose how values and axis ticks are formatted.	மதிப்புகளும் ஆக்சிஸ் எண்களும் எப்படித் தோன்ற வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.
 	Choose image…	படத்தைத் தேர்ந்தெடு…
+	Choose it in the list, or type its tag beside it.	பட்டியலில் தேர்ந்தெடுக்கவும் அல்லது அருகில் அதன் குறியீட்டைத் தட்டச்சு செய்யவும்.
 	Choose or create heading and body font pairs for this theme.	இந்தத் தீம்-க்கு தலைப்பு, உள்ளடக்க ஃபான்ட் ஜோடிகளைத் தேர்வுசெய்யவும் அல்லது உருவாக்கவும்.
 	Choose or customise the colour palette for this theme.	இந்தத் தீம்-க்கு நிறத் தொகுப்பைத் தேர்வுசெய்யவும் அல்லது தனிப்பயனாக்கவும்.
 	Choose or customise the theme colour palette.	தீம் நிறத் தொகுப்பைத் தேர்வுசெய்யவும் அல்லது தனிப்பயனாக்கவும்.
@@ -1028,6 +1041,7 @@
 	Close (Esc)	மூடு (Esc)
 	Close Feedback Layouts	ஃபீட்பேக் லேஅவுட்களை மூடு
 	Close Master View	மாஸ்டர் பார்வையை மூடு
+	Close and lose	மூடி இழ
 	Close and reopen	மூடி மீண்டும் திற
 	Close component	காம்போனென்ட்டை மூடு
 	Close feedback layouts	ஃபீட்பேக் லேஅவுட்களை மூடு
@@ -1183,6 +1197,7 @@
 	Copy the selected object's format. Double-click to keep it on.	தேர்ந்தெடுத்த ஆப்ஜெக்ட்டின் ஃபார்மேட்டை நகலெடுக்கவும். ஆனிலேயே வைக்க இருமுறை கிளிக் செய்யவும்.
 	Copy the selected objects or text to the clipboard.	தேர்ந்தெடுத்த ஆப்ஜெக்ட்கள் அல்லது டெக்ஸ்ட்டைக் கிளிப்போர்டுக்கு நகலெடுக்கவும்.
 	Copy the selected slides to the clipboard.	தேர்ந்தெடுத்த ஸ்லைடுகளைக் கிளிப்போர்டுக்கு நகலெடுக்கவும்.
+	Copy the table to paste it into a spreadsheet	ஸ்ப்ரெட்ஷீட்டில் ஒட்டுவதற்கு அட்டவணையை நகலெடு
 	Copy to clipboard	கிளிப்போர்டுக்கு நகலெடு
 	Copyright	பதிப்புரிமை
 	Corner	மூலை
@@ -1793,6 +1808,7 @@
 	Every text on a known background is readable.	அறியப்பட்ட பின்னணியில் உள்ள ஒவ்வொரு டெக்ஸ்ட்டும் படிக்கத்தக்கது.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	எல்லா டெக்ஸ்ட் அமைப்புகளும்: ஃபான்ட், பத்தி, டெக்ஸ்ட் பாக்ஸ் — “பண்புகள் › ஆப்ஜெக்ட் › டெக்ஸ்ட்”-இல். டெக்ஸ்ட்டைத் திருத்தும்போது தானாகத் திறக்கும்.
 	Every trigger of the course in one list: find, open, turn off or delete many at once.	கோர்ஸின் எல்லா ட்ரிகர்களும் ஒரே பட்டியலில்: பலவற்றை ஒரே முறையில் கண்டறியலாம், திறக்கலாம், முடக்கலாம் அல்லது நீக்கலாம்.
+	Everything	எல்லாம்
 	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	ஸ்லைடுகளில் உள்ள அனைத்தையும் வைத்துக்கொள்ளலாம். நிறங்கள், ஃபான்ட்டுகள், நிலைகள், பிளேயர் ஆகியவை LMS-ஐப் பொறுத்தது.
 	Exactly	துல்லியமாக
 	Exceeds course slide count ({total}); completes when all slides are viewed.	கோர்ஸின் ஸ்லைடு எண்ணிக்கையை ({total}) மீறுகிறது; எல்லா ஸ்லைடுகளையும் பார்த்ததும் நிறைவாகும்.
@@ -2249,6 +2265,7 @@
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) ஃபைலை இம்போர்ட் செய்
 	Import PowerPoint…	PowerPoint இம்போர்ட் செய்…
 	Import an existing SCORM package as a new project.	இருக்கும் SCORM பேக்கேஜைப் புதிய ப்ராஜெக்ட்டாக இம்போர்ட் செய்யவும்.
+	Import and export	இம்போர்ட் மற்றும் எக்ஸ்போர்ட்
 	Import anyway	இருந்தாலும் இம்போர்ட் செய்
 	Import feedback…	ஃபீட்பேக்கை இம்போர்ட் செய்…
 	Import picture…	படத்தை இம்போர்ட் செய்…
@@ -2479,6 +2496,7 @@
 	Keep at least one question type selected	குறைந்தது ஒரு கேள்வி வகையையாவது தேர்வில் வைத்திருக்கவும்
 	Keep both	இரண்டையும் வை
 	Keep each credit line under 200 characters	ஒவ்வொரு நன்றியுரை வரியையும் 200 எழுத்துகளுக்குள் வைக்கவும்
+	Keep editing	தொடர்ந்து திருத்து
 	Keep only selection	தேர்ந்தெடுத்ததை மட்டும் வை
 	Keep other layers visible	மற்ற லேயர்களைத் தெரியும்படி வை
 	Keep picture's shape	படத்தின் வடிவத்தை வைத்திரு
@@ -2517,7 +2535,9 @@
 	Label width	லேபிள் அகலம்
 	Lagoon	லகூன்
 	Language	மொழி
+	Language shown: {language}	காட்டப்படும் மொழி: {language}
 	Languages	மொழிகள்
+	Languages and Captions	மொழிகள் மற்றும் கேப்ஷன்கள்
 	Laptop	லேப்டாப்
 	Large download and slower; rough word times that the helper then sharpens.	பெரிய பதிவிறக்கம், சற்று மெதுவானது; தோராயமான சொல் நேரங்களை உதவி நிரல் பிறகு துல்லியமாக்கும்.
 	Large download; fast for its size, with rough word times the helper sharpens.	பெரிய பதிவிறக்கம்; அளவுக்கு ஏற்ற வேகம், தோராயமான சொல் நேரங்களை உதவி நிரல் துல்லியமாக்கும்.
@@ -2569,6 +2589,7 @@
 	Learners can open the slides they have already seen.	கற்பவர்கள் ஏற்கனவே பார்த்த ஸ்லைடுகளை மட்டுமே திறக்கலாம்.
 	Learners can play the slide slower or faster.	கற்பவர்கள் ஸ்லைடை மெதுவாகவோ வேகமாகவோ இயக்கலாம்.
 	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	கற்பவர்கள் இன்னும் மெனுவிலிருந்து வேறொரு ஸ்லைடைத் தேர்ந்தெடுக்கலாம். இதைத் தடுக்க “நேவிகேஷன்” என்பதை “கட்டுப்படுத்தப்பட்டது” என அமைக்கவும்.
+	Learners choose among these languages. What is not translated shows the main language.	கற்பவர்கள் இந்த மொழிகளிலிருந்து தேர்ந்தெடுப்பார்கள். மொழிபெயர்க்கப்படாதவை முதன்மை மொழியில் தெரியும்.
 	Learners click {picture}; edit the regions in the Question panel.	கற்பவர்கள் {picture}-ஐக் கிளிக் செய்வார்கள்; பகுதிகளைக் கேள்விப் பேனலில் திருத்தவும்.
 	Learners type their own answer. It is not graded.	கற்பவர்கள் தங்கள் சொந்தப் பதிலை டைப் செய்வார்கள். இதற்கு கிரேடு இல்லை.
 	Learners without {family} will see Inter.	{family} இல்லாத கற்பவர்களுக்கு Inter தெரியும்.
@@ -2688,6 +2709,7 @@
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	காந்த வட்டு
 	Magnifier	உருப்பெருக்கி
+	Main language	முதன்மை மொழி
 	Make	உருவாக்கு
 	Make Narration Again…	நரேஷனை மீண்டும் உருவாக்கு…
 	Make a menu of your own	சொந்தமாக ஒரு மெனுவை உருவாக்கு
@@ -2797,6 +2819,7 @@
 	Menu access	மெனு அணுகல்
 	Menu navigation is disabled on this slide.	இந்த ஸ்லைடில் மெனு நேவிகேஷன் முடக்கப்பட்டுள்ளது.
 	Menu text	மெனு டெக்ஸ்ட்
+	Menu, titles, buttons and labels, glossary and resources.	மெனு, தலைப்புகள், பட்டன்கள், லேபிள்கள், கிளாசரி மற்றும் ரிசோர்ஸ்கள்.
 	Merge	இணை
 	Merge Cells	செல்களை இணை
 	Merge down	கீழே இணை
@@ -3151,6 +3174,8 @@
 	Not scored yet	இன்னும் ஸ்கோர் இல்லை
 	Not set	அமைக்கவில்லை
 	Not shown: an object on the slide draws this answer	காட்டப்படவில்லை: ஸ்லைடில் உள்ள ஒரு ஆப்ஜெக்ட் இந்தப் பதிலை வரைகிறது
+	Not stored in {parts}: {count}	சேமிக்கப்படாதவை ({parts}): {count}
+	Not stored, for a language the course no longer has: {count}	கோர்ஸில் இப்போது இல்லாத மொழிக்கான சேமிக்கப்படாதவை: {count}
 	Not supported: 	ஆதரவு இல்லை: 
 	Not supported: {detail}	ஆதரவு இல்லை: {detail}
 	Notched right arrow	வெட்டுமுனை வலது அம்பு
@@ -3169,6 +3194,7 @@
 	Nothing would change: the course already has this look.	எதுவும் மாறாது: கோர்ஸில் ஏற்கனவே இந்தத் தோற்றம் உள்ளது.
 	Notification	அறிவிப்பு
 	Now	இப்போது
+	Now only clips have captions in this language. The first change adds it to the course.	இப்போது கிளிப்புகளுக்கு மட்டுமே இந்த மொழியில் கேப்ஷன்கள் உள்ளன. முதல் மாற்றம் இந்த மொழியை கோர்ஸில் சேர்க்கும்.
 	Nudge / move clip parts (Shift: larger)	சற்றே நகர்த்து / கிளிப் பகுதிகளை நகர்த்து (Shift: அதிகம்)
 	Number	எண்
 	Number Format	எண் ஃபார்மேட்
@@ -3244,7 +3270,9 @@
 	One way takes {seconds} s	ஒரு திசைக்கு {seconds} வி ஆகும்
 	Only a relative path can move on: turn Relative on	சார்புப் பாதையால் மட்டுமே தொடர முடியும்: “சார்புடைய” என்பதை ஆன் செய்யவும்
 	Only available for Tablet or Phone	டேப்லெட் அல்லது ஃபோனுக்கு மட்டுமே கிடைக்கும்
+	Only clips have captions in this language. Remove them in the clip's properties.	கிளிப்புகளுக்கு மட்டுமே இந்த மொழியில் கேப்ஷன்கள் உள்ளன. கிளிப்பின் பண்புகளில் அவற்றை நீக்கவும்.
 	Only if a condition is true	ஒரு நிபந்தனை உண்மையானால் மட்டும்
+	Only its captions are translated: the slides look the same	கேப்ஷன்கள் மட்டுமே மொழிபெயர்க்கப்பட்டுள்ளன: ஸ்லைடுகள் அப்படியே தெரியும்
 	Only multiple choice and true/false questions have feedback by choice	பல தேர்வு மற்றும் சரி/தவறு கேள்விகளுக்கு மட்டுமே தேர்வுக்கேற்ற ஃபீட்பேக் உண்டு
 	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	வடிவங்கள், பட்டன்கள், படங்கள், அட்டவணைகள், மூடிய வரைபடங்கள் ஆகியவற்றுக்கு மட்டுமே உள்நிழல் உண்டு
 	Only texts and buttons can hold one. The learner picks the objects themselves	டெக்ஸ்ட்டுகளும் பட்டன்களும் மட்டுமே ஒன்றைக் கொண்டிருக்க முடியும். கற்பவர் ஆப்ஜெக்ட்டுகளையே தேர்ந்தெடுப்பார்
@@ -3382,7 +3410,9 @@
 	Package size: {before} → about {after}	பேக்கேஜ் அளவு: {before} → சுமார் {after}
 	Package size: {size}	பேக்கேஜ் அளவு: {size}
 	Padding	உள் இடைவெளி
+	Pair left	ஜோடியின் இடது பக்கம்
 	Pair prompts on the left with matching items on the right.	இடப்புறக் குறிப்புகளை வலப்புறப் பொருந்தும் உருப்படிகளுடன் இணைக்கவும்.
+	Pair right	ஜோடியின் வலது பக்கம்
 	Pairs	ஜோடிகள்
 	Palette	நிறத் தொகுப்பு
 	Pan canvas	கேன்வாஸை நகர்த்து
@@ -3531,9 +3561,11 @@
 	Picture:	படம்:
 	Picture: {src}	படம்: {src}
 	Pictures	படங்கள்
+	Pictures and media	படங்கள் மற்றும் மீடியா
 	Pictures or media on “{name}” whose file is missing	“{name}” மீதுள்ள, ஃபைல் காணாத படங்கள் அல்லது மீடியா
 	Pictures with transparency never become JPEG	டிரான்ஸ்பரன்சி உள்ள படங்கள் ஒருபோதும் JPEG ஆகாது
 	Pictures, sound and video	படங்கள், ஒலி, வீடியோ
+	Pictures, sound, video and the covers of videos.	படங்கள், ஆடியோ, வீடியோ மற்றும் வீடியோக்களின் அட்டைப் படங்கள்.
 	Picture…	படம்…
 	Pie	பை வடிவம்
 	Pie and doughnut charts have no axes	பை மற்றும் டோனட் சார்ட்டுகளுக்கு ஆக்சிஸ்கள் இல்லை
@@ -3693,6 +3725,7 @@
 	Question bank {title}	கேள்வி வங்கி {title}
 	Question banks	கேள்வி வங்கிகள்
 	Question circle	கேள்வி வட்டம்
+	Question prompt	கேள்வியின் டெக்ஸ்ட்
 	Question slides from a spreadsheet.	ஸ்ப்ரெட்ஷீட்டிலிருந்து கேள்வி ஸ்லைடுகள்.
 	Question text	கேள்வி டெக்ஸ்ட்
 	Question type	கேள்வி வகை
@@ -3740,6 +3773,9 @@
 	Read-only variables the player keeps up to date	பிளேயர் புதுப்பித்து வைக்கும், படிக்க மட்டுமான வேரியபிள்கள்
 	Reading direction	வாசிப்புத் திசை
 	Reading part {part} of {total}	பகுதி {part} / {total} படிக்கப்படுகிறது
+	Reads a translated file into the language the file is for. Add that language first.	மொழிபெயர்த்த ஃபைலை அது எந்த மொழிக்கானதோ அந்த மொழியில் படிக்கும். முதலில் அந்த மொழியைச் சேர்க்கவும்.
+	Reads a translated file into {language}. The main language stays as it is.	மொழிபெயர்த்த ஃபைலை {language} மொழியில் படிக்கும். முதன்மை மொழி அப்படியே இருக்கும்.
+	Reads a translated file. While the course has one language, its texts replace those of the course.	மொழிபெயர்த்த ஃபைலைப் படிக்கும். கோர்ஸில் ஒரே மொழி இருக்கும் வரை, ஃபைலின் டெக்ஸ்ட்டுகள் கோர்ஸின் டெக்ஸ்ட்டுகளுக்குப் பதிலாக வரும்.
 	Ready-made frames and looks for the picture.	படத்துக்கான ரெடிமேட் ஃபிரேம்களும் தோற்றங்களும்.
 	Recent	சமீபத்தியவை
 	Recent courses	சமீபத்திய கோர்ஸ்கள்
@@ -3849,6 +3885,7 @@
 	Remove word bank word	சொல் வங்கிச் சொல்லை நீக்கு
 	Remove your menu	உங்கள் மெனுவை அகற்று
 	Remove {family} ({style})	{family} ({style}) நீக்கு
+	Remove {language} and its translations?	{language} மொழியையும் அதன் மொழிபெயர்ப்புகளையும் அகற்றவா?
 	Removed part	நீக்கிய பகுதி
 	Removed part end, {time}	நீக்கிய பகுதி முடிவு, {time}
 	Removed part start, {time}	நீக்கிய பகுதி தொடக்கம், {time}
@@ -4561,6 +4598,7 @@
 	Show the correct answers	சரியான பதில்களைக் காட்டு
 	Show the player bar	பிளேயர் பட்டையைக் காட்டு
 	Show the slide in the source file, then import it again.	மூல ஃபைலில் ஸ்லைடைக் காட்டி, பிறகு மீண்டும் இம்போர்ட் செய்யவும்.
+	Show this language on the canvas and in Preview	இந்த மொழியை கேன்வாஸிலும் பிரிவியூவிலும் காட்டு
 	Show two decimal places with thousands separators.	ஆயிரம் பிரிக்கும் காமாக்களுடன் இரண்டு தசம இடங்களைக் காட்டவும்.
 	Show value	மதிப்பைக் காட்டு
 	Show warnings	எச்சரிக்கைகளைக் காட்டு
@@ -4642,6 +4680,7 @@
 	Slide size…	ஸ்லைடு அளவு…
 	Slide templates	ஸ்லைடு டெம்ப்ளேட்கள்
 	Slide text	ஸ்லைடு டெக்ஸ்ட்
+	Slide texts	ஸ்லைடு டெக்ஸ்ட்டுகள்
 	Slide title	ஸ்லைடு தலைப்பு
 	Slide transition	ஸ்லைடு ட்ரான்சிஷன்
 	Slide {number}	ஸ்லைடு {number}
@@ -4710,6 +4749,7 @@
 	Sort glossary	கிளாசரியை வரிசைப்படுத்து
 	Sort glossary terms alphabetically (A–Z)	கிளாசரி சொற்களை அகர வரிசையில் அடுக்கு (A–Z)
 	Sort:	வரிசைப்படுத்து:
+	Sound	ஆடியோ
 	Sound Effect	சவுண்ட் எஃபெக்ட்
 	Sound action button	ஒலி செயல் பட்டன்
 	Sounds whose channels carry the same signal become mono	சேனல்களில் ஒரே ஒலி உள்ள ஆடியோக்கள் மோனோவாகும்
@@ -4975,7 +5015,11 @@
 	Text-to-Speech…	டெக்ஸ்ட்டிலிருந்து பேச்சு…
 	Text-to-speech	டெக்ஸ்ட்டிலிருந்து பேச்சு
 	Text-to-speech model	டெக்ஸ்ட்டிலிருந்து பேச்சு மாடல்
+	Texts	டெக்ஸ்ட்டுகள்
+	Texts ({count})	டெக்ஸ்ட்டுகள் ({count})
+	Texts not stored	சேமிக்கப்படாத டெக்ஸ்ட்டுகள்
 	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	சொந்தக் கிளிக் ட்ரிகர் இல்லாத டெக்ஸ்ட்டுகள், பட்டன்கள், படங்கள், ஐகான்கள், வடிவங்கள் ஆகியவை பதில்களாக இருக்கலாம்.
+	Texts: {count} not stored	டெக்ஸ்ட்டுகள்: {count} சேமிக்கப்படவில்லை
 	That clip cannot hold a transcript.	அந்தக் கிளிப்பில் டிரான்ஸ்கிரிப்ட் வைக்க முடியாது.
 	That clipboard payload can't be pasted	அந்தக் கிளிப்போர்டு தரவை ஒட்ட முடியாது
 	That clipboard payload has no slide	அந்தக் கிளிப்போர்டு தரவில் ஸ்லைடு இல்லை
@@ -5003,7 +5047,9 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	உள்ளமைந்த பிளேயரில் index.html இல்லை. `cargo xtask build-player` இயக்கி எடிட்டரை மீண்டும் build செய்யவும்.
 	The button	பட்டன்
 	The button has no border	பட்டனுக்கு பார்டர் இல்லை
+	The canvas and Preview show this language now	கேன்வாஸும் பிரிவியூவும் இப்போது இந்த மொழியைக் காட்டுகின்றன
 	The caption file for this clip is missing.	இந்தக் கிளிப்பின் கேப்ஷன் ஃபைலைக் காணவில்லை.
+	The captions stay in {language}.	கேப்ஷன்கள் {language} மொழியிலேயே இருக்கும்.
 	The cells marked in red are not numbers. Leave a cell blank for a gap.	சிவப்பு நிறத்தில் குறிக்கப்பட்ட செல்கள் எண்கள் அல்ல. இடைவெளிக்கு ஒரு செல்லைக் காலியாக விடவும்.
 	The chart data grid was closed because the chart is no longer there.	சார்ட் இப்போது இல்லாததால் சார்ட் டேட்டா கிரிட் மூடப்பட்டது.
 	The chart data grid was closed because the course changed.	கோர்ஸ் மாறியதால் சார்ட் டேட்டா கிரிட் மூடப்பட்டது.
@@ -5013,6 +5059,7 @@
 	The clipboard holds text only, so it has no formatting	கிளிப்போர்டில் டெக்ஸ்ட் மட்டுமே உள்ளது, அதனால் ஃபார்மேட்டிங் இல்லை
 	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	கேள்வி திரையில் இருக்கும்போது கடிகாரம் ஓடும். அது முடிந்ததும் பதில் உள்ளபடியே சமர்ப்பிக்கப்பட்டு, கேள்வி மூடப்படும்.
 	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	முதல் கேள்வியில் கடிகாரம் தொடங்கும். அது முடிந்ததும், அதுவரை கொடுத்த பதில்களுடன் க்விஸ் சமர்ப்பிக்கப்படும்.
+	The colour comes from the theme, stands out from the background and differs from the others	நிறம் தீமிலிருந்து வருகிறது, பின்னணியில் தெளிவாகத் தெரியும், மற்ற நிறங்களிலிருந்து வேறுபடும்
 	The comment exceeds {n} bytes	கருத்து {n} பைட்டுகளை மீறுகிறது
 	The copied objects have no text to paste	நகலெடுத்த ஆப்ஜெக்ட்களில் ஒட்ட டெக்ஸ்ட் இல்லை
 	The course already has this language	கோர்ஸில் இந்த மொழி ஏற்கனவே உள்ளது
@@ -5028,12 +5075,15 @@
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	கோர்ஸுக்குச் சொந்த ஸ்லைடு மாஸ்டர் இல்லை, அதனால் பேக்கிற்கு கோர்ஸின் நிறங்களில் சாதாரண ஸ்லைடு டிசைன்கள் கிடைக்கும்.
 	The course has not started yet.	கோர்ஸ் இன்னும் தொடங்கவில்லை.
 	The course identifier, as reported to the LMS or LRS.	LMS அல்லது LRS-க்கு அனுப்பப்படும் கோர்ஸ் ID.
+	The course is only in {language}. Add a language to translate it.	கோர்ஸ் {language} மொழியில் மட்டுமே உள்ளது. அதை மொழிபெயர்க்க ஒரு மொழியைச் சேர்க்கவும்.
 	The course itself is not changed.	கோர்ஸ் மாற்றப்படவில்லை.
 	The course language code, such as en or it-IT.	கோர்ஸ் மொழிக் குறியீடு (எடுத்துக்காட்டாக en அல்லது it-IT).
+	The course no longer has this language.	இந்த மொழி இப்போது கோர்ஸில் இல்லை.
 	The course opens on the slide they were on.	அவர்கள் இருந்த ஸ்லைடில் கோர்ஸ் திறக்கும்.
 	The course title.	கோர்ஸின் தலைப்பு.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	கோர்ஸின் நிறங்களே பேக்கின் சொந்த நிறங்கள். ஒரு வகையைச் சேர்க்கும்போது கோர்ஸில் உள்ள நிறங்களை அது வைத்துக்கொள்ளும்.
 	The course's embedded fonts.	கோர்ஸில் உட்பொதித்த ஃபான்ட்கள்.
+	The course's languages and translation files.	கோர்ஸின் மொழிகளும் மொழிபெயர்ப்பு ஃபைல்களும்.
 	The current scene's position in the course (1 is the first scene).	கோர்ஸில் தற்போதைய சீனின் இடம் (முதல் சீன் 1).
 	The current scene's title.	தற்போதைய சீனின் தலைப்பு.
 	The current slide's identifier.	தற்போதைய ஸ்லைடின் ID.
@@ -5105,7 +5155,9 @@
 	The picture has no border	படத்துக்கு பார்டர் இல்லை
 	The picture has no style	படத்துக்கு ஸ்டைல் இல்லை
 	The picture is gone; nothing was replaced	படம் இல்லை; எதுவும் மாற்றப்படவில்லை
+	The pictures and media stay in {language}.	படங்களும் மீடியாவும் {language} மொழியிலேயே இருக்கும்.
 	The player has no room for more buttons	பிளேயரில் மேலும் பட்டன்களுக்கு இடம் இல்லை
+	The player stays in {language}.	பிளேயர் {language} மொழியிலேயே இருக்கும்.
 	The player uses the theme's Accent 1. Change it under Design › Colours.	பிளேயர் தீமின் அக்சென்ட் 1 நிறத்தைப் பயன்படுத்தும். இதை டிசைன் › நிறங்கள் கீழ் மாற்றவும்.
 	The player's Next button	பிளேயரின் அடுத்து பட்டன்
 	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	பிளேயரின் சொந்தக் கீகள்: “முந்தைய”, “அடுத்து” ஆகியவற்றுக்கு அம்புக்குறிகள், Space, M, C. Tab, Enter, Esc, கீ ட்ரிகர்கள் எப்போதும் வேலை செய்யும்.
@@ -5146,6 +5198,7 @@
 	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	ஸ்லைடுக்கு முழு விண்டோவும் கிடைக்கும். ஒவ்வொரு ஸ்லைடுக்கும் தொடர அதன் சொந்த வழி தேவை: ஒரு பட்டன், ஒரு ட்ரிகர் அல்லது தானாகத் தொடர்வது.
 	The slide is as large as the window lets it.	விண்டோ அனுமதிக்கும் அளவுக்கு ஸ்லைடு பெரியதாக இருக்கும்.
 	The slide never grows past its own size. It shrinks in a small window.	ஸ்லைடு அதன் சொந்த அளவைத் தாண்டி ஒருபோதும் பெரிதாகாது. சிறிய விண்டோவில் சுருங்கும்.
+	The slides stay in {language}.	ஸ்லைடுகள் {language} மொழியிலேயே இருக்கும்.
 	The speed was limited to 1–10000 px/s, so the path takes a different time now.	வேகம் 1–10000 px/s ஆக வரம்பிடப்பட்டதால், பாதை இப்போது வேறு நேரம் எடுக்கும்.
 	The start screen offers Resume and Start over.	தொடக்கத் திரை “தொடர்”, “மீண்டும் தொடங்கு” ஆகியவற்றை வழங்கும்.
 	The strip with the controls. Off, the slide has the whole window.	கன்ட்ரோல்கள் உள்ள பட்டை. ஆஃப் எனில், ஸ்லைடுக்கு முழு விண்டோவும் கிடைக்கும்.
@@ -5155,6 +5208,7 @@
 	The texts went into {language}. The main language stays as it was.	டெக்ஸ்ட்டுகள் {language} மொழியில் சேர்ந்தன. முதன்மை மொழி முன்பு போலவே உள்ளது.
 	The transcript has too many words to save. The previous transcript was kept.	டிரான்ஸ்கிரிப்ட்டில் சேமிக்க முடியாத அளவுக்கு அதிகச் சொற்கள். பழைய டிரான்ஸ்கிரிப்ட் வைக்கப்பட்டது.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	டிரான்ஸ்கிரிப்ட் சேமிக்க முடியாத அளவுக்குப் பெரியது (4 MB-க்கு மேல்). பழைய டிரான்ஸ்கிரிப்ட் வைக்கப்பட்டது.
+	The translations are shown here first. Nothing changes until you click Apply.	மொழிபெயர்ப்புகள் முதலில் இங்கே காட்டப்படும். “பயன்படுத்து” என்பதைக் கிளிக் செய்யும் வரை எதுவும் மாறாது.
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	எடிட்டர் திறந்திருந்தபோது ட்ரிகர் மாறியது அல்லது நீக்கப்பட்டது, அதனால் சேமிக்கப்படவில்லை. திருத்த மீண்டும் திறக்கவும்.
 	The variables are open in their own window.	வேரியபிள்கள் அவற்றின் தனி விண்டோவில் திறந்துள்ளன.
 	The word-timing helper can align a script. Download a transcription model for audio-only transcription.	சொல் நேர உதவியால் ஸ்கிரிப்ட்டைச் சீரமைக்க முடியும். ஆடியோ மட்டும் உள்ள டிரான்ஸ்கிரிப்ஷனுக்கு ஒரு டிரான்ஸ்கிரிப்ஷன் மாடலைப் பதிவிறக்கவும்.
@@ -5184,6 +5238,7 @@
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name}-இல் உள்ள இந்த ஃபைல்கள் வேறொரு ஆப் அல்லது கணினியால் மாற்றப்பட்டன: {list}. இங்கே உள்ளதை அவற்றின் மேல் எழுதவும், அல்லது ஒரு நகலைச் சேமித்து இரண்டையும் வைத்துக்கொள்ளவும்.
 	These rows are in the comments already	இந்த வரிசைகள் ஏற்கனவே கருத்துகளில் உள்ளன
 	These slides use their own setting: {slides}	இந்த ஸ்லைடுகள் தங்கள் சொந்த அமைப்பைப் பயன்படுத்துகின்றன: {slides}
+	These stay in {language}: {parts}.	இவை {language} மொழியிலேயே இருக்கும்: {parts}.
 	These tools can work on the open course while this app is running.	இந்த ஆப் இயங்கும்போது, திறந்திருக்கும் கோர்ஸில் இந்தக் கருவிகள் வேலை செய்யலாம்.
 	Thick	தடித்த
 	Thick dark mat	தடித்த இருண்ட மேட்
@@ -5227,6 +5282,7 @@
 	This is everything that would be shared besides your text.	உங்கள் டெக்ஸ்ட் தவிர பகிரப்படுவது இவை மட்டுமே.
 	This is the end of the preview	பிரிவியூ இத்துடன் முடிந்தது
 	This label is too long	இந்த லேபிள் மிக நீளமானது
+	This language has no texts to translate	இந்த மொழியில் மொழிபெயர்க்க டெக்ஸ்ட் எதுவும் இல்லை
 	This language uses a script the bundled font may not draw. The translation will still be saved.	இந்த மொழி பயன்படுத்தும் எழுத்துமுறையை உள்ளமைந்த ஃபான்ட் காட்டாமல் போகலாம். இருந்தாலும் மொழிபெயர்ப்பு சேமிக்கப்படும்.
 	This layer	இந்த லேயர்
 	This layer (owner)	இந்த லேயர் (உரிமையாளர்)
@@ -5325,6 +5381,7 @@
 	Title placeholder	தலைப்பு ப்ளேஸ்ஹோல்டர்
 	Titles	தலைப்புகள்
 	To state	இந்த ஸ்டேட்டுக்கு
+	To translate	மொழிபெயர்க்க வேண்டியவை
 	Today's date (YYYY-MM-DD), set by the player.	இன்றைய தேதி (YYYY-MM-DD), பிளேயர் அமைப்பது.
 	Toggle	மாற்றிப் போடு
 	Toggle a bulleted list on the selected paragraphs.	தேர்ந்தெடுத்த பத்திகளில் புல்லட் பட்டியலை ஆன் அல்லது ஆஃப் செய்யவும்.
@@ -5374,6 +5431,8 @@
 	Transition to This Slide	இந்த ஸ்லைடுக்கு ட்ரான்சிஷன்
 	Transitions	ட்ரான்சிஷன்கள்
 	Translate	மொழிபெயர்
+	Translate and lose	மொழிபெயர்த்து இழ
+	Translate it	இந்தப் பகுதியை மொழிபெயர்
 	Translate text	டெக்ஸ்ட்டை மொழிபெயர்
 	Translate to	மொழிபெயர்க்க வேண்டிய மொழி
 	Translate with AI	AI மூலம் மொழிபெயர்
@@ -5383,6 +5442,9 @@
 	Translation file saved	மொழிபெயர்ப்பு ஃபைல் சேமிக்கப்பட்டது
 	Translation files (*.xlf, *.xliff, *.csv)	மொழிபெயர்ப்பு ஃபைல்கள் (*.xlf, *.xliff, *.csv)
 	Translation import report	மொழிபெயர்ப்பு இம்போர்ட் அறிக்கை
+	Translations	மொழிபெயர்ப்புகள்
+	Translations not applied	பயன்படுத்தப்படாத மொழிபெயர்ப்புகள்
+	Translations…	மொழிபெயர்ப்புகள்…
 	Transparency	டிரான்ஸ்பரன்சி
 	Trapezoid	சரிவகம்
 	Triangle	முக்கோணம்
@@ -5619,6 +5681,7 @@
 	Video Editor	வீடியோ எடிட்டர்
 	Video Options	வீடியோ விருப்பங்கள்
 	Video Tools	வீடியோ கருவிகள்
+	Video cover	வீடியோ அட்டைப் படம்
 	Video cue reached	வீடியோ க்யூ எட்டும்போது
 	Video editing needs the desktop app	வீடியோ எடிட்டிங்குக்கு டெஸ்க்டாப் ஆப் தேவை
 	Video editor	வீடியோ எடிட்டர்
@@ -5691,6 +5754,7 @@
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	கற்பவர் முடித்ததும் CourseCraft LMS-க்கு என்ன அனுப்பும். உங்கள் LMS எதிர்பார்ப்பதற்குப் பொருத்தவும்.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	ஸ்கிரீன் ரீடர் பயனர் இந்தப் பகுதிக்குக் கேட்பது. சில தவறான பகுதிகளுக்கும் லேபிள் கொடுங்கள்.
 	What changes in a cartridge	கார்ட்ரிட்ஜில் என்ன மாறுகிறது
+	What do you want to translate?	எதை மொழிபெயர்க்க விரும்புகிறீர்கள்?
 	What happened?	என்ன நடந்தது?
 	What should the summary cover?	சுருக்கத்தில் என்னென்ன வர வேண்டும்?
 	What should this text say?	இந்த டெக்ஸ்ட் என்ன சொல்ல வேண்டும்?
@@ -5778,6 +5842,7 @@
 	Write a reply first	முதலில் ஒரு பதில் எழுதுங்கள்
 	Write down what an audio or video clip says, with the time of each word. Works offline.	ஆடியோ அல்லது வீடியோ கிளிப்பில் பேசுவதை ஒவ்வொரு வார்த்தையின் நேரத்துடன் எழுதி எடுக்கவும். ஆஃப்லைனில் வேலை செய்யும்.
 	Write each blank's correct word between braces.	ஒவ்வொரு காலியிடத்தின் சரியான சொல்லையும் நெளிவு அடைப்புக்குறிகளுக்குள் எழுதவும்.
+	Writes a file with the texts, to translate it outside CourseCraft.	CourseCraft-க்கு வெளியே மொழிபெயர்க்க, டெக்ஸ்ட்டுகளை ஒரு ஃபைலில் எழுதும்.
 	Writing	எழுதுதல்
 	Writing package…	பேக்கேஜ் எழுதப்படுகிறது…
 	X	X
@@ -5856,6 +5921,7 @@
 	built in	உள்ளமைந்தது
 	builtin:	builtin:
 	camera zoom	கேமரா ஜூம்
+	captions	கேப்ஷன்கள்
 	choice_layer_combo_{i}	choice_layer_combo_{i}
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
@@ -5927,6 +5993,7 @@
 	normal text	சாதாரண டெக்ஸ்ட்
 	not ({condition})	({condition}) அல்ல
 	not attempted	முயற்சிக்கப்படவில்லை
+	not counted in this preview	இந்த பிரிவியூவில் கணக்கில் வராது
 	not decided	தீர்மானிக்கப்படவில்லை
 	not met	நிறைவேறவில்லை
 	not reported	அறிவிக்கப்படவில்லை
@@ -5938,6 +6005,8 @@
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
 	passed	தேர்ச்சி
+	pictures and media	படங்கள் மற்றும் மீடியா
+	player	பிளேயர்
 	previous slide	முந்தைய ஸ்லைடுக்குத்
 	progress body	முன்னேற்றத் தரவு
 	question bank	கேள்வி வங்கி
@@ -5951,6 +6020,7 @@
 	selected	தேர்ந்தெடுத்தது
 	seq_text_{cid}	seq_text_{cid}
 	sess-{launch_seq}	sess-{launch_seq}
+	slide texts	ஸ்லைடு டெக்ஸ்ட்டுகள்
 	slide timeline	ஸ்லைடு டைம்லைன்
 	slides	ஸ்லைடுகள்
 	slide{n}	slide{n}
@@ -5967,6 +6037,7 @@
 	text box	டெக்ஸ்ட் பாக்ஸ்
 	text boxes	டெக்ஸ்ட் பாக்ஸ்கள்
 	text is hard to read on the background	பின்னணியில் டெக்ஸ்ட்டைப் படிப்பது கடினமாக உள்ளது
+	the Captions window	கேப்ஷன்கள் விண்டோ
 	the dictionary stopped responding	அகராதி பதிலளிப்பதை நிறுத்தியது
 	the focus arrives on {object}	ஃபோகஸ் {object}-க்கு வரும்போது
 	the focus leaves {object}	ஃபோகஸ் {object}-ஐ விட்டு விலகும்போது
@@ -6061,6 +6132,7 @@
 	{label} ({n})	{label} ({n})
 	{label} options	{label} விருப்பங்கள்
 	{label} {shown_name}	{label} {shown_name}
+	{label}, {name}	{label}, {name}
 	{label}: {ids}	{label}: {ids}
 	{label}\n{extra}	{label}\n{extra}
 	{label}\n{reason}	{label}\n{reason}
@@ -6759,7 +6831,11 @@
 @plural	{n} state|{n} states	{n} ஸ்டேட்|{n} ஸ்டேட்கள்
 @plural	{n} text box, this design has room for {room}|{n} text boxes, this design has room for {room}	{n} டெக்ஸ்ட் பாக்ஸ் உள்ளது, ஆனால் இந்த டிசைனில் {room}-க்கு மட்டுமே இடமுள்ளது|{n} டெக்ஸ்ட் பாக்ஸ்கள் உள்ளன, ஆனால் இந்த டிசைனில் {room}-க்கு மட்டுமே இடமுள்ளது
 @plural	{n} text changes colour so it stays readable.|{n} texts change colour so they stay readable.	தெளிவாகப் படிக்க {n} டெக்ஸ்ட்டின் நிறம் மாறும்.|தெளிவாகப் படிக்க {n} டெக்ஸ்ட்களின் நிறம் மாறும்.
+@plural	{n} text could not be stored. Close and lose it?|{n} texts could not be stored. Close and lose them?	{n} டெக்ஸ்ட்டைச் சேமிக்க முடியவில்லை. மூடி அதை இழக்கவா?|{n} டெக்ஸ்ட்டுகளைச் சேமிக்க முடியவில்லை. மூடி அவற்றை இழக்கவா?
+@plural	{n} text not stored|{n} texts not stored	{n} டெக்ஸ்ட் சேமிக்கப்படவில்லை|{n} டெக்ஸ்ட்டுகள் சேமிக்கப்படவில்லை
 @plural	{n} thing to check|{n} things to check	சரிபார்க்க {n} விஷயம்|சரிபார்க்க {n} விஷயங்கள்
+@plural	{n} translation is not applied. Close and lose it?|{n} translations are not applied. Close and lose them?	{n} மொழிபெயர்ப்பு பயன்படுத்தப்படவில்லை. மூடி அதை இழக்கவா?|{n} மொழிபெயர்ப்புகள் பயன்படுத்தப்படவில்லை. மூடி அவற்றை இழக்கவா?
+@plural	{n} translation is not applied. Translate again and lose it?|{n} translations are not applied. Translate again and lose them?	{n} மொழிபெயர்ப்பு பயன்படுத்தப்படவில்லை. மீண்டும் மொழிபெயர்த்து அதை இழக்கவா?|{n} மொழிபெயர்ப்புகள் பயன்படுத்தப்படவில்லை. மீண்டும் மொழிபெயர்த்து அவற்றை இழக்கவா?
 @plural	{n} trigger|{n} triggers	{n} ட்ரிகர்|{n} ட்ரிகர்கள்
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} வீடியோ உள்ளது, ஆனால் இந்த டிசைனில் {room}-க்கு மட்டுமே இடமுள்ளது|{n} வீடியோக்கள் உள்ளன, ஆனால் இந்த டிசைனில் {room}-க்கு மட்டுமே இடமுள்ளது
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} எச்சரிக்கை. இருந்தாலும் பப்ளிஷ் செய்யலாம்.|{n} எச்சரிக்கைகள். இருந்தாலும் பப்ளிஷ் செய்யலாம்.
@@ -6812,4 +6888,4 @@ timeline target	this layer	இந்த லேயரின் டைம்லை
 timeline target	timeline	டைம்லைன்
 verb	Format	ஃபார்மேட் செய்
 verb	Open…	திற…
-# end-of-catalog 6801
+# end-of-catalog 6877

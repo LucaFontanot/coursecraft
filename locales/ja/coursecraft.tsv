@@ -12,6 +12,7 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 かつ 
+	 kg	 kg
 	 min	 分
 	 ms	 ms
 	 or 	 または 
@@ -156,6 +157,7 @@
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	無料で自然な音声をこのコンピューター上で生成します。ダウンロード後はアカウントもインターネットも不要です。音声の生成には再生時間より時間がかかります。
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	親しみやすいデザイン。クリーム色の背景、柔らかな角丸図形、温かみのある 2 色のアクセントが特徴です。
 	A labelled dot with a short note.	短いメモ付きのラベル付きドット。
+	A language translates at least one thing. Remove the language instead.	言語ごとに少なくとも 1 つは翻訳の対象にします。不要な場合は言語を削除してください。
 	A lightbox cannot show the slide it is on	ライトボックスで現在のスライド自体は表示できません
 	A linked spotlight's holes follow its objects	リンクされたスポットライトの穴はオブジェクトに追従します
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	ロックされたオブジェクトは、ロックを解除するまで移動、サイズ変更、回転、反転、テキスト編集、削除ができません。
@@ -231,6 +233,7 @@
 	Accent 6	アクセント 6
 	Accent colour	アクセントカラー
 	Accents	アクセント
+	Accepted answer	正解とする回答
 	Accepted answers	正解とする回答
 	Accepted answers, one per line:	正解とするテキスト（1 行に 1 つ）:
 	Accessibility	アクセシビリティ
@@ -442,6 +445,7 @@
 	All shapes	すべての図形
 	All slides ({total})	すべてのスライド（{total}）
 	All statuses	すべてのステータス
+	All that is read on the slides, with questions and alternative texts.	問題や代替テキストを含む、スライド上で読まれるすべてのテキスト。
 	All triggers	すべてのトリガー
 	All triggers in the course	コース内のすべてのトリガー
 	All {gallery}	すべての {gallery}
@@ -480,6 +484,7 @@
 	Already using the default text	すでに既定のテキストです
 	Also download word-timing helper (about {size}) for Sync to narration with a script	スクリプトを使ったナレーション同期用に単語タイミング補助（約 {size}）もダウンロード
 	Also send xAPI statements to an LRS	LRS にも xAPI ステートメントを送信する
+	Also texts already translated	翻訳済みのテキストも含める
 	Alt	代替テキスト
 	Alt + Drag	Alt + ドラッグ
 	Alt text	代替テキスト
@@ -509,6 +514,7 @@
 	Animations…	アニメーション…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	別のクリップ（「{src}」）を文字起こし中です。完了を待つか、先にキャンセルしてください。
 	Another colour	別の色
+	Another language	別の言語
 	Another variable	別の変数
 	Answered and given feedback as usual, but adds nothing to the quiz score	通常どおり回答とフィードバックを行えますが、クイズのスコアには加算されません
 	Answers	回答
@@ -545,6 +551,7 @@
 	Apply layout	レイアウトを適用
 	Apply master	マスターを適用
 	Apply media edits	メディアの編集を適用
+	Apply or close the AI translation into {language} first	先に {language} への AI 翻訳を適用するか閉じてください
 	Apply or manage named text styles for consistent typography.	統一感のあるデザインのため、名前付きテキストスタイルを適用・管理します。
 	Apply order	順序を適用
 	Apply shadow or bevel effects to the selected button.	選択したボタンに影やベベル効果を適用します。
@@ -626,6 +633,7 @@
 	Automatic (completion stays)	自動（完了を維持）
 	Automatic (quiz result wins)	自動（クイズ結果を優先）
 	Automatic (system)	自動（システム）
+	Automatic colour	自動カラー
 	Automatic marker label position	マーカーラベルの位置を自動設定
 	Automatic marker label width	マーカーラベルの幅を自動設定
 	Automatic means the seekbar controls this layer only if it pauses the base timeline.	「自動」の場合、ベースタイムラインを一時停止するときのみシークバーがこのレイヤーを制御します。
@@ -758,6 +766,7 @@
 	Button Icons	ボタンアイコン
 	Button Styles	ボタンのスタイル
 	Button Tools	ボタンツール
+	Button label	ボタンのラベル
 	Button set	ボタンセット
 	Button text style is shared by all states	ボタンのテキストスタイルはすべての状態で共有されます
 	Buttons	ボタン
@@ -810,6 +819,7 @@
 	Captions from transcript…	文字起こしからキャプションを作成…
 	Captions in another language	別の言語のキャプション
 	Captions need an API endpoint	キャプションの生成には API エンドポイントが必要です
+	Captions of sound and video, and slide notes shown as transcript.	オーディオとビデオのキャプション、および文字起こしとして表示されるスライドのノート。
 	Captions removed	キャプションを削除しました
 	Captions saved	キャプションを保存しました
 	Captions…	キャプション…
@@ -925,6 +935,7 @@
 	Choose a file…	ファイルを選択…
 	Choose a font family for the selected text.	選択したテキストのフォントを選びます。
 	Choose a hotspot image.	ホットスポット画像を選んでください。
+	Choose a language	言語を選択
 	Choose a layer	レイヤーを選択
 	Choose a marker	マーカーを選択
 	Choose a model.	モデルを選択してください。
@@ -946,12 +957,14 @@
 	Choose an image	画像を選択
 	Choose an object	オブジェクトを選択
 	Choose at least one slide master or design.	スライドマスターまたはデザインを 1 つ以上選んでください。
+	Choose at least one thing to translate	翻訳するものを少なくとも 1 つ選択してください
 	Choose at most 20 drop targets.	ドロップ先は 20 個以下にしてください。
 	Choose each place from a list	各位置をリストから選ぶ
 	Choose file…	ファイルを選択…
 	Choose folder…	フォルダーを選択…
 	Choose how values and axis ticks are formatted.	値や軸の目盛りの表示形式を選びます。
 	Choose image…	画像を選択…
+	Choose it in the list, or type its tag beside it.	リストから選択するか、横に言語コードを入力してください。
 	Choose or create heading and body font pairs for this theme.	このテーマの見出しと本文のフォントの組み合わせを選択または作成します。
 	Choose or customise the colour palette for this theme.	このテーマのカラーパレットを選択またはカスタマイズします。
 	Choose or customise the theme colour palette.	テーマのカラーパレットを選択またはカスタマイズします。
@@ -1028,6 +1041,7 @@
 	Close (Esc)	閉じる（Esc）
 	Close Feedback Layouts	フィードバックレイアウトを閉じる
 	Close Master View	マスター表示を閉じる
+	Close and lose	破棄して閉じる
 	Close and reopen	閉じて開き直す
 	Close component	コンポーネントを閉じる
 	Close feedback layouts	フィードバックレイアウトを閉じる
@@ -1183,6 +1197,7 @@
 	Copy the selected object's format. Double-click to keep it on.	選択したオブジェクトの書式をコピーします。ダブルクリックで連続適用できます。
 	Copy the selected objects or text to the clipboard.	選択したオブジェクトまたはテキストをクリップボードにコピーします。
 	Copy the selected slides to the clipboard.	選択したスライドをクリップボードにコピーします。
+	Copy the table to paste it into a spreadsheet	スプレッドシートに貼り付けるために表をコピーします
 	Copy to clipboard	クリップボードにコピー
 	Copyright	著作権
 	Corner	L 字型
@@ -1793,6 +1808,7 @@
 	Every text on a known background is readable.	背景がわかるすべてのテキストは読み取れます。
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	フォント、段落、テキストボックスのすべての設定は「プロパティ › オブジェクト › テキスト」にあります。テキスト編集時に自動で開きます。
 	Every trigger of the course in one list: find, open, turn off or delete many at once.	コース内のすべてのトリガーを 1 つの一覧で表示します。検索、表示、無効化、まとめて削除ができます。
+	Everything	すべて
 	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	スライド上の内容はすべて保持できます。色、フォント、位置、プレイヤーは LMS に委ねられます。
 	Exactly	固定値
 	Exceeds course slide count ({total}); completes when all slides are viewed.	コースのスライド総数（{total}）を超えているため、すべてのスライドを閲覧すると完了になります。
@@ -2249,6 +2265,7 @@
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) ファイルを読み込み
 	Import PowerPoint…	PowerPoint を読み込み…
 	Import an existing SCORM package as a new project.	既存の SCORM パッケージを新しいプロジェクトとして読み込みます。
+	Import and export	読み込みと書き出し
 	Import anyway	それでも読み込む
 	Import feedback…	フィードバックを読み込み…
 	Import picture…	画像を読み込み…
@@ -2479,6 +2496,7 @@
 	Keep at least one question type selected	問題の種類を 1 つ以上選択したままにしてください
 	Keep both	両方残す
 	Keep each credit line under 200 characters	クレジットの各行は 200 文字未満にしてください
+	Keep editing	編集を続ける
 	Keep only selection	選択範囲のみを残す
 	Keep other layers visible	他のレイヤーを表示したままにする
 	Keep picture's shape	画像の縦横比を保持
@@ -2517,7 +2535,9 @@
 	Label width	ラベル幅
 	Lagoon	ラグーン
 	Language	言語
+	Language shown: {language}	表示中の言語: {language}
 	Languages	言語
+	Languages and Captions	言語とキャプション
 	Laptop	ノート PC
 	Large download and slower; rough word times that the helper then sharpens.	ダウンロードサイズが大きく処理も遅め。大まかな単語タイミングを単語タイミング補助で補正します。
 	Large download; fast for its size, with rough word times the helper sharpens.	ダウンロードサイズは大きいものの処理は高速。大まかな単語タイミングを単語タイミング補助で補正します。
@@ -2569,6 +2589,7 @@
 	Learners can open the slides they have already seen.	受講者はすでに閲覧したスライドを開けます。
 	Learners can play the slide slower or faster.	受講者がスライドの再生速度を遅くしたり速くしたりできます。
 	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	受講者は引き続きメニューから別のスライドを選べます。これを防ぐには、「ナビゲーション」を「制限付き」にしてください。
+	Learners choose among these languages. What is not translated shows the main language.	受講者はこれらの言語から選択します。翻訳されていないものは主言語で表示されます。
 	Learners click {picture}; edit the regions in the Question panel.	受講者は {picture} をクリックします。領域は問題パネルで編集してください。
 	Learners type their own answer. It is not graded.	受講者が自由に入力します。採点されません。
 	Learners without {family} will see Inter.	{family} を持たない受講者には Inter で表示されます。
@@ -2688,6 +2709,7 @@
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	磁気ディスク
 	Magnifier	虫眼鏡
+	Main language	主言語
 	Make	作成
 	Make Narration Again…	ナレーションを作り直す…
 	Make a menu of your own	独自のメニューを作る
@@ -2797,6 +2819,7 @@
 	Menu access	メニューの操作
 	Menu navigation is disabled on this slide.	このスライドではメニュー移動が無効です。
 	Menu text	メニューの文字
+	Menu, titles, buttons and labels, glossary and resources.	メニュー、タイトル、ボタンとラベル、用語集、リソース。
 	Merge	結合
 	Merge Cells	セルの結合
 	Merge down	下と結合
@@ -3151,6 +3174,8 @@
 	Not scored yet	まだ採点されていません
 	Not set	未設定
 	Not shown: an object on the slide draws this answer	非表示: スライド上のオブジェクトがこの回答を描画しています
+	Not stored in {parts}: {count}	{parts}で保存されなかったテキスト: {count}
+	Not stored, for a language the course no longer has: {count}	コースにもうない言語の、保存されなかったテキスト: {count}
 	Not supported: 	未対応: 
 	Not supported: {detail}	未対応: {detail}
 	Notched right arrow	切り込み右矢印
@@ -3169,6 +3194,7 @@
 	Nothing would change: the course already has this look.	変更はありません。コースはすでにこの外観です。
 	Notification	通知
 	Now	現在
+	Now only clips have captions in this language. The first change adds it to the course.	現在、この言語があるのはクリップのキャプションだけです。最初の変更でコースに追加されます。
 	Nudge / move clip parts (Shift: larger)	微調整 / クリップ部分を移動（Shift: 大きく移動）
 	Number	数値
 	Number Format	数値形式
@@ -3244,7 +3270,9 @@
 	One way takes {seconds} s	片道 {seconds} 秒
 	Only a relative path can move on: turn Relative on	先に進めるのは相対パスのみです。[相対] をオンにしてください
 	Only available for Tablet or Phone	タブレットまたはスマートフォンのみ利用可能
+	Only clips have captions in this language. Remove them in the clip's properties.	この言語があるのはクリップのキャプションだけです。クリップのプロパティで削除してください。
 	Only if a condition is true	条件が true の場合のみ
+	Only its captions are translated: the slides look the same	翻訳されているのはキャプションだけです。スライドの見た目は変わりません
 	Only multiple choice and true/false questions have feedback by choice	選択肢ごとのフィードバックは単一選択問題と正誤問題のみ対応しています
 	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	内側の影があるのは、図形、ボタン、画像、表、閉じた描画のみです
 	Only texts and buttons can hold one. The learner picks the objects themselves	持てるのはテキストとボタンのみです。受講者はオブジェクトそのものを選びます
@@ -3382,7 +3410,9 @@
 	Package size: {before} → about {after}	パッケージサイズ: {before} → 約 {after}
 	Package size: {size}	パッケージサイズ: {size}
 	Padding	パディング
+	Pair left	ペアの左側
 	Pair prompts on the left with matching items on the right.	左側の項目と右側の対応する項目をペアにします。
+	Pair right	ペアの右側
 	Pairs	ペア
 	Palette	パレット
 	Pan canvas	キャンバスをパン
@@ -3531,9 +3561,11 @@
 	Picture:	画像:
 	Picture: {src}	画像: {src}
 	Pictures	画像
+	Pictures and media	画像とメディア
 	Pictures or media on “{name}” whose file is missing	「{name}」上でファイルが見つからない画像またはメディア
 	Pictures with transparency never become JPEG	透過のある画像は JPEG に変換されません
 	Pictures, sound and video	画像、サウンド、動画
+	Pictures, sound, video and the covers of videos.	画像、オーディオ、ビデオ、ビデオの表紙。
 	Picture…	画像…
 	Pie	扇形
 	Pie and doughnut charts have no axes	円グラフとドーナツグラフには軸がありません
@@ -3693,6 +3725,7 @@
 	Question bank {title}	問題バンク {title}
 	Question banks	問題バンク
 	Question circle	クエスチョン丸
+	Question prompt	問題文
 	Question slides from a spreadsheet.	スプレッドシートから問題スライドを作成します。
 	Question text	問題文
 	Question type	問題の種類
@@ -3740,6 +3773,9 @@
 	Read-only variables the player keeps up to date	プレイヤーが自動で更新する読み取り専用の変数
 	Reading direction	読み方向
 	Reading part {part} of {total}	パート {part} / {total} を読み込み中
+	Reads a translated file into the language the file is for. Add that language first.	翻訳済みファイルを、そのファイルの対象言語に読み込みます。先にその言語を追加してください。
+	Reads a translated file into {language}. The main language stays as it is.	翻訳済みファイルを {language} に読み込みます。主言語はそのままです。
+	Reads a translated file. While the course has one language, its texts replace those of the course.	翻訳済みファイルを読み込みます。コースの言語が 1 つだけの間は、ファイルのテキストがコースのテキストを置き換えます。
 	Ready-made frames and looks for the picture.	画像用のプリセットフレームやスタイルを適用します。
 	Recent	最近使用
 	Recent courses	最近のコース
@@ -3849,6 +3885,7 @@
 	Remove word bank word	語群の単語を削除
 	Remove your menu	独自のメニューを削除
 	Remove {family} ({style})	{family}（{style}）を削除
+	Remove {language} and its translations?	{language} とその翻訳を削除しますか？
 	Removed part	削除された部分
 	Removed part end, {time}	削除部分の終了、{time}
 	Removed part start, {time}	削除部分の開始、{time}
@@ -4561,6 +4598,7 @@
 	Show the correct answers	正解を表示
 	Show the player bar	プレイヤーバーを表示
 	Show the slide in the source file, then import it again.	元のファイルでスライドを表示してから、もう一度読み込んでください。
+	Show this language on the canvas and in Preview	この言語をキャンバスとプレビューに表示します
 	Show two decimal places with thousands separators.	桁区切り付きで小数点以下 2 桁まで表示します。
 	Show value	値を表示
 	Show warnings	警告を表示
@@ -4642,6 +4680,7 @@
 	Slide size…	スライドのサイズ…
 	Slide templates	スライドテンプレート
 	Slide text	スライドテキスト
+	Slide texts	スライドのテキスト
 	Slide title	スライドタイトル
 	Slide transition	スライドの画面切り替え
 	Slide {number}	スライド {number}
@@ -4710,6 +4749,7 @@
 	Sort glossary	用語集を並び替え
 	Sort glossary terms alphabetically (A–Z)	用語集の用語をアルファベット順（A–Z）に並び替え
 	Sort:	並び替え:
+	Sound	オーディオ
 	Sound Effect	効果音
 	Sound action button	サウンドアクションボタン
 	Sounds whose channels carry the same signal become mono	左右チャンネルの信号が同じ音声はモノラルに変換します
@@ -4975,7 +5015,11 @@
 	Text-to-Speech…	音声合成…
 	Text-to-speech	音声合成
 	Text-to-speech model	音声合成モデル
+	Texts	テキスト
+	Texts ({count})	テキスト ({count})
+	Texts not stored	保存されなかったテキスト
 	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	独自のクリックトリガーがないテキスト、ボタン、画像、アイコン、図形は回答にできます。
+	Texts: {count} not stored	テキスト: {count} 件が未保存
 	That clip cannot hold a transcript.	そのクリップには文字起こしを保持できません。
 	That clipboard payload can't be pasted	このクリップボードデータは貼り付けられません
 	That clipboard payload has no slide	クリップボードのデータにスライドが含まれていません
@@ -5003,7 +5047,9 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	内蔵プレイヤーの index.html が見つかりません。`cargo xtask build-player` を実行してエディターを再ビルドしてください。
 	The button	ボタン
 	The button has no border	ボタンに枠線がありません
+	The canvas and Preview show this language now	キャンバスとプレビューは現在この言語で表示されています
 	The caption file for this clip is missing.	このクリップのキャプションファイルが見つかりません。
+	The captions stay in {language}.	キャプションは {language} のままです。
 	The cells marked in red are not numbers. Leave a cell blank for a gap.	赤く表示されたセルは数値ではありません。データなしにする場合は空欄にしてください。
 	The chart data grid was closed because the chart is no longer there.	グラフが削除されたため、データグリッドを閉じました。
 	The chart data grid was closed because the course changed.	コースが変更されたため、データグリッドを閉じました。
@@ -5013,6 +5059,7 @@
 	The clipboard holds text only, so it has no formatting	クリップボードにはテキストのみが含まれているため、書式はありません
 	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	問題が画面にある間、時計が進みます。時間切れになると、その時点の回答が送信され、問題が閉じます。
 	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	時計は最初の問題で始まります。時間切れになると、それまでの回答でクイズが送信されます。
+	The colour comes from the theme, stands out from the background and differs from the others	カラーはテーマから選ばれ、背景に対して目立ち、ほかのカラーとも異なります
 	The comment exceeds {n} bytes	コメントが {n} バイトを超えています
 	The copied objects have no text to paste	コピーしたオブジェクトに貼り付けられるテキストがありません
 	The course already has this language	コースにはすでにこの言語があります
@@ -5028,12 +5075,15 @@
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	コースに独自のスライドマスターがないため、コースの色を適用した標準スライドデザインがパックに含まれます。
 	The course has not started yet.	コースはまだ開始していません。
 	The course identifier, as reported to the LMS or LRS.	LMS または LRS に報告されるコース ID。
+	The course is only in {language}. Add a language to translate it.	コースは {language} のみです。翻訳するには言語を追加してください。
 	The course itself is not changed.	コース自体は変更されません。
 	The course language code, such as en or it-IT.	コースの言語コード（例: ja、en、it-IT）。
+	The course no longer has this language.	この言語はもうコースにありません。
 	The course opens on the slide they were on.	コースは前回のスライドで開きます。
 	The course title.	コースのタイトル。
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	コースの色がパック固有の色になります。バリエーションを追加すると、その時点のコースの色が保持されます。
 	The course's embedded fonts.	コースに埋め込まれたフォントを管理します。
+	The course's languages and translation files.	コースの言語と翻訳ファイル。
 	The current scene's position in the course (1 is the first scene).	コース内での現在のシーンの位置（最初のシーンは 1）。
 	The current scene's title.	現在のシーンのタイトル。
 	The current slide's identifier.	現在のスライド ID。
@@ -5105,7 +5155,9 @@
 	The picture has no border	この画像には枠線がありません
 	The picture has no style	この画像にはスタイルがありません
 	The picture is gone; nothing was replaced	元の画像がなくなったため、何も置換されませんでした
+	The pictures and media stay in {language}.	画像とメディアは {language} のままです。
 	The player has no room for more buttons	プレイヤーにはこれ以上ボタンを追加できません
+	The player stays in {language}.	プレイヤーは {language} のままです。
 	The player uses the theme's Accent 1. Change it under Design › Colours.	プレイヤーはテーマのアクセント 1 を使用します。「デザイン › カラー」で変更できます。
 	The player's Next button	プレイヤーの「次へ」ボタン
 	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	プレイヤー固有のキー: [前へ] と [次へ] の矢印キー、Space、M、C。Tab、Enter、Esc、キートリガーは常に使えます。
@@ -5146,6 +5198,7 @@
 	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	スライドがウィンドウ全体を使います。各スライドに、ボタン、トリガー、自動進行など先へ進む手段が必要です。
 	The slide is as large as the window lets it.	スライドはウィンドウが許すかぎり大きく表示されます。
 	The slide never grows past its own size. It shrinks in a small window.	スライドは元のサイズより大きくなりません。小さいウィンドウでは縮小されます。
+	The slides stay in {language}.	スライドは {language} のままです。
 	The speed was limited to 1–10000 px/s, so the path takes a different time now.	速度を 1 ～ 10000 px/s に制限したため、パスにかかる時間が変わりました。
 	The start screen offers Resume and Start over.	開始画面に [再開] と [最初から] が表示されます。
 	The strip with the controls. Off, the slide has the whole window.	操作ボタンの帯です。オフにすると、スライドがウィンドウ全体を使います。
@@ -5155,6 +5208,7 @@
 	The texts went into {language}. The main language stays as it was.	テキストは {language} に入りました。主言語はそのままです。
 	The transcript has too many words to save. The previous transcript was kept.	文字起こしの単語数が多すぎて保存できませんでした。以前の内容を保持しました。
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	文字起こしが大きすぎて保存できませんでした（4 MB 超）。以前の内容を保持しました。
+	The translations are shown here first. Nothing changes until you click Apply.	翻訳はまずここに表示されます。「適用」をクリックするまで何も変わりません。
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	エディターを開いている間にトリガーが変更または削除されたため、保存されませんでした。もう一度開いて編集してください。
 	The variables are open in their own window.	変数は別ウィンドウで開いています。
 	The word-timing helper can align a script. Download a transcription model for audio-only transcription.	単語タイミング補助はスクリプトの位置合わせができます。音声のみから文字起こしするには文字起こしモデルをダウンロードしてください。
@@ -5184,6 +5238,7 @@
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name} 内の次のファイルが別のアプリまたはコンピューターによって変更されました: {list}。現在の内容で上書きするか、コピーを保存して両方を残してください。
 	These rows are in the comments already	これらの行はすでにコメントにあります
 	These slides use their own setting: {slides}	独自の個別設定を使っているスライド: {slides}
+	These stay in {language}: {parts}.	次のものは {language} のままです: {parts}。
 	These tools can work on the open course while this app is running.	このアプリを実行している間、これらのツールで開いているコースを操作できます。
 	Thick	太線
 	Thick dark mat	太いダークマット
@@ -5227,6 +5282,7 @@
 	This is everything that would be shared besides your text.	入力したテキスト以外に共有されるすべての情報です。
 	This is the end of the preview	プレビューの最後まで到達しました
 	This label is too long	このラベルは長すぎます
+	This language has no texts to translate	この言語には翻訳するテキストがありません
 	This language uses a script the bundled font may not draw. The translation will still be saved.	この言語の文字は内蔵フォントで正しく表示されない場合があります。翻訳自体は問題なく保存されます。
 	This layer	このレイヤー
 	This layer (owner)	このレイヤー（自身）
@@ -5325,6 +5381,7 @@
 	Title placeholder	タイトルプレースホルダー
 	Titles	タイトル
 	To state	変更後の状態
+	To translate	未翻訳
 	Today's date (YYYY-MM-DD), set by the player.	プレイヤーが設定する今日の日付（YYYY-MM-DD）。
 	Toggle	切り替え
 	Toggle a bulleted list on the selected paragraphs.	選択した段落の箇条書きを切り替えます。
@@ -5374,6 +5431,8 @@
 	Transition to This Slide	このスライドへの画面切り替え
 	Transitions	画面切り替え
 	Translate	翻訳
+	Translate and lose	破棄して翻訳
+	Translate it	この部分を翻訳
 	Translate text	テキストを翻訳
 	Translate to	翻訳先
 	Translate with AI	AI で翻訳
@@ -5383,6 +5442,9 @@
 	Translation file saved	翻訳ファイルを保存しました
 	Translation files (*.xlf, *.xliff, *.csv)	翻訳ファイル (*.xlf, *.xliff, *.csv)
 	Translation import report	翻訳の読み込みレポート
+	Translations	翻訳
+	Translations not applied	適用されていない翻訳
+	Translations…	翻訳…
 	Transparency	透明
 	Trapezoid	台形
 	Triangle	三角形
@@ -5619,6 +5681,7 @@
 	Video Editor	ビデオエディター
 	Video Options	ビデオオプション
 	Video Tools	ビデオツール
+	Video cover	ビデオの表紙
 	Video cue reached	ビデオのキュー到達時
 	Video editing needs the desktop app	ビデオ編集にはデスクトップアプリが必要です
 	Video editor	ビデオエディター
@@ -5691,6 +5754,7 @@
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	受講者が終了したときに CourseCraft が LMS へ送信する内容です。LMS の仕様に合わせて選んでください。
 	What a screen-reader user hears for this area. Label some incorrect areas too.	この領域でスクリーンリーダーに読み上げられる説明です。不正解の領域にもラベルを付けておくと親切です。
 	What changes in a cartridge	カートリッジで変わる点
+	What do you want to translate?	何を翻訳しますか？
 	What happened?	何が起きましたか？
 	What should the summary cover?	要約に含める内容は？
 	What should this text say?	どのような内容にしますか？
@@ -5778,6 +5842,7 @@
 	Write a reply first	先に返信を入力してください
 	Write down what an audio or video clip says, with the time of each word. Works offline.	オーディオまたはビデオクリップの音声を、単語ごとのタイミング付きで文字起こしします。オフラインで使えます。
 	Write each blank's correct word between braces.	空欄に入れる正解の単語を波括弧で囲んで入力してください。
+	Writes a file with the texts, to translate it outside CourseCraft.	CourseCraft の外で翻訳できるように、テキストをファイルに書き出します。
 	Writing	文章作成
 	Writing package…	パッケージを書き込み中…
 	X	X
@@ -5856,6 +5921,7 @@
 	built in	内蔵
 	builtin:	builtin:
 	camera zoom	カメラズーム
+	captions	キャプション
 	choice_layer_combo_{i}	choice_layer_combo_{i}
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
@@ -5927,6 +5993,7 @@
 	normal text	通常の文字
 	not ({condition})	［{condition}］ではない
 	not attempted	未着手
+	not counted in this preview	このプレビューでは集計されません
 	not decided	未判定
 	not met	未達成
 	not reported	未報告
@@ -5938,6 +6005,8 @@
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
 	passed	合格
+	pictures and media	画像とメディア
+	player	プレイヤー
 	previous slide	前のスライド
 	progress body	進捗データ
 	question bank	問題バンク
@@ -5951,6 +6020,7 @@
 	selected	選択済み
 	seq_text_{cid}	seq_text_{cid}
 	sess-{launch_seq}	sess-{launch_seq}
+	slide texts	スライドのテキスト
 	slide timeline	スライドのタイムライン
 	slides	スライド
 	slide{n}	slide{n}
@@ -5967,6 +6037,7 @@
 	text box	テキストボックス
 	text boxes	テキストボックス
 	text is hard to read on the background	背景に対して文字が読みにくい状態です
+	the Captions window	キャプションウィンドウ
 	the dictionary stopped responding	辞書が応答しなくなりました
 	the focus arrives on {object}	フォーカスが {object} に移る
 	the focus leaves {object}	フォーカスが {object} から離れる
@@ -6061,6 +6132,7 @@
 	{label} ({n})	{label}（{n}）
 	{label} options	{label} のオプション
 	{label} {shown_name}	{label} {shown_name}
+	{label}, {name}	{label}、{name}
 	{label}: {ids}	{label}: {ids}
 	{label}\n{extra}	{label}\n{extra}
 	{label}\n{reason}	{label}\n{reason}
@@ -6759,7 +6831,11 @@
 @plural	{n} state|{n} states	{n} 個の状態
 @plural	{n} text box, this design has room for {room}|{n} text boxes, this design has room for {room}	テキストボックスが {n} 個ありますが、このデザインでは {room} 個までです
 @plural	{n} text changes colour so it stays readable.|{n} texts change colour so they stay readable.	読みやすさを保つため、{n} 件のテキストの色が変わります。
+@plural	{n} text could not be stored. Close and lose it?|{n} texts could not be stored. Close and lose them?	{n} 件のテキストを保存できませんでした。破棄して閉じますか？
+@plural	{n} text not stored|{n} texts not stored	{n} 件のテキストが未保存
 @plural	{n} thing to check|{n} things to check	確認事項 {n} 件
+@plural	{n} translation is not applied. Close and lose it?|{n} translations are not applied. Close and lose them?	{n} 件の翻訳が適用されていません。破棄して閉じますか？
+@plural	{n} translation is not applied. Translate again and lose it?|{n} translations are not applied. Translate again and lose them?	{n} 件の翻訳が適用されていません。破棄してもう一度翻訳しますか？
 @plural	{n} trigger|{n} triggers	{n} 件のトリガー
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	ビデオが {n} 本ありますが、このデザインでは {room} 本までです
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	警告が {n} 件あります。このまま公開できます。
@@ -6812,4 +6888,4 @@ timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6801
+# end-of-catalog 6877

@@ -12,6 +12,7 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 ଏବଂ 
+	 kg	 kg
 	 min	 ମିନିଟ
 	 ms	 ms
 	 or 	 କିମ୍ବା 
@@ -156,6 +157,7 @@
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	ଏକ ମାଗଣା, ସ୍ୱାଭାବିକ ଭଏସ ଯାହା ଏହି କମ୍ପ୍ୟୁଟରରେ ଚାଲେ; ଥରେ ଡାଉନଲୋଡ ହେଲେ କୌଣସି ଆକାଉଣ୍ଟ କିମ୍ବା ଇଣ୍ଟରନେଟ ଦରକାର ନାହିଁ। ଏହା ରିଅଲ ଟାଇମ ଅପେକ୍ଷା ଧୀରେ ଅଡିଓ ତିଆରି କରେ।
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	ଏକ ବନ୍ଧୁତ୍ୱପୂର୍ଣ୍ଣ ଲୁକ: କ୍ରିମ ରଙ୍ଗର ପୃଷ୍ଠା, କୋମଳ ଗୋଲ ଆକୃତି ଏବଂ ଦୁଇଟି ଉଷ୍ମ ଆକ୍ସେଣ୍ଟ।
 	A labelled dot with a short note.	ଏକ ଛୋଟ ନୋଟ ସହିତ ଲେବଲଯୁକ୍ତ ବିନ୍ଦୁ।
+	A language translates at least one thing. Remove the language instead.	ପ୍ରତ୍ୟେକ ଭାଷାରେ ଅତିକମରେ ଗୋଟିଏ ଜିନିଷ ଅନୁବାଦ ହୁଏ। କିଛି ନ ଦରକାର ହେଲେ ଭାଷାକୁ ହଟାନ୍ତୁ।
 	A lightbox cannot show the slide it is on	ଏକ ଲାଇଟବକ୍ସ ଯେଉଁ ସ୍ଲାଇଡରେ ଅଛି ସେହି ସ୍ଲାଇଡ ଦେଖାଇପାରିବ ନାହିଁ
 	A linked spotlight's holes follow its objects	ଲିଙ୍କ ହୋଇଥିବା ସ୍ପଟଲାଇଟର ଛିଦ୍ରଗୁଡ଼ିକ ଏହାର ଅବଜେକ୍ଟକୁ ଅନୁସରଣ କରେ
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	ଆପଣ ଅନଲକ ନ କରିବା ପର୍ଯ୍ୟନ୍ତ ଏକ ଲକ ହୋଇଥିବା ଅବଜେକ୍ଟ ଘୁଞ୍ଚାଯାଇ, ଆକାର ବଦଳାଯାଇ, ଘୁରାଯାଇ, ଓଲଟାଯାଇ, ଟେକ୍ସଟ-ଏଡିଟ କିମ୍ବା ଡିଲିଟ କରାଯାଇପାରିବ ନାହିଁ।
@@ -231,6 +233,7 @@
 	Accent 6	ଆକ୍ସେଣ୍ଟ 6
 	Accent colour	ଆକ୍ସେଣ୍ଟ ରଙ୍ଗ
 	Accents	ଆକ୍ସେଣ୍ଟ
+	Accepted answer	ଗ୍ରହଣୀୟ ଉତ୍ତର
 	Accepted answers	ଗ୍ରହଣୀୟ ଉତ୍ତର
 	Accepted answers, one per line:	ଗ୍ରହଣୀୟ ଉତ୍ତର, ପ୍ରତି ଧାଡ଼ିରେ ଗୋଟିଏ:
 	Accessibility	ଆକ୍ସେସିବିଲିଟି
@@ -442,6 +445,7 @@
 	All shapes	ସବୁ ଆକୃତି
 	All slides ({total})	ସମସ୍ତ ସ୍ଲାଇଡ ({total})
 	All statuses	ସମସ୍ତ ସ୍ଥିତି
+	All that is read on the slides, with questions and alternative texts.	ସ୍ଲାଇଡରେ ପଢ଼ାଯାଉଥିବା ସବୁକିଛି, ପ୍ରଶ୍ନ ଓ ବିକଳ୍ପ ଟେକ୍ସଟ ସହିତ।
 	All triggers	ସମସ୍ତ ଟ୍ରିଗର
 	All triggers in the course	କୋର୍ସର ସମସ୍ତ ଟ୍ରିଗର
 	All {gallery}	ସମସ୍ତ {gallery}
@@ -480,6 +484,7 @@
 	Already using the default text	ପୂର୍ବରୁ ଡିଫଲ୍ଟ ଟେକ୍ସଟ ବ୍ୟବହାର ହେଉଛି
 	Also download word-timing helper (about {size}) for Sync to narration with a script	ସ୍କ୍ରିପ୍ଟ ସହ ନ୍ୟାରେସନ ସହିତ ସିଙ୍କ ପାଇଁ ଶବ୍ଦ-ଟାଇମିଂ ହେଲ୍ପର (ପ୍ରାୟ {size}) ମଧ୍ୟ ଡାଉନଲୋଡ କରନ୍ତୁ
 	Also send xAPI statements to an LRS	LRS କୁ ମଧ୍ୟ xAPI ଷ୍ଟେଟମେଣ୍ଟ ପଠାନ୍ତୁ
+	Also texts already translated	ପୂର୍ବରୁ ଅନୁବାଦ ହୋଇଥିବା ଟେକ୍ସଟ ମଧ୍ୟ
 	Alt	ଅଲ୍ଟ
 	Alt + Drag	Alt + ଟାଣନ୍ତୁ
 	Alt text	ଅଲ୍ଟ ଟେକ୍ସଟ
@@ -509,6 +514,7 @@
 	Animations…	ଆନିମେସନ…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	ଅନ୍ୟ ଏକ କ୍ଲିପ (“{src}”) ବର୍ତ୍ତମାନ ଟ୍ରାନ୍ସକ୍ରାଇବ ହେଉଛି। ତାହା ଶେଷ ହେବା ପର୍ଯ୍ୟନ୍ତ ଅପେକ୍ଷା କରନ୍ତୁ କିମ୍ବା ପ୍ରଥମେ ବାତିଲ କରନ୍ତୁ।
 	Another colour	ଅନ୍ୟ ରଙ୍ଗ
+	Another language	ଅନ୍ୟ ଏକ ଭାଷା
 	Another variable	ଅନ୍ୟ ଏକ ଭେରିଏବଲ
 	Answered and given feedback as usual, but adds nothing to the quiz score	ସାଧାରଣ ପରି ଉତ୍ତର ଓ ଫିଡବ୍ୟାକ ଦିଆଯାଏ, କିନ୍ତୁ କ୍ୱିଜ ସ୍କୋରରେ କିଛି ଯୋଗ ହୁଏ ନାହିଁ
 	Answers	ଉତ୍ତର
@@ -545,6 +551,7 @@
 	Apply layout	ଲେଆଉଟ ପ୍ରୟୋଗ କରନ୍ତୁ
 	Apply master	ମାଷ୍ଟର ପ୍ରୟୋଗ କରନ୍ତୁ
 	Apply media edits	ମିଡିଆ ଏଡିଟ ପ୍ରୟୋଗ କରନ୍ତୁ
+	Apply or close the AI translation into {language} first	ପ୍ରଥମେ {language} ଭାଷାର AI ଅନୁବାଦ ପ୍ରୟୋଗ କରନ୍ତୁ କିମ୍ବା ବନ୍ଦ କରନ୍ତୁ
 	Apply or manage named text styles for consistent typography.	ଏକରୂପ ଟାଇପୋଗ୍ରାଫି ପାଇଁ ନାମଯୁକ୍ତ ଟେକ୍ସଟ ଶୈଳୀ ପ୍ରୟୋଗ କିମ୍ବା ପରିଚାଳନା କରନ୍ତୁ।
 	Apply order	କ୍ରମ ଲାଗୁ କରନ୍ତୁ
 	Apply shadow or bevel effects to the selected button.	ବଛାଯାଇଥିବା ବଟନରେ ସ୍ୟାଡୋ କିମ୍ବା ବେଭେଲ ଇଫେକ୍ଟ ପ୍ରୟୋଗ କରନ୍ତୁ।
@@ -626,6 +633,7 @@
 	Automatic (completion stays)	ସ୍ୱୟଂଚାଳିତ (ସମାପ୍ତି ରହେ)
 	Automatic (quiz result wins)	ସ୍ୱୟଂଚାଳିତ (କ୍ୱିଜ ଫଳାଫଳ ମୁଖ୍ୟ)
 	Automatic (system)	ସ୍ୱୟଂଚାଳିତ (ସିଷ୍ଟମ)
+	Automatic colour	ସ୍ୱୟଂଚାଳିତ ରଙ୍ଗ
 	Automatic marker label position	ସ୍ୱୟଂଚାଳିତ ମାର୍କର ଲେବଲ ଅବସ୍ଥାନ
 	Automatic marker label width	ସ୍ୱୟଂଚାଳିତ ମାର୍କର ଲେବଲ ଓସାର
 	Automatic means the seekbar controls this layer only if it pauses the base timeline.	ସ୍ୱୟଂଚାଳିତ ଅର୍ଥ ଯଦି ଏହି ଲେୟାର ବେସ ଟାଇମଲାଇନକୁ ପଜ କରେ, ତେବେ ହିଁ ସିକବାର ଏହାକୁ ନିୟନ୍ତ୍ରଣ କରେ।
@@ -758,6 +766,7 @@
 	Button Icons	ବଟନ ଆଇକନ
 	Button Styles	ବଟନ ଶୈଳୀ
 	Button Tools	ବଟନ ଟୁଲ
+	Button label	ବଟନର ଲେବଲ
 	Button set	ବଟନ ସେଟ
 	Button text style is shared by all states	ବଟନ ଟେକ୍ସଟ ଶୈଳୀ ସମସ୍ତ ଷ୍ଟେଟରେ ସେୟାରଡ
 	Buttons	ବଟନ
@@ -810,6 +819,7 @@
 	Captions from transcript…	ଟ୍ରାନ୍ସକ୍ରିପ୍ଟରୁ କ୍ୟାପସନ…
 	Captions in another language	ଅନ୍ୟ ଭାଷାରେ କ୍ୟାପସନ
 	Captions need an API endpoint	କ୍ୟାପସନ ପାଇଁ ଏକ API ଏଣ୍ଡପଏଣ୍ଟ ଦରକାର
+	Captions of sound and video, and slide notes shown as transcript.	ଅଡିଓ ଓ ଭିଡିଓର କ୍ୟାପସନ, ଏବଂ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ଭାବେ ଦେଖାଯାଉଥିବା ସ୍ଲାଇଡ ନୋଟ।
 	Captions removed	କ୍ୟାପସନ ହଟାଗଲା
 	Captions saved	କ୍ୟାପସନ ସେଭ ହେଲା
 	Captions…	କ୍ୟାପସନ…
@@ -925,6 +935,7 @@
 	Choose a file…	ଏକ ଫାଇଲ ବାଛନ୍ତୁ…
 	Choose a font family for the selected text.	ବଛାଯାଇଥିବା ଟେକ୍ସଟ ପାଇଁ ଏକ ଫଣ୍ଟ ଫ୍ୟାମିଲି ବାଛନ୍ତୁ।
 	Choose a hotspot image.	ଏକ ହଟସ୍ପଟ ଇମେଜ ବାଛନ୍ତୁ।
+	Choose a language	ଏକ ଭାଷା ବାଛନ୍ତୁ
 	Choose a layer	ଏକ ଲେୟାର ବାଛନ୍ତୁ
 	Choose a marker	ଏକ ମାର୍କର ବାଛନ୍ତୁ
 	Choose a model.	ଏକ ମଡେଲ ବାଛନ୍ତୁ।
@@ -946,12 +957,14 @@
 	Choose an image	ଏକ ଇମେଜ ବାଛନ୍ତୁ
 	Choose an object	ଏକ ଅବଜେକ୍ଟ ବାଛନ୍ତୁ
 	Choose at least one slide master or design.	ଅତି କମରେ ଗୋଟିଏ ସ୍ଲାଇଡ ମାଷ୍ଟର କିମ୍ବା ଡିଜାଇନ ବାଛନ୍ତୁ।
+	Choose at least one thing to translate	ଅନୁବାଦ ପାଇଁ ଅତିକମରେ ଗୋଟିଏ ଜିନିଷ ବାଛନ୍ତୁ
 	Choose at most 20 drop targets.	ସର୍ବାଧିକ 20 ଟି ଡ୍ରପ ଟାର୍ଗେଟ ବାଛନ୍ତୁ।
 	Choose each place from a list	ପ୍ରତ୍ୟେକ ସ୍ଥାନ ତାଲିକାରୁ ବାଛନ୍ତୁ
 	Choose file…	ଫାଇଲ ବାଛନ୍ତୁ…
 	Choose folder…	ଫୋଲ୍ଡର ବାଛନ୍ତୁ…
 	Choose how values and axis ticks are formatted.	ଭ୍ୟାଲୁ ଓ ଆକ୍ସିସ ଟିକଗୁଡ଼ିକ କିପରି ଦେଖାଯିବ ତାହା ବାଛନ୍ତୁ।
 	Choose image…	ଇମେଜ ବାଛନ୍ତୁ…
+	Choose it in the list, or type its tag beside it.	ଏହାକୁ ତାଲିକାରୁ ବାଛନ୍ତୁ, କିମ୍ବା ପାଖରେ ଏହାର କୋଡ ଟାଇପ କରନ୍ତୁ।
 	Choose or create heading and body font pairs for this theme.	ଏହି ଥିମ ପାଇଁ ଶିରୋନାମା ଓ ମୂଳ ଫଣ୍ଟ ଯୋଡ଼ି ବାଛନ୍ତୁ କିମ୍ବା ତିଆରି କରନ୍ତୁ।
 	Choose or customise the colour palette for this theme.	ଏହି ଥିମ ପାଇଁ ରଙ୍ଗ ପ୍ୟାଲେଟ ବାଛନ୍ତୁ କିମ୍ବା କଷ୍ଟମାଇଜ କରନ୍ତୁ।
 	Choose or customise the theme colour palette.	ଥିମ ରଙ୍ଗ ପ୍ୟାଲେଟ ବାଛନ୍ତୁ କିମ୍ବା କଷ୍ଟମାଇଜ କରନ୍ତୁ।
@@ -1028,6 +1041,7 @@
 	Close (Esc)	ବନ୍ଦ କରନ୍ତୁ (Esc)
 	Close Feedback Layouts	ଫିଡବ୍ୟାକ ଲେଆଉଟ ବନ୍ଦ
 	Close Master View	ମାଷ୍ଟର ଭ୍ୟୁ ବନ୍ଦ
+	Close and lose	ବନ୍ଦ କରି ହରାନ୍ତୁ
 	Close and reopen	ବନ୍ଦ କରି ପୁଣି ଖୋଲନ୍ତୁ
 	Close component	କମ୍ପୋନେଣ୍ଟ ବନ୍ଦ କରନ୍ତୁ
 	Close feedback layouts	ଫିଡବ୍ୟାକ ଲେଆଉଟ ବନ୍ଦ କରନ୍ତୁ
@@ -1183,6 +1197,7 @@
 	Copy the selected object's format. Double-click to keep it on.	ବଛାଯାଇଥିବା ଅବଜେକ୍ଟର ଫର୍ମାଟ କପି କରନ୍ତୁ। ଏହାକୁ ଅନ ରଖିବାକୁ ଡବଲ-କ୍ଲିକ କରନ୍ତୁ।
 	Copy the selected objects or text to the clipboard.	ବଛାଯାଇଥିବା ଅବଜେକ୍ଟ କିମ୍ବା ଟେକ୍ସଟ କ୍ଲିପବୋର୍ଡରେ କପି କରନ୍ତୁ।
 	Copy the selected slides to the clipboard.	ବଛାଯାଇଥିବା ସ୍ଲାଇଡଗୁଡ଼ିକୁ କ୍ଲିପବୋର୍ଡରେ କପି କରନ୍ତୁ।
+	Copy the table to paste it into a spreadsheet	ସ୍ପ୍ରେଡସିଟରେ ପେଷ୍ଟ କରିବା ପାଇଁ ଟେବୁଲ କପି କରନ୍ତୁ
 	Copy to clipboard	କ୍ଲିପବୋର୍ଡରେ କପି କରନ୍ତୁ
 	Copyright	କପିରାଇଟ
 	Corner	କୋଣ
@@ -1793,6 +1808,7 @@
 	Every text on a known background is readable.	ଜଣାଥିବା ବ୍ୟାକଗ୍ରାଉଣ୍ଡର ପ୍ରତ୍ୟେକ ଟେକ୍ସଟ ପଢ଼ିହୁଏ।
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	ପ୍ରତ୍ୟେକ ଟେକ୍ସଟ ସେଟିଂ: ଫଣ୍ଟ, ପାରାଗ୍ରାଫ, ଟେକ୍ସଟ ବକ୍ସ, ପ୍ରପର୍ଟିଜ › ଅବଜେକ୍ଟ › ଟେକ୍ସଟରେ। ଆପଣ ଟେକ୍ସଟ ଏଡିଟ କଲେ ଆପେ ଖୋଲେ।
 	Every trigger of the course in one list: find, open, turn off or delete many at once.	କୋର୍ସର ପ୍ରତ୍ୟେକ ଟ୍ରିଗର ଗୋଟିଏ ତାଲିକାରେ: ଏକାଥରେ ଅନେକ ଖୋଜନ୍ତୁ, ଖୋଲନ୍ତୁ, ବନ୍ଦ କରନ୍ତୁ କିମ୍ବା ଡିଲିଟ କରନ୍ତୁ।
+	Everything	ସବୁକିଛି
 	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	ସ୍ଲାଇଡର ସବୁକିଛି ରଖିହେବ। ରଙ୍ଗ, ଫଣ୍ଟ, ସ୍ଥିତି ଓ ପ୍ଲେୟାର LMS ଉପରେ ନିର୍ଭର କରେ।
 	Exactly	ଠିକ
 	Exceeds course slide count ({total}); completes when all slides are viewed.	କୋର୍ସ ସ୍ଲାଇଡ ସଂଖ୍ୟା ({total}) ଠାରୁ ଅଧିକ; ସମସ୍ତ ସ୍ଲାଇଡ ଦେଖାଗଲେ ସମ୍ପୂର୍ଣ୍ଣ ହୁଏ।
@@ -2249,6 +2265,7 @@
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) ଫାଇଲ ଇମ୍ପୋର୍ଟ କରନ୍ତୁ
 	Import PowerPoint…	PowerPoint ଇମ୍ପୋର୍ଟ କରନ୍ତୁ…
 	Import an existing SCORM package as a new project.	ପୂର୍ବରୁ ଥିବା ଏକ SCORM ପ୍ୟାକେଜକୁ ନୂଆ ପ୍ରୋଜେକ୍ଟ ଭାବେ ଇମ୍ପୋର୍ଟ କରନ୍ତୁ।
+	Import and export	ଇମ୍ପୋର୍ଟ ଓ ଏକ୍ସପୋର୍ଟ
 	Import anyway	ତଥାପି ଇମ୍ପୋର୍ଟ କରନ୍ତୁ
 	Import feedback…	ଫିଡବ୍ୟାକ ଇମ୍ପୋର୍ଟ କରନ୍ତୁ…
 	Import picture…	ଛବି ଇମ୍ପୋର୍ଟ କରନ୍ତୁ…
@@ -2479,6 +2496,7 @@
 	Keep at least one question type selected	ଅତି କମରେ ଗୋଟିଏ ପ୍ରଶ୍ନ ପ୍ରକାର ବଛା ହୋଇଥିବା ରଖନ୍ତୁ
 	Keep both	ଉଭୟ ରଖନ୍ତୁ
 	Keep each credit line under 200 characters	ପ୍ରତ୍ୟେକ କ୍ରେଡିଟ ଧାଡ଼ି 200 ଅକ୍ଷର ଭିତରେ ରଖନ୍ତୁ
+	Keep editing	ଏଡିଟ ଜାରି ରଖନ୍ତୁ
 	Keep only selection	କେବଳ ବଛା ଅଂଶ ରଖନ୍ତୁ
 	Keep other layers visible	ଅନ୍ୟ ଲେୟାରଗୁଡ଼ିକୁ ଦୃଶ୍ୟମାନ ରଖନ୍ତୁ
 	Keep picture's shape	ଛବିର ଆକୃତି ରଖନ୍ତୁ
@@ -2517,7 +2535,9 @@
 	Label width	ଲେବଲ ଓସାର
 	Lagoon	ଲ୍ୟାଗୁନ
 	Language	ଭାଷା
+	Language shown: {language}	ଦେଖାଯାଉଥିବା ଭାଷା: {language}
 	Languages	ଭାଷା
+	Languages and Captions	ଭାଷା ଓ କ୍ୟାପସନ
 	Laptop	ଲ୍ୟାପଟପ
 	Large download and slower; rough word times that the helper then sharpens.	ବଡ଼ ଡାଉନଲୋଡ ଓ ଧୀର; ଆନୁମାନିକ ଶବ୍ଦ-ସମୟ ଦିଏ ଯାହାକୁ ହେଲ୍ପର ପରେ ସଠିକ କରେ।
 	Large download; fast for its size, with rough word times the helper sharpens.	ବଡ଼ ଡାଉନଲୋଡ; ଏହାର ଆକାର ଅନୁଯାୟୀ ଦ୍ରୁତ, ଆନୁମାନିକ ଶବ୍ଦ-ସମୟ ଦିଏ ଯାହାକୁ ହେଲ୍ପର ସଠିକ କରେ।
@@ -2569,6 +2589,7 @@
 	Learners can open the slides they have already seen.	ଶିକ୍ଷାର୍ଥୀମାନେ କେବଳ ଆଗରୁ ଦେଖିଥିବା ସ୍ଲାଇଡଗୁଡ଼ିକ ଖୋଲିପାରିବେ।
 	Learners can play the slide slower or faster.	ଶିକ୍ଷାର୍ଥୀମାନେ ସ୍ଲାଇଡକୁ ଧୀରେ ବା ଦ୍ରୁତ ଚଳାଇପାରିବେ।
 	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	ଶିକ୍ଷାର୍ଥୀମାନେ ଏବେ ବି ମେନୁରୁ ଅନ୍ୟ ଏକ ସ୍ଲାଇଡ ବାଛିପାରିବେ। ଏହାକୁ ରୋକିବା ପାଇଁ ନ୍ୟାଭିଗେସନକୁ "ସୀମିତ" ଭାବେ ସେଟ କରନ୍ତୁ।
+	Learners choose among these languages. What is not translated shows the main language.	ଶିକ୍ଷାର୍ଥୀମାନେ ଏହି ଭାଷାଗୁଡ଼ିକ ମଧ୍ୟରୁ ବାଛନ୍ତି। ଯାହା ଅନୁବାଦ ହୋଇନାହିଁ ତାହା ମୂଳ ଭାଷାରେ ଦେଖାଯାଏ।
 	Learners click {picture}; edit the regions in the Question panel.	ଶିକ୍ଷାର୍ଥୀ {picture} ଉପରେ କ୍ଲିକ କରନ୍ତି; ପ୍ରଶ୍ନ ପ୍ୟାନେଲରେ ଅଞ୍ଚଳଗୁଡ଼ିକ ଏଡିଟ କରନ୍ତୁ।
 	Learners type their own answer. It is not graded.	ଶିକ୍ଷାର୍ଥୀ ନିଜ ଉତ୍ତର ଟାଇପ କରନ୍ତି। ଏହା ଗ୍ରେଡ ହୁଏ ନାହିଁ।
 	Learners without {family} will see Inter.	{family} ନଥିବା ଶିକ୍ଷାର୍ଥୀ Inter ଦେଖିବେ।
@@ -2688,6 +2709,7 @@
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	ମ୍ୟାଗ୍ନେଟିକ ଡିସ୍କ
 	Magnifier	ମ୍ୟାଗ୍ନିଫାୟାର
+	Main language	ମୂଳ ଭାଷା
 	Make	ତିଆରି କରନ୍ତୁ
 	Make Narration Again…	ନ୍ୟାରେସନ ପୁଣି ତିଆରି କରନ୍ତୁ…
 	Make a menu of your own	ନିଜ ମେନୁ ତିଆରି କରନ୍ତୁ
@@ -2797,6 +2819,7 @@
 	Menu access	ମେନୁ ଆକ୍ସେସ
 	Menu navigation is disabled on this slide.	ଏହି ସ୍ଲାଇଡରେ ମେନୁ ନେଭିଗେସନ ଅକ୍ଷମ ଅଛି।
 	Menu text	ମେନୁ ଟେକ୍ସଟ
+	Menu, titles, buttons and labels, glossary and resources.	ମେନୁ, ଶୀର୍ଷକ, ବଟନ ଓ ଲେବଲ, ଶବ୍ଦକୋଷ ଏବଂ ରିସୋର୍ସ।
 	Merge	ମିଶାନ୍ତୁ
 	Merge Cells	ସେଲ ମିଶାନ୍ତୁ
 	Merge down	ତଳକୁ ମିଶାନ୍ତୁ
@@ -3151,6 +3174,8 @@
 	Not scored yet	ଏପର୍ଯ୍ୟନ୍ତ ସ୍କୋର ହୋଇନାହିଁ
 	Not set	ସେଟ ହୋଇନାହିଁ
 	Not shown: an object on the slide draws this answer	ଦେଖାଯାଉନାହିଁ: ସ୍ଲାଇଡରେ ଥିବା ଏକ ଅବଜେକ୍ଟ ଏହି ଉତ୍ତର ଆଙ୍କେ
+	Not stored in {parts}: {count}	ସେଭ ହୋଇନାହିଁ ({parts}): {count}
+	Not stored, for a language the course no longer has: {count}	ସେଭ ହୋଇନାହିଁ, କୋର୍ସରେ ଆଉ ନଥିବା ଏକ ଭାଷାର: {count}
 	Not supported: 	ସମର୍ଥିତ ନୁହେଁ: 
 	Not supported: {detail}	ସମର୍ଥିତ ନୁହେଁ: {detail}
 	Notched right arrow	ନଚ ଡାହାଣ ତୀର
@@ -3169,6 +3194,7 @@
 	Nothing would change: the course already has this look.	କିଛି ବଦଳିବ ନାହିଁ: କୋର୍ସରେ ପୂର୍ବରୁ ଏହି ରୂପ ଅଛି।
 	Notification	ନୋଟିଫିକେସନ
 	Now	ଏବେ
+	Now only clips have captions in this language. The first change adds it to the course.	ବର୍ତ୍ତମାନ କେବଳ କ୍ଲିପର କ୍ୟାପସନ ଏହି ଭାଷାରେ ଅଛି। ପ୍ରଥମ ପରିବର୍ତ୍ତନ ଏହି ଭାଷାକୁ କୋର୍ସରେ ଯୋଡ଼ିବ।
 	Nudge / move clip parts (Shift: larger)	ସାମାନ୍ୟ ଘୁଞ୍ଚାନ୍ତୁ / କ୍ଲିପ ଅଂଶ ଘୁଞ୍ଚାନ୍ତୁ (Shift: ଅଧିକ)
 	Number	ସଂଖ୍ୟା
 	Number Format	ସଂଖ୍ୟା ଫର୍ମାଟ
@@ -3244,7 +3270,9 @@
 	One way takes {seconds} s	ଗୋଟିଏ ପଟକୁ {seconds} ସେ ଲାଗେ
 	Only a relative path can move on: turn Relative on	କେବଳ ଆପେକ୍ଷିକ ପାଥ ଆଗକୁ ଯାଇପାରେ: ଆପେକ୍ଷିକ ଚାଲୁ କରନ୍ତୁ
 	Only available for Tablet or Phone	କେବଳ ଟ୍ୟାବଲେଟ କିମ୍ବା ଫୋନ ପାଇଁ ଉପଲବ୍ଧ
+	Only clips have captions in this language. Remove them in the clip's properties.	କେବଳ କ୍ଲିପର କ୍ୟାପସନ ଏହି ଭାଷାରେ ଅଛି। କ୍ଲିପର ପ୍ରପର୍ଟିଜରେ ସେଗୁଡ଼ିକୁ ହଟାନ୍ତୁ।
 	Only if a condition is true	କେବଳ ଯଦି ଏକ ସର୍ତ୍ତ ସତ୍ୟ
+	Only its captions are translated: the slides look the same	କେବଳ ଏହାର କ୍ୟାପସନ ଅନୁବାଦ ହୋଇଛି: ସ୍ଲାଇଡ ସମାନ ଦେଖାଯାଏ
 	Only multiple choice and true/false questions have feedback by choice	କେବଳ ମଲ୍ଟିପୁଲ ଚଏସ ଏବଂ ସତ/ମିଛ ପ୍ରଶ୍ନରେ ବିକଳ୍ପ ଅନୁଯାୟୀ ଫିଡବ୍ୟାକ ଥାଏ
 	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	କେବଳ ଆକୃତି, ବଟନ, ଛବି, ଟେବୁଲ ଓ ବନ୍ଦ ଡ୍ରଇଂରେ ଭିତର ସ୍ୟାଡୋ ଥାଏ
 	Only texts and buttons can hold one. The learner picks the objects themselves	କେବଳ ଟେକ୍ସଟ ଓ ବଟନ ଏହା ରଖିପାରେ। ଶିକ୍ଷାର୍ଥୀ ଅବଜେକ୍ଟ ନିଜେ ବାଛନ୍ତି
@@ -3382,7 +3410,9 @@
 	Package size: {before} → about {after}	ପ୍ୟାକେଜ ଆକାର: {before} → ପ୍ରାୟ {after}
 	Package size: {size}	ପ୍ୟାକେଜ ଆକାର: {size}
 	Padding	ପ୍ୟାଡିଂ
+	Pair left	ଯୋଡ଼ିର ବାମ ପାଖ
 	Pair prompts on the left with matching items on the right.	ବାମରେ ଥିବା ପ୍ରମ୍ପ୍ଟଗୁଡ଼ିକୁ ଡାହାଣରେ ଥିବା ମେଳ ଖାଉଥିବା ଆଇଟମ ସହିତ ଯୋଡ଼ନ୍ତୁ।
+	Pair right	ଯୋଡ଼ିର ଡାହାଣ ପାଖ
 	Pairs	ଯୋଡ଼ି
 	Palette	ପ୍ୟାଲେଟ
 	Pan canvas	କ୍ୟାନଭାସ ପ୍ୟାନ କରନ୍ତୁ
@@ -3531,9 +3561,11 @@
 	Picture:	ଛବି:
 	Picture: {src}	ଛବି: {src}
 	Pictures	ଛବି
+	Pictures and media	ଛବି ଓ ମିଡିଆ
 	Pictures or media on “{name}” whose file is missing	“{name}” ରେ ଥିବା ଛବି କିମ୍ବା ମିଡିଆ ଯାହାର ଫାଇଲ ମିଳୁନାହିଁ
 	Pictures with transparency never become JPEG	ଟ୍ରାନ୍ସପାରେନ୍ସି ଥିବା ଛବି କେବେବି JPEG ହୁଏ ନାହିଁ
 	Pictures, sound and video	ଛବି, ଧ୍ୱନି ଓ ଭିଡିଓ
+	Pictures, sound, video and the covers of videos.	ଛବି, ଅଡିଓ, ଭିଡିଓ ଏବଂ ଭିଡିଓର କଭର।
 	Picture…	ଛବି…
 	Pie	ପାଇ
 	Pie and doughnut charts have no axes	ପାଇ ଓ ଡୋନଟ ଚାର୍ଟରେ ଆକ୍ସିସ ନଥାଏ
@@ -3693,6 +3725,7 @@
 	Question bank {title}	ପ୍ରଶ୍ନ ବ୍ୟାଙ୍କ {title}
 	Question banks	ପ୍ରଶ୍ନ ବ୍ୟାଙ୍କ
 	Question circle	ପ୍ରଶ୍ନ ବୃତ୍ତ
+	Question prompt	ପ୍ରଶ୍ନର ଟେକ୍ସଟ
 	Question slides from a spreadsheet.	ଏକ ସ୍ପ୍ରେଡସିଟରୁ ପ୍ରଶ୍ନ ସ୍ଲାଇଡ।
 	Question text	ପ୍ରଶ୍ନ ଟେକ୍ସଟ
 	Question type	ପ୍ରଶ୍ନର ପ୍ରକାର
@@ -3740,6 +3773,9 @@
 	Read-only variables the player keeps up to date	କେବଳ ପଢ଼ିବା ପାଇଁ ଥିବା ଭେରିଏବଲ ଯାହାକୁ ପ୍ଲେୟାର ଅପଡେଟ ରଖେ
 	Reading direction	ପଢ଼ିବା ଦିଗ
 	Reading part {part} of {total}	{total} ମଧ୍ୟରୁ {part} ଭାଗ ପଢ଼ାଯାଉଛି
+	Reads a translated file into the language the file is for. Add that language first.	ଅନୁବାଦିତ ଫାଇଲ ଯେଉଁ ଭାଷା ପାଇଁ, ସେହି ଭାଷାରେ ଏହାକୁ ପଢ଼େ। ପ୍ରଥମେ ସେହି ଭାଷା ଯୋଡ଼ନ୍ତୁ।
+	Reads a translated file into {language}. The main language stays as it is.	ଅନୁବାଦିତ ଫାଇଲକୁ {language} ଭାଷାରେ ପଢ଼େ। ମୂଳ ଭାଷା ଯେପରି ଅଛି ସେପରି ରହେ।
+	Reads a translated file. While the course has one language, its texts replace those of the course.	ଅନୁବାଦିତ ଫାଇଲ ପଢ଼େ। କୋର୍ସରେ ଗୋଟିଏ ଭାଷା ଥିବା ପର୍ଯ୍ୟନ୍ତ ଫାଇଲର ଟେକ୍ସଟ କୋର୍ସର ଟେକ୍ସଟର ସ୍ଥାନ ନିଏ।
 	Ready-made frames and looks for the picture.	ଛବି ପାଇଁ ପ୍ରସ୍ତୁତ ଫ୍ରେମ ଓ ରୂପ।
 	Recent	ରିସେଣ୍ଟ
 	Recent courses	ରିସେଣ୍ଟ କୋର୍ସ
@@ -3849,6 +3885,7 @@
 	Remove word bank word	ଶବ୍ଦ ବ୍ୟାଙ୍କ ଶବ୍ଦ ହଟାନ୍ତୁ
 	Remove your menu	ଆପଣଙ୍କ ମେନୁ ହଟାନ୍ତୁ
 	Remove {family} ({style})	{family} ({style}) ହଟାନ୍ତୁ
+	Remove {language} and its translations?	{language} ଓ ଏହାର ଅନୁବାଦ ହଟାଇବେ କି?
 	Removed part	ହଟାଯାଇଥିବା ଅଂଶ
 	Removed part end, {time}	ହଟାଯାଇଥିବା ଅଂଶ ଶେଷ, {time}
 	Removed part start, {time}	ହଟାଯାଇଥିବା ଅଂଶ ଆରମ୍ଭ, {time}
@@ -4561,6 +4598,7 @@
 	Show the correct answers	ସଠିକ ଉତ୍ତର ଦେଖାନ୍ତୁ
 	Show the player bar	ପ୍ଲେୟାର ବାର ଦେଖାନ୍ତୁ
 	Show the slide in the source file, then import it again.	ସୋର୍ସ ଫାଇଲରେ ସ୍ଲାଇଡ ଦେଖାନ୍ତୁ, ତା'ପରେ ପୁଣି ଇମ୍ପୋର୍ଟ କରନ୍ତୁ।
+	Show this language on the canvas and in Preview	ଏହି ଭାଷାକୁ କ୍ୟାନଭାସ ଓ ପ୍ରିଭ୍ୟୁରେ ଦେଖାନ୍ତୁ
 	Show two decimal places with thousands separators.	ହଜାର ବିଭାଜକ ସହିତ ଦୁଇଟି ଦଶମିକ ସ୍ଥାନ ଦେଖାନ୍ତୁ।
 	Show value	ଭ୍ୟାଲୁ ଦେଖାନ୍ତୁ
 	Show warnings	ଚେତାବନୀ ଦେଖାନ୍ତୁ
@@ -4642,6 +4680,7 @@
 	Slide size…	ସ୍ଲାଇଡ ଆକାର…
 	Slide templates	ସ୍ଲାଇଡ ଟେମ୍ପଲେଟ
 	Slide text	ସ୍ଲାଇଡ ଟେକ୍ସଟ
+	Slide texts	ସ୍ଲାଇଡର ଟେକ୍ସଟ
 	Slide title	ସ୍ଲାଇଡ ଶୀର୍ଷକ
 	Slide transition	ସ୍ଲାଇଡ ଟ୍ରାଞ୍ଜିସନ
 	Slide {number}	ସ୍ଲାଇଡ {number}
@@ -4710,6 +4749,7 @@
 	Sort glossary	ଶବ୍ଦକୋଷ ସଜାନ୍ତୁ
 	Sort glossary terms alphabetically (A–Z)	ଶବ୍ଦକୋଷ ଶବ୍ଦଗୁଡ଼ିକୁ ବର୍ଣ୍ଣକ୍ରମରେ ସଜାନ୍ତୁ (A–Z)
 	Sort:	ସଜାନ୍ତୁ:
+	Sound	ଅଡିଓ
 	Sound Effect	ସାଉଣ୍ଡ ଇଫେକ୍ଟ
 	Sound action button	ସାଉଣ୍ଡ ଆକ୍ସନ ବଟନ
 	Sounds whose channels carry the same signal become mono	ଯେଉଁ ଶବ୍ଦର ଚ୍ୟାନେଲଗୁଡ଼ିକ ସମାନ ସିଗନାଲ ବହନ କରେ ସେଗୁଡ଼ିକ ମୋନୋ ହୋଇଯାଏ
@@ -4975,7 +5015,11 @@
 	Text-to-Speech…	ଟେକ୍ସଟ-ଟୁ-ସ୍ପିଚ…
 	Text-to-speech	ଟେକ୍ସଟ-ଟୁ-ସ୍ପିଚ
 	Text-to-speech model	ଟେକ୍ସଟ-ଟୁ-ସ୍ପିଚ ମଡେଲ
+	Texts	ଟେକ୍ସଟ
+	Texts ({count})	ଟେକ୍ସଟ ({count})
+	Texts not stored	ସେଭ ହୋଇନଥିବା ଟେକ୍ସଟ
 	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	ନିଜ କ୍ଲିକ ଟ୍ରିଗର ନଥିବା ଟେକ୍ସଟ, ବଟନ, ଛବି, ଆଇକନ ଓ ଆକୃତି ଉତ୍ତର ହୋଇପାରେ।
+	Texts: {count} not stored	ଟେକ୍ସଟ: {count} ଟି ସେଭ ହୋଇନାହିଁ
 	That clip cannot hold a transcript.	ସେହି କ୍ଲିପ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ରଖିପାରିବ ନାହିଁ।
 	That clipboard payload can't be pasted	ସେହି କ୍ଲିପବୋର୍ଡ ତଥ୍ୟ ପେଷ୍ଟ କରାଯାଇପାରିବ ନାହିଁ
 	That clipboard payload has no slide	ସେହି କ୍ଲିପବୋର୍ଡ ତଥ୍ୟରେ କୌଣସି ସ୍ଲାଇଡ ନାହିଁ
@@ -5003,7 +5047,9 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	ବଣ୍ଡଲ ପ୍ଲେୟାରରେ ଏହାର index.html ନାହିଁ। `cargo xtask build-player` ଚଲାନ୍ତୁ ଏବଂ ଏଡିଟରକୁ ପୁଣି ବିଲ୍ଡ କରନ୍ତୁ।
 	The button	ବଟନ
 	The button has no border	ବଟନର କୌଣସି ବର୍ଡର ନାହିଁ
+	The canvas and Preview show this language now	କ୍ୟାନଭାସ ଓ ପ୍ରିଭ୍ୟୁ ବର୍ତ୍ତମାନ ଏହି ଭାଷା ଦେଖାଉଛି
 	The caption file for this clip is missing.	ଏହି କ୍ଲିପ ପାଇଁ କ୍ୟାପସନ ଫାଇଲଟି ମିଳୁନାହିଁ।
+	The captions stay in {language}.	କ୍ୟାପସନ {language} ଭାଷାରେ ହିଁ ରହିବ।
 	The cells marked in red are not numbers. Leave a cell blank for a gap.	ଲାଲ ରଙ୍ଗରେ ଚିହ୍ନିତ ସେଲଗୁଡ଼ିକ ସଂଖ୍ୟା ନୁହେଁ। ଗ୍ୟାପ ପାଇଁ ସେଲ ଖାଲି ଛାଡ଼ନ୍ତୁ।
 	The chart data grid was closed because the chart is no longer there.	ଚାର୍ଟ ଆଉ ନଥିବାରୁ ଚାର୍ଟ ଡାଟା ଗ୍ରିଡ ବନ୍ଦ ହୋଇଗଲା।
 	The chart data grid was closed because the course changed.	କୋର୍ସ ବଦଳିଥିବାରୁ ଚାର୍ଟ ଡାଟା ଗ୍ରିଡ ବନ୍ଦ ହୋଇଗଲା।
@@ -5013,6 +5059,7 @@
 	The clipboard holds text only, so it has no formatting	କ୍ଲିପବୋର୍ଡରେ କେବଳ ଟେକ୍ସଟ ଅଛି, ତେଣୁ ଏଥିରେ କୌଣସି ଫର୍ମାଟିଂ ନାହିଁ
 	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	ପ୍ରଶ୍ନ ସ୍କ୍ରିନରେ ଥିବା ବେଳେ ଘଣ୍ଟା ଚାଲେ। ସରିଲେ ଉତ୍ତର ଯେପରି ଅଛି ସେପରି ଦାଖଲ ହୁଏ ଓ ପ୍ରଶ୍ନ ବନ୍ଦ ହୁଏ।
 	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	ପ୍ରଥମ ପ୍ରଶ୍ନରୁ ଘଣ୍ଟା ଆରମ୍ଭ ହୁଏ। ସରିଲେ ଏପର୍ଯ୍ୟନ୍ତ ଦିଆଯାଇଥିବା ଉତ୍ତର ସହ କ୍ୱିଜ ଦାଖଲ ହୁଏ।
+	The colour comes from the theme, stands out from the background and differs from the others	ରଙ୍ଗ ଥିମରୁ ଆସେ, ବ୍ୟାକଗ୍ରାଉଣ୍ଡରେ ସ୍ପଷ୍ଟ ଦେଖାଯାଏ ଏବଂ ଅନ୍ୟ ରଙ୍ଗଠାରୁ ଅଲଗା
 	The comment exceeds {n} bytes	ମନ୍ତବ୍ୟ {n} ବାଇଟରୁ ଅଧିକ ଅଛି
 	The copied objects have no text to paste	କପି ହୋଇଥିବା ଅବଜେକ୍ଟଗୁଡ଼ିକରେ ପେଷ୍ଟ କରିବାକୁ କୌଣସି ଟେକ୍ସଟ ନାହିଁ
 	The course already has this language	କୋର୍ସରେ ଏହି ଭାଷା ପୂର୍ବରୁ ଅଛି
@@ -5028,12 +5075,15 @@
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	କୋର୍ସର ନିଜସ୍ୱ କୌଣସି ସ୍ଲାଇଡ ମାଷ୍ଟର ନାହିଁ, ତେଣୁ ପ୍ୟାକ କୋର୍ସର ରଙ୍ଗରେ ଷ୍ଟାଣ୍ଡାର୍ଡ ସ୍ଲାଇଡ ଡିଜାଇନ ପାଏ।
 	The course has not started yet.	କୋର୍ସ ଏପର୍ଯ୍ୟନ୍ତ ଆରମ୍ଭ ହୋଇନାହିଁ।
 	The course identifier, as reported to the LMS or LRS.	LMS କିମ୍ବା LRS କୁ ରିପୋର୍ଟ କରାଯାଉଥିବା କୋର୍ସ ଆଇଡେଣ୍ଟିଫାୟାର।
+	The course is only in {language}. Add a language to translate it.	କୋର୍ସ କେବଳ {language} ଭାଷାରେ ଅଛି। ଏହାକୁ ଅନୁବାଦ କରିବାକୁ ଏକ ଭାଷା ଯୋଡ଼ନ୍ତୁ।
 	The course itself is not changed.	କୋର୍ସ ନିଜେ ବଦଳେ ନାହିଁ।
 	The course language code, such as en or it-IT.	କୋର୍ସର ଭାଷା କୋଡ, ଯେପରିକି en କିମ୍ବା it-IT।
+	The course no longer has this language.	ଏହି ଭାଷା ଆଉ କୋର୍ସରେ ନାହିଁ।
 	The course opens on the slide they were on.	ସେମାନେ ଥିବା ସ୍ଲାଇଡରେ କୋର୍ସ ଖୋଲେ।
 	The course title.	କୋର୍ସର ଶୀର୍ଷକ।
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	କୋର୍ସର ରଙ୍ଗ ହେଉଛି ପ୍ୟାକର ନିଜସ୍ୱ ରଙ୍ଗ। ଆପଣ ଯୋଡ଼ିବା ବେଳେ କୋର୍ସର ଯାହା ରଙ୍ଗ ଥାଏ ଏକ ଭ୍ୟାରିଆଣ୍ଟ ତାହା ରଖେ।
 	The course's embedded fonts.	କୋର୍ସର ଏମ୍ବେଡ ହୋଇଥିବା ଫଣ୍ଟ।
+	The course's languages and translation files.	କୋର୍ସର ଭାଷା ଓ ଅନୁବାଦ ଫାଇଲ।
 	The current scene's position in the course (1 is the first scene).	କୋର୍ସରେ ବର୍ତ୍ତମାନ ସିନର କ୍ରମ (1 ହେଉଛି ପ୍ରଥମ ସିନ)।
 	The current scene's title.	ବର୍ତ୍ତମାନ ସିନର ଶୀର୍ଷକ।
 	The current slide's identifier.	ବର୍ତ୍ତମାନ ସ୍ଲାଇଡର ଆଇଡେଣ୍ଟିଫାୟାର।
@@ -5105,7 +5155,9 @@
 	The picture has no border	ଛବିର କୌଣସି ବର୍ଡର ନାହିଁ
 	The picture has no style	ଛବିର କୌଣସି ଶୈଳୀ ନାହିଁ
 	The picture is gone; nothing was replaced	ଛବିଟି ଆଉ ନାହିଁ; କିଛି ରିପ୍ଲେସ ହେଲା ନାହିଁ
+	The pictures and media stay in {language}.	ଛବି ଓ ମିଡିଆ {language} ଭାଷାରେ ହିଁ ରହିବ।
 	The player has no room for more buttons	ପ୍ଲେୟାରରେ ଅଧିକ ବଟନ ପାଇଁ ସ୍ଥାନ ନାହିଁ
+	The player stays in {language}.	ପ୍ଲେୟାର {language} ଭାଷାରେ ହିଁ ରହିବ।
 	The player uses the theme's Accent 1. Change it under Design › Colours.	ପ୍ଲେୟାର ଥିମର ଆକ୍ସେଣ୍ଟ 1 ବ୍ୟବହାର କରେ। ଏହାକୁ ଡିଜାଇନ › ରଙ୍ଗ ରେ ବଦଳାନ୍ତୁ।
 	The player's Next button	ପ୍ଲେୟାରର ପରବର୍ତ୍ତୀ ବଟନ
 	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	ପ୍ଲେୟାରର ନିଜ କୀ: ପୂର୍ବବର୍ତ୍ତୀ ଓ ପରବର୍ତ୍ତୀ ପାଇଁ ତୀର, Space, M ଓ C। Tab, Enter, Esc ଓ କୀ ଟ୍ରିଗର ସର୍ବଦା କାମ କରେ।
@@ -5146,6 +5198,7 @@
 	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	ସ୍ଲାଇଡ ପାଖରେ ସମ୍ପୂର୍ଣ୍ଣ ୱିଣ୍ଡୋ ଅଛି। ପ୍ରତ୍ୟେକ ସ୍ଲାଇଡର ଆଗକୁ ଯିବା ନିଜ ବାଟ ଦରକାର: ବଟନ, ଟ୍ରିଗର କିମ୍ବା ନିଜେ ଆଗକୁ ଯିବା।
 	The slide is as large as the window lets it.	ୱିଣ୍ଡୋ ଯେତେ ଅନୁମତି ଦିଏ, ସ୍ଲାଇଡ ସେତେ ବଡ଼।
 	The slide never grows past its own size. It shrinks in a small window.	ସ୍ଲାଇଡ କେବେବି ନିଜ ଆକାରଠାରୁ ବଡ଼ ହୁଏ ନାହିଁ। ଛୋଟ ୱିଣ୍ଡୋରେ ସଙ୍କୁଚିତ ହୁଏ।
+	The slides stay in {language}.	ସ୍ଲାଇଡ {language} ଭାଷାରେ ହିଁ ରହିବ।
 	The speed was limited to 1–10000 px/s, so the path takes a different time now.	ବେଗ 1–10000 px/s ପର୍ଯ୍ୟନ୍ତ ସୀମିତ ହେଲା, ତେଣୁ ପାଥ ବର୍ତ୍ତମାନ ଅଲଗା ସମୟ ନିଏ।
 	The start screen offers Resume and Start over.	ଆରମ୍ଭ ସ୍କ୍ରିନ ଜାରି ରଖନ୍ତୁ ଓ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ ଦିଏ।
 	The strip with the controls. Off, the slide has the whole window.	କଣ୍ଟ୍ରୋଲ ଥିବା ପଟି। ବନ୍ଦ ଥିଲେ ସ୍ଲାଇଡ ପାଖରେ ସମ୍ପୂର୍ଣ୍ଣ ୱିଣ୍ଡୋ ଅଛି।
@@ -5155,6 +5208,7 @@
 	The texts went into {language}. The main language stays as it was.	ଟେକ୍ସଟଗୁଡ଼ିକ {language}କୁ ଗଲା। ମୂଳ ଭାଷା ଯେପରି ଥିଲା ସେପରି ରହିଲା।
 	The transcript has too many words to save. The previous transcript was kept.	ସେଭ କରିବା ପାଇଁ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟରେ ବହୁତ ଅଧିକ ଶବ୍ଦ ଅଛି। ପୂର୍ବ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ରଖାଗଲା।
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	ସେଭ କରିବା ପାଇଁ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ବହୁତ ବଡ଼ (4 MB ରୁ ଅଧିକ)। ପୂର୍ବ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ରଖାଗଲା।
+	The translations are shown here first. Nothing changes until you click Apply.	ଅନୁବାଦ ପ୍ରଥମେ ଏଠାରେ ଦେଖାଯାଏ। ଆପଣ ପ୍ରୟୋଗ କରନ୍ତୁ କ୍ଲିକ ନ କରିବା ପର୍ଯ୍ୟନ୍ତ କିଛି ବଦଳେ ନାହିଁ।
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	ଏଡିଟର ଖୋଲା ଥିବା ସମୟରେ ଟ୍ରିଗର ବଦଳିଗଲା କିମ୍ବା ହଟାଗଲା, ତେଣୁ ଏହା ସେଭ ହେଲା ନାହିଁ। ଏହାକୁ ଏଡିଟ କରିବାକୁ ପୁଣି ଖୋଲନ୍ତୁ।
 	The variables are open in their own window.	ଭେରିଏବଲଗୁଡ଼ିକ ନିଜସ୍ୱ ୱିଣ୍ଡୋରେ ଖୋଲା ଅଛି।
 	The word-timing helper can align a script. Download a transcription model for audio-only transcription.	ଶବ୍ଦ-ଟାଇମିଂ ହେଲ୍ପର ଏକ ସ୍କ୍ରିପ୍ଟ ଆଲାଇନ କରିପାରେ। କେବଳ-ଅଡିଓ ଟ୍ରାନ୍ସକ୍ରିପସନ ପାଇଁ ଏକ ଟ୍ରାନ୍ସକ୍ରିପସନ ମଡେଲ ଡାଉନଲୋଡ କରନ୍ତୁ।
@@ -5184,6 +5238,7 @@
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name} ରେ ଥିବା ଏହି ଫାଇଲଗୁଡ଼ିକ ଅନ୍ୟ ଏକ ଆପ କିମ୍ବା କମ୍ପ୍ୟୁଟର ଦ୍ୱାରା ବଦଳାଯାଇଛି: {list}। ଏଠାରେ ଯାହା ଅଛି ତାହା ସହିତ ସେଗୁଡ଼ିକୁ ଓଭରରାଇଟ କରନ୍ତୁ, କିମ୍ବା ଏକ କପି ସେଭ କରି ଉଭୟ ରଖନ୍ତୁ।
 	These rows are in the comments already	ଏହି ଧାଡ଼ିଗୁଡ଼ିକ ପୂର୍ବରୁ ମନ୍ତବ୍ୟରେ ଅଛି
 	These slides use their own setting: {slides}	ଏହି ସ୍ଲାଇଡଗୁଡ଼ିକ ନିଜର ସେଟିଂ ବ୍ୟବହାର କରନ୍ତି: {slides}
+	These stay in {language}: {parts}.	ଏଗୁଡ଼ିକ {language} ଭାଷାରେ ହିଁ ରହିବ: {parts}।
 	These tools can work on the open course while this app is running.	ଏହି ଆପ ଚାଲିଥିବା ସମୟରେ ଏହି ଟୁଲଗୁଡ଼ିକ ଖୋଲା ଥିବା କୋର୍ସରେ କାମ କରିପାରିବେ।
 	Thick	ମୋଟା
 	Thick dark mat	ମୋଟା ଗାଢ଼ ମ୍ୟାଟ
@@ -5227,6 +5282,7 @@
 	This is everything that would be shared besides your text.	ଆପଣଙ୍କ ଟେକ୍ସଟ ଛଡ଼ା ଆଉ ଯାହା ସେୟାର ହେବ ତାହା ଏତିକି।
 	This is the end of the preview	ଏହା ପ୍ରିଭ୍ୟୁର ଶେଷ
 	This label is too long	ଏହି ଲେବଲ ବହୁତ ଲମ୍ବା
+	This language has no texts to translate	ଏହି ଭାଷାରେ ଅନୁବାଦ କରିବାକୁ କୌଣସି ଟେକ୍ସଟ ନାହିଁ
 	This language uses a script the bundled font may not draw. The translation will still be saved.	ଏହି ଭାଷା ଏପରି ଏକ ଲିପି ବ୍ୟବହାର କରେ ଯାହାକୁ ବଣ୍ଡଲ ଫଣ୍ଟ ନ ଦେଖାଇପାରେ। ଅନୁବାଦ ତଥାପି ସେଭ ହେବ।
 	This layer	ଏହି ଲେୟାର
 	This layer (owner)	ଏହି ଲେୟାର (ନିଜସ୍ୱ)
@@ -5325,6 +5381,7 @@
 	Title placeholder	ଶୀର୍ଷକ ପ୍ଲେସହୋଲ୍ଡର
 	Titles	ଶୀର୍ଷକ
 	To state	ଏହି ଷ୍ଟେଟକୁ
+	To translate	ଅନୁବାଦ ବାକି
 	Today's date (YYYY-MM-DD), set by the player.	ଆଜିର ତାରିଖ (YYYY-MM-DD), ପ୍ଲେୟାର ଦ୍ୱାରା ସେଟ ହୁଏ।
 	Toggle	ଟଗଲ କରନ୍ତୁ
 	Toggle a bulleted list on the selected paragraphs.	ବଛାଯାଇଥିବା ପାରାଗ୍ରାଫରେ ବୁଲେଟ ତାଲିକା ଅନ କିମ୍ବା ଅଫ କରନ୍ତୁ।
@@ -5374,6 +5431,8 @@
 	Transition to This Slide	ଏହି ସ୍ଲାଇଡରେ ଟ୍ରାଞ୍ଜିସନ
 	Transitions	ଟ୍ରାଞ୍ଜିସନ
 	Translate	ଅନୁବାଦ କରନ୍ତୁ
+	Translate and lose	ଅନୁବାଦ କରି ହରାନ୍ତୁ
+	Translate it	ଏହି ଅଂଶ ଅନୁବାଦ କରନ୍ତୁ
 	Translate text	ଟେକ୍ସଟ ଅନୁବାଦ କରନ୍ତୁ
 	Translate to	ଏହି ଭାଷାକୁ ଅନୁବାଦ
 	Translate with AI	AI ସହ ଅନୁବାଦ କରନ୍ତୁ
@@ -5383,6 +5442,9 @@
 	Translation file saved	ଅନୁବାଦ ଫାଇଲ ସେଭ ହେଲା
 	Translation files (*.xlf, *.xliff, *.csv)	ଅନୁବାଦ ଫାଇଲ (*.xlf, *.xliff, *.csv)
 	Translation import report	ଅନୁବାଦ ଇମ୍ପୋର୍ଟ ରିପୋର୍ଟ
+	Translations	ଅନୁବାଦ
+	Translations not applied	ପ୍ରୟୋଗ ହୋଇନଥିବା ଅନୁବାଦ
+	Translations…	ଅନୁବାଦ…
 	Transparency	ଟ୍ରାନ୍ସପାରେନ୍ସି
 	Trapezoid	ଟ୍ରାପିଜଏଡ
 	Triangle	ତ୍ରିଭୁଜ
@@ -5619,6 +5681,7 @@
 	Video Editor	ଭିଡିଓ ଏଡିଟର
 	Video Options	ଭିଡିଓ ବିକଳ୍ପ
 	Video Tools	ଭିଡିଓ ଟୁଲ
+	Video cover	ଭିଡିଓ କଭର
 	Video cue reached	ଭିଡିଓ କ୍ୟୁ ପହଞ୍ଚିଲେ
 	Video editing needs the desktop app	ଭିଡିଓ ଏଡିଟିଂ ପାଇଁ ଡେସ୍କଟପ ଆପ ଦରକାର
 	Video editor	ଭିଡିଓ ଏଡିଟର
@@ -5691,6 +5754,7 @@
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	ଶିକ୍ଷାର୍ଥୀ ଶେଷ କଲେ CourseCraft LMS କୁ କଣ ପଠାଏ। ଆପଣଙ୍କ LMS ଯାହା ଆଶା କରେ ତାହା ସହିତ ମିଳାନ୍ତୁ।
 	What a screen-reader user hears for this area. Label some incorrect areas too.	ଏହି ଅଞ୍ଚଳ ପାଇଁ ସ୍କ୍ରିନ-ରିଡର ବ୍ୟବହାରକାରୀ ଯାହା ଶୁଣନ୍ତି। କିଛି ଭୁଲ ଅଞ୍ଚଳକୁ ମଧ୍ୟ ଲେବଲ ଦିଅନ୍ତୁ।
 	What changes in a cartridge	କାର୍ଟ୍ରିଜରେ କ'ଣ ବଦଳେ
+	What do you want to translate?	ଆପଣ କ'ଣ ଅନୁବାଦ କରିବାକୁ ଚାହାଁନ୍ତି?
 	What happened?	କଣ ଘଟିଲା?
 	What should the summary cover?	ସାରାଂଶରେ କଣ ସାମିଲ ହେବା ଉଚିତ?
 	What should this text say?	ଏହି ଟେକ୍ସଟରେ କଣ ଲେଖାଯିବା ଉଚିତ?
@@ -5778,6 +5842,7 @@
 	Write a reply first	ପ୍ରଥମେ ଏକ ଉତ୍ତର ଲେଖନ୍ତୁ
 	Write down what an audio or video clip says, with the time of each word. Works offline.	ଅଡିଓ ବା ଭିଡିଓ କ୍ଲିପରେ ଯାହା କୁହାଯାଇଛି ତାହା ପ୍ରତି ଶବ୍ଦର ସମୟ ସହ ଲେଖନ୍ତୁ। ଅଫଲାଇନରେ ଚାଲେ।
 	Write each blank's correct word between braces.	ପ୍ରତ୍ୟେକ ଖାଲି ସ୍ଥାନର ସଠିକ ଶବ୍ଦକୁ କର୍ଲି ବ୍ରେସ ମଧ୍ୟରେ ଲେଖନ୍ତୁ।
+	Writes a file with the texts, to translate it outside CourseCraft.	ଟେକ୍ସଟଗୁଡ଼ିକର ଏକ ଫାଇଲ ତିଆରି କରେ, ଯାହାଦ୍ୱାରା CourseCraft ବାହାରେ ଅନୁବାଦ କରିହେବ।
 	Writing	ଲେଖା
 	Writing package…	ପ୍ୟାକେଜ ଲେଖାଯାଉଛି…
 	X	X
@@ -5856,6 +5921,7 @@
 	built in	ବିଲ୍ଟ ଇନ
 	builtin:	builtin:
 	camera zoom	କ୍ୟାମେରା ଜୁମ
+	captions	କ୍ୟାପସନ
 	choice_layer_combo_{i}	choice_layer_combo_{i}
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
@@ -5927,6 +5993,7 @@
 	normal text	ସାଧାରଣ ଟେକ୍ସଟ
 	not ({condition})	ଏହା ନୁହେଁ ଯେ ({condition})
 	not attempted	ଚେଷ୍ଟା ହୋଇନାହିଁ
+	not counted in this preview	ଏହି ପ୍ରିଭ୍ୟୁରେ ଗଣାଯାଉନାହିଁ
 	not decided	ନିଷ୍ପତ୍ତି ହୋଇନାହିଁ
 	not met	ପୂରଣ ହୋଇନାହିଁ
 	not reported	ରିପୋର୍ଟ ହୋଇନାହିଁ
@@ -5938,6 +6005,8 @@
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
 	passed	ପାସ
+	pictures and media	ଛବି ଓ ମିଡିଆ
+	player	ପ୍ଲେୟାର
 	previous slide	ପୂର୍ବବର୍ତ୍ତୀ ସ୍ଲାଇଡ
 	progress body	ପ୍ରଗତି ବଡି
 	question bank	ପ୍ରଶ୍ନ ବ୍ୟାଙ୍କ
@@ -5951,6 +6020,7 @@
 	selected	ବଛାଯାଇଥିବା
 	seq_text_{cid}	seq_text_{cid}
 	sess-{launch_seq}	sess-{launch_seq}
+	slide texts	ସ୍ଲାଇଡର ଟେକ୍ସଟ
 	slide timeline	ସ୍ଲାଇଡ ଟାଇମଲାଇନ
 	slides	ସ୍ଲାଇଡ
 	slide{n}	slide{n}
@@ -5967,6 +6037,7 @@
 	text box	ଟେକ୍ସଟ ବକ୍ସ
 	text boxes	ଟେକ୍ସଟ ବକ୍ସଗୁଡ଼ିକ
 	text is hard to read on the background	ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ଉପରେ ଟେକ୍ସଟ ପଢ଼ିବା କଷ୍ଟକର
+	the Captions window	କ୍ୟାପସନ ୱିଣ୍ଡୋ
 	the dictionary stopped responding	ଡିକ୍ସନାରୀ ପ୍ରତିକ୍ରିୟା ଦେବା ବନ୍ଦ କଲା
 	the focus arrives on {object}	{object} ଉପରକୁ ଫୋକସ ଆସେ
 	the focus leaves {object}	{object} ରୁ ଫୋକସ ଯାଏ
@@ -6061,6 +6132,7 @@
 	{label} ({n})	{label} ({n})
 	{label} options	{label} ବିକଳ୍ପ
 	{label} {shown_name}	{label} {shown_name}
+	{label}, {name}	{label}, {name}
 	{label}: {ids}	{label}: {ids}
 	{label}\n{extra}	{label}\n{extra}
 	{label}\n{reason}	{label}\n{reason}
@@ -6759,7 +6831,11 @@
 @plural	{n} state|{n} states	{n} ଟି ଷ୍ଟେଟ|{n} ଟି ଷ୍ଟେଟ
 @plural	{n} text box, this design has room for {room}|{n} text boxes, this design has room for {room}	{n} ଟି ଟେକ୍ସଟ ବକ୍ସ, ଏହି ଡିଜାଇନରେ {room} ଟି ପାଇଁ ସ୍ଥାନ ଅଛି|{n} ଟି ଟେକ୍ସଟ ବକ୍ସ, ଏହି ଡିଜାଇନରେ {room} ଟି ପାଇଁ ସ୍ଥାନ ଅଛି
 @plural	{n} text changes colour so it stays readable.|{n} texts change colour so they stay readable.	{n} ଟି ଟେକ୍ସଟର ରଙ୍ଗ ବଦଳିବ ଯେପରି ତାହା ସହଜରେ ପଢ଼ାଯାଇପାରିବ।|{n} ଟି ଟେକ୍ସଟର ରଙ୍ଗ ବଦଳିବ ଯେପରି ସେଗୁଡ଼ିକ ସହଜରେ ପଢ଼ାଯାଇପାରିବ।
+@plural	{n} text could not be stored. Close and lose it?|{n} texts could not be stored. Close and lose them?	{n} ଟି ଟେକ୍ସଟ ସେଭ ହୋଇପାରିଲା ନାହିଁ। ବନ୍ଦ କରି ଏହାକୁ ହରାଇବେ କି?|{n} ଟି ଟେକ୍ସଟ ସେଭ ହୋଇପାରିଲା ନାହିଁ। ବନ୍ଦ କରି ସେଗୁଡ଼ିକୁ ହରାଇବେ କି?
+@plural	{n} text not stored|{n} texts not stored	{n} ଟି ଟେକ୍ସଟ ସେଭ ହୋଇନାହିଁ|{n} ଟି ଟେକ୍ସଟ ସେଭ ହୋଇନାହିଁ
 @plural	{n} thing to check|{n} things to check	ଯାଞ୍ଚ କରିବାକୁ {n} ଟି ଜିନିଷ|ଯାଞ୍ଚ କରିବାକୁ {n} ଟି ଜିନିଷ
+@plural	{n} translation is not applied. Close and lose it?|{n} translations are not applied. Close and lose them?	{n} ଟି ଅନୁବାଦ ପ୍ରୟୋଗ ହୋଇନାହିଁ। ବନ୍ଦ କରି ଏହାକୁ ହରାଇବେ କି?|{n} ଟି ଅନୁବାଦ ପ୍ରୟୋଗ ହୋଇନାହିଁ। ବନ୍ଦ କରି ସେଗୁଡ଼ିକୁ ହରାଇବେ କି?
+@plural	{n} translation is not applied. Translate again and lose it?|{n} translations are not applied. Translate again and lose them?	{n} ଟି ଅନୁବାଦ ପ୍ରୟୋଗ ହୋଇନାହିଁ। ପୁଣି ଅନୁବାଦ କରି ଏହାକୁ ହରାଇବେ କି?|{n} ଟି ଅନୁବାଦ ପ୍ରୟୋଗ ହୋଇନାହିଁ। ପୁଣି ଅନୁବାଦ କରି ସେଗୁଡ଼ିକୁ ହରାଇବେ କି?
 @plural	{n} trigger|{n} triggers	{n} ଟି ଟ୍ରିଗର|{n} ଟି ଟ୍ରିଗର
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} ଟି ଭିଡିଓ, ଏହି ଡିଜାଇନରେ {room} ଟି ପାଇଁ ସ୍ଥାନ ଅଛି|{n} ଟି ଭିଡିଓ, ଏହି ଡିଜାଇନରେ {room} ଟି ପାଇଁ ସ୍ଥାନ ଅଛି
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} ଟି ସତର୍କତା। ଆପଣ ତଥାପି ପବ୍ଲିସ କରିପାରିବେ।|{n} ଟି ସତର୍କତା। ଆପଣ ତଥାପି ପବ୍ଲିସ କରିପାରିବେ।
@@ -6812,4 +6888,4 @@ timeline target	this layer	ଏହି ଲେୟାରର ଟାଇମଲାଇନ
 timeline target	timeline	ଟାଇମଲାଇନ
 verb	Format	ଫର୍ମାଟ କରନ୍ତୁ
 verb	Open…	ଖୋଲନ୍ତୁ…
-# end-of-catalog 6801
+# end-of-catalog 6877
