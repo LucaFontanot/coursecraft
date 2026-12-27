@@ -236,3 +236,73 @@ STORY_CORPUS=/path/to/samples cargo test -p coursecraft-story --test corpus -- -
 cargo xtask story-import /path/to/samples --write /tmp/story-before
 cargo xtask story-import /path/to/samples --compare /tmp/story-before
 ```
+
+### Fidelity: imported slides against the published ones
+
+`cargo xtask story-fidelity` imports each project of a local folder, draws its slides and compares
+each with a picture of the same slide in the project's published output. The samples follow the
+[ground rules](README.md#ground-rules-for-this-work): your own or openly shared, and outside the
+repository.
+
+```
+samples/
+  first-project/
+    project.story        one .story file, any name
+    reference/
+      1.1.png            first scene, first slide
+      2.3.png            second scene, third slide
+  second-project/
+    …
+```
+
+```sh
+cargo xtask story-fidelity /path/to/samples
+cargo xtask story-fidelity /path/to/samples --write /tmp/fidelity
+cargo xtask story-fidelity /path/to/samples --baseline scores.json --update-baseline
+cargo xtask story-fidelity /path/to/samples --baseline scores.json
+```
+
+- **Drawing.** The slide is drawn as the player shows it, at the picture's size, at the moment the
+  last object of the slide and its masters has come in, entrance included, with nothing clicked.
+  That moment is always before the end of the timeline. Fonts installed on the computer are not
+  used: a font the course does not carry gets its open-licence stand-in, so a score is the same on
+  every computer.
+- **Score.** 0 is the same picture, 1 a wholly different one: the average of the mean difference
+  per colour channel and the share of small blocks that differ clearly, both after a light blur.
+  Other font smoothing hardly counts; a missing or moved object does
+  (`coursecraft_render::picture_compare`).
+- **Output.** One line per project and the ten worst slides. Projects are named by their position
+  in the sorted folder list. `--write` makes a page (`index.html`) with the published slide, ours
+  and the difference side by side, worst first. It shows the slides, so its folder has to be new
+  or empty and outside any repository.
+- **Left out.** A slide without a picture is counted. A picture that is broken, over 4096 pixels
+  on a side, or not the shape of the slide is refused with its reason. Neither fails the command.
+- **Baseline.** `--baseline` compares with stored scores and fails when a slide got clearly worse
+  (by more than 0.002), is no longer drawn or is gone from the course; better slides are listed.
+  `--update-baseline` writes the file and never fails on a score. The file names projects (by
+  folder name) and slides (by position) with a hash only. Renaming a project folder makes it a
+  new project.
+
+A debug build draws slowly. For many slides, run it as
+`cargo run --release -p xtask -- story-fidelity …`.
+
+#### Making the reference pictures
+
+By hand, once per project:
+
+1. In the authoring tool, set the player to show the slide alone where you can (no menu, title or
+   side panel, no zoom to fit), and publish for the web.
+2. Open the published course from a local web server in a browser, at 100% zoom.
+3. Go to the slide without clicking anything on it. If the way there needs a click on the slide,
+   open the slide from the menu or by previewing from it.
+4. Wait until every object has come in, and take the picture before the timeline ends. Pause with
+   the player's own control if objects leave again. Keep the pointer off the slide.
+5. Take a picture of the slide area alone. The browser's developer tools can do this: select the
+   element that holds the slide and choose **Capture node screenshot**. Otherwise take the whole
+   window and crop it to the slide's edges.
+6. Save it as PNG in `reference/`, named by scene and slide, counted from 1 in the order of the
+   project's scenes, as `2.3.png`. The picture may be larger or smaller than the slide, but has to
+   keep its shape. Question bank slides have no scene and get no picture.
+
+Leave out slides that never look the same twice (a random draw, shuffled choices, a playing video)
+and slides that move on by themselves.

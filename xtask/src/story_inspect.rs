@@ -53,7 +53,7 @@ fn read(file: &Path) -> Result<std::collections::BTreeMap<String, inspect::Part>
 
 /// The output folder has to be new or empty, so two projects never mix, and outside any git
 /// repository, so a sample's content is never committed.
-fn check_folder(dir: &Path) -> Result<(), String> {
+pub(crate) fn check_folder(dir: &Path) -> Result<(), String> {
     if dir.components().any(|c| c == Component::ParentDir) {
         return Err("give the output folder without `..`".into());
     }

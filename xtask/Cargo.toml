@@ -9,13 +9,20 @@ publish = false
 coursecraft-course.workspace = true
 coursecraft-lms = { workspace = true, features = ["strict-adapters"] }
 coursecraft-logic.workspace = true
+# story-fidelity adds the open-licence font stand-ins, as the CLI does on import.
+coursecraft-open-fonts = { workspace = true, features = ["bundled"] }
+coursecraft-render.workspace = true
 coursecraft-scorm-import.workspace = true
 coursecraft-story.workspace = true
 coursecraft-strict-lms.workspace = true
 serde_json.workspace = true
 kurbo.workspace = true
 roxmltree = "0.21"
+sha2.workspace = true
 ureq.workspace = true
+
+[dev-dependencies]
+zip.workspace = true
 
 [lints]
 workspace = true
