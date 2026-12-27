@@ -474,9 +474,14 @@ fn read_player_preset(cmd: &str, json: &Json) -> Result<(PlayerPreset, Json)> {
             format!("player preset exceeds {MAX_PLAYER_PRESET_BYTES} bytes"),
         ));
     }
-    let preset = serde_json::from_str(&text).map_err(invalid)?;
-    let raw = serde_json::from_str(&text).map_err(invalid)?;
-    Ok((preset, raw))
+    let mut raw: Json = serde_json::from_str(&text).map_err(invalid)?;
+    let preset = match serde_json::from_str(&text) {
+        Err(_) if coursecraft_course::update_old_json(&mut raw) => {
+            serde_json::from_value(raw.clone())
+        }
+        read => read,
+    };
+    Ok((preset.map_err(invalid)?, raw))
 }
 
 pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {

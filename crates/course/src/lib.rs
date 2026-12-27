@@ -48,6 +48,7 @@ mod motion_timing_tests;
 mod named_styles;
 mod narration;
 mod off_slide;
+mod old_files;
 pub mod outline;
 mod phone_layout;
 mod player_labels;
@@ -285,6 +286,7 @@ pub use motion_shapes::{
     MotionPreset, MotionShape, simplify_to_curves,
 };
 pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_objects};
+pub use old_files::{present_text_id, update_old_json};
 pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
     OutlineProblem, OutlineQuestion, OutlineScene, OutlineSlide, outline_from_markdown,
@@ -619,7 +621,21 @@ impl Course {
             ))
         };
         let loading = LoadingGuard(LOADING_COURSE.replace(true));
-        let parsed = serde_json::from_str::<Self>(text);
+        let parsed = serde_json::from_str::<Self>(text).or_else(|error| {
+            // Only a file that does not read as it is can hold the shapes of an
+            // earlier build. A newer one is not touched.
+            if newer_version(text).is_some() {
+                return Err(error);
+            }
+            let Ok(mut value) = serde_json::from_str::<serde_json::Value>(text) else {
+                return Err(error);
+            };
+            if update_old_json(&mut value) {
+                serde_json::from_value(value)
+            } else {
+                Err(error)
+            }
+        });
         drop(loading);
         match parsed {
             Ok(course) if course.schema_version > SCHEMA_VERSION => {

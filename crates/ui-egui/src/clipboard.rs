@@ -287,11 +287,13 @@ impl Clipboard {
         if text.len() > MAX_CLIPBOARD_BYTES {
             return None;
         }
-        let value: serde_json::Value = serde_json::from_str(text).ok()?;
-        let map = value.as_object()?;
-        if map.get(CLIPBOARD_KEY)?.as_u64()? != CLIPBOARD_VERSION {
+        let mut value: serde_json::Value = serde_json::from_str(text).ok()?;
+        if value.get(CLIPBOARD_KEY)?.as_u64()? != CLIPBOARD_VERSION {
             return None;
         }
+        // Copied in an earlier build that is still open: no present shape changes.
+        coursecraft_course::update_old_json(&mut value);
+        let map = value.as_object()?;
         let kind = match map.get("kind")?.as_str()? {
             "objects" => ClipboardKind::Objects,
             "slides" => ClipboardKind::Slides,
@@ -1901,6 +1903,29 @@ mod tests {
             coursecraft_course::Size { w: 1280, h: 720 },
         );
         assert_eq!(delta, Some((-60.0, 260.0)));
+    }
+
+    #[test]
+    fn slides_copied_in_an_earlier_build_paste() {
+        let text = serde_json::json!({
+            CLIPBOARD_KEY: CLIPBOARD_VERSION,
+            "kind": "slides",
+            "slides": [{
+                "id": "s1",
+                "title": "One",
+                "objects": [],
+                "player": { "next_requires": { "kind": "media_ends" } },
+            }],
+        })
+        .to_string();
+        let slides = Clipboard::from_text(&text).expect("it reads").slides;
+        let player = slides[0].player.as_ref().expect("its own rule");
+        assert_eq!(
+            player.next_requires,
+            Some(coursecraft_course::NextRequirement::VideosWatched)
+        );
+        assert!(Clipboard::from_text("[1]").is_none());
+        assert!(Clipboard::from_text("3").is_none());
     }
 }
 

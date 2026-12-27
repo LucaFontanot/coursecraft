@@ -8,6 +8,7 @@
 - **A change that old apps cannot read raises the version.** Adding an optional field that old apps would refuse counts: structs use `deny_unknown_fields`, so unknown fields are refused rather than ignored, and typos fail loudly.
 - **A file from a newer CourseCraft may not open in an older one.** The app says so in plain words (made with a newer CourseCraft, format version N, update CourseCraft to open it) and does not show a parser error. A same-version file with an unknown field is a typo, and the message names the field.
 - Fields that are not required have defaults and are left out when empty or default, so saved files stay short and diff cleanly. The shipped examples under `examples/` are tested to open and validate.
+- **Files of earlier builds.** Development builds before 0.22.0 wrote some things in another form. A file that does not read as it is is read again with these turned into the present form, wherever a course, a player preset, a translation file or a copied slide is read; saving writes only the present form. `tracking.rule` is `mode`; `tracking.variable` with a name is the condition that this true/false variable is true; `next_requires` of kind `media_ends` is `videos_watched`; the translations `…/chart/category/N` and `…/chart/series/N` are `…/categories/N` and `…/series/N/name`.
 - To see what changed between two versions of a course, run `coursecraft-cli diff <a> <b>` (see `docs/cli.md`).
 
 Source of truth: `crates/course/src/model.rs`. Example: `examples/hello-course/course.json`. Unknown fields are rejected, so typos fail loudly.

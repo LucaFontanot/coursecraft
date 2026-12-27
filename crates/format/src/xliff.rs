@@ -1290,6 +1290,8 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
                         if units.len() >= MAX_UNITS {
                             return Err(XliffError::TooManyUnits);
                         }
+                        // A file of an earlier build may name chart words otherwise.
+                        let id = coursecraft_course::present_text_id(&id).into_owned();
                         unit = Some(UnitBuilder::new(id));
                     }
                     "alt-trans" => alt_trans_depth = alt_trans_depth.saturating_add(1),
