@@ -3461,6 +3461,7 @@ fn m53_b45_manifest_lists_media_and_omits_mastery_for_slides_viewed() {
     course_json["tracking"] = serde_json::to_value(coursecraft_course::TrackingSettings {
         slides_viewed: Some(coursecraft_course::SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     })
     .expect("tracking");
     std::fs::write(
@@ -3480,6 +3481,7 @@ fn m53_b45_manifest_lists_media_and_omits_mastery_for_slides_viewed() {
     course_json["tracking"] = serde_json::to_value(coursecraft_course::TrackingSettings {
         slides_viewed: None,
         quiz: Some(coursecraft_course::QuizTracking::default()),
+        ..Default::default()
     })
     .expect("tracking");
     std::fs::write(

@@ -178,10 +178,10 @@ pub use model::{
     StateExtraKind, TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION,
     TabStop, TabStopKind, TableBorders, TableCell, TablePreset, TableRow, TableStyle, TextCaps,
     TextDirection, TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot, TimelineTarget,
-    TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect, Trigger, Trim,
-    UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
-    VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource,
-    WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
+    TimerFormat, Timing, TrackingMode, TrackingSettings, Transition, TransitionEffect, Trigger,
+    Trim, UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp,
+    VariableDef, VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES,
+    WebSource, WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
     clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
     clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
     default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
@@ -1310,6 +1310,9 @@ impl Course {
             return true;
         }
         if self.tracking.slides_viewed.is_some() && self.play_slide_count() > 0 {
+            return true;
+        }
+        if self.tracking.variable.is_some() {
             return true;
         }
         self.tracking

@@ -7,8 +7,8 @@ use std::fmt::Write as _;
 use serde::Serialize;
 
 use crate::{
-    Course, Object, ObjectKind, QuizTracking, SCHEMA_VERSION, Slide, SlidesViewedTracking,
-    StateExtraKind, ValueKind,
+    Action, Course, Object, ObjectKind, QuizTracking, SCHEMA_VERSION, Slide, SlidesViewedTracking,
+    StateExtraKind, TrackingMode, ValueKind,
 };
 
 mod objects;
@@ -2043,7 +2043,13 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                     );
                 }
             }
-            SlidesViewedTracking::All => {}
+            SlidesViewedTracking::Percent { percent } if percent == 0 || percent > 100 => {
+                cx.err_at(
+                    "tracking/slides_viewed/percent",
+                    "slides_viewed percent must be 1..=100",
+                );
+            }
+            SlidesViewedTracking::Percent { .. } | SlidesViewedTracking::All => {}
         }
     }
 
@@ -2080,6 +2086,37 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
             cx.warn_at(
                 "tracking/quiz",
                 "quiz result tracking is enabled, but no passing score is set in Course Info, Quiz",
+            );
+        }
+    }
+
+    if let Some(var_cond) = &course.tracking.variable {
+        cx.with_field("tracking", |cx| {
+            cx.with_field("variable", |cx| {
+                triggers::check_course_condition(course, cx, var_cond, 1);
+            });
+        });
+    }
+
+    if course.tracking.mode == TrackingMode::All {
+        if course.tracking.enabled_rule_count() == 0 {
+            cx.warn_at(
+                "tracking",
+                "tracking mode is \"all\", but no completion rules are enabled",
+            );
+        }
+        let has_complete_course = course.slides().any(|slide| {
+            slide
+                .triggers
+                .iter()
+                .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+                .chain(course.kept_master_triggers(slide))
+                .any(|t| !t.disabled && matches!(t.action, Action::CompleteCourse { .. }))
+        });
+        if has_complete_course {
+            cx.warn_at(
+                "tracking",
+                "tracking mode is \"all\", but an enabled complete_course trigger will override it and report completion immediately",
             );
         }
     }

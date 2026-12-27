@@ -4617,6 +4617,7 @@ fn tr_12_slides_viewed_only_omits_mastery_and_preserves_tracking() {
     slides_only.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     let slides_only_json = slides_only.to_json_compact().expect("compact slides_only");
     let slides_only_input = PackageInput {
@@ -4696,6 +4697,7 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
     both.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 1 }),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let both_json = both.to_json_compact().expect("compact both");
     let both_input = PackageInput {
@@ -4768,6 +4770,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     quiz_with_pass.tracking = TrackingSettings {
         slides_viewed: None,
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let quiz_with_pass_json = quiz_with_pass.to_json_compact().expect("compact");
     let quiz_with_pass_input = PackageInput {
@@ -4814,6 +4817,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     quiz_no_pass.tracking = TrackingSettings {
         slides_viewed: None,
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let quiz_no_pass_json = quiz_no_pass.to_json_compact().expect("compact");
     let quiz_no_pass_input = PackageInput {
@@ -4856,6 +4860,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     both_no_pass.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let both_no_pass_json = both_no_pass.to_json_compact().expect("compact");
     let both_no_pass_input = PackageInput {

@@ -316,7 +316,7 @@ course.export_player -                        -          {}  (export player sett
 course.import_player -                        -          {"json": string|object, "available_media"?: [string]}  (apply a PlayerPreset JSON; returns {applied, skipped})
 course.set_quiz      Project/Quiz settings…   -          {"passing_percent": 0..=100|null}
 course.set_publish_settings -                 -          {"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed", "output"?: OutputQuality|null, "external_lrs"?: ExternalLrsSettings|null}  (`output` is `editor.last_publish.output` in docs/spec/course-model.md; setting it, null included, drops the legacy `image_quality` an older file may carry)
-course.set_tracking  -                        -          {"slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | null, "quiz"?: {"slide"?: id | null} | null}
+course.set_tracking  -                        -          {"mode"?: "any"|"all", "slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | {"mode": "percent", "percent": 1..=100} | null, "quiz"?: {"slide"?: id | null} | null, "variable"?: Condition | null}
 course.set_background_audio -                        -          {"src"?: string | null, "volume"?: number, "loop"?: bool}
 course.add_finish_button -                        -          {}
 course.recolor       -                        -          {"from": "#RRGGBB", "to": "#RRGGBB"}  (every use of a colour, course-wide; keeps each use's alpha; returns {changed})

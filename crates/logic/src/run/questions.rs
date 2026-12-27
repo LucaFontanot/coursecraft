@@ -653,13 +653,38 @@ impl<'c> Player<'c> {
             None => CompletionStatus::Completed,
         };
         let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
-        out.push(Effect::Score {
-            raw: clamp(raw),
-            max: clamp(max),
-            percent,
-            status,
-        });
-        out.push(Effect::Completion { status });
+        let raw_u32 = clamp(raw);
+        let max_u32 = clamp(max);
+        if self.course.tracking.mode == coursecraft_course::TrackingMode::All
+            && !self.non_quiz_all_rules_met()
+        {
+            self.st.held_quiz = Some(crate::HeldQuiz {
+                raw: raw_u32,
+                max: max_u32,
+                percent,
+                status,
+            });
+            out.push(Effect::Score {
+                raw: raw_u32,
+                max: max_u32,
+                percent,
+                status: CompletionStatus::Incomplete,
+            });
+        } else {
+            self.st.held_quiz = None;
+            if self.course.tracking.mode == coursecraft_course::TrackingMode::All
+                && self.course.tracking.enabled_rule_count() > 0
+            {
+                self.st.all_tracking_reported = true;
+            }
+            out.push(Effect::Score {
+                raw: raw_u32,
+                max: max_u32,
+                percent,
+                status,
+            });
+            out.push(Effect::Completion { status });
+        }
     }
 
     /// Whether `slide` holds a question the quiz covers: any question but a practice
@@ -709,6 +734,7 @@ impl<'c> Player<'c> {
         };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
+        self.st.held_quiz = None;
         self.st.answers.retain(|id, _| keep(id));
         self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();

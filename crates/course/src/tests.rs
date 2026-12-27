@@ -10243,26 +10243,31 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::All),
             quiz: None,
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::AtLeast { count: 2 }),
             quiz: None,
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: None,
             quiz: Some(crate::QuizTracking {
                 slide: Some("s-results".into()),
             }),
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: None,
             quiz: Some(crate::QuizTracking { slide: None }),
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::AtLeast { count: 3 }),
             quiz: Some(crate::QuizTracking {
                 slide: Some("s-results".into()),
             }),
+            ..Default::default()
         },
     ];
     for tracking in variants {
@@ -13764,5 +13769,322 @@ fn a_text_box_fill_saves_only_when_set_and_must_be_a_colour() {
         errors(&bad).iter().any(|e| e.contains("kind/fill")),
         "{:?}",
         errors(&bad)
+    );
+}
+
+#[test]
+fn m112_s1_default_tracking_saves_byte_identical() {
+    use crate::{
+        CmpOp, Condition, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+        Value, ValueSource,
+    };
+    let mut c = Course::from_json(HELLO).expect("parse hello");
+    c.tracking = TrackingSettings {
+        slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        ..Default::default()
+    };
+    let json = c.to_json().expect("serialize");
+    let parsed: serde_json::Value = serde_json::from_str(&json).expect("json");
+    let tracking = parsed.get("tracking").expect("tracking present");
+    assert!(
+        tracking.get("mode").is_none(),
+        "default mode=any must be omitted: {tracking}"
+    );
+    assert!(
+        tracking.get("variable").is_none(),
+        "default variable=None must be omitted: {tracking}"
+    );
+
+    let mut def = Course::from_json(HELLO).expect("parse hello");
+    def.tracking = TrackingSettings::default();
+    assert!(def.tracking.is_default());
+    assert_eq!(def.tracking.enabled_rule_count(), 0);
+    assert!(!def.tracking.has_non_quiz_rule());
+    let def_json = def.to_json().expect("serialize default");
+    assert!(!def_json.contains("\"tracking\""));
+
+    // All mode with a Percent rule and variable condition round-trips cleanly.
+    let mut full = Course::from_json(HELLO).expect("parse hello");
+    full.variables.push(crate::VariableDef {
+        name: "attested".into(),
+        value: Value::Bool(false),
+    });
+    full.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::Percent { percent: 80 }),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        variable: Some(Condition::Compare {
+            variable: "attested".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        }),
+    };
+    assert_eq!(full.tracking.enabled_rule_count(), 3);
+    assert!(full.tracking.has_non_quiz_rule());
+    assert!(full.reports_result());
+    let full_json = full.to_json().expect("serialize full");
+    let reparsed = Course::from_json(&full_json).expect("reparse full");
+    assert_eq!(reparsed.tracking, full.tracking);
+}
+
+#[test]
+fn m112_s1_percent_validation_bounds() {
+    let base = Course::from_json(HELLO).expect("parse hello");
+    for bad in [0u8, 101, 255] {
+        let mut c = base.clone();
+        c.tracking.slides_viewed = Some(crate::SlidesViewedTracking::Percent { percent: bad });
+        let issues = c.validate();
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == Severity::Error && i.path == "/tracking/slides_viewed/percent"
+            }),
+            "percent {bad} should error at /tracking/slides_viewed/percent: {issues:?}"
+        );
+    }
+    for good in [1u8, 50, 100] {
+        let mut c = base.clone();
+        c.tracking.slides_viewed = Some(crate::SlidesViewedTracking::Percent { percent: good });
+        let errs: Vec<_> = c
+            .validate()
+            .into_iter()
+            .filter(|i| i.severity == Severity::Error)
+            .collect();
+        assert!(errs.is_empty(), "percent {good} should validate: {errs:?}");
+    }
+}
+
+#[test]
+fn m112_s1_variable_condition_rejects_object_state_timer_random_empty() {
+    use crate::{CmpOp, Condition, Value, ValueSource};
+    let mut base = Course::from_json(HELLO).expect("parse hello");
+    base.variables.push(crate::VariableDef {
+        name: "flag".into(),
+        value: Value::Bool(false),
+    });
+    base.variables.push(crate::VariableDef {
+        name: "count".into(),
+        value: Value::Number(0.0),
+    });
+
+    let cases: [(&str, Condition); 6] = [
+        (
+            "object_state",
+            Condition::ObjectState {
+                object: "obj".into(),
+                state: "normal".into(),
+                is: true,
+            },
+        ),
+        (
+            "timer_var",
+            Condition::Compare {
+                variable: "Timer.t1.Remaining".into(),
+                op: CmpOp::Eq,
+                value: ValueSource::Constant(Value::Number(0.0)),
+            },
+        ),
+        (
+            "random_rhs",
+            Condition::Compare {
+                variable: "count".into(),
+                op: CmpOp::Eq,
+                value: ValueSource::Random {
+                    random: crate::RandomRange { min: 1.0, max: 5.0 },
+                },
+            },
+        ),
+        ("empty_all", Condition::All(vec![])),
+        ("empty_any", Condition::Any(vec![])),
+        (
+            "unknown_var",
+            Condition::Compare {
+                variable: "missing_var".into(),
+                op: CmpOp::Eq,
+                value: ValueSource::Constant(Value::Bool(true)),
+            },
+        ),
+    ];
+
+    for (label, cond) in cases {
+        let mut c = base.clone();
+        c.tracking.variable = Some(cond);
+        let issues = c.validate();
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == Severity::Error && i.path.starts_with("/tracking/variable")
+            }),
+            "{label}: expected error at /tracking/variable, got {issues:?}"
+        );
+    }
+
+    // Valid nested depth 32 passes; depth 33 errors.
+    let mut ok_cond = Condition::Compare {
+        variable: "flag".into(),
+        op: CmpOp::Eq,
+        value: ValueSource::Constant(Value::Bool(true)),
+    };
+    for _ in 1..crate::MAX_CONDITION_DEPTH {
+        ok_cond = Condition::Not(Box::new(ok_cond));
+    }
+    let mut ok_c = base.clone();
+    ok_c.tracking.variable = Some(ok_cond.clone());
+    assert!(ok_c.first_error().is_none(), "{:?}", ok_c.first_error());
+
+    let mut too_deep = base.clone();
+    too_deep.tracking.variable = Some(Condition::Not(Box::new(ok_cond)));
+    assert!(
+        too_deep
+            .validate()
+            .iter()
+            .any(|i| { i.severity == Severity::Error && i.path.starts_with("/tracking/variable") })
+    );
+
+    // reports_result() is true when only tracking.variable is set.
+    let mut var_only = Course::from_json(
+        r#"{
+        "schema_version": 1,
+        "id": "var-only",
+        "title": "Var Only",
+        "variables": [{ "name": "done", "value": false }],
+        "tracking": {
+            "variable": { "compare": { "variable": "done", "op": "eq", "value": true } }
+        },
+        "scenes": [{ "id": "sc1", "title": "S", "slides": [{ "id": "s1", "title": "One" }] }]
+    }"#,
+    )
+    .expect("var only course");
+    assert!(var_only.reports_result());
+    var_only.tracking.variable = None;
+    assert!(!var_only.reports_result());
+}
+
+#[test]
+fn m112_s1_all_mode_warns_with_complete_course_trigger() {
+    use crate::{Action, CompletionStatus, Event, Trigger};
+    let mut base = Course::from_json(HELLO).expect("parse hello");
+    base.tracking.mode = crate::TrackingMode::All;
+
+    // No rules enabled under mode=all -> Warning at /tracking.
+    let issues = base.validate();
+    assert!(
+        issues.iter().any(|i| i.severity == Severity::Warning
+            && i.path == "/tracking"
+            && i.message.contains("no completion rules")),
+        "expected no-rules warning: {issues:?}"
+    );
+
+    // Enabled complete_course trigger under mode=all -> Warning at /tracking.
+    base.tracking.slides_viewed = Some(crate::SlidesViewedTracking::All);
+    base.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        action: Action::CompleteCourse {
+            status: CompletionStatus::Completed,
+        },
+        condition: None,
+        disabled: false,
+    });
+    let issues = base.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path == "/tracking"
+                && i.message.contains("complete_course")
+        }),
+        "expected complete_course override warning: {issues:?}"
+    );
+}
+
+#[test]
+fn m112_s1_variable_refs_rename_and_logic_guard_cover_tracking_variable() {
+    use crate::{
+        CmpOp, Condition, PublishScope, SlidesViewedTracking, TrackingMode, Value, ValueSource,
+    };
+    let mut c = Course::from_json(
+        r#"{
+        "schema_version": 1,
+        "id": "refs-test",
+        "title": "Refs Test",
+        "variables": [{ "name": "attested", "value": false }],
+        "tracking": {
+            "mode": "all",
+            "slides_viewed": { "mode": "percent", "percent": 50 },
+            "quiz": { "slide": "missing_quiz" },
+            "variable": { "compare": { "variable": "attested", "op": "eq", "value": true } }
+        },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                { "id": "s1", "title": "One" },
+                { "id": "s2", "title": "Two" }
+            ]
+        }]
+    }"#,
+    )
+    .expect("refs course");
+
+    assert_eq!(crate::variable_use_counts(&c).get("attested"), Some(&1));
+
+    // Logic Guard warns about unchanged user variable in tracking.variable.
+    let guard_issues = c.validate();
+    assert!(
+        guard_issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path == "/tracking/variable"
+                && i.message.contains("attested")
+        }),
+        "expected Logic Guard unchanged variable warning: {guard_issues:?}"
+    );
+
+    // Rename variable updates tracking.variable.
+    let renamed = crate::rename_variable(&mut c, "attested", "confirmed");
+    assert!(renamed > 0);
+    assert_eq!(
+        c.tracking.variable,
+        Some(Condition::Compare {
+            variable: "confirmed".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        })
+    );
+    assert_eq!(crate::variable_use_counts(&c).get("attested"), None);
+    assert_eq!(crate::variable_use_counts(&c).get("confirmed"), Some(&1));
+
+    // scoped_for_publish keeps Percent and variable even when quiz is cleared.
+    let scoped = c
+        .scoped_for_publish(&PublishScope::Slide("s1".into()))
+        .expect("scope");
+    assert_eq!(scoped.tracking.mode, TrackingMode::All);
+    assert_eq!(
+        scoped.tracking.slides_viewed,
+        Some(SlidesViewedTracking::Percent { percent: 50 })
+    );
+    assert!(scoped.tracking.variable.is_some());
+    assert!(scoped.tracking.quiz.is_none());
+
+    // theme_pack rejects non-default mode=all or variable condition at /tracking.
+    let pack_json = r#"{"schema_version":1,"id":"pack-test","title":"Pack","scenes":[]}"#;
+    let mut pack_mode = Course::from_json(pack_json).expect("pack");
+    pack_mode.tracking.mode = TrackingMode::All;
+    assert!(
+        crate::theme_pack_course_issues(&pack_mode, &[], &|_| false)
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.path == "/tracking")
+    );
+    let mut pack_var = Course::from_json(pack_json).expect("pack");
+    pack_var.tracking.variable = Some(Condition::Compare {
+        variable: "confirmed".into(),
+        op: CmpOp::Eq,
+        value: ValueSource::Constant(Value::Bool(true)),
+    });
+    assert!(
+        crate::theme_pack_course_issues(&pack_var, &[], &|_| false)
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.path == "/tracking")
     );
 }

@@ -21,8 +21,9 @@ Course
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
 ├─ quiz?            {passing_percent}
-├─ tracking?        {slides_viewed?: {mode:"all"} | {mode:"at_least", count},
-│                    quiz?: {slide?}} (omitted when default / triggers-only)
+├─ tracking?        {mode="any" (any|all; omitted when any),
+│                    slides_viewed?: {mode:"all"} | {mode:"at_least", count} | {mode:"percent", percent},
+│                    quiz?: {slide?}, variable?: Condition} (omitted when default / triggers-only)
 ├─ player           {show_bar, show_nav, show_submit=false (omitted when false), show_menu, show_seekbar, show_speed, show_fullscreen (default true),
 │                    show_transcript=false (notes shown as a transcript tab),
 │                    show_title, show_volume, show_captions (default true),
@@ -1212,25 +1213,38 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
 
 ## Tracking
 
-`tracking` is optional and omitted from `course.json` when default (`slides_viewed: null`, `quiz: null`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** enabled option is met; author triggers always remain active.
+`tracking` is optional and omitted from `course.json` when default (`mode: "any"`, `slides_viewed: null`, `quiz: null`, `variable: null`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** (default) or **all** enabled options are met; author triggers always remain active.
 
 ```json
 {
   "tracking": {
-    "slides_viewed": { "mode": "at_least", "count": 4 },
-    "quiz": { "slide": "results-1" }
+    "mode": "all",
+    "slides_viewed": { "mode": "percent", "percent": 80 },
+    "quiz": { "slide": "results-1" },
+    "variable": {
+      "compare": { "variable": "attestation_done", "op": "eq", "value": true }
+    }
   }
 }
 ```
 
+- `mode` (optional, default `"any"`, omitted when `"any"`):
+  - `"any"`: report completion when any enabled rule is met.
+  - `"all"`: report completion only when every enabled rule is met.
 - `slides_viewed` (optional, omitted when `null`):
   - `{"mode": "all"}`: complete once the learner has entered every slide in play order.
   - `{"mode": "at_least", "count": N}`: complete once the learner has entered at least `N` distinct slides in play order (`N >= 1`).
+  - `{"mode": "percent", "percent": P}`: complete once the learner has entered at least `ceil(slide_count * P / 100)` distinct slides in play order (`1..=100`).
   - **Slide counting:** Every slide in `scenes[].slides[]` counts toward the total; a bank-draw placeholder (`draw: { bank, count }`) counts as `count` slides (matching runtime play order). Masters, templates, and undrawn bank slides are never in play order and never count.
 - `quiz` (optional, omitted when `null`):
   - `{ "slide": id }` or `{}` (`slide` omitted when `null`): report quiz pass/fail and score on submit from the named results/question slide, or when all graded questions in play order are locked when `slide` is omitted.
+- `variable` (optional, omitted when `null`):
+  - A course-level `Condition` evaluated against `course.variables` and course built-in variables. Slide-scoped object states, `Timer.<id>.Remaining`, random values, and empty `all`/`any` groups are disallowed.
 - **Validation (`Course::validate`):**
   - `slides_viewed.count == 0` is an **Error** at `/tracking/slides_viewed/count`.
+  - `slides_viewed.percent == 0 || > 100` is an **Error** at `/tracking/slides_viewed/percent`.
   - `slides_viewed.count > play_slide_count()` is a **Warning** (clamped to `play_slide_count()` at runtime).
   - `quiz.slide` pointing outside play order, or to a slide with neither a `submit_results` trigger nor a `question`, is a **Warning**.
   - `quiz` with `slide: null` when the course has no graded questions or results slide, or any `quiz` tracking when `course.quiz` is unset, is a **Warning**.
+  - `variable` conditions that nest deeper than 32, contain `object_state`, empty `all`/`any` groups, `random`, `Timer.<id>.Remaining`, unknown variables, or type/operator mismatches are **Errors** under `/tracking/variable`.
+  - `mode: "all"` with no enabled rules, or paired with an enabled `complete_course` trigger on play slides, layers, or kept masters, is a **Warning** at `/tracking`.

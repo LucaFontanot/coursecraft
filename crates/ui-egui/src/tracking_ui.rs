@@ -65,7 +65,9 @@ pub fn show_tracking_controls(
                     let default_count = total_u32.max(1);
                     let count = match sv {
                         SlidesViewedTracking::AtLeast { count } => count.max(1),
-                        SlidesViewedTracking::All => default_count,
+                        SlidesViewedTracking::All | SlidesViewedTracking::Percent { .. } => {
+                            default_count
+                        }
                     };
                     let is_at_least = matches!(sv, SlidesViewedTracking::AtLeast { .. });
                     ui.horizontal(|ui| {

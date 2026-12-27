@@ -63,12 +63,12 @@ courses and exports. Follows M111 (0.21.0).
 - **`ObjectKind::Chart`**: `column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`,
   `doughnut`. Categories (max 64) + series (max 12) of `Option<f64>` (`None` is a gap, never `0`).
   Title, legend position (`bottom|top|left|right|none`), axis titles, `show_values`,
-  `number_format` (`auto|integer|decimal|percent|currency`), optional `min`/`max`, `font`,
+  `number_format` (`auto|integer|decimal|percent`) with an optional prefix and suffix, optional `min`/`max`, `font`, `text_size`, `patterns`,
   `text_color`, `background`. All scaling runs in `f64` to handle equal, zero, negative, huge and
   tiny values; pie/doughnut ignores non-positive values and draws an empty state when total ≤ 0.
 - **Theme & accessibility.** Series start from `Theme::effective_slot(Accent..Accent6)` as plain
   `Color` values so retheme and theme packs recolour them. Meaning never rests on colour alone
-  (line markers, subtle bar pattern overlays matched in legend, direct pie/doughnut labels, high-
+  (line markers, legend in drawing order, optional bar patterns, direct pie/doughnut labels, high-
   contrast ink on bars/slices). Screen readers get a semantic HTML `<table>` via `access.rs` with
   alt text (`object.description`) or a generated summary.
 - **One renderer, one command set.** Drawn in `coursecraft-render` (`paint/charts_tables.rs`) so

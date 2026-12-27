@@ -1555,12 +1555,52 @@ pub struct PlayerState {
     /// Never written to suspend data.
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
+    /// Runtime-only: whether automatic `tracking.variable` tracking has already reported completion.
+    /// Never written to suspend data.
+    #[serde(default, skip_serializing)]
+    pub variable_tracking_reported: bool,
+    /// Durable: quiz outcome held until all other rules under `tracking.mode = all` are met.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_quiz: Option<HeldQuiz>,
+    /// Durable: whether `tracking.mode = all` has already reported completion/result.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub all_tracking_reported: bool,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
     /// showed the active dialog layer. Kept on `PlayerState` so hosts that
     /// rebuild `Player` each frame (`into_state` / `resume_trusted`) preserve
     /// it until focus rebuilds; never written to suspend data.
     #[serde(skip)]
     pub dialog_click: Option<(String, String)>,
+}
+
+/// A quiz result waiting for other `tracking.mode = all` rules to be met.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeldQuiz {
+    pub raw: u32,
+    pub max: u32,
+    pub percent: u8,
+    pub status: CompletionStatus,
+}
+
+/// Status of the quiz completion rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuizRuleStatus {
+    Pending,
+    Held(CompletionStatus),
+    Reported(CompletionStatus),
+}
+
+/// Read-only status of each configured course-level completion rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrackingRuleStatus {
+    /// `(visited, required, met)` when `tracking.slides_viewed` is enabled.
+    pub slides_viewed: Option<(usize, usize, bool)>,
+    /// Quiz status when `tracking.quiz` is enabled.
+    pub quiz: Option<QuizRuleStatus>,
+    /// Whether `tracking.variable` is currently met when enabled.
+    pub variable: Option<bool>,
+    /// How enabled rules are combined (`Any` or `All`).
+    pub mode: coursecraft_course::TrackingMode,
 }
 
 /// Read-only view of the current slide's player-clock state for the UI.
@@ -2059,10 +2099,26 @@ impl<'c> Player<'c> {
                     .collect();
             p.st.timeline_completed.extend(earlier);
         }
-        if let Some(threshold) = p.slides_viewed_threshold()
-            && p.visited_play_slides() >= threshold
-        {
-            p.st.slides_tracking_reported = true;
+        match p.course.tracking.mode {
+            coursecraft_course::TrackingMode::Any => {
+                if let Some(threshold) = p.slides_viewed_threshold()
+                    && p.visited_play_slides() >= threshold
+                {
+                    p.st.slides_tracking_reported = true;
+                }
+                if p.course.tracking.variable.is_some() && p.tracking_variable_met() {
+                    p.st.variable_tracking_reported = true;
+                }
+            }
+            coursecraft_course::TrackingMode::All => {
+                if p.st.held_quiz.is_none()
+                    && p.course.tracking.quiz.is_none()
+                    && p.course.tracking.has_non_quiz_rule()
+                    && p.non_quiz_all_rules_met()
+                {
+                    p.st.all_tracking_reported = true;
+                }
+            }
         }
         p.refresh_slide_cache();
         Ok(p)
@@ -2079,6 +2135,114 @@ impl<'c> Player<'c> {
                     .unwrap_or(usize::MAX)
                     .clamp(1, self.slides.len()),
             ),
+            coursecraft_course::SlidesViewedTracking::Percent { percent } => Some(
+                self.slides
+                    .len()
+                    .saturating_mul(usize::from(percent))
+                    .div_ceil(100)
+                    .clamp(1, self.slides.len()),
+            ),
+        }
+    }
+
+    fn is_valid_course_condition(cond: &coursecraft_course::Condition, depth: usize) -> bool {
+        if depth > coursecraft_course::MAX_CONDITION_DEPTH {
+            return false;
+        }
+        match cond {
+            coursecraft_course::Condition::All(list) | coursecraft_course::Condition::Any(list) => {
+                !list.is_empty()
+                    && list
+                        .iter()
+                        .all(|item| Self::is_valid_course_condition(item, depth + 1))
+            }
+            coursecraft_course::Condition::Not(inner) => {
+                Self::is_valid_course_condition(inner, depth + 1)
+            }
+            coursecraft_course::Condition::Compare {
+                variable, value, ..
+            } => {
+                if coursecraft_course::timer_id_for_remaining_variable(variable).is_some() {
+                    return false;
+                }
+                match value {
+                    coursecraft_course::ValueSource::Constant(_) => true,
+                    coursecraft_course::ValueSource::Variable { variable: rhs } => {
+                        coursecraft_course::timer_id_for_remaining_variable(rhs).is_none()
+                    }
+                    coursecraft_course::ValueSource::Random { .. } => false,
+                }
+            }
+            coursecraft_course::Condition::ObjectState { .. } => false,
+        }
+    }
+
+    pub(crate) fn tracking_variable_met(&self) -> bool {
+        if self.preview_subset.is_some() {
+            return false;
+        }
+        let Some(cond) = &self.course.tracking.variable else {
+            return false;
+        };
+        if !Self::is_valid_course_condition(cond, 1) {
+            return false;
+        }
+        self.eval(cond, 1)
+    }
+
+    pub(crate) fn non_quiz_all_rules_met(&self) -> bool {
+        if self.course.tracking.slides_viewed.is_some()
+            && !self
+                .slides_viewed_threshold()
+                .is_some_and(|t| self.visited_play_slides() >= t)
+        {
+            return false;
+        }
+        if self.course.tracking.variable.is_some() && !self.tracking_variable_met() {
+            return false;
+        }
+        true
+    }
+
+    /// Read-only status of each configured course-level completion rule.
+    #[must_use]
+    pub fn tracking_status(&self) -> TrackingRuleStatus {
+        let slides_viewed = if self.course.tracking.slides_viewed.is_some() {
+            let visited = self.visited_play_slides();
+            let required = self.slides_viewed_threshold().unwrap_or(0);
+            let met = required > 0 && visited >= required;
+            Some((visited, required, met))
+        } else {
+            None
+        };
+        let quiz = if self.course.tracking.quiz.is_some() {
+            if let Some(held) = self.st.held_quiz {
+                Some(QuizRuleStatus::Held(held.status))
+            } else if self.st.quiz_attempts > 0 {
+                let percent = u8::try_from(self.score_percent()).unwrap_or(100);
+                let status = match self.course.quiz {
+                    Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+                    Some(_) => CompletionStatus::Failed,
+                    None => CompletionStatus::Completed,
+                };
+                Some(QuizRuleStatus::Reported(status))
+            } else {
+                Some(QuizRuleStatus::Pending)
+            }
+        } else {
+            None
+        };
+        let variable = self
+            .course
+            .tracking
+            .variable
+            .is_some()
+            .then(|| self.tracking_variable_met());
+        TrackingRuleStatus {
+            slides_viewed,
+            quiz,
+            variable,
+            mode: self.course.tracking.mode,
         }
     }
 

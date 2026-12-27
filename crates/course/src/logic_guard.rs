@@ -618,6 +618,17 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         );
     }
 
+    if let Some(cond) = &course.tracking.variable {
+        check_condition_unchanged_vars(
+            cond,
+            "/tracking/variable",
+            &user_vars,
+            &modified,
+            has_js,
+            issues,
+        );
+    }
+
     for (si, scene) in course.scenes.iter().enumerate() {
         for (li, slide) in scene.slides.iter().enumerate() {
             let prefix = format!("/scenes/{si}/slides/{li}");

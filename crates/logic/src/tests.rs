@@ -14931,6 +14931,7 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
         quiz: Some(QuizTracking {
             slide: Some("s-results".into()),
         }),
+        ..Default::default()
     };
 
     for c in [&hello_default, &hello_tracked] {
@@ -14963,6 +14964,7 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
     plain_tracked.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
 
     for c in [&plain_default, &plain_tracked] {
@@ -15117,6 +15119,7 @@ fn tr_04_default_tracking_preserves_triggers_and_example_traces() {
     c.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     c.scenes[0].slides[0]
         .objects
@@ -15307,6 +15310,7 @@ fn tr_05_slides_viewed_runtime_rules() {
     c_bank.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     let mut p_bank = Player::new(&c_bank).expect("bank player");
     assert_eq!(p_bank.play_order().len(), 2);
@@ -15482,6 +15486,7 @@ fn tr_06_quiz_result_runtime_rules() {
         quiz: Some(QuizTracking {
             slide: Some("s2".into()),
         }),
+        ..Default::default()
     };
     let mut p_e = Player::new_unvalidated(&c_survey);
     p_e.handle(&Input::Start);
@@ -15656,6 +15661,7 @@ fn tr_07_combined_options_and_resume() {
     c.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let mut p_a = Player::new(&c).expect("player");
     p_a.handle(&Input::Start);
@@ -15758,6 +15764,7 @@ fn tr_07_combined_options_and_resume() {
         quiz: Some(QuizTracking {
             slide: Some("results".into()),
         }),
+        ..Default::default()
     };
     let mut p_d = Player::new(&c_d).expect("player");
     p_d.handle(&Input::Start);
@@ -21096,4 +21103,627 @@ fn freeform_feedback_by_choice_shows_the_picked_objects_layer() {
         ),
         "{fx:?}"
     );
+}
+
+fn m112_s1_var_eq_bool(name: &str, expected: bool) -> coursecraft_course::Condition {
+    coursecraft_course::Condition::Compare {
+        variable: name.into(),
+        op: coursecraft_course::CmpOp::Eq,
+        value: coursecraft_course::ValueSource::Constant(Value::Bool(expected)),
+    }
+}
+
+fn m112_s1_add_set_bool_button(slide: &mut Slide, btn_id: &str, var_name: &str, val: bool) {
+    slide.objects.push(tr_button(btn_id, btn_id));
+    slide.triggers.push(Trigger {
+        when: Event::Click {
+            object: btn_id.into(),
+        },
+        action: Action::SetVariable {
+            variable: var_name.into(),
+            op: VarOp::Assign,
+            value: Some(coursecraft_course::ValueSource::Constant(Value::Bool(val))),
+        },
+        condition: None,
+        disabled: false,
+    });
+}
+
+#[test]
+fn m112_s1_percent_threshold_uses_ceiling() {
+    use coursecraft_course::SlidesViewedTracking;
+    // 5 slides @ 50% -> ceil(2.5) = 3 slides required.
+    let mut c5 = tr_plain_course(5);
+    c5.tracking.slides_viewed = Some(SlidesViewedTracking::Percent { percent: 50 });
+    let mut p5 = Player::new(&c5).expect("player");
+    assert!(
+        !p5.handle(&Input::Start)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    assert_eq!(p5.tracking_status().slides_viewed, Some((1, 3, false)));
+    assert!(
+        !p5.handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    assert_eq!(p5.tracking_status().slides_viewed, Some((2, 3, false)));
+    let fx3 = p5.handle(&Input::Next);
+    assert!(has(
+        &fx3,
+        &Effect::Completion {
+            status: CompletionStatus::Completed
+        }
+    ));
+    assert_eq!(p5.tracking_status().slides_viewed, Some((3, 3, true)));
+    assert!(
+        !p5.handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+
+    // 10 slides @ 80% -> ceil(8.0) = 8 slides required.
+    let mut c10 = tr_plain_course(10);
+    c10.tracking.slides_viewed = Some(SlidesViewedTracking::Percent { percent: 80 });
+    let mut p10 = Player::new(&c10).expect("player");
+    p10.handle(&Input::Start);
+    for _ in 0..6 {
+        assert!(
+            !p10.handle(&Input::Next)
+                .iter()
+                .any(|e| matches!(e, Effect::Completion { .. }))
+        );
+    }
+    assert_eq!(p10.tracking_status().slides_viewed, Some((7, 8, false)));
+    assert!(has(
+        &p10.handle(&Input::Next),
+        &Effect::Completion {
+            status: CompletionStatus::Completed
+        }
+    ));
+    assert_eq!(p10.tracking_status().slides_viewed, Some((8, 8, true)));
+
+    // Question bank draw counts expanded slides (1 intro + 2 drawn from bank of 4 = 3 total; 50% -> ceil(1.5) = 2).
+    let mut cb = Course::from_json(
+        r#"{
+        "schema_version": 1,
+        "id": "m112-bank-pct",
+        "title": "Bank Percent",
+        "banks": [{
+            "id": "b1",
+            "title": "B1",
+            "slides": [
+                { "id": "q1", "title": "Q1", "question": { "kind": "true_false", "prompt": "Q1?", "choices": [{ "id": "t", "text": "True", "correct": true }, { "id": "f", "text": "False" }] } },
+                { "id": "q2", "title": "Q2", "question": { "kind": "true_false", "prompt": "Q2?", "choices": [{ "id": "t", "text": "True", "correct": true }, { "id": "f", "text": "False" }] } },
+                { "id": "q3", "title": "Q3", "question": { "kind": "true_false", "prompt": "Q3?", "choices": [{ "id": "t", "text": "True", "correct": true }, { "id": "f", "text": "False" }] } },
+                { "id": "q4", "title": "Q4", "question": { "kind": "true_false", "prompt": "Q4?", "choices": [{ "id": "t", "text": "True", "correct": true }, { "id": "f", "text": "False" }] } }
+            ]
+        }],
+        "tracking": { "slides_viewed": { "mode": "percent", "percent": 50 } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "S1",
+            "slides": [
+                { "id": "intro", "title": "Intro" },
+                { "id": "draw1", "title": "Draw", "draw": { "bank": "b1", "count": 2 } }
+            ]
+        }]
+    }"#,
+    )
+    .expect("bank course");
+    let mut pb = Player::new(&cb).expect("bank player");
+    assert_eq!(pb.play_order().len(), 3);
+    pb.handle(&Input::Start);
+    assert_eq!(pb.tracking_status().slides_viewed, Some((1, 2, false)));
+    assert!(has(
+        &pb.handle(&Input::Next),
+        &Effect::Completion {
+            status: CompletionStatus::Completed
+        }
+    ));
+    assert_eq!(pb.tracking_status().slides_viewed, Some((2, 2, true)));
+
+    // Hostile unvalidated percent values clamp safely (0 -> 1, 250 -> total).
+    cb.tracking.slides_viewed = Some(SlidesViewedTracking::Percent { percent: 0 });
+    let mut pz = Player::new_unvalidated(&cb);
+    pz.handle(&Input::Start);
+    assert_eq!(pz.tracking_status().slides_viewed, Some((1, 1, true)));
+    cb.tracking.slides_viewed = Some(SlidesViewedTracking::Percent { percent: 250 });
+    let mut po = Player::new_unvalidated(&cb);
+    po.handle(&Input::Start);
+    assert_eq!(po.tracking_status().slides_viewed, Some((1, 3, false)));
+}
+
+#[test]
+fn m112_s1_any_variable_condition_completes_once() {
+    let mut c = tr_plain_course(2);
+    c.variables.push(coursecraft_course::VariableDef {
+        name: "attested".into(),
+        value: Value::Bool(false),
+    });
+    c.tracking.variable = Some(m112_s1_var_eq_bool("attested", true));
+    m112_s1_add_set_bool_button(&mut c.scenes[0].slides[0], "btn-attest", "attested", true);
+
+    let mut p = Player::new(&c).expect("player");
+    assert!(
+        !p.handle(&Input::Start)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    assert_eq!(p.tracking_status().variable, Some(false));
+
+    let fx = p.handle(&Input::Click {
+        object: "btn-attest".into(),
+    });
+    let completions: Vec<_> = fx
+        .iter()
+        .filter(|e| matches!(e, Effect::Completion { .. }))
+        .collect();
+    assert_eq!(
+        completions,
+        vec![&Effect::Completion {
+            status: CompletionStatus::Completed
+        }]
+    );
+    assert_eq!(p.tracking_status().variable, Some(true));
+
+    // Later inputs do not emit a second completion.
+    assert!(
+        !p.handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+
+    // Resuming a state where tracking.variable is already true seeds variable_tracking_reported.
+    let saved = p.into_state();
+    let mut resumed = Player::resume(&c, saved).expect("resume");
+    assert!(
+        !resumed
+            .handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+
+    // Hostile unvalidated Not(ObjectState) and empty All([]) safely evaluate to false.
+    let mut hostile = tr_plain_course(1);
+    hostile.tracking.variable = Some(coursecraft_course::Condition::Not(Box::new(
+        coursecraft_course::Condition::ObjectState {
+            object: "missing".into(),
+            state: "normal".into(),
+            is: true,
+        },
+    )));
+    let mut ph = Player::new_unvalidated(&hostile);
+    assert!(
+        !ph.handle(&Input::Start)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    hostile.tracking.variable = Some(coursecraft_course::Condition::All(vec![]));
+    let mut pe = Player::new_unvalidated(&hostile);
+    assert!(
+        !pe.handle(&Input::Start)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+}
+
+#[test]
+fn m112_s1_all_holds_quiz_pass_until_slides_and_variable_met() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+    let mut c = tr_quiz_course(80, 1, true);
+    c.variables.push(coursecraft_course::VariableDef {
+        name: "signed".into(),
+        value: Value::Bool(false),
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: Some(m112_s1_var_eq_bool("signed", true)),
+    };
+    let last_idx = c.scenes[0].slides.len() - 1;
+    m112_s1_add_set_bool_button(
+        &mut c.scenes[0].slides[last_idx],
+        "btn-sign",
+        "signed",
+        true,
+    );
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    // Enter results slide: quiz passes (100%), all slides viewed, but variable `signed` is still false!
+    let fx_res = p.handle(&Input::Next);
+    assert!(
+        has(
+            &fx_res,
+            &Effect::Score {
+                raw: 20,
+                max: 20,
+                percent: 100,
+                status: CompletionStatus::Incomplete
+            }
+        ),
+        "expected Score(Incomplete) while variable rule is open: {fx_res:?}"
+    );
+    assert!(
+        !fx_res
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. })),
+        "must not emit Completion while variable rule is open: {fx_res:?}"
+    );
+    assert_eq!(
+        p.state().held_quiz,
+        Some(crate::HeldQuiz {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        })
+    );
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Held(CompletionStatus::Passed))
+    );
+
+    // Satisfying the final rule releases the held Passed score + completion.
+    let fx_done = p.handle(&Input::Click {
+        object: "btn-sign".into(),
+    });
+    assert!(
+        has(
+            &fx_done,
+            &Effect::Score {
+                raw: 20,
+                max: 20,
+                percent: 100,
+                status: CompletionStatus::Passed
+            }
+        ),
+        "{fx_done:?}"
+    );
+    assert!(
+        has(
+            &fx_done,
+            &Effect::Completion {
+                status: CompletionStatus::Passed
+            }
+        ),
+        "{fx_done:?}"
+    );
+    assert_eq!(p.state().held_quiz, None);
+    assert!(p.state().all_tracking_reported);
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+}
+
+#[test]
+fn m112_s1_all_holds_quiz_fail_reports_failed_never_completed() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+    let mut c = tr_quiz_course(80, 1, false);
+    let mut summary = tr_plain_course(1).scenes[0].slides[0].clone();
+    summary.id = "summary".into();
+    summary.title = "Summary".into();
+    c.scenes[0].slides.push(summary);
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        variable: None,
+    };
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    let fx_q2 = p.handle(&click("submit-q2"));
+    assert!(
+        has(
+            &fx_q2,
+            &Effect::Score {
+                raw: 0,
+                max: 20,
+                percent: 0,
+                status: CompletionStatus::Incomplete
+            }
+        ),
+        "{fx_q2:?}"
+    );
+    assert!(
+        !fx_q2.iter().any(|e| matches!(e, Effect::Completion { .. })),
+        "{fx_q2:?}"
+    );
+
+    // Entering the final slide (results -> summary) releases Failed (NEVER Completed).
+    assert!(
+        !p.handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    let fx_last = p.handle(&Input::Next);
+    assert!(
+        has(
+            &fx_last,
+            &Effect::Score {
+                raw: 0,
+                max: 20,
+                percent: 0,
+                status: CompletionStatus::Failed
+            }
+        ),
+        "{fx_last:?}"
+    );
+    assert!(
+        has(
+            &fx_last,
+            &Effect::Completion {
+                status: CompletionStatus::Failed
+            }
+        ),
+        "{fx_last:?}"
+    );
+    assert!(
+        !has(
+            &fx_last,
+            &Effect::Completion {
+                status: CompletionStatus::Completed
+            }
+        ),
+        "held Failed must never become Completed: {fx_last:?}"
+    );
+}
+
+#[test]
+fn m112_s1_all_retry_after_fail_reports_passed() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+    // Subcase A: fail held -> retry -> pass held -> finish slides -> Passed.
+    let mut c = tr_quiz_course(80, 1, false);
+    let mut summary = tr_plain_course(1).scenes[0].slides[0].clone();
+    summary.id = "summary".into();
+    summary.title = "Summary".into();
+    summary.objects.push(tr_button("btn-retry", "Retry"));
+    summary.triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-retry".into(),
+        },
+        action: Action::RetryQuiz,
+        condition: None,
+        disabled: false,
+    });
+    c.scenes[0].slides.push(summary);
+    c.scenes[0].slides[1]
+        .objects
+        .push(tr_button("btn-retry-q2", "Retry"));
+    c.scenes[0].slides[1].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-retry-q2".into(),
+        },
+        action: Action::RetryQuiz,
+        condition: None,
+        disabled: false,
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        variable: None,
+    };
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q2"));
+    assert_eq!(
+        p.state().held_quiz.map(|h| h.status),
+        Some(CompletionStatus::Failed)
+    );
+
+    // Retry clears held_quiz.
+    p.handle(&click("btn-retry-q2"));
+    assert_eq!(p.state().held_quiz, None);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx_pass_held = p.handle(&click("submit-q2"));
+    assert!(has(
+        &fx_pass_held,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Incomplete
+        }
+    ));
+    assert!(
+        !p.handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    let fx_release = p.handle(&Input::Next);
+    assert!(has(
+        &fx_release,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Passed
+        }
+    ));
+    assert!(has(
+        &fx_release,
+        &Effect::Completion {
+            status: CompletionStatus::Passed
+        }
+    ));
+
+    // Subcase B: fail released (all slides viewed) -> retry -> pass -> Passed immediately.
+    let mut pb = Player::new(&c).expect("player");
+    pb.handle(&Input::Start);
+    pb.handle(&Input::SelectChoice { choice: "b".into() });
+    pb.handle(&click("submit-q1"));
+    pb.handle(&Input::Next);
+    pb.handle(&Input::SelectChoice { choice: "b".into() });
+    pb.handle(&click("submit-q2"));
+    assert!(
+        !pb.handle(&Input::Next)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    let fx_fail = pb.handle(&Input::Next);
+    assert!(has(
+        &fx_fail,
+        &Effect::Completion {
+            status: CompletionStatus::Failed
+        }
+    ));
+    pb.handle(&click("btn-retry"));
+    pb.handle(&Input::SelectChoice { choice: "a".into() });
+    pb.handle(&click("submit-q1"));
+    pb.handle(&Input::Next);
+    pb.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx_pass = pb.handle(&click("submit-q2"));
+    assert!(has(
+        &fx_pass,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Passed
+        }
+    ));
+    assert!(has(
+        &fx_pass,
+        &Effect::Completion {
+            status: CompletionStatus::Passed
+        }
+    ));
+}
+
+#[test]
+fn m112_s1_all_explicit_complete_course_overrides() {
+    use coursecraft_course::{SlidesViewedTracking, TrackingMode, TrackingSettings};
+    let mut c = tr_plain_course(3);
+    c.variables.push(coursecraft_course::VariableDef {
+        name: "done".into(),
+        value: Value::Bool(false),
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None,
+        variable: Some(m112_s1_var_eq_bool("done", true)),
+    };
+    c.scenes[0].slides[0]
+        .objects
+        .push(tr_button("btn-finish", "Finish"));
+    c.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-finish".into(),
+        },
+        action: Action::CompleteCourse {
+            status: CompletionStatus::Completed,
+        },
+        condition: None,
+        disabled: false,
+    });
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let fx = p.handle(&click("btn-finish"));
+    assert!(has(
+        &fx,
+        &Effect::Completion {
+            status: CompletionStatus::Completed
+        }
+    ));
+}
+
+#[test]
+fn m112_s1_all_partial_preview_review_and_restart() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+    // 1. Partial preview never completes slides_viewed / variable / ALL.
+    let mut c = tr_plain_course(2);
+    c.variables.push(coursecraft_course::VariableDef {
+        name: "done".into(),
+        value: Value::Bool(true),
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None,
+        variable: Some(m112_s1_var_eq_bool("done", true)),
+    };
+    let mut prev = Player::with_preview_subset(&c, 0, &["s1".to_owned()]).expect("preview");
+    assert!(
+        !prev
+            .handle(&Input::Start)
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+
+    // 2. Review mode skips evaluate_tracking.
+    let mut cq = tr_quiz_course(80, 1, true);
+    cq.variables.push(coursecraft_course::VariableDef {
+        name: "done".into(),
+        value: Value::Bool(false),
+    });
+    cq.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: Some(m112_s1_var_eq_bool("done", true)),
+    };
+    cq.scenes[0].slides[2]
+        .objects
+        .push(tr_button("btn-restart", "Restart"));
+    cq.scenes[0].slides[2].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-restart".into(),
+        },
+        action: Action::RestartCourse,
+        condition: None,
+        disabled: false,
+    });
+    let mut pr = Player::new(&cq).expect("player");
+    pr.handle(&Input::Start);
+    pr.handle(&Input::SelectChoice { choice: "a".into() });
+    pr.handle(&click("submit-q1"));
+    pr.handle(&Input::Next);
+    pr.handle(&Input::SelectChoice { choice: "a".into() });
+    pr.handle(&click("submit-q2"));
+    pr.handle(&Input::Next); // holds quiz
+    assert!(pr.state().held_quiz.is_some());
+
+    // Simulate review mode: variable becomes true while reviewing -> must not release.
+    let mut st = pr.into_state();
+    st.reviewing_from = Some("results".into());
+    st.variables.insert("done".into(), Value::Bool(true));
+    let mut pr2 = Player::resume(&cq, st).expect("resume review");
+    assert!(
+        !pr2.handle(&Input::Tick { ms: 100 })
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    assert!(pr2.state().held_quiz.is_some());
+
+    // 3. Restart clears held_quiz.
+    pr2.handle(&click("btn-restart"));
+    assert_eq!(pr2.state().held_quiz, None);
 }

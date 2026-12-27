@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, CompletionStatus, Condition, Cue, Event, Layer,
-    Link, MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger,
-    Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    Link, MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget,
+    TrackingMode, Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
 };
 
 use crate::{
@@ -1122,25 +1122,69 @@ impl<'c> Player<'c> {
             }
         }
 
-        // Option 1 — Slides viewed.
-        if !self.st.slides_tracking_reported
-            && let Some(threshold) = self.slides_viewed_threshold()
-            && self.visited_play_slides() >= threshold
-        {
-            self.st.slides_tracking_reported = true;
-            let slice = out.get(out_start..).unwrap_or(&[]);
-            let already_completed = slice.iter().any(|e| {
-                matches!(
-                    e,
-                    Effect::Completion {
-                        status: CompletionStatus::Passed | CompletionStatus::Completed
+        let slice = out.get(out_start..).unwrap_or(&[]);
+        let mut completed_now = slice.iter().any(|e| {
+            matches!(
+                e,
+                Effect::Completion {
+                    status: CompletionStatus::Passed | CompletionStatus::Completed
+                }
+            )
+        });
+
+        match self.course.tracking.mode {
+            TrackingMode::Any => {
+                // Option 1 — Slides viewed.
+                if !self.st.slides_tracking_reported
+                    && let Some(threshold) = self.slides_viewed_threshold()
+                    && self.visited_play_slides() >= threshold
+                {
+                    self.st.slides_tracking_reported = true;
+                    if !completed_now {
+                        completed_now = true;
+                        out.push(Effect::Completion {
+                            status: CompletionStatus::Completed,
+                        });
                     }
-                )
-            });
-            if !already_completed {
-                out.push(Effect::Completion {
-                    status: CompletionStatus::Completed,
-                });
+                }
+                // Option 3 — Variable condition.
+                if self.course.tracking.variable.is_some()
+                    && !self.st.variable_tracking_reported
+                    && self.tracking_variable_met()
+                {
+                    self.st.variable_tracking_reported = true;
+                    if !completed_now {
+                        out.push(Effect::Completion {
+                            status: CompletionStatus::Completed,
+                        });
+                    }
+                }
+            }
+            TrackingMode::All => {
+                if self.non_quiz_all_rules_met() {
+                    if let Some(held) = self.st.held_quiz.take() {
+                        self.st.all_tracking_reported = true;
+                        out.push(Effect::Score {
+                            raw: held.raw,
+                            max: held.max,
+                            percent: held.percent,
+                            status: held.status,
+                        });
+                        out.push(Effect::Completion {
+                            status: held.status,
+                        });
+                    } else if self.course.tracking.quiz.is_none()
+                        && self.course.tracking.has_non_quiz_rule()
+                        && !self.st.all_tracking_reported
+                    {
+                        self.st.all_tracking_reported = true;
+                        if !completed_now {
+                            out.push(Effect::Completion {
+                                status: CompletionStatus::Completed,
+                            });
+                        }
+                    }
+                }
             }
         }
     }

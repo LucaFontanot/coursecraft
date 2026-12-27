@@ -5073,6 +5073,7 @@ mod tests {
             quiz: Some(coursecraft_course::QuizTracking {
                 slide: Some("s1".into()),
             }),
+            ..Default::default()
         };
         let after_json = after.to_json().unwrap();
 

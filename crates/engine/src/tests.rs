@@ -14704,10 +14704,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 43_741, "registry golden table byte length");
+    assert_eq!(table.len(), 43_836, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        10113947589320792620,
+        10417175259093693256,
         "registry golden table FNV-1a hash"
     );
 }
@@ -17708,6 +17708,7 @@ fn tr_13_course_set_tracking_sets_clears_and_undoes() {
             quiz: Some(QuizTracking {
                 slide: Some("missing_results".into())
             }),
+            ..Default::default()
         }
     );
 
@@ -17722,6 +17723,7 @@ fn tr_13_course_set_tracking_sets_clears_and_undoes() {
             quiz: Some(QuizTracking {
                 slide: Some("missing_results".into())
             }),
+            ..Default::default()
         }
     );
 
@@ -23288,4 +23290,93 @@ fn m110_s10_the_built_in_packs_are_listed_without_changing_the_course() {
             && p["variants"].as_array().is_some_and(|v| !v.is_empty())
     }));
     assert_eq!(session.course, before);
+}
+
+#[test]
+fn m112_s1_set_tracking_command_undo_redo() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingSettings};
+    let mut s = Session::blank("M112 Tracking");
+    ok(
+        &mut s,
+        "variable.add",
+        json!({ "name": "attested", "value": false }),
+    );
+    let initial = s.course.tracking.clone();
+    assert_eq!(initial, TrackingSettings::default());
+
+    let cond = json!({
+        "compare": { "variable": "attested", "op": "eq", "value": true }
+    });
+    let res = ok(
+        &mut s,
+        "course.set_tracking",
+        json!({
+            "mode": "all",
+            "slides_viewed": { "mode": "percent", "percent": 75 },
+            "quiz": {},
+            "variable": cond
+        }),
+    );
+    assert_eq!(
+        s.course.tracking.mode,
+        coursecraft_course::TrackingMode::All
+    );
+    assert_eq!(
+        s.course.tracking.slides_viewed,
+        Some(SlidesViewedTracking::Percent { percent: 75 })
+    );
+    assert_eq!(s.course.tracking.quiz, Some(QuizTracking { slide: None }));
+    assert!(s.course.tracking.variable.is_some());
+    assert_eq!(res["tracking"]["mode"], json!("all"));
+    assert_eq!(
+        res["tracking"]["slides_viewed"],
+        json!({ "mode": "percent", "percent": 75 })
+    );
+
+    let after = s.course.tracking.clone();
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.course.tracking, initial);
+    ok(&mut s, "edit.redo", json!({}));
+    assert_eq!(s.course.tracking, after);
+
+    // Reject invalid mode and out-of-range percent without mutating state.
+    for bad in [
+        json!({ "mode": "some" }),
+        json!({ "mode": null }),
+        json!({ "slides_viewed": { "mode": "percent", "percent": 0 } }),
+        json!({ "slides_viewed": { "mode": "percent", "percent": 101 } }),
+    ] {
+        let err = s
+            .execute("course.set_tracking", &bad)
+            .expect_err("expected BadParams");
+        assert!(
+            matches!(err, crate::EngineError::BadParams { .. }),
+            "{err:?}"
+        );
+        assert_eq!(s.course.tracking, after);
+    }
+
+    // Invalid variable condition rejected by keep_valid without mutating state.
+    let err = s
+        .execute(
+            "course.set_tracking",
+            &json!({
+                "variable": { "object_state": { "object": "btn", "state": "normal", "is": true } }
+            }),
+        )
+        .expect_err("expected Invalid");
+    assert!(matches!(err, crate::EngineError::Invalid(_)), "{err:?}");
+    assert_eq!(s.course.tracking, after);
+
+    // Clearing variable and returning mode to any works cleanly.
+    ok(
+        &mut s,
+        "course.set_tracking",
+        json!({ "mode": "any", "variable": null }),
+    );
+    assert_eq!(
+        s.course.tracking.mode,
+        coursecraft_course::TrackingMode::Any
+    );
+    assert!(s.course.tracking.variable.is_none());
 }

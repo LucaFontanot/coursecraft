@@ -3,12 +3,12 @@
 use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
-    ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
-    Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, Rect, Slide,
-    SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
-    VariableDef, course_string_locations, find_in_course, normalize_hex, replace_in_target,
-    string_mut,
+    ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Condition, Course, FontFace, FontStyle,
+    Guide, Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object,
+    ObjectKind, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, Rect,
+    Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme,
+    TrackingMode, Value, VariableDef, course_string_locations, find_in_course, normalize_hex,
+    replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -689,14 +689,24 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let map = obj(C, p)?;
     for key in map.keys() {
-        if key != "slides_viewed" && key != "quiz" {
+        if key != "mode" && key != "slides_viewed" && key != "quiz" && key != "variable" {
             return Err(bad(C, format!("unknown parameter `{key}`")));
         }
     }
+    let has_mode = map.contains_key("mode");
     let has_slides = map.contains_key("slides_viewed");
     let has_quiz = map.contains_key("quiz");
-    if !has_slides && !has_quiz {
-        return Err(bad(C, "provide `slides_viewed` and/or `quiz`"));
+    let has_variable = map.contains_key("variable");
+    if !has_mode && !has_slides && !has_quiz && !has_variable {
+        return Err(bad(
+            C,
+            "provide `mode`, `slides_viewed`, `quiz`, and/or `variable`",
+        ));
+    }
+    if let Some(val) = map.get("mode") {
+        let mode: TrackingMode =
+            serde_json::from_value(val.clone()).map_err(|e| bad(C, format!("`mode`: {e}")))?;
+        s.course.tracking.mode = mode;
     }
     if let Some(val) = map.get("slides_viewed") {
         if val.is_null() {
@@ -716,6 +726,11 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
             if matches!(sv, SlidesViewedTracking::AtLeast { count: 0 }) {
                 return Err(bad(C, "`slides_viewed.count` must be at least 1"));
             }
+            if let SlidesViewedTracking::Percent { percent } = sv
+                && (percent == 0 || percent > 100)
+            {
+                return Err(bad(C, "`slides_viewed.percent` must be 1..=100"));
+            }
             s.course.tracking.slides_viewed = Some(sv);
         }
     }
@@ -729,6 +744,15 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
                 validate_id(C, id)?;
             }
             s.course.tracking.quiz = Some(qz);
+        }
+    }
+    if let Some(val) = map.get("variable") {
+        if val.is_null() {
+            s.course.tracking.variable = None;
+        } else {
+            let cond: Condition = serde_json::from_value(val.clone())
+                .map_err(|e| bad(C, format!("`variable`: {e}")))?;
+            s.course.tracking.variable = Some(cond);
         }
     }
     keep_valid(s, was_valid)?;

@@ -13,7 +13,7 @@ use super::questions::Question;
 use super::theme::{
     Color, NamedTextStyle, TextStyle, Theme, deserialize_weight, effective_weight, is_default_theme,
 };
-use super::triggers::Trigger;
+use super::triggers::{Condition, Trigger};
 
 /// Version of the `course.json` schema this build reads and writes.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -649,6 +649,25 @@ pub struct Guide {
     pub at: f32,
 }
 
+/// How enabled course-level completion rules are combined.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackingMode {
+    /// Report completion when any enabled rule is met (default).
+    #[default]
+    Any,
+    /// Report completion only when all enabled rules are met.
+    All,
+}
+
+impl TrackingMode {
+    /// Returns `true` when this is the default (`Any`).
+    #[must_use]
+    pub fn is_any(&self) -> bool {
+        matches!(self, Self::Any)
+    }
+}
+
 /// How slide-viewing completion is measured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
@@ -657,6 +676,8 @@ pub enum SlidesViewedTracking {
     All,
     /// Complete once the learner has entered at least `count` distinct slides in play order (`1..=slide_count`).
     AtLeast { count: u32 },
+    /// Complete once the learner has entered at least `ceil(slide_count * percent / 100)` distinct slides (`1..=100`).
+    Percent { percent: u8 },
 }
 
 /// How quiz-result completion is measured.
@@ -672,24 +693,48 @@ pub struct QuizTracking {
 
 /// Course-level LMS completion tracking options.
 ///
-/// The course reports completion to the LMS when ANY enabled option is met.
-/// Author triggers (`complete_course`, `submit_results`) always keep working.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// The course reports completion to the LMS according to [`TrackingMode`]
+/// (`any` by default, or `all`). Author triggers (`complete_course`,
+/// `submit_results`) always keep working.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackingSettings {
-    /// Complete after viewing all slides or at least N slides. Omitted when disabled.
+    /// How enabled rules combine (`any` by default; omitted when `any`).
+    #[serde(default, skip_serializing_if = "TrackingMode::is_any")]
+    pub mode: TrackingMode,
+    /// Complete after viewing all slides, at least N slides, or a percentage of slides. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slides_viewed: Option<SlidesViewedTracking>,
     /// Complete (passed or failed) from a quiz / results slide on submit. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiz: Option<QuizTracking>,
+    /// Complete when a course-level variable condition evaluates to true. Omitted when disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variable: Option<Condition>,
 }
 
 impl TrackingSettings {
-    /// Returns `true` when neither slides-viewed nor quiz-result tracking is enabled.
+    /// Returns `true` when mode is `Any` and no completion rule is enabled.
     #[must_use]
     pub fn is_default(&self) -> bool {
-        self.slides_viewed.is_none() && self.quiz.is_none()
+        self.mode == TrackingMode::Any
+            && self.slides_viewed.is_none()
+            && self.quiz.is_none()
+            && self.variable.is_none()
+    }
+
+    /// Returns `true` when either `slides_viewed` or `variable` is enabled.
+    #[must_use]
+    pub fn has_non_quiz_rule(&self) -> bool {
+        self.slides_viewed.is_some() || self.variable.is_some()
+    }
+
+    /// Number of enabled completion rules (`slides_viewed`, `quiz`, `variable`).
+    #[must_use]
+    pub fn enabled_rule_count(&self) -> usize {
+        usize::from(self.slides_viewed.is_some())
+            + usize::from(self.quiz.is_some())
+            + usize::from(self.variable.is_some())
     }
 }
 
