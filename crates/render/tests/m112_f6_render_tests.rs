@@ -196,15 +196,14 @@ fn m112_f6_rtl_numbers_keep_minus_in_front_and_render_preview_png() {
         "expected >=3 negative RTL labels, got {checked}"
     );
 
-    // Render slide PNG for visual inspection.
+    // Verify slide PNG renders and encodes cleanly in memory.
     let opts = coursecraft_render::RenderOptions::default();
     let img =
         coursecraft_render::render_slide_rgba(&course, "s1", &opts, &NoMedia).expect("render png");
-    let out_dir = std::path::Path::new(
-        "/Users/aditya/.gemini/antigravity-cli/brain/437ce0bd-3032-4c5d-ac5a-76bfde0a1fb8/scratch",
-    );
-    let _ = std::fs::create_dir_all(out_dir);
-    let png_path = out_dir.join("m112_f6_rtl_charts.png");
     let png_bytes = coursecraft_render::encode_png(&img).expect("encode png");
-    std::fs::write(&png_path, png_bytes).expect("write png");
+    assert!(
+        png_bytes.starts_with(b"\x89PNG\r\n\x1a\n") && png_bytes.len() > 64,
+        "expected non-empty PNG bytes, got {} bytes",
+        png_bytes.len()
+    );
 }

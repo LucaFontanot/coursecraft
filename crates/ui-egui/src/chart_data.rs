@@ -29,6 +29,8 @@ pub struct EditableSeries {
     pub point_colors: Vec<Color>,
     /// Cell text per category; empty string represents `None` (a gap, never `0`).
     pub cells: Vec<String>,
+    /// Per-cell paste rejection flag (kept verbatim until the author edits the cell).
+    pub rejected: Vec<bool>,
 }
 
 /// Result of parsing spreadsheet TSV, CSV, or semicolon-separated text.
@@ -39,6 +41,8 @@ pub struct ParsedGrid {
     pub categories: Vec<String>,
     /// Column-major: `columns[series_idx][cat_idx]`, `""` for gaps.
     pub columns: Vec<Vec<String>>,
+    /// Column-major paste rejection flags matching `columns`.
+    pub rejected: Vec<Vec<bool>>,
     pub truncated_rows: bool,
     pub truncated_cols: bool,
 }
@@ -754,6 +758,7 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
             series_names: Vec::new(),
             categories: Vec::new(),
             columns: Vec::new(),
+            rejected: Vec::new(),
             truncated_rows: false,
             truncated_cols: false,
         };
@@ -768,6 +773,7 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
             series_names: Vec::new(),
             categories: Vec::new(),
             columns: Vec::new(),
+            rejected: Vec::new(),
             truncated_rows: false,
             truncated_cols: false,
         };
@@ -821,6 +827,7 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
 
     let mut categories = Vec::with_capacity(cat_count);
     let mut columns: Vec<Vec<String>> = vec![Vec::with_capacity(cat_count); series_count];
+    let mut rejected: Vec<Vec<bool>> = vec![Vec::with_capacity(cat_count); series_count];
     for r_idx in 0..cat_count {
         let row = rows.get(data_start + r_idx);
         let cat = row
@@ -833,31 +840,25 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
                 .and_then(|r| r.get(s + 1))
                 .map(String::as_str)
                 .unwrap_or("");
-            let cell = if is_gap_token(raw) {
-                String::new()
+            let (cell, is_rejected) = if is_gap_token(raw) {
+                (String::new(), false)
             } else if decimal_comma_mode && (raw.contains(',') || raw.contains('.')) {
                 if let Ok(Some(v)) = parse_chart_number_with_mode(raw, true) {
                     // Normalize decimal-comma cells and dot-grouped integers so
                     // `parse_cell` always reads the exact value.
-                    format_num_for_cell(Some(v))
-                } else if raw.contains('.') && !trim_num_ws(raw).starts_with('=') {
-                    if raw.contains(',') {
-                        // Preserve conflicting mixed-separator cells as invalid (`1.234.56`), never US numbers.
-                        raw.trim().replace(',', ".")
-                    } else if parse_cell(raw).is_ok() {
-                        // In a decimal-comma paste, a dot-only non-grouped value (`12.5`)
-                        // must stay marked invalid instead of being read as a US decimal.
-                        raw.trim().replacen('.', "..", 1)
-                    } else {
-                        raw.trim().to_owned()
-                    }
+                    (format_num_for_cell(Some(v)), false)
                 } else {
-                    raw.trim().to_owned()
+                    // Keep the author's text verbatim and flag it as rejected so it
+                    // stays marked invalid and blocks Apply until edited.
+                    (raw.trim().to_owned(), !trim_num_ws(raw).starts_with('='))
                 }
             } else {
-                raw.trim().to_owned()
+                (raw.trim().to_owned(), false)
             };
             col.push(cell);
+            if let Some(rej_col) = rejected.get_mut(s) {
+                rej_col.push(is_rejected);
+            }
         }
     }
 
@@ -866,8 +867,33 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
         series_names,
         categories,
         columns,
+        rejected,
         truncated_rows,
         truncated_cols,
+    }
+}
+
+/// Format a finite `f64` for a chart cell or axis-bound field, using compact
+/// exact round-trip exponent form for very large or very small magnitudes.
+pub(crate) fn format_chart_f64(v: f64) -> String {
+    if v == 0.0 {
+        "0".to_owned()
+    } else if v.abs() >= 1e15 || v.abs() < 1e-4 {
+        format!("{v:e}")
+    } else {
+        format!("{v}")
+    }
+}
+
+/// Format a finite `f32` for a chart number field, using compact exact
+/// round-trip exponent form for very large or very small magnitudes.
+pub(crate) fn format_chart_f32(v: f32) -> String {
+    if v == 0.0 {
+        "0".to_owned()
+    } else if v.abs() >= 1e7 || v.abs() < 1e-4 {
+        format!("{v:e}")
+    } else {
+        format!("{v}")
     }
 }
 
@@ -878,10 +904,7 @@ fn format_num_for_cell(value: Option<f64>) -> String {
     if !v.is_finite() {
         return String::new();
     }
-    if v == 0.0 {
-        return "0".to_owned();
-    }
-    format!("{v}")
+    format_chart_f64(v)
 }
 
 fn fill_point_colors(point_colors: &mut Vec<Color>, target_len: usize, theme: &Theme) {
@@ -926,6 +949,7 @@ impl ChartDataEditor {
                     color: s.color.clone(),
                     point_colors: s.point_colors.iter().take(cat_len).cloned().collect(),
                     cells,
+                    rejected: vec![false; cat_len],
                 }
             })
             .collect();
@@ -974,12 +998,26 @@ impl ChartDataEditor {
         self.too_long_label_count() == 0
     }
 
-    /// True if every value cell parses as either blank (`None`) or a finite `f64`.
+    /// True if cell `(row, series_idx)` is invalid (rejected on paste or fails [`parse_cell`]).
+    #[must_use]
+    pub fn cell_is_invalid(&self, row: usize, series_idx: usize) -> bool {
+        let Some(ser) = self.series.get(series_idx) else {
+            return false;
+        };
+        if ser.rejected.get(row).copied().unwrap_or(false) {
+            return true;
+        }
+        ser.cells.get(row).is_some_and(|c| parse_cell(c).is_err())
+    }
+
+    /// True if every value cell parses as either blank (`None`) or a finite `f64`
+    /// and is not flagged as rejected on paste.
     #[must_use]
     pub fn all_cells_valid(&self) -> bool {
         self.series
             .iter()
-            .all(|s| s.cells.iter().all(|c| parse_cell(c).is_ok()))
+            .enumerate()
+            .all(|(s_idx, s)| (0..s.cells.len()).all(|r_idx| !self.cell_is_invalid(r_idx, s_idx)))
     }
 
     /// True if both all value cells and all labels are valid for `chart.set_data`.
@@ -993,8 +1031,9 @@ impl ChartDataEditor {
     pub fn invalid_cell_count(&self) -> usize {
         self.series
             .iter()
-            .flat_map(|s| s.cells.iter())
-            .filter(|c| parse_cell(c).is_err())
+            .enumerate()
+            .flat_map(|(s_idx, s)| (0..s.cells.len()).map(move |r_idx| (r_idx, s_idx)))
+            .filter(|&(r_idx, s_idx)| self.cell_is_invalid(r_idx, s_idx))
             .count()
     }
 
@@ -1051,6 +1090,8 @@ impl ChartDataEditor {
             .map(|(i, name)| {
                 let mut cells = parsed.columns.get(i).cloned().unwrap_or_default();
                 cells.resize(cat_len, String::new());
+                let mut rejected = parsed.rejected.get(i).cloned().unwrap_or_default();
+                rejected.resize(cat_len, false);
                 let color = old_colors
                     .get(i)
                     .cloned()
@@ -1073,6 +1114,7 @@ impl ChartDataEditor {
                     color,
                     point_colors,
                     cells,
+                    rejected,
                 }
             })
             .collect();
@@ -1111,6 +1153,8 @@ impl ChartDataEditor {
         self.categories.push(default_category_name(next_idx));
         for s in &mut self.series {
             s.cells.push(String::new());
+            s.rejected.resize(next_idx, false);
+            s.rejected.push(false);
             if !s.point_colors.is_empty() || self.chart_kind.is_pie_like() {
                 fill_point_colors(&mut s.point_colors, next_idx, theme);
                 s.point_colors
@@ -1138,6 +1182,10 @@ impl ChartDataEditor {
         for s in &mut self.series {
             if idx < s.cells.len() {
                 s.cells.remove(idx);
+            }
+            s.rejected.resize(old_len, false);
+            if idx < s.rejected.len() {
+                s.rejected.remove(idx);
             }
             if !s.point_colors.is_empty() {
                 fill_point_colors(&mut s.point_colors, old_len, theme);
@@ -1171,6 +1219,10 @@ impl ChartDataEditor {
             if idx < s.cells.len() && target < s.cells.len() {
                 s.cells.swap(idx, target);
             }
+            s.rejected.resize(len, false);
+            if idx < s.rejected.len() && target < s.rejected.len() {
+                s.rejected.swap(idx, target);
+            }
             if !s.point_colors.is_empty() {
                 fill_point_colors(&mut s.point_colors, len, theme);
                 s.point_colors.swap(idx, target);
@@ -1200,6 +1252,7 @@ impl ChartDataEditor {
             color: chart_default_series_color(theme, next_idx),
             point_colors,
             cells: vec![String::new(); cat_len],
+            rejected: vec![false; cat_len],
         });
         true
     }
@@ -1773,7 +1826,9 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                                     if let Some(cell) = ser.cells.get_mut(r_idx) {
                                         let rect =
                                             cell_rect(data_row, series_x(s_idx), MIN_VAL_COL_W);
-                                        let valid = parse_cell(cell.as_str()).is_ok();
+                                        let rejected_flag =
+                                            ser.rejected.get(r_idx).copied().unwrap_or(false);
+                                        let valid = !rejected_flag && parse_cell(cell.as_str()).is_ok();
                                         let align = if rtl {
                                             egui::Align2::LEFT_CENTER
                                         } else {
@@ -1797,6 +1852,11 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                                                 );
                                                 if resp.changed() {
                                                     state.dirty = true;
+                                                    if let Some(flag) =
+                                                        ser.rejected.get_mut(r_idx)
+                                                    {
+                                                        *flag = false;
+                                                    }
                                                 }
                                                 if pending_focus == Some(field_id) {
                                                     resp.request_focus();
