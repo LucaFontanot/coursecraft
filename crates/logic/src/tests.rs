@@ -22004,19 +22004,18 @@ fn m112_s2_cc1_and_cc2_from_021_still_decode() {
     assert_eq!(from_cc1.held_quiz, None);
     assert!(!from_cc1.all_tracking_reported);
 
-    // 0.21.0 cc2: golden for tr_plain_course(3) at slide 1 with s1 & s2 visited.
+    // 0.21.0 cc2: frozen golden generated at tag v0.21.0 (f70dfcae) for
+    // tr_plain_course(3) at slide 1 with s1 & s2 visited.
+    const CC2_GOLDEN: &str = "cc2:AAAAAAAAAAAAAAAAAAAAAAAAA0YKB5PlnQEDAAAA";
     let c = tr_plain_course(3);
-    let mut p = Player::new(&c).expect("player");
-    p.handle(&Input::Start);
-    p.handle(&Input::Next);
-    let cc2 = encode_suspend(&c, p.state());
-    assert!(cc2.starts_with("cc2:"), "{cc2}");
-    let from_cc2 = decode_suspend(&c, &cc2).expect("decode cc2");
+    let from_cc2 = decode_suspend(&c, CC2_GOLDEN).expect("decode 0.21.0 cc2");
     assert_eq!(from_cc2.slide, 1);
     assert!(from_cc2.visited.contains("s1"));
     assert!(from_cc2.visited.contains("s2"));
+    assert!(!from_cc2.visited.contains("s3"));
     assert_eq!(from_cc2.held_quiz, None);
     assert!(!from_cc2.all_tracking_reported);
+    assert_eq!(encode_suspend(&c, &from_cc2), CC2_GOLDEN);
 }
 
 #[test]
@@ -22163,14 +22162,15 @@ fn m112_s2_cc3_republished_course_keeps_or_drops_held_quiz() {
     assert_eq!(rep_regrade.expect("report").answers_dropped, 1);
     assert!(st_regrade.held_quiz.is_none());
 
-    // 3. Switching away from ALL drops held_quiz, but preserves all_tracking_reported.
+    // 3. Switching away from ALL keeps held_quiz when answers are kept and quiz
+    //    tracking stays enabled, and preserves all_tracking_reported.
     let mut st_rep = p.state().clone();
     st_rep.all_tracking_reported = true;
     let saved_rep = encode_suspend(&a, &st_rep);
     let mut b_any = b_text;
     b_any.tracking.mode = TrackingMode::Any;
     let (st_any, _) = crate::decode_suspend_report(&b_any, &saved_rep).expect("import any");
-    assert!(st_any.held_quiz.is_none());
+    assert_eq!(st_any.held_quiz, st_rep.held_quiz);
     assert!(st_any.all_tracking_reported);
 
     // 4. Hostile cc3: payloads (reserved flag bits, invalid tag, percent > 100, non-zero section 12, trailing byte).
@@ -22924,7 +22924,8 @@ fn m112_s3_cc3_videos_watched_roundtrip_and_compact() {
         "changed video src must reset watched marks on cross-build import"
     );
 
-    // Strict mode (same non-zero build_id) rejects wrong video_layout_key.
+    // Changed video_layout_key resets only that slide's watched marks, even when
+    // build_id is pinned (same non-zero build_id).
     let saved_strict = encode_suspend(&same_layout, p.state());
     let mut changed_src_other_build = changed_src.clone();
     changed_src_other_build.build_id = Some("11111111-2222-3333-4444-555555555555".into());
@@ -22932,20 +22933,22 @@ fn m112_s3_cc3_videos_watched_roundtrip_and_compact() {
         decode_suspend(&changed_src_other_build, &saved_strict),
         Ok(dropped.clone())
     );
-    assert_eq!(
-        decode_suspend(&changed_src, &saved_strict),
-        Err(SuspendError::CorruptData)
-    );
-    // Corrupt one bit of the layout key under same build_id.
+    let strict_changed = decode_suspend(&changed_src, &saved_strict)
+        .expect("changed video layout must not reject progress under pinned build_id");
+    assert!(strict_changed.videos_watched.is_empty());
+    assert_eq!(strict_changed.slide, dropped.slide);
+    assert_eq!(strict_changed.visited, dropped.visited);
+    // Corrupt one bit of the layout key under same build_id: indistinguishable from
+    // a changed video layout, so it resets only that slide's watched marks.
     let mut raw =
         crate::suspend::decode_base64url_for_test(saved_strict.strip_prefix("cc3:").expect("cc3"));
     let len = raw.len();
     raw[len - 3] ^= 0x01; // layout key byte before byte_len=1 and mask=1
     let bad = format!("cc3:{}", crate::suspend::encode_base64url_for_test(&raw));
-    assert_eq!(
-        decode_suspend(&same_layout, &bad),
-        Err(SuspendError::CorruptData)
-    );
+    let strict_bad_key =
+        decode_suspend(&same_layout, &bad).expect("mismatched layout key resets slide only");
+    assert!(strict_bad_key.videos_watched.is_empty());
+    assert_eq!(strict_bad_key.visited, strict_changed.visited);
 
     // 4. 100 video slides stay well under SCORM 1.2's 4,096 char limit.
     let slides: Vec<serde_json::Value> = (0..100)
@@ -22989,4 +22992,644 @@ fn m112_s3_cc3_videos_watched_roundtrip_and_compact() {
     );
     let big_decoded = decode_suspend(&big, &big_saved).expect("decode 100 video slides");
     assert_eq!(big_decoded.videos_watched.len(), 100);
+}
+
+#[test]
+fn m112_f1_1_republish_all_to_any_releases_held_pass() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut a = tr_quiz_course(80, 1, false);
+    a.build_id = Some("11111111-1111-4111-8111-111111111111".into());
+    a.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"outro","title":"Outro","duration_ms":1000}"#)
+            .expect("outro"),
+    );
+    a.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        variable: None,
+    };
+
+    let mut p = Player::new(&a).expect("player a");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx_hold = p.handle(&click("submit-q2"));
+    assert!(has(
+        &fx_hold,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Incomplete,
+        }
+    ));
+    assert!(
+        !fx_hold
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. }))
+    );
+    let saved = encode_suspend(&a, p.state());
+    assert!(saved.starts_with(crate::SUSPEND_PREFIX_V3));
+
+    // Republish changing mode: "all" -> "any" (different build_id, same questions).
+    let mut b = a.clone();
+    b.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    b.tracking.mode = TrackingMode::Any;
+
+    let (decoded, report) = crate::decode_suspend_report(&b, &saved).expect("import all->any");
+    assert_eq!(report.expect("report").answers_dropped, 0);
+    assert_eq!(
+        decoded.held_quiz.map(|h| (h.percent, h.status)),
+        Some((100, CompletionStatus::Passed))
+    );
+
+    let mut pb = Player::resume(&b, decoded).expect("resume b");
+    assert_eq!(
+        pb.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Held(CompletionStatus::Passed))
+    );
+    let fx_start = pb.handle(&Input::Start);
+    assert!(has(
+        &fx_start,
+        &Effect::Score {
+            raw: 20,
+            max: 20,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        }
+    ));
+    assert!(has(
+        &fx_start,
+        &Effect::Completion {
+            status: CompletionStatus::Passed,
+        }
+    ));
+    assert_eq!(pb.state().held_quiz, None);
+    assert_eq!(
+        pb.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+    // Relaunching after release does not emit a duplicate.
+    let saved_after = encode_suspend(&b, pb.state());
+    let decoded_after = decode_suspend(&b, &saved_after).expect("decode after release");
+    let mut pb2 = Player::resume(&b, decoded_after).expect("resume b2");
+    let fx_start2 = pb2.handle(&Input::Start);
+    assert!(
+        !fx_start2
+            .iter()
+            .any(|e| matches!(e, Effect::Score { .. } | Effect::Completion { .. })),
+        "unexpected duplicate after release: {fx_start2:?}"
+    );
+}
+
+#[test]
+fn m112_f1_2_pinned_build_mode_change_keeps_progress() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut a = tr_quiz_course(80, 1, false);
+    a.build_id = Some("release-pinned-1".into());
+    a.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"outro","title":"Outro","duration_ms":1000}"#)
+            .expect("outro"),
+    );
+    a.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        variable: None,
+    };
+
+    let mut p = Player::new(&a).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    let saved = encode_suspend(&a, p.state());
+
+    // Same pinned build_id, mode changed from ALL -> ANY.
+    let mut b = a;
+    b.tracking.mode = TrackingMode::Any;
+    let decoded = decode_suspend(&b, &saved)
+        .expect("pinned build_id must never reject progress on mode change");
+    assert_eq!(decoded.slide, 1);
+    assert!(decoded.visited.contains("q1"));
+    assert!(decoded.visited.contains("q2"));
+    assert_eq!(decoded.answers.len(), 2);
+    assert_eq!(
+        decoded.held_quiz.map(|h| h.status),
+        Some(CompletionStatus::Passed)
+    );
+    let mut pb = Player::resume(&b, decoded).expect("resume");
+    let fx = pb.handle(&Input::Start);
+    assert!(has(
+        &fx,
+        &Effect::Completion {
+            status: CompletionStatus::Passed,
+        }
+    ));
+}
+
+#[test]
+fn m112_f1_3_all_non_quiz_looser_republish_completes() {
+    use coursecraft_course::{
+        CmpOp, Condition, SlidesViewedTracking, TrackingMode, TrackingSettings, Value, ValueSource,
+        VariableDef,
+    };
+
+    let mut a = tr_plain_course(3);
+    a.build_id = Some("11111111-1111-4111-8111-111111111111".into());
+    a.variables.push(VariableDef {
+        name: "done".into(),
+        value: Value::Bool(false),
+    });
+    a.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None,
+        variable: Some(Condition::Compare {
+            variable: "done".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        }),
+    };
+
+    let mut p = Player::new(&a).expect("player a");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next); // visits s1, s2 (s3 unvisited)
+    let mut st = p.state().clone();
+    st.variables.insert("done".into(), Value::Bool(true));
+    assert!(!st.all_tracking_reported);
+    let saved = encode_suspend(&a, &st);
+    assert!(saved.starts_with(crate::SUSPEND_PREFIX)); // cc2:
+
+    // Republish removing s3 so slides_viewed: All is now already met.
+    let mut b = a.clone();
+    b.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    b.scenes[0].slides.pop();
+    let (decoded, _) = crate::decode_suspend_report(&b, &saved).expect("import looser all");
+    assert!(!decoded.all_tracking_reported);
+
+    let mut pb = Player::resume(&b, decoded).expect("resume b");
+    assert!(
+        !pb.state().all_tracking_reported,
+        "ALL mode must not seed all_tracking_reported on resume"
+    );
+    let fx = pb.handle(&Input::Start);
+    assert!(
+        has(
+            &fx,
+            &Effect::Completion {
+                status: CompletionStatus::Completed,
+            }
+        ),
+        "expected completion on Start after looser republish: {fx:?}"
+    );
+    assert!(pb.state().all_tracking_reported);
+
+    // Relaunching with persisted all_tracking_reported emits no duplicate.
+    let saved_done = encode_suspend(&b, pb.state());
+    assert!(saved_done.starts_with(crate::SUSPEND_PREFIX_V3));
+    let decoded_done = decode_suspend(&b, &saved_done).expect("decode done");
+    let mut pb2 = Player::resume(&b, decoded_done).expect("resume done");
+    let fx2 = pb2.handle(&Input::Start);
+    assert!(
+        !fx2.iter().any(|e| matches!(e, Effect::Completion { .. })),
+        "no duplicate after all_tracking_reported persisted: {fx2:?}"
+    );
+}
+
+#[test]
+fn m112_f1_3_any_looser_republish_completes() {
+    use coursecraft_course::{SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut a = tr_plain_course(3);
+    a.build_id = Some("11111111-1111-4111-8111-111111111111".into());
+    a.tracking = TrackingSettings {
+        mode: TrackingMode::Any,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None,
+        variable: None,
+    };
+
+    let mut p = Player::new(&a).expect("player a");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next); // s1, s2 visited -> incomplete
+    let saved = encode_suspend(&a, p.state());
+
+    // Same build relaunch with all slides already met still seeds to avoid duplicate.
+    let mut p_full = p;
+    p_full.handle(&Input::Next); // s3 visited -> completes
+    let saved_full = encode_suspend(&a, p_full.state());
+    let decoded_same = decode_suspend(&a, &saved_full).expect("decode same");
+    let mut same = Player::resume(&a, decoded_same).expect("resume same");
+    let fx_same = same.handle(&Input::Start);
+    assert!(
+        !fx_same
+            .iter()
+            .any(|e| matches!(e, Effect::Completion { .. })),
+        "same-build already-completed ANY course must not duplicate: {fx_same:?}"
+    );
+
+    // Republish removing s3 -> learner's saved s1,s2 now satisfies looser rule.
+    let mut b = a;
+    b.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    b.scenes[0].slides.pop();
+    let (decoded_import, _) = crate::decode_suspend_report(&b, &saved).expect("import looser any");
+    assert!(decoded_import.suspend_imported);
+    let mut pb = Player::resume(&b, decoded_import).expect("resume imported");
+    let fx_import = pb.handle(&Input::Start);
+    assert!(
+        has(
+            &fx_import,
+            &Effect::Completion {
+                status: CompletionStatus::Completed,
+            }
+        ),
+        "looser ANY republish must complete on Start: {fx_import:?}"
+    );
+}
+
+#[test]
+fn m112_f1_4_all_quiz_tracking_off_failed_submit_still_completes() {
+    use coursecraft_course::{SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    // Case A: failed SubmitResults held while outro is unvisited -> entering outro
+    // emits Score(Failed), Completion(Failed), AND Completion(Completed).
+    let mut c = tr_quiz_course(80, 1, true);
+    c.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"outro","title":"Outro","duration_ms":1000}"#)
+            .expect("outro"),
+    );
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None, // quiz tracking OFF
+        variable: None,
+    };
+
+    let mut p = Player::new(&c).expect("player a");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q2"));
+    p.handle(&Input::Next); // enters results -> SubmitResults (0% Failed) held
+    let fx_outro = p.handle(&Input::Next); // enters outro -> slides_viewed met
+    assert!(has(
+        &fx_outro,
+        &Effect::Score {
+            raw: 0,
+            max: 20,
+            percent: 0,
+            status: CompletionStatus::Failed,
+        }
+    ));
+    assert!(has(
+        &fx_outro,
+        &Effect::Completion {
+            status: CompletionStatus::Failed,
+        }
+    ));
+    assert!(has(
+        &fx_outro,
+        &Effect::Completion {
+            status: CompletionStatus::Completed,
+        }
+    ));
+    assert!(p.state().all_tracking_reported);
+
+    // Case B: immediate release branch of results() when non-quiz rules are already met.
+    let mut c2 = tr_quiz_course(80, 1, true);
+    c2.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None, // quiz tracking OFF
+        variable: None,
+    };
+    let mut p2 = Player::new(&c2).expect("player b");
+    p2.handle(&Input::Start);
+    p2.handle(&Input::SelectChoice { choice: "b".into() });
+    p2.handle(&click("submit-q1"));
+    p2.handle(&Input::Next);
+    p2.handle(&Input::SelectChoice { choice: "b".into() });
+    p2.handle(&click("submit-q2"));
+    // Entering results (last slide) satisfies slides_viewed AND runs SubmitResults (Failed).
+    let fx_res = p2.handle(&Input::Next);
+    assert!(has(
+        &fx_res,
+        &Effect::Score {
+            raw: 0,
+            max: 20,
+            percent: 0,
+            status: CompletionStatus::Failed,
+        }
+    ));
+    assert!(has(
+        &fx_res,
+        &Effect::Completion {
+            status: CompletionStatus::Failed,
+        }
+    ));
+    assert!(
+        has(
+            &fx_res,
+            &Effect::Completion {
+                status: CompletionStatus::Completed,
+            }
+        ),
+        "immediate failed SubmitResults with quiz tracking off must not suppress Completed: {fx_res:?}"
+    );
+    assert!(p2.state().all_tracking_reported);
+}
+
+#[test]
+fn m112_f1_5_resume_trusted_in_review_and_fresh_state_not_seeded() {
+    use coursecraft_course::{
+        CmpOp, Condition, TrackingMode, TrackingSettings, Value, ValueSource, VariableDef,
+    };
+
+    // 1. Fresh, never-started state with variable initially true is NOT seeded.
+    let mut c = tr_plain_course(2);
+    c.variables.push(VariableDef {
+        name: "ready".into(),
+        value: Value::Bool(true),
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::Any,
+        slides_viewed: None,
+        quiz: None,
+        variable: Some(Condition::Compare {
+            variable: "ready".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        }),
+    };
+    let fresh = Player::new(&c).expect("fresh").into_state();
+    let mut resumed_fresh = Player::resume(&c, fresh).expect("resume fresh");
+    assert!(!resumed_fresh.state().variable_tracking_reported);
+    let fx_fresh = resumed_fresh.handle(&Input::Start);
+    assert!(has(
+        &fx_fresh,
+        &Effect::Completion {
+            status: CompletionStatus::Completed,
+        }
+    ));
+
+    // 2. Live resume_trusted while reviewing_from is set does NOT seed variable_tracking_reported.
+    let mut r = tr_quiz_course(80, 1, false);
+    r.variables.push(VariableDef {
+        name: "done".into(),
+        value: Value::Bool(false),
+    });
+    r.scenes[0].slides[0]
+        .objects
+        .push(tr_button("btn-done", "Done"));
+    r.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-done".into(),
+        },
+        action: Action::SetVariable {
+            variable: "done".into(),
+            op: coursecraft_course::VarOp::Assign,
+            value: Some(ValueSource::Constant(Value::Bool(true))),
+        },
+        condition: None,
+        disabled: false,
+    });
+    r.tracking = TrackingSettings {
+        mode: TrackingMode::Any,
+        slides_viewed: None,
+        quiz: None,
+        variable: Some(Condition::Compare {
+            variable: "done".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        }),
+    };
+    let mut p = Player::new(&r).expect("player");
+    let plan = p.play_plan();
+    p.handle(&Input::Start);
+    let mut st = p.into_state();
+    st.started = true;
+    st.reviewing_from = Some("results".into());
+    st.variables.insert("done".into(), Value::Bool(true));
+    let mut in_review = Player::resume_trusted(&r, st, &plan).expect("resume_trusted review");
+    assert!(
+        !in_review.state().variable_tracking_reported,
+        "resume_trusted in review must not seed variable_tracking_reported"
+    );
+    let fx_exit = in_review.handle(&Input::ExitReview);
+    assert!(
+        has(
+            &fx_exit,
+            &Effect::Completion {
+                status: CompletionStatus::Completed,
+            }
+        ),
+        "exiting review must report completion met during review: {fx_exit:?}"
+    );
+}
+
+#[test]
+fn m112_f1_8_cc3_rejects_held_tag_incomplete() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings};
+
+    let mut c = tr_quiz_course(80, 1, false);
+    c.scenes[0].slides.push(
+        serde_json::from_str(r#"{"id":"outro","title":"Outro","duration_ms":1000}"#)
+            .expect("outro"),
+    );
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: None,
+    };
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    p.handle(&Input::Next); // holds Passed(100)
+    let saved = encode_suspend(&c, p.state());
+    let mut raw =
+        crate::suspend::decode_base64url_for_test(saved.strip_prefix("cc3:").expect("cc3"));
+    let flags_idx = raw.len() - 5; // flags + raw + max + percent + videos_count=0
+    raw[flags_idx] = 4 << 1; // hostile held_tag = 4 (Incomplete)
+    let hostile = format!("cc3:{}", crate::suspend::encode_base64url_for_test(&raw));
+    assert_eq!(decode_suspend(&c, &hostile), Err(SuspendError::CorruptData));
+}
+
+#[test]
+fn m112_f1_9_held_release_never_downgrades_last_reported_quiz_status() {
+    use coursecraft_course::{
+        CmpOp, Condition, QuizTracking, TrackingMode, TrackingSettings, Value, ValueSource,
+        VariableDef,
+    };
+
+    let mut c = tr_quiz_course(80, 1, true);
+    c.variables.push(VariableDef {
+        name: "ready".into(),
+        value: Value::Bool(true),
+    });
+    c.scenes[0].slides[2]
+        .objects
+        .push(tr_button("btn-retry", "Retry"));
+    c.scenes[0].slides[2].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-retry".into(),
+        },
+        action: Action::RetryQuiz,
+        condition: None,
+        disabled: false,
+    });
+    c.scenes[0].slides[0]
+        .objects
+        .push(tr_button("btn-unready", "Unready"));
+    c.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-unready".into(),
+        },
+        action: Action::SetVariable {
+            variable: "ready".into(),
+            op: coursecraft_course::VarOp::Assign,
+            value: Some(ValueSource::Constant(Value::Bool(false))),
+        },
+        condition: None,
+        disabled: false,
+    });
+    c.scenes[0].slides[2]
+        .objects
+        .push(tr_button("btn-ready", "Ready"));
+    c.scenes[0].slides[2].triggers.push(Trigger {
+        when: Event::Click {
+            object: "btn-ready".into(),
+        },
+        action: Action::SetVariable {
+            variable: "ready".into(),
+            op: coursecraft_course::VarOp::Assign,
+            value: Some(ValueSource::Constant(Value::Bool(true))),
+        },
+        condition: None,
+        disabled: false,
+    });
+    c.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: None,
+        quiz: Some(QuizTracking {
+            slide: Some("results".into()),
+        }),
+        variable: Some(Condition::Compare {
+            variable: "ready".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        }),
+    };
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&click("submit-q2"));
+    p.handle(&Input::Next); // ready == true -> reports Passed
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Reported(CompletionStatus::Passed))
+    );
+
+    // Retry, turn ready off, fail, enter results (holds Failed), turn ready back on.
+    p.handle(&click("btn-retry"));
+    p.handle(&click("btn-unready"));
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q1"));
+    p.handle(&Input::Next);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit-q2"));
+    p.handle(&Input::Next); // holds Failed
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Held(CompletionStatus::Failed))
+    );
+    p.handle(&click("btn-ready")); // releases Failed
+    assert_eq!(
+        p.tracking_status().quiz,
+        Some(crate::QuizRuleStatus::Reported(CompletionStatus::Passed)),
+        "last_reported_quiz_status must not downgrade from Passed to Failed"
+    );
+}
+
+#[test]
+fn m112_f1_extra_pinned_build_video_layout_resets_only_slide_watched() {
+    let mut c = m112_s3_video_course(serde_json::json!({
+        "id": "v1",
+        "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+    }));
+    c.build_id = Some("pinned-video-build".into());
+    c.scenes[0].slides[1].objects.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "v2",
+            "kind": { "type": "video", "src": "assets/v2.mp4", "autoplay": true },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        }))
+        .expect("v2"),
+    );
+    c.variables.push(coursecraft_course::VariableDef {
+        name: "note".into(),
+        value: Value::Text("keep".into()),
+    });
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let mut st = p.state().clone();
+    st.visited.insert("s2".into());
+    st.slide = 1;
+    st.variables
+        .insert("note".into(), Value::Text("saved".into()));
+    st.videos_watched
+        .entry("s1".into())
+        .or_default()
+        .insert("v1".into());
+    st.videos_watched
+        .entry("s2".into())
+        .or_default()
+        .insert("v2".into());
+    let saved = encode_suspend(&c, &st);
+
+    // Same pinned build_id, only s1's video src changed.
+    let mut c_changed = c;
+    if let coursecraft_course::ObjectKind::Video { src, .. } =
+        &mut c_changed.scenes[0].slides[0].objects[0].kind
+    {
+        *src = "assets/v1-replaced.mp4".into();
+    }
+    let decoded = decode_suspend(&c_changed, &saved)
+        .expect("changed video layout under pinned build must keep other progress");
+    assert_eq!(decoded.slide, 1);
+    assert!(decoded.visited.contains("s1"));
+    assert!(decoded.visited.contains("s2"));
+    assert_eq!(
+        decoded.variables.get("note"),
+        Some(&Value::Text("saved".into()))
+    );
+    assert!(!decoded.videos_watched.contains_key("s1"));
+    assert!(
+        decoded
+            .videos_watched
+            .get("s2")
+            .is_some_and(|set| set.contains("v2"))
+    );
 }

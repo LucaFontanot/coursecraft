@@ -779,7 +779,7 @@ impl Course {
     /// otherwise.
     #[must_use]
     pub fn cmi5_move_on_and_mastery(&self) -> (&'static str, Option<u8>) {
-        if self.tracking.is_default() {
+        if self.tracking.enabled_rule_count() == 0 {
             return ("Auto", self.quiz.map(|q| q.passing_percent));
         }
         if self.tracking.quiz.is_none() {

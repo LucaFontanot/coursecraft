@@ -368,29 +368,136 @@ fn m52_b08_superseded_failed_retry_resets_retried_for_newer_report() {
 
 #[test]
 fn m112_s2_lti_reporter_updates_held_score_and_upgrades_on_release() {
-    let mut reporter = LtiReporter::new();
-    // Held 40% incomplete -> queued and sent.
-    reporter.record(&[score(40, CompletionStatus::Incomplete)]);
-    let r1 = reporter.take_pending().expect("40 incomplete");
-    assert_eq!(r1.json_body(), r#"{"percent":40,"status":"incomplete"}"#);
-    reporter.mark_sent();
+    use coursecraft_course::Course;
+    use coursecraft_logic::{Input, Player};
 
-    // Identical held (40%, incomplete) is deduplicated.
-    reporter.record(&[score(40, CompletionStatus::Incomplete)]);
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "lti-all",
+            "title": "LTI ALL",
+            "slide_size": { "w": 1280, "h": 720 },
+            "quiz": { "passing_percent": 80 },
+            "tracking": {
+                "mode": "all",
+                "slides_viewed": { "mode": "all" },
+                "quiz": {}
+            },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [
+                    {
+                        "id": "q1",
+                        "title": "Q1",
+                        "duration_ms": 5000,
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick a",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B" }
+                            ],
+                            "points": 10,
+                            "attempts": 2
+                        },
+                        "objects": [{
+                            "id": "sub",
+                            "kind": { "type": "button", "label": "Submit" },
+                            "frame": { "x": 10, "y": 10, "w": 100, "h": 40 }
+                        }],
+                        "triggers": [{
+                            "when": { "event": "click", "object": "sub" },
+                            "action": { "action": "submit_question" }
+                        }]
+                    },
+                    {
+                        "id": "outro",
+                        "title": "Outro",
+                        "duration_ms": 5000,
+                        "objects": [{
+                            "id": "btn-res",
+                            "kind": { "type": "button", "label": "Submit Results" },
+                            "frame": { "x": 10, "y": 10, "w": 100, "h": 40 }
+                        }],
+                        "triggers": [{
+                            "when": { "event": "click", "object": "btn-res" },
+                            "action": { "action": "submit_results" }
+                        }]
+                    },
+                    {
+                        "id": "end",
+                        "title": "End",
+                        "duration_ms": 5000
+                    }
+                ]
+            }]
+        }"#,
+    )
+    .expect("course");
+
+    let mut player = Player::new(&course).expect("player");
+    let mut reporter = LtiReporter::new();
+    reporter.record(&player.handle(&Input::Start));
     assert!(reporter.take_pending().is_none());
 
-    // Different held (90%, incomplete) updates the sent incomplete score.
-    reporter.record(&[score(90, CompletionStatus::Incomplete)]);
-    let r2 = reporter.take_pending().expect("90 incomplete");
-    assert_eq!(r2.json_body(), r#"{"percent":90,"status":"incomplete"}"#);
+    // Fail first attempt on q1 and submit results on outro while end is unvisited -> held 0% incomplete.
+    player.handle(&Input::SelectChoice { choice: "b".into() });
+    player.handle(&Input::Click {
+        object: "sub".into(),
+    });
+    player.handle(&Input::Next);
+    let fx_hold1 = player.handle(&Input::Click {
+        object: "btn-res".into(),
+    });
+    reporter.record(&fx_hold1);
+    let r1 = reporter.take_pending().expect("0 incomplete");
+    assert_eq!(r1.json_body(), r#"{"percent":0,"status":"incomplete"}"#);
     reporter.mark_sent();
 
-    // Released Passed(90%) upgrades to passed.
-    reporter.record(&[
-        score(90, CompletionStatus::Passed),
-        completion(CompletionStatus::Passed),
-    ]);
-    let r3 = reporter.take_pending().expect("90 passed");
-    assert_eq!(r3.json_body(), r#"{"percent":90,"status":"passed"}"#);
+    // Identical held score is deduplicated.
+    reporter.record(&fx_hold1);
+    assert!(reporter.take_pending().is_none());
+
+    // Retry q1 correctly and submit results again while end is unvisited -> updated 100% incomplete.
+    player.handle(&Input::Previous);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    player.handle(&Input::Click {
+        object: "sub".into(),
+    });
+    player.handle(&Input::Next);
+    let fx_hold2 = player.handle(&Input::Click {
+        object: "btn-res".into(),
+    });
+    reporter.record(&fx_hold2);
+    let r2 = reporter.take_pending().expect("100 incomplete");
+    assert_eq!(r2.json_body(), r#"{"percent":100,"status":"incomplete"}"#);
     reporter.mark_sent();
+
+    // Visit end -> releases Passed(100%).
+    let fx_rel = player.handle(&Input::Next);
+    reporter.record(&fx_rel);
+    let r3 = reporter.take_pending().expect("100 passed");
+    assert_eq!(r3.json_body(), r#"{"percent":100,"status":"passed"}"#);
+    reporter.mark_sent();
+}
+
+#[test]
+fn m112_f1_3_lti_no_duplicate_or_lower_status() {
+    let mut reporter = LtiReporter::new();
+    reporter.record(&[completion(CompletionStatus::Completed)]);
+    let first = reporter.take_pending().expect("completed");
+    assert_eq!(
+        first.json_body(),
+        r#"{"percent":null,"status":"completed"}"#
+    );
+    reporter.mark_sent();
+
+    // Duplicate Completed or lower Incomplete / Failed must not queue again.
+    reporter.record(&[completion(CompletionStatus::Completed)]);
+    assert!(reporter.take_pending().is_none());
+    reporter.record(&[completion(CompletionStatus::Incomplete)]);
+    assert!(reporter.take_pending().is_none());
+    reporter.record(&[score(20, CompletionStatus::Failed)]);
+    assert!(reporter.take_pending().is_none());
 }

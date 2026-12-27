@@ -14289,3 +14289,19 @@ fn m112_s3_videos_watched_warns_on_unstartable_video() {
             .any(|i| i.message.contains("cannot be started"))
     );
 }
+
+#[test]
+fn m112_f1_10_cmi5_all_zero_rules_keeps_mastery_score() {
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.quiz = Some(crate::QuizSettings {
+        passing_percent: 80,
+    });
+    c.tracking = crate::TrackingSettings {
+        mode: crate::TrackingMode::All,
+        slides_viewed: None,
+        quiz: None,
+        variable: None,
+    };
+    assert_eq!(c.tracking.enabled_rule_count(), 0);
+    assert_eq!(c.cmi5_move_on_and_mastery(), ("Auto", Some(80)));
+}

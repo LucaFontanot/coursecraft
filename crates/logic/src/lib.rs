@@ -1613,6 +1613,10 @@ pub struct PlayerState {
     /// Runtime-only: `slide_id -> set of video object ids that failed to load/decode`.
     #[serde(skip)]
     pub video_guard_failed: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: true when this state was decoded by importing suspend data
+    /// from another build of the course (different `build_id`). Never serialized.
+    #[serde(skip)]
+    pub suspend_imported: bool,
 }
 
 /// A quiz result waiting for other `tracking.mode = all` rules to be met.
@@ -2141,8 +2145,10 @@ impl<'c> Player<'c> {
                     .collect();
             p.st.timeline_completed.extend(earlier);
         }
-        match p.course.tracking.mode {
-            coursecraft_course::TrackingMode::Any => {
+        if !p.st.started && p.st.reviewing_from.is_none() && !p.st.visited.is_empty() {
+            if !p.st.suspend_imported
+                && p.course.tracking.mode == coursecraft_course::TrackingMode::Any
+            {
                 if let Some(threshold) = p.slides_viewed_threshold()
                     && p.visited_play_slides() >= threshold
                 {
@@ -2152,29 +2158,20 @@ impl<'c> Player<'c> {
                     p.st.variable_tracking_reported = true;
                 }
             }
-            coursecraft_course::TrackingMode::All => {
-                if p.st.held_quiz.is_none()
-                    && p.course.tracking.quiz.is_none()
-                    && p.course.tracking.has_non_quiz_rule()
-                    && p.non_quiz_all_rules_met()
-                {
-                    p.st.all_tracking_reported = true;
-                }
+            if p.st.held_quiz.is_none()
+                && p.st.quiz_attempts > 0
+                && p.st.last_reported_quiz_status.is_none()
+                && (p.course.tracking.mode != coursecraft_course::TrackingMode::All
+                    || p.st.all_tracking_reported)
+            {
+                let percent = u8::try_from(p.score_percent()).unwrap_or(100);
+                let status = match p.course.quiz {
+                    Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+                    Some(_) => CompletionStatus::Failed,
+                    None => CompletionStatus::Completed,
+                };
+                p.st.last_reported_quiz_status = Some(status);
             }
-        }
-        if p.st.held_quiz.is_none()
-            && p.st.quiz_attempts > 0
-            && p.st.last_reported_quiz_status.is_none()
-            && (p.course.tracking.mode != coursecraft_course::TrackingMode::All
-                || p.st.all_tracking_reported)
-        {
-            let percent = u8::try_from(p.score_percent()).unwrap_or(100);
-            let status = match p.course.quiz {
-                Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
-                Some(_) => CompletionStatus::Failed,
-                None => CompletionStatus::Completed,
-            };
-            p.st.last_reported_quiz_status = Some(status);
         }
         p.refresh_slide_cache();
         Ok(p)

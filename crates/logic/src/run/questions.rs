@@ -688,7 +688,7 @@ impl<'c> Player<'c> {
                 _ => (raw_u32, max_u32, percent, status),
             };
             if self.course.tracking.mode == coursecraft_course::TrackingMode::All
-                && self.course.tracking.enabled_rule_count() > 0
+                && self.course.tracking.quiz.is_some()
             {
                 self.st.all_tracking_reported = true;
             }

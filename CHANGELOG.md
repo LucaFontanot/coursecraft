@@ -7,6 +7,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - Completion rules can now combine with ANY or ALL, count a percentage of slides viewed, and test a course-level variable condition; under ALL, quiz outcomes are held until all other enabled rules are met.
 - Held quiz outcomes and ALL-mode completion state now persist in `cc3:` suspend data (while courses without them keep writing `cc2:`) and report safely across SCORM 1.2, SCORM 2004, cmi5 (`CompletedAndPassed`), xAPI, LTI 1.3 (`InProgress`/`Pending`), and the Preview LMS panel without finishing early or losing a held pass.
 - Added the `videos_watched` Next rule in the course model, validation, runtime (tracking contiguous playthrough across trims, cuts, speed, stalls, and revisits while unlocking on failed or unreachable videos), `cc3:` suspend data, and LMS suspend flushing.
+- Fixed completion-rule edge cases across republishes and LMS reporting: held quiz results survive switching away from ALL mode and are never rejected for mode mismatches, looser republished rules complete on resume without duplicating finished LMS statuses, quiz tracking off no longer lets a failed `submit_results` suppress non-quiz completion, review mode and fresh states are never silenced by resume seeding, `held_quiz` status stays monotonic on release, invalid `held_tag = 4` is rejected, zero-rule ALL mode keeps cmi5 mastery metadata, and a changed video layout resets only that slide's watched marks even when `build_id` is pinned.
 
 ## 0.21.0
 

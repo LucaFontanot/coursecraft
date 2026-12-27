@@ -442,19 +442,22 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         }
     }
 
-    let is_v3 = st.held_quiz.is_some() || st.all_tracking_reported || !watched_entries.is_empty();
+    let held = st
+        .held_quiz
+        .filter(|h| !matches!(h.status, CompletionStatus::Incomplete));
+    let is_v3 = held.is_some() || st.all_tracking_reported || !watched_entries.is_empty();
     if is_v3 {
         // Section 11: tracking flags + optional held quiz.
-        let held_tag: u8 = match st.held_quiz.map(|h| h.status) {
+        let held_tag: u8 = match held.map(|h| h.status) {
             None => 0,
             Some(CompletionStatus::Passed) => 1,
             Some(CompletionStatus::Failed) => 2,
             Some(CompletionStatus::Completed) => 3,
-            Some(CompletionStatus::Incomplete) => 4,
+            Some(CompletionStatus::Incomplete) => 0,
         };
         let flags = u8::from(st.all_tracking_reported) | (held_tag << 1);
         buf.push(flags);
-        if let Some(held) = st.held_quiz {
+        if let Some(held) = held {
             encode_varint(u64::from(held.raw), &mut buf);
             encode_varint(u64::from(held.max), &mut buf);
             encode_varint(u64::from(held.percent.min(100)), &mut buf);
@@ -633,7 +636,6 @@ fn read_saved(raw: &[u8], is_v3: bool) -> Result<Saved, SuspendError> {
             1 => Some(CompletionStatus::Passed),
             2 => Some(CompletionStatus::Failed),
             3 => Some(CompletionStatus::Completed),
-            4 => Some(CompletionStatus::Incomplete),
             _ => return Err(SuspendError::CorruptData),
         };
         let held = match held_status {
@@ -835,11 +837,10 @@ pub(super) fn decode(
         }
     }
 
-    if strict && saved.held_quiz.is_some() && course.tracking.mode != TrackingMode::All {
-        return Err(SuspendError::CorruptData);
-    }
     st.all_tracking_reported = saved.all_tracking_reported;
-    if course.tracking.mode == TrackingMode::All && report.answers_dropped == 0 {
+    if report.answers_dropped == 0
+        && (course.tracking.mode == TrackingMode::All || course.tracking.quiz.is_some())
+    {
         st.held_quiz = saved.held_quiz;
     }
 
@@ -848,9 +849,6 @@ pub(super) fn decode(
             continue;
         };
         if video_layout_key(slide) != key {
-            if strict {
-                return Err(SuspendError::CorruptData);
-            }
             continue;
         }
         let videos: Vec<&str> = slide_objects(slide)
@@ -886,6 +884,7 @@ pub(super) fn decode(
     super::restore_freeform_feedback(&slides, &mut st);
 
     let report = (!same_build).then_some(report);
+    st.suspend_imported = !same_build;
     Ok((st, report))
 }
 

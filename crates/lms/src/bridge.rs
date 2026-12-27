@@ -1030,10 +1030,16 @@ impl LmsBridge {
         }
         let downgrade = match self.mapping.standard {
             Standard::Scorm12 => {
-                scorm12_rank(map_status(status, self.lms_status), self.lms_status)
-                    < self.scorm12_rank
+                let rank = scorm12_rank(map_status(status, self.lms_status), self.lms_status);
+                rank < self.scorm12_rank || (self.completed && rank == self.scorm12_rank)
             }
-            Standard::Scorm2004 => self.ever_completed && status == CompletionStatus::Incomplete,
+            Standard::Scorm2004 => {
+                self.ever_completed
+                    && matches!(
+                        status,
+                        CompletionStatus::Incomplete | CompletionStatus::Completed
+                    )
+            }
         };
         if downgrade {
             return;

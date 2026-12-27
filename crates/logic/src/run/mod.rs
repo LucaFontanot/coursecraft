@@ -1073,6 +1073,33 @@ impl<'c> Player<'c> {
         self.jump(&SlideTarget::Id(slide.to_owned()), q, out);
     }
 
+    fn release_held_quiz(&mut self, out: &mut Vec<Effect>) -> bool {
+        let Some(held) = self.st.held_quiz.take() else {
+            return false;
+        };
+        if self.course.tracking.mode == TrackingMode::All && self.course.tracking.quiz.is_some() {
+            self.st.all_tracking_reported = true;
+        }
+        if self.st.last_reported_quiz_status != Some(CompletionStatus::Passed)
+            || held.status == CompletionStatus::Passed
+        {
+            self.st.last_reported_quiz_status = Some(held.status);
+        }
+        out.push(Effect::Score {
+            raw: held.raw,
+            max: held.max,
+            percent: held.percent,
+            status: held.status,
+        });
+        out.push(Effect::Completion {
+            status: held.status,
+        });
+        matches!(
+            held.status,
+            CompletionStatus::Passed | CompletionStatus::Completed
+        )
+    }
+
     fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return;
@@ -1158,6 +1185,8 @@ impl<'c> Player<'c> {
 
         match self.course.tracking.mode {
             TrackingMode::Any => {
+                // Held quiz carried over from a republish that left `mode: all`.
+                completed_now |= self.release_held_quiz(out);
                 // Option 1 — Slides viewed.
                 if !self.st.slides_tracking_reported
                     && let Some(threshold) = self.slides_viewed_threshold()
@@ -1186,19 +1215,8 @@ impl<'c> Player<'c> {
             }
             TrackingMode::All => {
                 if self.non_quiz_all_rules_met() {
-                    if let Some(held) = self.st.held_quiz.take() {
-                        self.st.all_tracking_reported = true;
-                        self.st.last_reported_quiz_status = Some(held.status);
-                        out.push(Effect::Score {
-                            raw: held.raw,
-                            max: held.max,
-                            percent: held.percent,
-                            status: held.status,
-                        });
-                        out.push(Effect::Completion {
-                            status: held.status,
-                        });
-                    } else if self.course.tracking.quiz.is_none()
+                    completed_now |= self.release_held_quiz(out);
+                    if self.course.tracking.quiz.is_none()
                         && self.course.tracking.has_non_quiz_rule()
                         && !self.st.all_tracking_reported
                     {
