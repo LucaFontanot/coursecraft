@@ -37,10 +37,10 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 try:
     from design_browser_check import close_colour, png_pixels, slide_to_screen
-    from media_browser_check import DirectoryServer, click_button
+    from media_browser_check import DirectoryServer, click_button, press
 except ImportError:  # pragma: no cover - only without Playwright
     close_colour = png_pixels = slide_to_screen = None
-    DirectoryServer = click_button = None
+    DirectoryServer = click_button = press = None
 
 SLIDE_W, SLIDE_H = 1280, 720
 COLOUR_TOLERANCE = 12
@@ -146,12 +146,12 @@ def check_slide_colours(page, anchor, frame, points, reference_png, min_distinct
             close_colour(a, b, tolerance=COLOUR_TOLERANCE) for a, b in zip(last, expected)
         )
 
-    poll_until(
-        matches,
-        timeout_s=20.0,
-        interval_s=0.15,
-        message=f"canvas pixels differ from {reference_png.name}: {last} != {expected}",
-    )
+    try:
+        poll_until(matches, timeout_s=20.0, interval_s=0.15, message="canvas pixels")
+    except AssertionError as err:
+        raise AssertionError(
+            f"canvas pixels differ from {reference_png.name}: {last} != {expected}"
+        ) from err
 
 
 def inspect_a11y_tables(page):
@@ -223,20 +223,37 @@ def smooth_drag_video_seek_to_end(page):
         message="video metadata did not load",
     )
 
-    # If the video renders a box, drag across the bottom control scrub track smoothly.
-    box = video.bounding_box()
-    if box and box["width"] > 60 and box["height"] > 40:
-        y = box["y"] + box["height"] - 16
-        start_x = box["x"] + box["width"] * 0.12
-        end_x = box["x"] + box["width"] * 0.92
-        page.mouse.move(start_x, y)
-        page.mouse.down()
-        steps = 16
-        for i in range(1, steps + 1):
-            x = start_x + (end_x - start_x) * (i / steps)
-            page.mouse.move(x, y)
-            page.wait_for_timeout(20)
-        page.mouse.up()
+    # Every slider has a name for screen readers.
+    layer = page.locator("#coursecraft_a11y")
+    for name in ("Slide position", "Volume"):
+        layer.get_by_role("slider", name=name, exact=True).wait_for(state="attached", timeout=15000)
+
+    # Drag the player's own seek bar with real mouse moves, as a learner would.
+    bar = page.locator("#coursecraft_a11y").get_by_role("slider", name="Video position")
+    bar.wait_for(state="attached", timeout=15000)
+    box = bar.bounding_box()
+    assert box and box["width"] > 60, f"no seek bar to drag: {box}"
+    y = box["y"] + box["height"] / 2
+    start_x = box["x"] + box["width"] * 0.05
+    end_x = box["x"] + box["width"] * 0.92
+
+    def bar_ms():
+        return float(bar.get_attribute("aria-valuenow") or 0)
+
+    page.mouse.move(start_x, y)
+    page.wait_for_timeout(200)
+    page.mouse.down()
+    # A slow machine draws few frames: wait until the bar follows before letting go.
+    steps = 16
+    for i in range(1, steps + 1):
+        page.mouse.move(start_x + (end_x - start_x) * (i / steps), y)
+        page.wait_for_timeout(30)
+    poll_until(
+        lambda: bar_ms() > 5000,
+        timeout_s=15.0,
+        message="the seek bar did not follow the mouse",
+    )
+    page.mouse.up()
 
     # Also smoothly advance currentTime via seeking steps to guarantee the seek reaches the end
     # regardless of native control skin layout across Chrome/Edge/Firefox.
@@ -277,7 +294,8 @@ def check_charts_and_tables(page, course, reference_dir):
     intro_ref = reference_dir / "intro.png"
     if intro_ref.is_file():
         anchor = slide_object(course, "intro", "intro_title")
-        check_slide_colours(page, heading, anchor["frame"], INTRO_POINTS, intro_ref)
+        title = layer.get_by_text("Quarterly overview and trends", exact=True)
+        check_slide_colours(page, title, anchor["frame"], INTRO_POINTS, intro_ref)
 
     poll_until(lambda: len(inspect_a11y_tables(page)) >= 2, timeout_s=15.0,
                message="expected 2 chart tables on intro slide")
@@ -293,6 +311,15 @@ def check_charts_and_tables(page, course, reference_dir):
     flat_line = [cell for row in line_tbl["rows"] for cell in row]
     assert "-8" in flat_line and "15" in flat_line, line_tbl
 
+    # Rows and cells lie inside their table (nested elements are placed from their parent).
+    outside = page.evaluate("""() => [...document.querySelectorAll('#coursecraft_a11y table')].flatMap(t => {
+      const b = t.getBoundingClientRect();
+      return [...t.querySelectorAll('tr, th, td')].map(e => e.getBoundingClientRect())
+        .filter(r => r.left < b.left - 2 || r.top < b.top - 2 || r.right > b.right + 2 || r.bottom > b.bottom + 2)
+        .map(r => [r.left, r.top, r.right, r.bottom]);
+    })""")
+    assert not outside, f"table rows or cells lie outside their table: {outside[:3]}"
+
     # Navigate to charts_mix via menu (video slide is between intro and charts_mix).
     go_to(page, "Breakdown and share")
     mix_heading = layer.get_by_role("heading", name="Breakdown and share")
@@ -301,7 +328,8 @@ def check_charts_and_tables(page, course, reference_dir):
     mix_ref = reference_dir / "charts_mix.png"
     if mix_ref.is_file():
         anchor = slide_object(course, "charts_mix", "mix_title")
-        check_slide_colours(page, mix_heading, anchor["frame"], MIX_POINTS, mix_ref)
+        title = layer.locator("p").get_by_text("Breakdown and share", exact=True)
+        check_slide_colours(page, title, anchor["frame"], MIX_POINTS, mix_ref)
 
     poll_until(lambda: len(inspect_a11y_tables(page)) >= 2, timeout_s=15.0,
                message="expected 2 chart tables on charts_mix slide")
@@ -373,7 +401,7 @@ def check_all_completion_and_suspend(page, origin):
     go_to(page, "Knowledge check")
     choice = layer.get_by_role("radio", name="Every enabled rule is met")
     choice.wait_for(state="attached", timeout=30000)
-    choice.click()
+    press(choice)
     click_button(page, "Submit")
     click_button(page, "Continue")
     layer.get_by_role("heading", name="Results").wait_for(state="attached", timeout=30000)
