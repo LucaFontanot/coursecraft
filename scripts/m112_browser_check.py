@@ -262,9 +262,16 @@ def smooth_drag_video_seek_to_end(page):
     )
 
 
+def go_to(page, slide_title):
+    """Open a slide from the course outline, which stays open until it is closed."""
+    click_button(page, "Course outline")
+    click_button(page, slide_title)
+    click_button(page, "Close outline")
+
+
 def check_charts_and_tables(page, course, reference_dir):
     layer = page.locator("#coursecraft_a11y")
-    heading = layer.get_by_role("heading", name="Quarterly overview and trends")
+    heading = layer.get_by_role("heading", name="Overview and trends")
     heading.wait_for(state="attached", timeout=60000)
 
     intro_ref = reference_dir / "intro.png"
@@ -287,8 +294,7 @@ def check_charts_and_tables(page, course, reference_dir):
     assert "-8" in flat_line and "15" in flat_line, line_tbl
 
     # Navigate to charts_mix via menu (video slide is between intro and charts_mix).
-    click_button(page, "Menu")
-    click_button(page, "Breakdown and share")
+    go_to(page, "Breakdown and share")
     mix_heading = layer.get_by_role("heading", name="Breakdown and share")
     mix_heading.wait_for(state="attached", timeout=30000)
 
@@ -312,8 +318,7 @@ def check_charts_and_tables(page, course, reference_dir):
 
 def check_video_guard(context, page):
     layer = page.locator("#coursecraft_a11y")
-    click_button(page, "Menu")
-    click_button(page, "Briefing video")
+    go_to(page, "Briefing video")
     layer.get_by_role("heading", name="Briefing video").wait_for(state="attached", timeout=30000)
 
     poll_until(
@@ -328,16 +333,14 @@ def check_video_guard(context, page):
     page.wait_for_timeout(300)
     assert_next_locked_for_videos(page, "after smoothly dragging seek bar to end")
 
-    # Restart video from the beginning and play in a background tab.
-    page.evaluate(
-        """() => {
-          const v = document.querySelector('video');
-          if (!v) return;
-          v.currentTime = 0;
-          const p = v.play();
-          if (p && p.catch) p.catch(() => {});
-        }"""
+    # Let it end (still locked), then replay it with the learner's own button in a background tab.
+    poll_until(
+        lambda: page.evaluate("() => document.querySelector('video')?.ended === true"),
+        timeout_s=15.0,
+        message="video did not reach its end after the drag",
     )
+    assert_next_locked_for_videos(page, "after the skipped video ended")
+    click_button(page, "Play video")
     other = context.new_page()
     try:
         other.goto("about:blank")
@@ -356,23 +359,25 @@ def check_video_guard(context, page):
 
 def check_all_completion_and_suspend(page, origin):
     # Clear mock SCORM session state and reload fresh.
+    # The course saves once more while it unloads, so clear from a page without it.
+    page.goto(f"{origin}/loading_guard.js")
     page.evaluate("() => window.sessionStorage.removeItem('__m112_mock_scorm12__')")
     page.goto(f"{origin}/index.html")
     click_button(page, "Play")
     layer = page.locator("#coursecraft_a11y")
-    layer.get_by_role("heading", name="Quarterly overview and trends").wait_for(
+    layer.get_by_role("heading", name="Overview and trends").wait_for(
         state="attached", timeout=60000
     )
 
     # Jump straight to the quiz (only 2 slides viewed, reviewed_data is false).
-    click_button(page, "Menu")
-    click_button(page, "Knowledge check")
+    go_to(page, "Knowledge check")
     choice = layer.get_by_role("radio", name="Every enabled rule is met")
     choice.wait_for(state="attached", timeout=30000)
+    click_button(page, "Close outline")
     choice.click()
     click_button(page, "Submit")
     click_button(page, "Continue")
-    layer.get_by_role("heading", name="Course results").wait_for(state="attached", timeout=30000)
+    layer.get_by_role("heading", name="Results").wait_for(state="attached", timeout=30000)
 
     # Held pass: score recorded, lesson_status stays incomplete, suspend_data uses cc3:.
     poll_until(
@@ -387,20 +392,18 @@ def check_all_completion_and_suspend(page, origin):
     # Reload to confirm resume restores the held pass without finishing early.
     page.goto(f"{origin}/index.html")
     click_button(page, "Play")
-    layer.get_by_role("heading", name="Course results").wait_for(state="attached", timeout=60000)
+    layer.get_by_role("heading", name="Results").wait_for(state="attached", timeout=60000)
     scorm_after_reload = page.evaluate("() => window.__m112ScormState()")
     assert scorm_after_reload.get("cmi.core.lesson_status") == "incomplete", scorm_after_reload
 
     # Complete remaining rules: visit a 4th slide (video or charts_mix -> 4/5 = 80% >= 75%)
     # and click "Mark data reviewed" on intro (sets reviewed_data = true).
-    click_button(page, "Menu")
-    click_button(page, "Breakdown and share")
+    go_to(page, "Breakdown and share")
     layer.get_by_role("heading", name="Breakdown and share").wait_for(
         state="attached", timeout=30000
     )
-    click_button(page, "Menu")
-    click_button(page, "Overview and trends")
-    layer.get_by_role("heading", name="Quarterly overview and trends").wait_for(
+    go_to(page, "Overview and trends")
+    layer.get_by_role("heading", name="Overview and trends").wait_for(
         state="attached", timeout=30000
     )
     click_button(page, "Mark data reviewed")
@@ -420,8 +423,8 @@ def main():
     parser.add_argument(
         "--package",
         type=Path,
-        default=ROOT / "target" / "m112-browser" / "web",
-        help="published web/SCORM package directory for examples/completion-and-charts",
+        default=ROOT / "target" / "m112-browser" / "scorm12",
+        help="published SCORM 1.2 package directory (--standard scorm12) for examples/completion-and-charts",
     )
     parser.add_argument(
         "--reference-dir",
@@ -433,10 +436,10 @@ def main():
 
     if not (args.package / "index.html").is_file():
         print(
-            f"skip: no built web package at {args.package} (missing index.html)",
+            f"no published SCORM 1.2 package at {args.package} (missing index.html)",
             file=sys.stderr,
         )
-        return 0
+        return 2
 
     from playwright.sync_api import sync_playwright
 
