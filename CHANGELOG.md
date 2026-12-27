@@ -4,6 +4,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 0.22.0
+
+Show your numbers in charts you can edit, or bring them in from PowerPoint, and decide exactly when a course counts as complete: any or all of slides viewed, a quiz result and a variable. Next can wait until the videos on a slide have been watched. A deliberate attempt to break it all found 22 bugs before release, and all of them are handled.
+
 - **Combined completion rules:** require either any or all enabled rules to complete a course — all slides, a count or percentage of slides viewed, a quiz result, and a course variable condition. Under "all", a quiz result waits until the remaining rules are met, every learning platform package respects it without finishing early, and progress survives closing and reopening.
 - **Lock Next until videos are watched:** hold the Next button until every video on the slide has been played through. Skipping ahead does not unlock it, broken or unreachable videos never trap a learner, and learners see a clear tooltip and screen-reader hint while Next is locked.
 - **Preview rule checklist:** the Preview LMS panel now lists each completion rule and its current status, and the Preview explanation panel says when Next is waiting on videos.
