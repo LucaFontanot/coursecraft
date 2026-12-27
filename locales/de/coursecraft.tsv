@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 und 
-	 kg	 kg
 	 min	 min
 	 ms	 ms
 	 or 	 oder 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	Wert
 	Value Labels	Datenbeschriftungen
+	Value and percent	Wert und Prozent
 	Value axis	Wertachse
 	Value labels	Datenbeschriftungen
 	Value of category {category}, series {series}	Wert der Kategorie {category}, Datenreihe {series}

@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 i 
-	 kg	 kg
 	 min	 min
 	 ms	 ms
 	 or 	 lub 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	Wartość
 	Value Labels	Etykiety wartości
+	Value and percent	Wartość i procent
 	Value axis	Oś wartości
 	Value labels	Etykiety wartości
 	Value of category {category}, series {series}	Wartość kategorii {category}, serii {series}

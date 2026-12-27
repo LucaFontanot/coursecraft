@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 и 
-	 kg	 kg
 	 min	 мин
 	 ms	 мс
 	 or 	 или 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	Значение
 	Value Labels	Подписи значений
+	Value and percent	Значение и проценты
 	Value axis	Ось значений
 	Value labels	Подписи значений
 	Value of category {category}, series {series}	Значение: категория {category}, ряд {series}

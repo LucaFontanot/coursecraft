@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 dan 
-	 kg	 kg
 	 min	 mnt
 	 ms	 ms
 	 or 	 atau 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	Nilai
 	Value Labels	Label Nilai
+	Value and percent	Nilai dan persen
 	Value axis	Sumbu nilai
 	Value labels	Label nilai
 	Value of category {category}, series {series}	Nilai kategori {category}, seri {series}

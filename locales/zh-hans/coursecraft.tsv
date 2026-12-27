@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 且 
-	 kg	 kg
 	 min	 分钟
 	 ms	 ms
 	 or 	 或 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	值
 	Value Labels	数值标签
+	Value and percent	值和百分比
 	Value axis	数值轴
 	Value labels	数值标签
 	Value of category {category}, series {series}	类别 {category}、系列 {series} 的值

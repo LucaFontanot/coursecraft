@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 ve 
-	 kg	 kg
 	 min	 dk
 	 ms	 ms
 	 or 	 veya 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	Değer
 	Value Labels	Değer Etiketleri
+	Value and percent	Değer ve yüzde
 	Value axis	Değer ekseni
 	Value labels	Değer etiketleri
 	Value of category {category}, series {series}	{category} kategorisi, {series} serisinin değeri

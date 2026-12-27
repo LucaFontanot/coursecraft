@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 మరియు 
-	 kg	 kg
 	 min	 నిమి
 	 ms	 ms
 	 or 	 లేదా 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	విలువ
 	Value Labels	విలువ లేబుల్‌లు
+	Value and percent	విలువ మరియు శాతం
 	Value axis	విలువ యాక్సిస్
 	Value labels	విలువ లేబుల్‌లు
 	Value of category {category}, series {series}	వర్గం {category}, సిరీస్ {series} విలువ

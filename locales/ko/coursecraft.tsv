@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 및 
-	 kg	 kg
 	 min	 분
 	 ms	 ms
 	 or 	 또는 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	값
 	Value Labels	값 레이블
+	Value and percent	값 및 백분율
 	Value axis	값 축
 	Value labels	값 레이블
 	Value of category {category}, series {series}	{category}번 항목, {series}번 계열의 값

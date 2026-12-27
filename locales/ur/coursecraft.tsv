@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 اور 
-	 kg	 kg
 	 min	 منٹ
 	 ms	 ms
 	 or 	 یا 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	ویلیو
 	Value Labels	ویلیو لیبلز
+	Value and percent	ویلیو اور فیصد
 	Value axis	ویلیو ایکسس
 	Value labels	ویلیو لیبلز
 	Value of category {category}, series {series}	زمرہ {category}، سیریز {series} کی قدر

@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 ಮತ್ತು 
-	 kg	 kg
 	 min	 ನಿಮಿ
 	 ms	 ms
 	 or 	 ಅಥವಾ 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	ಮೌಲ್ಯ
 	Value Labels	ಮೌಲ್ಯ ಲೇಬಲ್‌ಗಳು
+	Value and percent	ಮೌಲ್ಯ ಮತ್ತು ಶೇಕಡಾ
 	Value axis	ಮೌಲ್ಯ ಆ್ಯಕ್ಸಿಸ್
 	Value labels	ಮೌಲ್ಯ ಲೇಬಲ್‌ಗಳು
 	Value of category {category}, series {series}	ವರ್ಗ {category}, ಸರಣಿ {series} ರ ಮೌಲ್ಯ

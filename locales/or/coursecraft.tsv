@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	 ଏବଂ 
-	 kg	 kg
 	 min	 ମିନିଟ
 	 ms	 ms
 	 or 	 କିମ୍ବା 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	ଭ୍ୟାଲୁ
 	Value Labels	ଭ୍ୟାଲୁ ଲେବଲ
+	Value and percent	ଭ୍ୟାଲୁ ଓ ପ୍ରତିଶତ
 	Value axis	ଭ୍ୟାଲୁ ଆକ୍ସିସ
 	Value labels	ଭ୍ୟାଲୁ ଲେବଲ
 	Value of category {category}, series {series}	ଶ୍ରେଣୀ {category}, ସିରିଜ {series} ର ମୂଲ୍ୟ

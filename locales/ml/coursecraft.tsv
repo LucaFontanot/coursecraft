@@ -12,7 +12,6 @@
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
 	 and 	, കൂടാതെ 
-	 kg	 kg
 	 min	 മിനിറ്റ്
 	 ms	 ms
 	 or 	 അല്ലെങ്കിൽ 
@@ -5642,6 +5641,7 @@
 	VP9 (WebM)	VP9 (WebM)
 	Value	മൂല്യം
 	Value Labels	മൂല്യ ലേബലുകൾ
+	Value and percent	മൂല്യവും ശതമാനവും
 	Value axis	മൂല്യ ആക്സിസ്
 	Value labels	മൂല്യ ലേബലുകൾ
 	Value of category {category}, series {series}	{category} വിഭാഗം, {series} സീരീസിന്റെ മൂല്യം
