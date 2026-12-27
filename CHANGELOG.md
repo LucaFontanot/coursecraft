@@ -4,7 +4,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
-- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. A finished course is now always closed with "suspend", so the LMS keeps the place and the answers.
+- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. In SCORM 1.2 and SCORM 2004 a finished course is now always closed with "suspend", where 0.22.0 closed it as ended, so the LMS keeps the place and the answers.
 - **Bend motion paths:** drag the dot on any segment of a motion path to curve it, and the small squares to fine-tune the curve.
 - **Motion path shapes:** Add Motion Path has a menu with Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral, and **Draw Path** to draw your own on the slide.
 - **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
