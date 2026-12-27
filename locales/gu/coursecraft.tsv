@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	શીખનાર મેનૂમાંથી કોઈ પણ સ્લાઇડ ખોલી શકે છે.
 	Learners can open the slides they have already seen.	શીખનાર પહેલાં જોયેલી સ્લાઇડ જ ખોલી શકે છે.
 	Learners can play the slide slower or faster.	શીખનાર સ્લાઇડને ધીમે કે ઝડપથી ચલાવી શકે છે.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	શીખનાર હજી પણ મેનૂમાંથી બીજી સ્લાઇડ પસંદ કરી શકે છે. આ રોકવા માટે નેવિગેશન "મર્યાદિત" પર સેટ કરો.
 	Learners click {picture}; edit the regions in the Question panel.	શીખનાર {picture} પર ક્લિક કરે છે; સવાલ પૅનલમાં વિસ્તારો એડિટ કરો.
 	Learners type their own answer. It is not graded.	શીખનાર પોતાનો જવાબ લખે છે. તેના ગ્રેડ નથી અપાતા.
 	Learners without {family} will see Inter.	{family} વિનાના શીખનારને Inter દેખાશે.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	મીડિયા મળતું નથી: {src}
 	Missing object	ખૂટતો ઑબ્જેક્ટ
 	Missing slide ({id})	ખૂટતી સ્લાઇડ ({id})
+	Missing target	અનુવાદ નથી
 	Missing target — click to choose a valid one	ટાર્ગેટ ખૂટે છે — માન્ય પસંદ કરવા ક્લિક કરો
 	Mixed	મિશ્ર
 	Mixed values	મિશ્ર કિંમતો
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	પસંદ કરેલા આઇકનને ગોળ ખૂણાવાળા ચોરસ બૅજમાં મૂકો.
 	Place the selected icon inside a square badge.	પસંદ કરેલા આઇકનને ચોરસ બૅજની અંદર મૂકો.
 	Placeholder	પ્લેસહોલ્ડર
+	Placeholder mismatch	પ્લેસહોલ્ડર મેળ ખાતા નથી
 	Places	સ્થળો
 	Places using this file	આ ફાઇલ વાપરતી જગ્યાઓ
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	સાદી JSON ફાઇલમાં ઇમ્પોર્ટ કરેલું મીડિયા રહી શકતું નથી; તેને બદલે .ccraft પ્રોજેક્ટ તરીકે સેવ કરો.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	મેનૂમાં સ્લાઇડ
 	Slides panel	સ્લાઇડ પૅનલ
 	Slides viewed	જોયેલી સ્લાઇડ
+	Slides viewed: not counted in this preview	જોયેલી સ્લાઇડ: આ પ્રીવ્યૂમાં ગણાતી નથી
 	Slides viewed: {visited} of {needed}	જોયેલી સ્લાઇડ: {needed} માંથી {visited}
 	Small caps	નાના કૅપિટલ
 	Small changes to the course's theme.	કોર્સની થીમમાં નાના ફેરફાર.
@@ -4306,6 +4310,7 @@
 	Sound action button	અવાજ ઍક્શન બટન
 	Sounds whose channels carry the same signal become mono	જે અવાજની બધી ચૅનલમાં એક જ સિગ્નલ હોય તે મોનો બની જાય છે
 	Source	સોર્સ
+	Source changed	મૂળ લખાણ બદલાયું છે
 	Source scenes	સોર્સ સીન
 	Source variable cannot be empty	સોર્સ વેરિએબલ ખાલી ન હોઈ શકે
 	Space + Drag	Space + ખેંચો
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	પસંદ કરેલા લખાણ પર ઇટાલિક ચાલુ કે બંધ કરો.
 	Toggle {variable}	{variable} ટૉગલ કરો
 	Too large to send.	મોકલવા માટે બહુ મોટું છે.
+	Too long	બહુ લાંબું
 	Too many bullets to sync.	સિંક કરવા માટે ઘણા બધા બુલેટ.
 	Too many cues (maximum {max}).	ઘણા બધા ક્યૂ (વધુમાં વધુ {max}).
 	Too many feedback files: at most {n} at once	ઘણી બધી ફીડબેક ફાઇલો: એક વખતે વધુમાં વધુ {n}
@@ -4983,6 +4989,7 @@
 	Units	યુનિટ
 	Unknown	અજાણ્યું
 	Unknown effect	અજાણી ઇફેક્ટ
+	Unknown id	અજાણ્યું ID
 	Unknown reviewer	અજાણ્યા રિવ્યૂઅર
 	Unlimited	અમર્યાદિત
 	Unlink	અનલિંક કરો
@@ -4997,6 +5004,7 @@
 	Unlock the object first	પહેલાં ઑબ્જેક્ટ અનલૉક કરો
 	Unlock the object to delete it	કાઢી નાખવા માટે ઑબ્જેક્ટ અનલૉક કરો
 	Unreachable: nothing leads to this slide	પહોંચી શકાય નહીં: કંઈ પણ આ સ્લાઇડ સુધી લઈ જતું નથી
+	Unsupported script	લિપિને સપોર્ટ નથી
 	Until end of slide	સ્લાઇડના અંત સુધી
 	Until slide end	સ્લાઇડ પૂરી થાય ત્યાં સુધી
 	Untitled slide	શીર્ષક વિનાની સ્લાઇડ
@@ -6175,4 +6183,4 @@ timeline target	this layer	આ લેયરની ટાઇમલાઇન
 timeline target	timeline	ટાઇમલાઇન
 verb	Format	ફૉર્મેટ કરો
 verb	Open…	ખોલો…
-# end-of-catalog 6163
+# end-of-catalog 6171

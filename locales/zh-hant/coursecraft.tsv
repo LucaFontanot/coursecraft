@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	學員可從選單開啟任何投影片。
 	Learners can open the slides they have already seen.	學員只能開啟已經瀏覽過的投影片。
 	Learners can play the slide slower or faster.	學員可調慢或加快投影片的播放速度。
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	學員仍可從選單選擇其他投影片。若要避免這種情況，請將「導覽」設為「受限」。
 	Learners click {picture}; edit the regions in the Question panel.	學員會點選 {picture}；請在「題目」面板中編輯區域。
 	Learners type their own answer. It is not graded.	由學員自行輸入答案，不計分。
 	Learners without {family} will see Inter.	未安裝 {family} 的學員將會看到 Inter 字型。
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	缺少媒體檔案：{src}
 	Missing object	遺失的物件
 	Missing slide ({id})	遺失的投影片（{id}）
+	Missing target	缺少翻譯
 	Missing target — click to choose a valid one	缺少目標——按一下以選擇有效目標
 	Mixed	混合
 	Mixed values	混合數值
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	將選取的圖示放入圓角正方形徽章中。
 	Place the selected icon inside a square badge.	將選取的圖示放入正方形徽章中。
 	Placeholder	預留文字
+	Placeholder mismatch	預留位置不符
 	Places	地點
 	Places using this file	使用此檔案的位置
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	純 JSON 檔案無法儲存匯入的媒體；請改存為 .ccraft 專案檔。
@@ -4263,6 +4266,7 @@
 	Slides in the menu	選單中的投影片
 	Slides panel	投影片面板
 	Slides viewed	已檢視投影片
+	Slides viewed: not counted in this preview	已檢視投影片：此預覽不計入
 	Slides viewed: {visited} of {needed}	已檢視投影片：{visited}/{needed}
 	Small caps	小型大寫字
 	Small changes to the course's theme.	微調課程的佈景主題。
@@ -4306,6 +4310,7 @@
 	Sound action button	音效動作按鈕
 	Sounds whose channels carry the same signal become mono	各聲道訊號相同的音訊會轉為單聲道
 	Source	來源
+	Source changed	原始文字已變更
 	Source scenes	來源場景
 	Source variable cannot be empty	來源變數不可為空白
 	Space + Drag	Space + 拖曳
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	為選取的文字切換斜體格式。
 	Toggle {variable}	切換 {variable}
 	Too large to send.	檔案過大，無法傳送。
+	Too long	內容過長
 	Too many bullets to sync.	項目符號過多，無法同步。
 	Too many cues (maximum {max}).	字幕段數過多（上限 {max} 段）。
 	Too many feedback files: at most {n} at once	回饋檔案過多，一次最多匯入 {n} 個
@@ -4983,6 +4989,7 @@
 	Units	單位
 	Unknown	未知
 	Unknown effect	未知效果
+	Unknown id	未知 ID
 	Unknown reviewer	未知審閱者
 	Unlimited	不限次數
 	Unlink	解除連結
@@ -4997,6 +5004,7 @@
 	Unlock the object first	請先解除鎖定物件
 	Unlock the object to delete it	請先解除鎖定再刪除物件
 	Unreachable: nothing leads to this slide	無法到達：沒有任何路徑連往這張投影片
+	Unsupported script	不支援的文字
 	Until end of slide	直到投影片結束
 	Until slide end	直到投影片結束
 	Untitled slide	未命名投影片
@@ -6175,4 +6183,4 @@ timeline target	this layer	此圖層時間軸
 timeline target	timeline	時間軸
 verb	Format	格式
 verb	Open…	開啟…
-# end-of-catalog 6163
+# end-of-catalog 6171

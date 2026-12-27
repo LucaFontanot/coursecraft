@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Les apprenants peuvent ouvrir n’importe quelle diapositive depuis le menu.
 	Learners can open the slides they have already seen.	Les apprenants peuvent ouvrir les diapositives qu’ils ont déjà vues.
 	Learners can play the slide slower or faster.	Les apprenants peuvent ralentir ou accélérer la diapositive.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Les apprenants peuvent encore choisir une autre diapositive dans le menu. Réglez Navigation sur Restreint pour l’empêcher.
 	Learners click {picture}; edit the regions in the Question panel.	Les apprenants cliquent sur {picture} ; modifiez les zones dans le panneau Question.
 	Learners type their own answer. It is not graded.	Les apprenants tapent leur propre réponse. Elle n’est pas notée.
 	Learners without {family} will see Inter.	Les apprenants sans {family} verront Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Média manquant : {src}
 	Missing object	Objet manquant
 	Missing slide ({id})	Diapositive manquante ({id})
+	Missing target	Traduction manquante
 	Missing target — click to choose a valid one	Cible manquante : cliquez pour en choisir une valide
 	Mixed	Valeurs différentes
 	Mixed values	Valeurs différentes
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Placer l’icône sélectionnée dans un badge carré aux coins arrondis.
 	Place the selected icon inside a square badge.	Placer l’icône sélectionnée dans un badge carré.
 	Placeholder	Texte indicatif
+	Placeholder mismatch	Balises différentes
 	Places	Lieux
 	Places using this file	Endroits qui utilisent ce fichier
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Un fichier JSON simple ne peut pas contenir les médias importés ; enregistrez plutôt en projet .ccraft.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Diapositives dans le menu
 	Slides panel	Panneau Diapositives
 	Slides viewed	Diapositives vues
+	Slides viewed: not counted in this preview	Diapositives vues : non comptées dans cet aperçu
 	Slides viewed: {visited} of {needed}	Diapositives vues : {visited} sur {needed}
 	Small caps	Petites majuscules
 	Small changes to the course's theme.	Petits changements au thème du cours.
@@ -4306,6 +4310,7 @@
 	Sound action button	Bouton d’action Son
 	Sounds whose channels carry the same signal become mono	Les sons dont les canaux portent le même signal passent en mono
 	Source	Source
+	Source changed	Texte d’origine modifié
 	Source scenes	Scènes sources
 	Source variable cannot be empty	La variable source ne peut pas être vide
 	Space + Drag	Espace + glisser
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Mettre ou non le texte sélectionné en italique.
 	Toggle {variable}	Basculer {variable}
 	Too large to send.	Trop volumineux pour l’envoi.
+	Too long	Trop long
 	Too many bullets to sync.	Trop de puces à synchroniser.
 	Too many cues (maximum {max}).	Trop de sous-titres (maximum {max}).
 	Too many feedback files: at most {n} at once	Trop de fichiers de feedback : {n} au maximum à la fois
@@ -4983,6 +4989,7 @@
 	Units	Unités
 	Unknown	Inconnu
 	Unknown effect	Effet inconnu
+	Unknown id	ID inconnu
 	Unknown reviewer	Relecteur inconnu
 	Unlimited	Illimité
 	Unlink	Délier
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Déverrouillez d’abord l’objet
 	Unlock the object to delete it	Déverrouillez l’objet pour le supprimer
 	Unreachable: nothing leads to this slide	Inaccessible : rien ne mène à cette diapositive
+	Unsupported script	Écriture non prise en charge
 	Until end of slide	Jusqu’à la fin de la diapositive
 	Until slide end	Jusqu’à la fin de la diapositive
 	Untitled slide	Diapositive sans titre
@@ -6175,4 +6183,4 @@ timeline target	this layer	la timeline de ce calque
 timeline target	timeline	la timeline
 verb	Format	Mettre en forme
 verb	Open…	Ouvrir…
-# end-of-catalog 6163
+# end-of-catalog 6171

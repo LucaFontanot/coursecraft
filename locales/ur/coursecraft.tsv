@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	لرنرز مینو سے کوئی بھی سلائیڈ کھول سکتے ہیں۔
 	Learners can open the slides they have already seen.	لرنرز صرف وہی سلائیڈز کھول سکتے ہیں جو وہ پہلے دیکھ چکے ہیں۔
 	Learners can play the slide slower or faster.	لرنرز سلائیڈ کو سست یا تیز چلا سکتے ہیں۔
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	لرنرز اب بھی مینو سے کوئی دوسری سلائیڈ چن سکتے ہیں۔ اسے روکنے کے لیے نیویگیشن کو "محدود" پر سیٹ کریں۔
 	Learners click {picture}; edit the regions in the Question panel.	لرنرز {picture} پر کلک کرتے ہیں؛ حصوں کو سوال پینل میں ایڈٹ کریں۔
 	Learners type their own answer. It is not graded.	لرنرز اپنا جواب خود لکھتے ہیں۔ اس کی گریڈنگ نہیں ہوتی۔
 	Learners without {family} will see Inter.	جن لرنرز کے پاس {family} نہیں ہو گا انہیں Inter نظر آئے گا۔
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	غائب میڈیا: {src}
 	Missing object	غائب آبجیکٹ
 	Missing slide ({id})	غائب سلائیڈ ({id})
+	Missing target	ترجمہ موجود نہیں
 	Missing target — click to choose a valid one	ٹارگٹ غائب ہے — درست چننے کے لیے کلک کریں
 	Mixed	مکسڈ
 	Mixed values	ملی جلی ویلیوز
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	منتخب آئیکن کو گول کونوں والے مربع بیج کے اندر رکھیں۔
 	Place the selected icon inside a square badge.	منتخب آئیکن کو مربع بیج کے اندر رکھیں۔
 	Placeholder	پلیس ہولڈر
+	Placeholder mismatch	پلیس ہولڈرز میل نہیں کھاتے
 	Places	مقامات
 	Places using this file	یہ فائل استعمال کرنے والی جگہیں
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	سادہ JSON فائلیں امپورٹ شدہ میڈیا محفوظ نہیں رکھ سکتیں؛ اس کے بجائے .ccraft پروجیکٹ کے طور پر سیو کریں۔
@@ -4263,6 +4266,7 @@
 	Slides in the menu	مینو میں سلائیڈز
 	Slides panel	سلائیڈز پینل
 	Slides viewed	دیکھی گئی سلائیڈز
+	Slides viewed: not counted in this preview	دیکھی گئی سلائیڈز: اس پری ویو میں نہیں گنی جاتیں
 	Slides viewed: {visited} of {needed}	دیکھی گئی سلائیڈز: {needed} میں سے {visited}
 	Small caps	اسمال کیپس
 	Small changes to the course's theme.	کورس کی تھیم میں چھوٹی تبدیلیاں۔
@@ -4306,6 +4310,7 @@
 	Sound action button	آواز ایکشن بٹن
 	Sounds whose channels carry the same signal become mono	جن آوازوں کے چینلز میں ایک جیسا سگنل ہو وہ مونو بن جاتی ہیں
 	Source	سورس
+	Source changed	اصل ٹیکسٹ بدل گیا ہے
 	Source scenes	سورس سینز
 	Source variable cannot be empty	سورس ویری ایبل خالی نہیں ہو سکتا
 	Space + Drag	Space + ڈریگ
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	منتخب ٹیکسٹ پر اٹالک فارمیٹنگ آن یا بند کریں۔
 	Toggle {variable}	{variable} ٹوگل کریں
 	Too large to send.	بھیجنے کے لیے بہت بڑی ہے۔
+	Too long	بہت لمبا
 	Too many bullets to sync.	سنک کرنے کے لیے بہت زیادہ بلٹس ہیں۔
 	Too many cues (maximum {max}).	بہت زیادہ کیوز ہیں (زیادہ سے زیادہ {max})۔
 	Too many feedback files: at most {n} at once	بہت زیادہ فیڈبیک فائلیں: ایک وقت میں زیادہ سے زیادہ {n}
@@ -4983,6 +4989,7 @@
 	Units	یونٹس
 	Unknown	نامعلوم
 	Unknown effect	نامعلوم ایفیکٹ
+	Unknown id	نامعلوم ID
 	Unknown reviewer	نامعلوم جائزہ لینے والا
 	Unlimited	لامحدود
 	Unlink	ان لنک کریں
@@ -4997,6 +5004,7 @@
 	Unlock the object first	پہلے آبجیکٹ ان لاک کریں
 	Unlock the object to delete it	ڈیلیٹ کرنے کے لیے آبجیکٹ کو ان لاک کریں
 	Unreachable: nothing leads to this slide	پہنچ سے باہر: کوئی راستہ اس سلائیڈ تک نہیں جاتا
+	Unsupported script	رسم الخط سپورٹڈ نہیں
 	Until end of slide	سلائیڈ کے آخر تک
 	Until slide end	سلائیڈ کے آخر تک
 	Untitled slide	بغیر عنوان سلائیڈ
@@ -6175,4 +6183,4 @@ timeline target	this layer	اس لیئر کی ٹائم لائن
 timeline target	timeline	ٹائم لائن
 verb	Format	فارمیٹ کریں
 verb	Open…	کھولیں…
-# end-of-catalog 6163
+# end-of-catalog 6171

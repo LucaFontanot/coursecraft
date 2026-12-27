@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Uczestnicy mogą otwierać dowolny slajd z menu.
 	Learners can open the slides they have already seen.	Uczestnicy mogą otwierać tylko slajdy, które już widzieli.
 	Learners can play the slide slower or faster.	Uczestnicy mogą odtwarzać slajd wolniej lub szybciej.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Uczestnicy nadal mogą wybrać inny slajd z menu. Ustaw opcję „Nawigacja” na „Ograniczony”, aby temu zapobiec.
 	Learners click {picture}; edit the regions in the Question panel.	Uczestnicy klikają {picture}; obszary edytujesz w panelu Pytanie.
 	Learners type their own answer. It is not graded.	Uczestnicy wpisują własną odpowiedź. Pytanie nie jest oceniane.
 	Learners without {family} will see Inter.	Uczestnicy bez czcionki {family} zobaczą Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Brakujące multimedia: {src}
 	Missing object	Brakujący obiekt
 	Missing slide ({id})	Brakujący slajd ({id})
+	Missing target	Brak tłumaczenia
 	Missing target — click to choose a valid one	Brakujący element docelowy — kliknij, aby wybrać prawidłowy
 	Mixed	Różne wartości
 	Mixed values	Różne wartości
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Umieść zaznaczoną ikonę w zaokrąglonej kwadratowej odznace.
 	Place the selected icon inside a square badge.	Umieść zaznaczoną ikonę w kwadratowej odznace.
 	Placeholder	Tekst zastępczy
+	Placeholder mismatch	Niezgodne symbole zastępcze
 	Places	Miejsca
 	Places using this file	Miejsca używające tego pliku
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Zwykłe pliki JSON nie mogą przechowywać zaimportowanych multimediów; zapisz jako projekt .ccraft.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Slajdy w menu
 	Slides panel	Panel slajdów
 	Slides viewed	Obejrzane slajdy
+	Slides viewed: not counted in this preview	Obejrzane slajdy: nie są zliczane w tym podglądzie
 	Slides viewed: {visited} of {needed}	Obejrzane slajdy: {visited} z {needed}
 	Small caps	Kapitaliki
 	Small changes to the course's theme.	Drobne zmiany w motywie kursu.
@@ -4306,6 +4310,7 @@
 	Sound action button	Przycisk akcji: Dźwięk
 	Sounds whose channels carry the same signal become mono	Dźwięki, których kanały niosą ten sam sygnał, stają się mono
 	Source	Źródło
+	Source changed	Zmieniony tekst oryginalny
 	Source scenes	Sceny źródłowe
 	Source variable cannot be empty	Zmienna źródłowa nie może być pusta
 	Space + Drag	Spacja + przeciągnięcie
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Włącz lub wyłącz kursywę na zaznaczonym tekście.
 	Toggle {variable}	Przełącz zmienną {variable}
 	Too large to send.	Za duży do wysłania.
+	Too long	Za długi tekst
 	Too many bullets to sync.	Za dużo punktów do synchronizacji.
 	Too many cues (maximum {max}).	Za dużo napisów (maksymalnie {max}).
 	Too many feedback files: at most {n} at once	Za dużo plików z uwagami: maksymalnie {n} naraz
@@ -4983,6 +4989,7 @@
 	Units	Jednostki
 	Unknown	Nieznany
 	Unknown effect	Nieznany efekt
+	Unknown id	Nieznane ID
 	Unknown reviewer	Nieznany recenzent
 	Unlimited	Bez limitu
 	Unlink	Odłącz
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Najpierw odblokuj obiekt
 	Unlock the object to delete it	Odblokuj obiekt, aby go usunąć
 	Unreachable: nothing leads to this slide	Nieosiągalny: nic nie prowadzi do tego slajdu
+	Unsupported script	Nieobsługiwane pismo
 	Until end of slide	Do końca slajdu
 	Until slide end	Do końca slajdu
 	Untitled slide	Slajd bez tytułu
@@ -6175,4 +6183,4 @@ timeline target	this layer	oś czasu tej warstwy
 timeline target	timeline	oś czasu
 verb	Format	Formatuj
 verb	Open…	Otwórz…
-# end-of-catalog 6163
+# end-of-catalog 6171

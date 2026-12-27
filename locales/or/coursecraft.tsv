@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	ଶିକ୍ଷାର୍ଥୀମାନେ ମେନୁରୁ ଯେକୌଣସି ସ୍ଲାଇଡ ଖୋଲିପାରିବେ।
 	Learners can open the slides they have already seen.	ଶିକ୍ଷାର୍ଥୀମାନେ କେବଳ ଆଗରୁ ଦେଖିଥିବା ସ୍ଲାଇଡଗୁଡ଼ିକ ଖୋଲିପାରିବେ।
 	Learners can play the slide slower or faster.	ଶିକ୍ଷାର୍ଥୀମାନେ ସ୍ଲାଇଡକୁ ଧୀରେ ବା ଦ୍ରୁତ ଚଳାଇପାରିବେ।
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	ଶିକ୍ଷାର୍ଥୀମାନେ ଏବେ ବି ମେନୁରୁ ଅନ୍ୟ ଏକ ସ୍ଲାଇଡ ବାଛିପାରିବେ। ଏହାକୁ ରୋକିବା ପାଇଁ ନ୍ୟାଭିଗେସନକୁ "ସୀମିତ" ଭାବେ ସେଟ କରନ୍ତୁ।
 	Learners click {picture}; edit the regions in the Question panel.	ଶିକ୍ଷାର୍ଥୀ {picture} ଉପରେ କ୍ଲିକ କରନ୍ତି; ପ୍ରଶ୍ନ ପ୍ୟାନେଲରେ ଅଞ୍ଚଳଗୁଡ଼ିକ ଏଡିଟ କରନ୍ତୁ।
 	Learners type their own answer. It is not graded.	ଶିକ୍ଷାର୍ଥୀ ନିଜ ଉତ୍ତର ଟାଇପ କରନ୍ତି। ଏହା ଗ୍ରେଡ ହୁଏ ନାହିଁ।
 	Learners without {family} will see Inter.	{family} ନଥିବା ଶିକ୍ଷାର୍ଥୀ Inter ଦେଖିବେ।
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	ମିଳୁନଥିବା ମିଡିଆ: {src}
 	Missing object	ମିଳୁନଥିବା ଅବଜେକ୍ଟ
 	Missing slide ({id})	ମିଳୁନଥିବା ସ୍ଲାଇଡ ({id})
+	Missing target	ଅନୁବାଦ ନାହିଁ
 	Missing target — click to choose a valid one	ଟାର୍ଗେଟ ମିଳୁନାହିଁ — ଏକ ବୈଧ ଟାର୍ଗେଟ ବାଛିବାକୁ କ୍ଲିକ କରନ୍ତୁ
 	Mixed	ମିଶ୍ରିତ
 	Mixed values	ମିଶ୍ରିତ ଭ୍ୟାଲୁ
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	ବଛାଯାଇଥିବା ଆଇକନକୁ ଏକ ଗୋଲ କୋଣ ବର୍ଗ ବ୍ୟାଜ ଭିତରେ ରଖନ୍ତୁ।
 	Place the selected icon inside a square badge.	ବଛାଯାଇଥିବା ଆଇକନକୁ ଏକ ବର୍ଗାକାର ବ୍ୟାଜ ଭିତରେ ରଖନ୍ତୁ।
 	Placeholder	ପ୍ଲେସହୋଲ୍ଡର
+	Placeholder mismatch	ପ୍ଲେସହୋଲ୍ଡର ମେଳ ଖାଉନାହିଁ
 	Places	ସ୍ଥାନ
 	Places using this file	ଏହି ଫାଇଲ ବ୍ୟବହାର କରୁଥିବା ସ୍ଥାନ
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	ସାଧାରଣ JSON ଫାଇଲ ଇମ୍ପୋର୍ଟ ହୋଇଥିବା ମିଡିଆ ରଖିପାରେ ନାହିଁ; ବଦଳରେ .ccraft ପ୍ରୋଜେକ୍ଟ ଭାବେ ସେଭ କରନ୍ତୁ।
@@ -4263,6 +4266,7 @@
 	Slides in the menu	ମେନୁରେ ସ୍ଲାଇଡ
 	Slides panel	ସ୍ଲାଇଡ ପ୍ୟାନେଲ
 	Slides viewed	ଦେଖାଯାଇଥିବା ସ୍ଲାଇଡ
+	Slides viewed: not counted in this preview	ଦେଖାଯାଇଥିବା ସ୍ଲାଇଡ: ଏହି ପ୍ରିଭ୍ୟୁରେ ଗଣାଯାଉନାହିଁ
 	Slides viewed: {visited} of {needed}	ଦେଖାଯାଇଥିବା ସ୍ଲାଇଡ: {needed} ରୁ {visited}
 	Small caps	ସାନ ଆକାରର ବଡ଼ ଅକ୍ଷର
 	Small changes to the course's theme.	କୋର୍ସର ଥିମରେ ଛୋଟ ପରିବର୍ତ୍ତନ।
@@ -4306,6 +4310,7 @@
 	Sound action button	ସାଉଣ୍ଡ ଆକ୍ସନ ବଟନ
 	Sounds whose channels carry the same signal become mono	ଯେଉଁ ଶବ୍ଦର ଚ୍ୟାନେଲଗୁଡ଼ିକ ସମାନ ସିଗନାଲ ବହନ କରେ ସେଗୁଡ଼ିକ ମୋନୋ ହୋଇଯାଏ
 	Source	ଉତ୍ସ
+	Source changed	ମୂଳ ଟେକ୍ସଟ ବଦଳିଛି
 	Source scenes	ଉତ୍ସ ସିନ
 	Source variable cannot be empty	ଉତ୍ସ ଭେରିଏବଲ ଖାଲି ରହିପାରିବ ନାହିଁ
 	Space + Drag	Space + ଟାଣନ୍ତୁ
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	ବଛାଯାଇଥିବା ଟେକ୍ସଟରେ ଇଟାଲିକ ଫର୍ମାଟିଂ ଅନ କିମ୍ବା ଅଫ କରନ୍ତୁ।
 	Toggle {variable}	{variable} ଟଗଲ କରନ୍ତୁ
 	Too large to send.	ପଠାଇବା ପାଇଁ ବହୁତ ବଡ଼।
+	Too long	ବହୁତ ଲମ୍ବା
 	Too many bullets to sync.	ସିଙ୍କ କରିବା ପାଇଁ ବହୁତ ଅଧିକ ବୁଲେଟ ଅଛି।
 	Too many cues (maximum {max}).	ବହୁତ ଅଧିକ କ୍ୟୁ ଅଛି (ସର୍ବାଧିକ {max})।
 	Too many feedback files: at most {n} at once	ବହୁତ ଅଧିକ ଫିଡବ୍ୟାକ ଫାଇଲ: ଏକସଙ୍ଗେ ସର୍ବାଧିକ {n} ଟି
@@ -4983,6 +4989,7 @@
 	Units	ଏକକ
 	Unknown	ଅଜଣା
 	Unknown effect	ଅଜଣା ଇଫେକ୍ଟ
+	Unknown id	ଅଜଣା ID
 	Unknown reviewer	ଅଜଣା ସମୀକ୍ଷକ
 	Unlimited	ଅସୀମିତ
 	Unlink	ଅନଲିଙ୍କ
@@ -4997,6 +5004,7 @@
 	Unlock the object first	ପ୍ରଥମେ ଅବଜେକ୍ଟ ଅନଲକ କରନ୍ତୁ
 	Unlock the object to delete it	ଡିଲିଟ କରିବାକୁ ଅବଜେକ୍ଟକୁ ଅନଲକ କରନ୍ତୁ
 	Unreachable: nothing leads to this slide	ପହଞ୍ଚିହେବ ନାହିଁ: ଏହି ସ୍ଲାଇଡକୁ କିଛି ବି ନେଇଯାଏ ନାହିଁ
+	Unsupported script	ଲିପି ସମର୍ଥିତ ନୁହେଁ
 	Until end of slide	ସ୍ଲାଇଡ ଶେଷ ପର୍ଯ୍ୟନ୍ତ
 	Until slide end	ସ୍ଲାଇଡ ଶେଷ ପର୍ଯ୍ୟନ୍ତ
 	Untitled slide	ଶୀର୍ଷକହୀନ ସ୍ଲାଇଡ
@@ -6175,4 +6183,4 @@ timeline target	this layer	ଏହି ଲେୟାରର ଟାଇମଲାଇନ
 timeline target	timeline	ଟାଇମଲାଇନ
 verb	Format	ଫର୍ମାଟ କରନ୍ତୁ
 verb	Open…	ଖୋଲନ୍ତୁ…
-# end-of-catalog 6163
+# end-of-catalog 6171

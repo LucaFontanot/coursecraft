@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	പഠിതാക്കൾക്ക് മെനുവിൽ നിന്ന് ഏത് സ്ലൈഡും തുറക്കാം.
 	Learners can open the slides they have already seen.	പഠിതാക്കൾക്ക് ഇതിനകം കണ്ട സ്ലൈഡുകൾ മാത്രമേ തുറക്കാൻ കഴിയൂ.
 	Learners can play the slide slower or faster.	പഠിതാക്കൾക്ക് സ്ലൈഡ് പതുക്കെയോ വേഗത്തിലോ പ്ലേ ചെയ്യാം.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	പഠിതാക്കൾക്ക് ഇപ്പോഴും മെനുവിൽ നിന്ന് മറ്റൊരു സ്ലൈഡ് തിരഞ്ഞെടുക്കാം. ഇത് തടയാൻ നാവിഗേഷൻ 'നിയന്ത്രിതം' ആക്കുക.
 	Learners click {picture}; edit the regions in the Question panel.	പഠിതാക്കൾ {picture}-ൽ ക്ലിക്ക് ചെയ്യും; ചോദ്യ പാനലിൽ ഭാഗങ്ങൾ എഡിറ്റ് ചെയ്യുക.
 	Learners type their own answer. It is not graded.	പഠിതാക്കൾ സ്വന്തം ഉത്തരം ടൈപ്പ് ചെയ്യും. ഇത് ഗ്രേഡ് ചെയ്യില്ല.
 	Learners without {family} will see Inter.	{family} ഇല്ലാത്ത പഠിതാക്കൾക്ക് Inter കാണും.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	കാണാതായ മീഡിയ: {src}
 	Missing object	ഒബ്ജക്റ്റ് കാണാനില്ല
 	Missing slide ({id})	കാണാനില്ലാത്ത സ്ലൈഡ് ({id})
+	Missing target	വിവർത്തനം ഇല്ല
 	Missing target — click to choose a valid one	ടാർഗെറ്റ് കാണാനില്ല — ശരിയായ ഒന്ന് തിരഞ്ഞെടുക്കാൻ ക്ലിക്ക് ചെയ്യുക
 	Mixed	ഇടകലർന്നത്
 	Mixed values	വ്യത്യസ്ത മൂല്യങ്ങൾ
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	തിരഞ്ഞെടുത്ത ഐക്കൺ ഉരുണ്ട മൂലകളുള്ള സമചതുര ബാഡ്ജിനുള്ളിൽ വയ്ക്കുക.
 	Place the selected icon inside a square badge.	തിരഞ്ഞെടുത്ത ഐക്കൺ ഒരു സമചതുര ബാഡ്ജിനുള്ളിൽ വയ്ക്കുക.
 	Placeholder	പ്ലേസ്ഹോൾഡർ
+	Placeholder mismatch	പ്ലേസ്ഹോൾഡർ പൊരുത്തപ്പെടുന്നില്ല
 	Places	സ്ഥലങ്ങൾ
 	Places using this file	ഈ ഫയൽ ഉപയോഗിക്കുന്ന സ്ഥലങ്ങൾ
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	സാധാരണ JSON ഫയലുകളിൽ ഇംപോർട്ട് ചെയ്ത മീഡിയ സൂക്ഷിക്കാനാവില്ല; പകരം .ccraft പ്രോജക്റ്റായി സേവ് ചെയ്യുക.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	മെനുവിലെ സ്ലൈഡുകൾ
 	Slides panel	സ്ലൈഡ് പാനൽ
 	Slides viewed	കണ്ട സ്ലൈഡുകൾ
+	Slides viewed: not counted in this preview	കണ്ട സ്ലൈഡുകൾ: ഈ പ്രിവ്യൂവിൽ എണ്ണുന്നില്ല
 	Slides viewed: {visited} of {needed}	കണ്ട സ്ലൈഡുകൾ: {needed} എണ്ണത്തിൽ {visited}
 	Small caps	സ്മോൾ ക്യാപ്സ്
 	Small changes to the course's theme.	കോഴ്സിന്റെ തീമിൽ ചെറിയ മാറ്റങ്ങൾ.
@@ -4306,6 +4310,7 @@
 	Sound action button	ശബ്ദ ആക്ഷൻ ബട്ടൺ
 	Sounds whose channels carry the same signal become mono	ഒരേ സിഗ്നലുള്ള ചാനലുകളുള്ള ശബ്ദങ്ങൾ മോണോ ആകും
 	Source	സോഴ്സ്
+	Source changed	യഥാർത്ഥ ടെക്‌സ്റ്റ് മാറി
 	Source scenes	സോഴ്സ് സീനുകൾ
 	Source variable cannot be empty	സോഴ്സ് വേരിയബിൾ ശൂന്യമായിരിക്കാൻ പാടില്ല
 	Space + Drag	Space + വലിക്കുക
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	തിരഞ്ഞെടുത്ത ടെക്‌സ്റ്റിൽ ഇറ്റാലിക് ഓണാക്കുകയോ ഓഫാക്കുകയോ ചെയ്യുക.
 	Toggle {variable}	{variable} ടോഗിൾ ചെയ്യുക
 	Too large to send.	അയയ്ക്കാൻ പറ്റാത്തത്ര വലുതാണ്.
+	Too long	വളരെ നീളമുള്ളത്
 	Too many bullets to sync.	സിങ്ക് ചെയ്യാൻ കഴിയുന്നതിലും കൂടുതൽ ബുള്ളറ്റുകളുണ്ട്.
 	Too many cues (maximum {max}).	ക്യൂകൾ കൂടുതലാണ് (പരമാവധി {max}).
 	Too many feedback files: at most {n} at once	ഫീഡ്ബാക്ക് ഫയലുകൾ കൂടുതലാണ്: ഒരേസമയം പരമാവധി {n}
@@ -4983,6 +4989,7 @@
 	Units	യൂണിറ്റുകൾ
 	Unknown	അജ്ഞാതം
 	Unknown effect	അറിയാത്ത ഇഫക്റ്റ്
+	Unknown id	അറിയാത്ത ID
 	Unknown reviewer	അറിയാത്ത റിവ്യൂവർ
 	Unlimited	പരിധിയില്ല
 	Unlink	അൺലിങ്ക് ചെയ്യുക
@@ -4997,6 +5004,7 @@
 	Unlock the object first	ആദ്യം ഒബ്ജക്റ്റ് അൺലോക്ക് ചെയ്യുക
 	Unlock the object to delete it	ഡിലീറ്റ് ചെയ്യാൻ ഒബ്ജക്റ്റ് അൺലോക്ക് ചെയ്യുക
 	Unreachable: nothing leads to this slide	എത്താനാവില്ല: ഒന്നും ഈ സ്ലൈഡിലേക്ക് നയിക്കുന്നില്ല
+	Unsupported script	പിന്തുണയ്ക്കാത്ത ലിപി
 	Until end of slide	സ്ലൈഡിന്റെ അവസാനം വരെ
 	Until slide end	സ്ലൈഡ് തീരുന്നതുവരെ
 	Untitled slide	പേരില്ലാത്ത സ്ലൈഡ്
@@ -6175,4 +6183,4 @@ timeline target	this layer	ഈ ലെയറിന്റെ ടൈംലൈൻ
 timeline target	timeline	ടൈംലൈൻ
 verb	Format	ഫോർമാറ്റ് ചെയ്യുക
 verb	Open…	തുറക്കുക…
-# end-of-catalog 6163
+# end-of-catalog 6171

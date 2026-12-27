@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Peserta dapat membuka slide mana saja dari menu.
 	Learners can open the slides they have already seen.	Peserta hanya dapat membuka slide yang sudah dilihat.
 	Learners can play the slide slower or faster.	Peserta dapat memperlambat atau mempercepat pemutaran slide.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Peserta masih dapat memilih slide lain dari menu. Atur Navigasi ke Terbatas untuk mencegahnya.
 	Learners click {picture}; edit the regions in the Question panel.	Peserta mengklik {picture}; edit area klik di panel Pertanyaan.
 	Learners type their own answer. It is not graded.	Peserta mengetik jawabannya sendiri. Tidak dinilai.
 	Learners without {family} will see Inter.	Peserta tanpa {family} akan melihat Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Media hilang: {src}
 	Missing object	Objek hilang
 	Missing slide ({id})	Slide hilang ({id})
+	Missing target	Tanpa terjemahan
 	Missing target — click to choose a valid one	Target hilang — klik untuk memilih yang valid
 	Mixed	Campuran
 	Mixed values	Nilai campuran
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Letakkan ikon yang dipilih di dalam lencana persegi membulat.
 	Place the selected icon inside a square badge.	Letakkan ikon yang dipilih di dalam lencana persegi.
 	Placeholder	Placeholder
+	Placeholder mismatch	Placeholder tidak cocok
 	Places	Tempat
 	Places using this file	Tempat yang memakai file ini
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	File JSON biasa tidak dapat menyimpan media impor; simpan sebagai proyek .ccraft sebagai gantinya.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Slide di menu
 	Slides panel	Panel Slide
 	Slides viewed	Slide yang dilihat
+	Slides viewed: not counted in this preview	Slide yang dilihat: tidak dihitung di pratinjau ini
 	Slides viewed: {visited} of {needed}	Slide yang dilihat: {visited} dari {needed}
 	Small caps	Huruf kapital kecil
 	Small changes to the course's theme.	Perubahan kecil pada tema kursus.
@@ -4306,6 +4310,7 @@
 	Sound action button	Tombol tindakan suara
 	Sounds whose channels carry the same signal become mono	Suara yang kedua kanalnya membawa sinyal sama akan diubah ke mono
 	Source	Sumber
+	Source changed	Teks asli berubah
 	Source scenes	Scene sumber
 	Source variable cannot be empty	Variabel sumber tidak boleh kosong
 	Space + Drag	Spasi + Seret
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Aktifkan atau matikan huruf miring pada teks yang dipilih.
 	Toggle {variable}	Toggle {variable}
 	Too large to send.	Terlalu besar untuk dikirim.
+	Too long	Terlalu panjang
 	Too many bullets to sync.	Terlalu banyak poin untuk disinkronkan.
 	Too many cues (maximum {max}).	Terlalu banyak cue (maksimum {max}).
 	Too many feedback files: at most {n} at once	Terlalu banyak file umpan balik: maksimal {n} sekaligus
@@ -4983,6 +4989,7 @@
 	Units	Satuan
 	Unknown	Tidak diketahui
 	Unknown effect	Efek tidak dikenal
+	Unknown id	ID tidak dikenal
 	Unknown reviewer	Peninjau tidak dikenal
 	Unlimited	Tak terbatas
 	Unlink	Lepas Tautan
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Buka kunci objek terlebih dahulu
 	Unlock the object to delete it	Buka kunci objek untuk menghapusnya
 	Unreachable: nothing leads to this slide	Tidak dapat dijangkau: tidak ada yang mengarah ke slide ini
+	Unsupported script	Aksara tidak didukung
 	Until end of slide	Sampai akhir slide
 	Until slide end	Sampai akhir slide
 	Untitled slide	Slide tanpa judul
@@ -6175,4 +6183,4 @@ timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6163
+# end-of-catalog 6171

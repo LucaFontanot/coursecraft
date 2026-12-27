@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	학습자가 메뉴에서 원하는 슬라이드를 자유롭게 열 수 있습니다.
 	Learners can open the slides they have already seen.	학습자가 이미 본 슬라이드만 메뉴에서 열 수 있습니다.
 	Learners can play the slide slower or faster.	학습자가 슬라이드 재생 속도를 느리게 또는 빠르게 조절할 수 있습니다.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	학습자가 여전히 메뉴에서 다른 슬라이드를 선택할 수 있습니다. 이를 막으려면 "탐색"을 "제한됨"으로 설정하세요.
 	Learners click {picture}; edit the regions in the Question panel.	학습자가 {picture}을(를) 클릭합니다. 문제 패널에서 영역을 편집하세요.
 	Learners type their own answer. It is not graded.	학습자가 직접 답을 입력합니다. 채점되지 않습니다.
 	Learners without {family} will see Inter.	{family} 글꼴이 없는 학습자에게는 Inter로 표시됩니다.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	누락된 미디어: {src}
 	Missing object	누락된 개체
 	Missing slide ({id})	누락된 슬라이드({id})
+	Missing target	번역 없음
 	Missing target — click to choose a valid one	누락된 대상 — 클릭하여 유효한 대상 선택
 	Mixed	혼합
 	Mixed values	혼합된 값
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	선택한 아이콘을 둥근 정사각형 배지 안에 배치합니다.
 	Place the selected icon inside a square badge.	선택한 아이콘을 정사각형 배지 안에 배치합니다.
 	Placeholder	자리 표시자
+	Placeholder mismatch	자리 표시자 불일치
 	Places	장소
 	Places using this file	이 파일을 사용하는 위치
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	일반 JSON 파일에는 가져온 미디어를 저장할 수 없습니다. 대신 .ccraft 프로젝트로 저장하세요.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	메뉴에 표시할 슬라이드
 	Slides panel	슬라이드 패널
 	Slides viewed	본 슬라이드 수
+	Slides viewed: not counted in this preview	본 슬라이드 수: 이 미리 보기에서는 집계되지 않음
 	Slides viewed: {visited} of {needed}	본 슬라이드 수: {needed}개 중 {visited}개
 	Small caps	작은 대문자
 	Small changes to the course's theme.	과정 테마의 소규모 변경 사항입니다.
@@ -4306,6 +4310,7 @@
 	Sound action button	소리 실행 버튼
 	Sounds whose channels carry the same signal become mono	두 채널의 신호가 같은 소리는 모노로 변환됩니다
 	Source	소스
+	Source changed	원본 텍스트 변경됨
 	Source scenes	원본 장면
 	Source variable cannot be empty	원본 변수는 비워 둘 수 없습니다
 	Space + Drag	Space + 드래그
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	선택한 텍스트의 기울임꼴을 켜거나 끕니다.
 	Toggle {variable}	{variable} 토글
 	Too large to send.	전송하기에는 너무 큽니다.
+	Too long	텍스트가 너무 김
 	Too many bullets to sync.	동기화할 글머리 기호가 너무 많습니다.
 	Too many cues (maximum {max}).	큐가 너무 많습니다(최대 {max}개).
 	Too many feedback files: at most {n} at once	피드백 파일이 너무 많습니다(한 번에 최대 {n}개)
@@ -4983,6 +4989,7 @@
 	Units	단위
 	Unknown	알 수 없음
 	Unknown effect	알 수 없는 효과
+	Unknown id	알 수 없는 ID
 	Unknown reviewer	알 수 없는 검토자
 	Unlimited	무제한
 	Unlink	연결 해제
@@ -4997,6 +5004,7 @@
 	Unlock the object first	먼저 개체 잠금을 해제하세요
 	Unlock the object to delete it	개체를 삭제하려면 잠금을 해제하세요
 	Unreachable: nothing leads to this slide	도달할 수 없음: 이 슬라이드로 연결되는 경로가 없습니다
+	Unsupported script	지원되지 않는 문자
 	Until end of slide	슬라이드 끝까지
 	Until slide end	슬라이드 끝까지
 	Untitled slide	제목 없는 슬라이드
@@ -6175,4 +6183,4 @@ timeline target	this layer	이 레이어의 타임라인
 timeline target	timeline	타임라인
 verb	Format	서식
 verb	Open…	열기…
-# end-of-catalog 6163
+# end-of-catalog 6171

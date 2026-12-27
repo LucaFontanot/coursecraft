@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	受講者はメニューからどのスライドでも開けます。
 	Learners can open the slides they have already seen.	受講者はすでに閲覧したスライドを開けます。
 	Learners can play the slide slower or faster.	受講者がスライドの再生速度を遅くしたり速くしたりできます。
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	受講者は引き続きメニューから別のスライドを選べます。これを防ぐには、「ナビゲーション」を「制限付き」にしてください。
 	Learners click {picture}; edit the regions in the Question panel.	受講者は {picture} をクリックします。領域は問題パネルで編集してください。
 	Learners type their own answer. It is not graded.	受講者が自由に入力します。採点されません。
 	Learners without {family} will see Inter.	{family} を持たない受講者には Inter で表示されます。
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	メディアが見つかりません: {src}
 	Missing object	見つからないオブジェクト
 	Missing slide ({id})	見つからないスライド（{id}）
+	Missing target	翻訳なし
 	Missing target — click to choose a valid one	対象が見つかりません — クリックして有効な対象を選択してください
 	Mixed	混在
 	Mixed values	混在する値
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	選択したアイコンを角丸四角形のバッジ内に配置します。
 	Place the selected icon inside a square badge.	選択したアイコンを四角形のバッジ内に配置します。
 	Placeholder	プレースホルダー
+	Placeholder mismatch	プレースホルダーの不一致
 	Places	場所
 	Places using this file	このファイルを使用している箇所
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	プレーン JSON ファイルには読み込んだメディアを保存できません。代わりに .ccraft プロジェクトとして保存してください。
@@ -4263,6 +4266,7 @@
 	Slides in the menu	メニューに表示するスライド
 	Slides panel	スライドパネル
 	Slides viewed	閲覧したスライド
+	Slides viewed: not counted in this preview	閲覧したスライド: このプレビューでは集計されません
 	Slides viewed: {visited} of {needed}	閲覧したスライド: {needed} 枚中 {visited} 枚
 	Small caps	小型英大文字
 	Small changes to the course's theme.	コースのテーマに対する小さな変更。
@@ -4306,6 +4310,7 @@
 	Sound action button	サウンドアクションボタン
 	Sounds whose channels carry the same signal become mono	左右チャンネルの信号が同じ音声はモノラルに変換します
 	Source	ソース
+	Source changed	元のテキストに変更あり
 	Source scenes	元のシーン
 	Source variable cannot be empty	元の変数は空にできません
 	Space + Drag	Space + ドラッグ
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	選択したテキストの斜体を切り替えます。
 	Toggle {variable}	{variable} を切り替え
 	Too large to send.	サイズが大きすぎて送信できません。
+	Too long	文字数オーバー
 	Too many bullets to sync.	箇条書きが多すぎて同期できません。
 	Too many cues (maximum {max}).	キューが多すぎます（最大 {max} 件）。
 	Too many feedback files: at most {n} at once	フィードバックファイルが多すぎます（1 回あたり最大 {n} 個）
@@ -4983,6 +4989,7 @@
 	Units	単位
 	Unknown	不明
 	Unknown effect	不明な効果
+	Unknown id	不明な ID
 	Unknown reviewer	不明なレビュアー
 	Unlimited	無制限
 	Unlink	リンク解除
@@ -4997,6 +5004,7 @@
 	Unlock the object first	先にオブジェクトのロックを解除してください
 	Unlock the object to delete it	削除するにはオブジェクトのロックを解除してください
 	Unreachable: nothing leads to this slide	到達不可: このスライドへ移動する経路がありません
+	Unsupported script	未対応の文字
 	Until end of slide	スライド終了まで
 	Until slide end	スライド終了まで
 	Untitled slide	無題のスライド
@@ -6175,4 +6183,4 @@ timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6163
+# end-of-catalog 6171

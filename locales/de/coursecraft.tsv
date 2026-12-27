@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Lernende können jede Folie über das Menü öffnen.
 	Learners can open the slides they have already seen.	Lernende können nur Folien öffnen, die sie schon gesehen haben.
 	Learners can play the slide slower or faster.	Lernende können die Folie langsamer oder schneller abspielen.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Lernende können im Menü weiterhin eine andere Folie wählen. Stellen Sie die Navigation auf „Eingeschränkt“, um das zu verhindern.
 	Learners click {picture}; edit the regions in the Question panel.	Lernende klicken auf {picture}; die Klickbereiche bearbeiten Sie im Bereich „Frage“.
 	Learners type their own answer. It is not graded.	Lernende tippen ihre eigene Antwort. Sie wird nicht bewertet.
 	Learners without {family} will see Inter.	Lernende ohne {family} sehen Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Fehlende Mediendatei: {src}
 	Missing object	Fehlendes Objekt
 	Missing slide ({id})	Fehlende Folie ({id})
+	Missing target	Übersetzung fehlt
 	Missing target — click to choose a valid one	Ziel fehlt – klicken Sie, um ein gültiges zu wählen
 	Mixed	Gemischt
 	Mixed values	Verschiedene Werte
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Das ausgewählte Symbol in ein abgerundetes Quadrat setzen.
 	Place the selected icon inside a square badge.	Das ausgewählte Symbol in ein quadratisches Feld setzen.
 	Placeholder	Platzhalter
+	Placeholder mismatch	Platzhalter stimmen nicht überein
 	Places	Orte
 	Places using this file	Stellen, die diese Datei verwenden
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Reine JSON-Dateien können keine importierten Medien speichern; speichern Sie als .ccraft-Projekt.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Folien im Menü
 	Slides panel	Folienbereich
 	Slides viewed	Angesehene Folien
+	Slides viewed: not counted in this preview	Angesehene Folien: werden in dieser Vorschau nicht gezählt
 	Slides viewed: {visited} of {needed}	Angesehene Folien: {visited} von {needed}
 	Small caps	Kapitälchen
 	Small changes to the course's theme.	Kleine Änderungen am Design des Kurses.
@@ -4306,6 +4310,7 @@
 	Sound action button	Schaltfläche Ton
 	Sounds whose channels carry the same signal become mono	Tonspuren mit gleichem Signal auf beiden Kanälen werden zu Mono
 	Source	Quelle
+	Source changed	Originaltext geändert
 	Source scenes	Quellszenen
 	Source variable cannot be empty	Die Quellvariable darf nicht leer sein
 	Space + Drag	Leertaste + Ziehen
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Kursivschrift für den markierten Text ein- oder ausschalten.
 	Toggle {variable}	{variable} umschalten
 	Too large to send.	Zu groß zum Senden.
+	Too long	Zu lang
 	Too many bullets to sync.	Zu viele Aufzählungspunkte zum Synchronisieren.
 	Too many cues (maximum {max}).	Zu viele Einträge (höchstens {max}).
 	Too many feedback files: at most {n} at once	Zu viele Feedbackdateien: höchstens {n} auf einmal
@@ -4983,6 +4989,7 @@
 	Units	Einheiten
 	Unknown	Unbekannt
 	Unknown effect	Unbekannter Effekt
+	Unknown id	Unbekannte ID
 	Unknown reviewer	Unbekannter Prüfer
 	Unlimited	Unbegrenzt
 	Unlink	Verknüpfung lösen
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Entsperren Sie zuerst das Objekt
 	Unlock the object to delete it	Entsperren Sie das Objekt, um es zu löschen
 	Unreachable: nothing leads to this slide	Nicht erreichbar: Nichts führt zu dieser Folie
+	Unsupported script	Nicht unterstütztes Schriftsystem
 	Until end of slide	Bis zum Folienende
 	Until slide end	Bis zum Folienende
 	Untitled slide	Folie ohne Titel
@@ -6175,4 +6183,4 @@ timeline target	this layer	Zeitleiste dieser Ebene
 timeline target	timeline	Zeitleiste
 verb	Format	Formatieren
 verb	Open…	Öffnen…
-# end-of-catalog 6163
+# end-of-catalog 6171

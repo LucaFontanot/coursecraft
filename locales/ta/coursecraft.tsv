@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	கற்பவர்கள் மெனுவிலிருந்து எந்த ஸ்லைடையும் திறக்கலாம்.
 	Learners can open the slides they have already seen.	கற்பவர்கள் ஏற்கனவே பார்த்த ஸ்லைடுகளை மட்டுமே திறக்கலாம்.
 	Learners can play the slide slower or faster.	கற்பவர்கள் ஸ்லைடை மெதுவாகவோ வேகமாகவோ இயக்கலாம்.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	கற்பவர்கள் இன்னும் மெனுவிலிருந்து வேறொரு ஸ்லைடைத் தேர்ந்தெடுக்கலாம். இதைத் தடுக்க “நேவிகேஷன்” என்பதை “கட்டுப்படுத்தப்பட்டது” என அமைக்கவும்.
 	Learners click {picture}; edit the regions in the Question panel.	கற்பவர்கள் {picture}-ஐக் கிளிக் செய்வார்கள்; பகுதிகளைக் கேள்விப் பேனலில் திருத்தவும்.
 	Learners type their own answer. It is not graded.	கற்பவர்கள் தங்கள் சொந்தப் பதிலை டைப் செய்வார்கள். இதற்கு கிரேடு இல்லை.
 	Learners without {family} will see Inter.	{family} இல்லாத கற்பவர்களுக்கு Inter தெரியும்.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	மீடியா இல்லை: {src}
 	Missing object	காணாத ஆப்ஜெக்ட்
 	Missing slide ({id})	காணாத ஸ்லைடு ({id})
+	Missing target	மொழிபெயர்ப்பு இல்லை
 	Missing target — click to choose a valid one	இலக்கு காணவில்லை — சரியானதைத் தேர்வுசெய்ய கிளிக் செய்யவும்
 	Mixed	கலப்பு
 	Mixed values	கலப்பு மதிப்புகள்
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	தேர்ந்தெடுத்த ஐகானை ஒரு வட்டமூலைச் சதுர பேட்ஜுக்குள் வைக்கவும்.
 	Place the selected icon inside a square badge.	தேர்ந்தெடுத்த ஐகானை ஒரு சதுர பேட்ஜுக்குள் வைக்கவும்.
 	Placeholder	ப்ளேஸ்ஹோல்டர்
+	Placeholder mismatch	ப்ளேஸ்ஹோல்டர்கள் பொருந்தவில்லை
 	Places	இடங்கள்
 	Places using this file	இந்த ஃபைலைப் பயன்படுத்தும் இடங்கள்
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	வெறும் JSON ஃபைல்கள் இம்போர்ட் செய்த மீடியாவைச் சேமிக்க முடியாது; .ccraft ப்ராஜெக்ட்டாகச் சேமிக்கவும்.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	மெனுவில் உள்ள ஸ்லைடுகள்
 	Slides panel	ஸ்லைடுகள் பேனல்
 	Slides viewed	பார்த்த ஸ்லைடுகள்
+	Slides viewed: not counted in this preview	பார்த்த ஸ்லைடுகள்: இந்த பிரிவியூவில் கணக்கில் வராது
 	Slides viewed: {visited} of {needed}	பார்த்த ஸ்லைடுகள்: {needed}-இல் {visited}
 	Small caps	சிறிய பெரிய எழுத்துகள்
 	Small changes to the course's theme.	கோர்ஸின் தீமில் சிறிய மாற்றங்கள்.
@@ -4306,6 +4310,7 @@
 	Sound action button	ஒலி செயல் பட்டன்
 	Sounds whose channels carry the same signal become mono	சேனல்களில் ஒரே ஒலி உள்ள ஆடியோக்கள் மோனோவாகும்
 	Source	மூலம்
+	Source changed	அசல் டெக்ஸ்ட் மாறிவிட்டது
 	Source scenes	மூல சீன்கள்
 	Source variable cannot be empty	மூல வேரியபிள் காலியாக இருக்கக்கூடாது
 	Space + Drag	Space + இழுத்தல்
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	தேர்ந்தெடுத்த டெக்ஸ்ட்டில் சாய்வை ஆன் அல்லது ஆஃப் செய்யவும்.
 	Toggle {variable}	{variable} மதிப்பை எதிர்மாற்று
 	Too large to send.	அனுப்ப முடியாத அளவுக்குப் பெரியது.
+	Too long	மிக நீளமானது
 	Too many bullets to sync.	ஒத்திசைக்க புல்லட்கள் மிக அதிகம்.
 	Too many cues (maximum {max}).	க்யூக்கள் மிக அதிகம் (அதிகபட்சம் {max}).
 	Too many feedback files: at most {n} at once	ஃபீட்பேக் ஃபைல்கள் மிக அதிகம்: ஒரே நேரத்தில் அதிகபட்சம் {n}
@@ -4983,6 +4989,7 @@
 	Units	அலகுகள்
 	Unknown	தெரியாதது
 	Unknown effect	தெரியாத எஃபெக்ட்
+	Unknown id	தெரியாத ID
 	Unknown reviewer	தெரியாத மதிப்பாய்வாளர்
 	Unlimited	வரம்பில்லை
 	Unlink	லிங்க்கை நீக்கு
@@ -4997,6 +5004,7 @@
 	Unlock the object first	முதலில் ஆப்ஜெக்ட்டின் பூட்டைத் திறக்கவும்
 	Unlock the object to delete it	ஆப்ஜெக்ட்டை நீக்கப் பூட்டைத் திறக்கவும்
 	Unreachable: nothing leads to this slide	அடைய முடியாதது: இங்கே எதுவும் கொண்டுவராது
+	Unsupported script	ஆதரவு இல்லாத எழுத்துமுறை
 	Until end of slide	ஸ்லைடு முடியும் வரை
 	Until slide end	ஸ்லைடு முடியும் வரை
 	Untitled slide	பெயரிடப்படாத ஸ்லைடு
@@ -6175,4 +6183,4 @@ timeline target	this layer	இந்த லேயரின் டைம்லை
 timeline target	timeline	டைம்லைன்
 verb	Format	ஃபார்மேட் செய்
 verb	Open…	திற…
-# end-of-catalog 6163
+# end-of-catalog 6171

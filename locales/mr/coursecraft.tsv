@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	लर्नर्स मेनूमधून कोणतीही स्लाइड उघडू शकतात.
 	Learners can open the slides they have already seen.	लर्नर्स त्यांनी आधी पाहिलेल्या स्लाइड्स उघडू शकतात.
 	Learners can play the slide slower or faster.	लर्नर्स स्लाइड हळू किंवा वेगाने प्ले करू शकतात.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	लर्नर्स अजूनही मेनूमधून दुसरी स्लाइड निवडू शकतात. हे थांबवण्यासाठी नेव्हिगेशन "मर्यादित" वर सेट करा.
 	Learners click {picture}; edit the regions in the Question panel.	लर्नर्स {picture} वर क्लिक करतात; प्रश्न पॅनेलमध्ये भाग एडिट करा.
 	Learners type their own answer. It is not graded.	लर्नर्स स्वतःचे उत्तर टाइप करतात. याला गुण नसतात.
 	Learners without {family} will see Inter.	{family} नसलेल्या लर्नर्सना Inter दिसेल.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	मीडिया सापडला नाही: {src}
 	Missing object	सापडत नसलेला ऑब्जेक्ट
 	Missing slide ({id})	सापडत नसलेली स्लाइड ({id})
+	Missing target	भाषांतर नाही
 	Missing target — click to choose a valid one	टार्गेट नाही — योग्य टार्गेट निवडण्यासाठी क्लिक करा
 	Mixed	मिश्र
 	Mixed values	मिश्र व्हॅल्यूज
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	निवडलेला आयकॉन गोलाकार कोपऱ्यांच्या चौरस बॅजमध्ये ठेवा.
 	Place the selected icon inside a square badge.	निवडलेला आयकॉन चौरस बॅजमध्ये ठेवा.
 	Placeholder	प्लेसहोल्डर
+	Placeholder mismatch	प्लेसहोल्डर जुळत नाहीत
 	Places	ठिकाणे
 	Places using this file	ही फाइल वापरणारी ठिकाणे
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	साध्या JSON फाइल्समध्ये इम्पोर्ट केलेले मीडिया सेव्ह करता येत नाही; त्याऐवजी .ccraft प्रोजेक्ट म्हणून सेव्ह करा.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	मेनूमधील स्लाइड्स
 	Slides panel	स्लाइड्स पॅनेल
 	Slides viewed	पाहिलेल्या स्लाइड्स
+	Slides viewed: not counted in this preview	पाहिलेल्या स्लाइड्स: या प्रीव्यूमध्ये मोजल्या जात नाहीत
 	Slides viewed: {visited} of {needed}	पाहिलेल्या स्लाइड्स: {needed} पैकी {visited}
 	Small caps	लहान कॅपिटल अक्षरे
 	Small changes to the course's theme.	कोर्सच्या थीममध्ये छोटे बदल.
@@ -4306,6 +4310,7 @@
 	Sound action button	आवाज ॲक्शन बटण
 	Sounds whose channels carry the same signal become mono	ज्या आवाजांच्या चॅनेलवर समान सिग्नल असतो ते मोनो बनतात
 	Source	स्रोत
+	Source changed	मूळ मजकूर बदलला आहे
 	Source scenes	स्रोत सीन्स
 	Source variable cannot be empty	स्रोत व्हेरिएबल रिकामे असू शकत नाही
 	Space + Drag	Space + ड्रॅग
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	निवडलेल्या मजकुराचे तिरपे फॉर्मॅटिंग सुरू किंवा बंद करा.
 	Toggle {variable}	{variable} टॉगल करा
 	Too large to send.	पाठवण्यासाठी खूप मोठी आहे.
+	Too long	मजकूर खूप मोठा
 	Too many bullets to sync.	सिंक करण्यासाठी खूप जास्त बुलेट्स आहेत.
 	Too many cues (maximum {max}).	खूप जास्त क्यूज आहेत (कमाल {max}).
 	Too many feedback files: at most {n} at once	खूप जास्त फीडबॅक फाइल्स: एका वेळी कमाल {n}
@@ -4983,6 +4989,7 @@
 	Units	युनिट्स
 	Unknown	अज्ञात
 	Unknown effect	अज्ञात इफेक्ट
+	Unknown id	अज्ञात ID
 	Unknown reviewer	अज्ञात रिव्ह्यूअर
 	Unlimited	अमर्याद
 	Unlink	अनलिंक करा
@@ -4997,6 +5004,7 @@
 	Unlock the object first	आधी ऑब्जेक्ट अनलॉक करा
 	Unlock the object to delete it	ऑब्जेक्ट हटवण्यासाठी तो अनलॉक करा
 	Unreachable: nothing leads to this slide	पोहोचता येत नाही: या स्लाइडकडे काहीही येत नाही
+	Unsupported script	सपोर्ट नसलेली लिपी
 	Until end of slide	स्लाइड संपेपर्यंत
 	Until slide end	स्लाइड संपेपर्यंत
 	Untitled slide	नाव नसलेली स्लाइड
@@ -6175,4 +6183,4 @@ timeline target	this layer	या लेयरची टाइमलाइन
 timeline target	timeline	टाइमलाइन
 verb	Format	फॉर्मॅट करा
 verb	Open…	उघडा…
-# end-of-catalog 6163
+# end-of-catalog 6171

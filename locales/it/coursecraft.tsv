@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Gli studenti possono aprire qualsiasi slide dal menu.
 	Learners can open the slides they have already seen.	Gli studenti possono aprire le slide che hanno già visto.
 	Learners can play the slide slower or faster.	Gli studenti possono rallentare o velocizzare la slide.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Gli studenti possono comunque scegliere un'altra slide dal menu. Imposta Navigazione su Limitato per impedirlo.
 	Learners click {picture}; edit the regions in the Question panel.	Gli studenti fanno clic su {picture}; modifica le aree nel pannello Domanda.
 	Learners type their own answer. It is not graded.	Gli studenti scrivono la propria risposta. Non è valutata.
 	Learners without {family} will see Inter.	Gli studenti senza {family} vedranno Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	File multimediale mancante: {src}
 	Missing object	Oggetto mancante
 	Missing slide ({id})	Slide mancante ({id})
+	Missing target	Traduzione mancante
 	Missing target — click to choose a valid one	Destinazione mancante: fai clic per sceglierne una valida
 	Mixed	Valori diversi
 	Mixed values	Valori diversi
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Metti l'icona selezionata in un riquadro quadrato arrotondato.
 	Place the selected icon inside a square badge.	Metti l'icona selezionata in un riquadro quadrato.
 	Placeholder	Segnaposto
+	Placeholder mismatch	Segnaposto non corrispondenti
 	Places	Luoghi
 	Places using this file	Dove viene usato questo file
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	I file JSON semplici non possono contenere i media importati: salva invece come progetto .ccraft.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Slide nel menu
 	Slides panel	Pannello Slide
 	Slides viewed	Slide viste
+	Slides viewed: not counted in this preview	Slide viste: non contate in questa anteprima
 	Slides viewed: {visited} of {needed}	Slide viste: {visited} su {needed}
 	Small caps	Maiuscoletto
 	Small changes to the course's theme.	Piccole modifiche al tema del corso.
@@ -4306,6 +4310,7 @@
 	Sound action button	Pulsante azione Audio
 	Sounds whose channels carry the same signal become mono	I suoni con canali identici diventano mono
 	Source	Sorgente
+	Source changed	Testo originale modificato
 	Source scenes	Scene di origine
 	Source variable cannot be empty	La variabile di origine non può essere vuota
 	Space + Drag	Spazio + trascinamento
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Metti o togli il corsivo al testo selezionato.
 	Toggle {variable}	Alterna {variable}
 	Too large to send.	Troppo grande da inviare.
+	Too long	Troppo lungo
 	Too many bullets to sync.	Troppi punti da sincronizzare.
 	Too many cues (maximum {max}).	Troppi sottotitoli (massimo {max}).
 	Too many feedback files: at most {n} at once	Troppi file di feedback: al massimo {n} alla volta
@@ -4983,6 +4989,7 @@
 	Units	Unità
 	Unknown	Sconosciuto
 	Unknown effect	Effetto sconosciuto
+	Unknown id	ID sconosciuto
 	Unknown reviewer	Revisore sconosciuto
 	Unlimited	Illimitati
 	Unlink	Scollega
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Prima sblocca l'oggetto
 	Unlock the object to delete it	Sblocca l'oggetto per eliminarlo
 	Unreachable: nothing leads to this slide	Irraggiungibile: niente porta a questa slide
+	Unsupported script	Sistema di scrittura non supportato
 	Until end of slide	Fino alla fine della slide
 	Until slide end	Fino alla fine della slide
 	Untitled slide	Slide senza titolo
@@ -6175,4 +6183,4 @@ timeline target	this layer	la timeline di questo livello
 timeline target	timeline	la timeline
 verb	Format	Formatta
 verb	Open…	Apri…
-# end-of-catalog 6163
+# end-of-catalog 6171

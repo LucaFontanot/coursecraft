@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Учащиеся могут открыть любой слайд из меню.
 	Learners can open the slides they have already seen.	Учащиеся могут открывать только уже просмотренные слайды.
 	Learners can play the slide slower or faster.	Учащиеся могут ускорять или замедлять воспроизведение слайда.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Учащиеся всё ещё могут выбрать другой слайд в меню. Чтобы этого избежать, выберите для параметра «Навигация» значение «Ограниченный».
 	Learners click {picture}; edit the regions in the Question panel.	Учащиеся нажимают на {picture}; области можно настроить на панели «Вопрос».
 	Learners type their own answer. It is not graded.	Учащиеся вводят собственный ответ. Вопрос не оценивается.
 	Learners without {family} will see Inter.	Учащиеся без шрифта {family} увидят Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Отсутствует медиафайл: {src}
 	Missing object	Отсутствующий объект
 	Missing slide ({id})	Отсутствующий слайд ({id})
+	Missing target	Нет перевода
 	Missing target — click to choose a valid one	Цель отсутствует — нажмите, чтобы выбрать существующую
 	Mixed	Разные значения
 	Mixed values	Разные значения
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Поместить выбранный значок в скруглённую квадратную подложку.
 	Place the selected icon inside a square badge.	Поместить выбранный значок в квадратную подложку.
 	Placeholder	Подсказка ввода
+	Placeholder mismatch	Заполнители не совпадают
 	Places	Места
 	Places using this file	Где используется этот файл
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Обычные файлы JSON не хранят импортированные медиа; сохраните как проект .ccraft.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Слайды в меню
 	Slides panel	Панель «Слайды»
 	Slides viewed	Просмотрено слайдов
+	Slides viewed: not counted in this preview	Просмотрено слайдов: в этом предпросмотре не засчитываются
 	Slides viewed: {visited} of {needed}	Просмотрено слайдов: {visited} из {needed}
 	Small caps	Малые прописные
 	Small changes to the course's theme.	Небольшие изменения темы курса.
@@ -4306,6 +4310,7 @@
 	Sound action button	Кнопка «Звук»
 	Sounds whose channels carry the same signal become mono	Звук с одинаковым сигналом в обоих каналах становится моно
 	Source	Источник
+	Source changed	Исходный текст изменился
 	Source scenes	Исходные сцены
 	Source variable cannot be empty	Исходная переменная не может быть пустой
 	Space + Drag	Пробел + перетаскивание
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Включить или выключить курсив для выделенного текста.
 	Toggle {variable}	Переключить {variable}
 	Too large to send.	Слишком большой файл для отправки.
+	Too long	Слишком длинный текст
 	Too many bullets to sync.	Слишком много пунктов для синхронизации.
 	Too many cues (maximum {max}).	Слишком много реплик (максимум {max}).
 	Too many feedback files: at most {n} at once	Слишком много файлов обратной связи: не более {n} за раз
@@ -4983,6 +4989,7 @@
 	Units	Единицы
 	Unknown	Неизвестно
 	Unknown effect	Неизвестный эффект
+	Unknown id	Неизвестный ID
 	Unknown reviewer	Неизвестный рецензент
 	Unlimited	Без ограничений
 	Unlink	Разъединить
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Сначала разблокируйте объект
 	Unlock the object to delete it	Разблокируйте объект, чтобы удалить его
 	Unreachable: nothing leads to this slide	Недостижимый слайд: на него ничто не ведёт
+	Unsupported script	Неподдерживаемая письменность
 	Until end of slide	До конца слайда
 	Until slide end	До конца слайда
 	Untitled slide	Слайд без названия
@@ -6175,4 +6183,4 @@ timeline target	this layer	шкала времени этого слоя
 timeline target	timeline	шкала времени
 verb	Format	Форматировать
 verb	Open…	Открыть…
-# end-of-catalog 6163
+# end-of-catalog 6171

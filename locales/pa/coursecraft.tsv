@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	ਸਿੱਖਣ ਵਾਲੇ ਮੀਨੂ ਤੋਂ ਕੋਈ ਵੀ ਸਲਾਈਡ ਖੋਲ੍ਹ ਸਕਦੇ ਹਨ।
 	Learners can open the slides they have already seen.	ਸਿੱਖਣ ਵਾਲੇ ਸਿਰਫ਼ ਪਹਿਲਾਂ ਦੇਖੀਆਂ ਸਲਾਈਡਾਂ ਹੀ ਖੋਲ੍ਹ ਸਕਦੇ ਹਨ।
 	Learners can play the slide slower or faster.	ਸਿੱਖਣ ਵਾਲੇ ਸਲਾਈਡ ਨੂੰ ਹੌਲੀ ਜਾਂ ਤੇਜ਼ ਚਲਾ ਸਕਦੇ ਹਨ।
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	ਸਿੱਖਣ ਵਾਲੇ ਅਜੇ ਵੀ ਮੀਨੂ ਤੋਂ ਕੋਈ ਹੋਰ ਸਲਾਈਡ ਚੁਣ ਸਕਦੇ ਹਨ। ਇਸਨੂੰ ਰੋਕਣ ਲਈ ਨੈਵੀਗੇਸ਼ਨ ਨੂੰ "ਸੀਮਤ" 'ਤੇ ਸੈੱਟ ਕਰੋ।
 	Learners click {picture}; edit the regions in the Question panel.	ਸਿੱਖਣ ਵਾਲੇ {picture} 'ਤੇ ਕਲਿੱਕ ਕਰਦੇ ਹਨ; ਖੇਤਰ ਸਵਾਲ ਪੈਨਲ ਵਿੱਚ ਐਡਿਟ ਕਰੋ।
 	Learners type their own answer. It is not graded.	ਸਿੱਖਣ ਵਾਲੇ ਆਪਣਾ ਜਵਾਬ ਖੁਦ ਟਾਈਪ ਕਰਦੇ ਹਨ। ਇਸਦਾ ਸਕੋਰ ਨਹੀਂ ਹੁੰਦਾ।
 	Learners without {family} will see Inter.	ਜਿਨ੍ਹਾਂ ਸਿੱਖਣ ਵਾਲਿਆਂ ਕੋਲ {family} ਨਹੀਂ ਹੈ, ਉਨ੍ਹਾਂ ਨੂੰ Inter ਦਿਖੇਗਾ।
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	ਗਾਇਬ ਮੀਡੀਆ: {src}
 	Missing object	ਗਾਇਬ ਆਬਜੈਕਟ
 	Missing slide ({id})	ਗੁੰਮ ਸਲਾਈਡ ({id})
+	Missing target	ਅਨੁਵਾਦ ਨਹੀਂ ਹੈ
 	Missing target — click to choose a valid one	ਟਾਰਗੇਟ ਗੁੰਮ ਹੈ — ਸਹੀ ਟਾਰਗੇਟ ਚੁਣਨ ਲਈ ਕਲਿੱਕ ਕਰੋ
 	Mixed	ਮਿਲਿਆ-ਜੁਲਿਆ
 	Mixed values	ਮਿਲੇ-ਜੁਲੇ ਮੁੱਲ
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	ਚੁਣੇ ਆਈਕਨ ਨੂੰ ਗੋਲ ਕੋਨਿਆਂ ਵਾਲੇ ਚੌਰਸ ਬੈਜ ਦੇ ਅੰਦਰ ਰੱਖੋ।
 	Place the selected icon inside a square badge.	ਚੁਣੇ ਆਈਕਨ ਨੂੰ ਚੌਰਸ ਬੈਜ ਦੇ ਅੰਦਰ ਰੱਖੋ।
 	Placeholder	ਪਲੇਸਹੋਲਡਰ
+	Placeholder mismatch	ਪਲੇਸਹੋਲਡਰ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ
 	Places	ਥਾਵਾਂ
 	Places using this file	ਇਹ ਫ਼ਾਈਲ ਵਰਤਣ ਵਾਲੀਆਂ ਥਾਂਵਾਂ
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	ਸਾਧਾਰਨ JSON ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਇੰਪੋਰਟ ਕੀਤਾ ਮੀਡੀਆ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕਦਾ; ਇਸਦੀ ਥਾਂ .ccraft ਪ੍ਰੋਜੈਕਟ ਵਜੋਂ ਸੇਵ ਕਰੋ।
@@ -4263,6 +4266,7 @@
 	Slides in the menu	ਮੀਨੂ ਵਿੱਚ ਸਲਾਈਡਾਂ
 	Slides panel	ਸਲਾਈਡ ਪੈਨਲ
 	Slides viewed	ਦੇਖੀਆਂ ਸਲਾਈਡਾਂ
+	Slides viewed: not counted in this preview	ਦੇਖੀਆਂ ਸਲਾਈਡਾਂ: ਇਸ ਪ੍ਰੀਵਿਊ ਵਿੱਚ ਨਹੀਂ ਗਿਣੀਆਂ ਜਾਂਦੀਆਂ
 	Slides viewed: {visited} of {needed}	ਦੇਖੀਆਂ ਸਲਾਈਡਾਂ: {needed} ਵਿੱਚੋਂ {visited}
 	Small caps	ਸਮਾਲ ਕੈਪਸ
 	Small changes to the course's theme.	ਕੋਰਸ ਦੇ ਥੀਮ ਵਿੱਚ ਛੋਟੀਆਂ ਤਬਦੀਲੀਆਂ।
@@ -4306,6 +4310,7 @@
 	Sound action button	ਆਵਾਜ਼ ਐਕਸ਼ਨ ਬਟਨ
 	Sounds whose channels carry the same signal become mono	ਜਿਨ੍ਹਾਂ ਆਵਾਜ਼ਾਂ ਦੇ ਚੈਨਲਾਂ ਵਿੱਚ ਇੱਕੋ ਸਿਗਨਲ ਹੋਵੇ, ਉਹ ਮੋਨੋ ਬਣ ਜਾਂਦੀਆਂ ਹਨ
 	Source	ਸਰੋਤ
+	Source changed	ਅਸਲੀ ਟੈਕਸਟ ਬਦਲ ਗਿਆ ਹੈ
 	Source scenes	ਸਰੋਤ ਸੀਨ
 	Source variable cannot be empty	ਸਰੋਤ ਵੇਰੀਏਬਲ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ
 	Space + Drag	Space + ਡ੍ਰੈਗ
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	ਚੁਣੇ ਟੈਕਸਟ ਦੀ ਤਿਰਛੀ ਫਾਰਮੈਟਿੰਗ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ।
 	Toggle {variable}	{variable} ਟੌਗਲ ਕਰੋ
 	Too large to send.	ਭੇਜਣ ਲਈ ਬਹੁਤ ਵੱਡੀ ਹੈ।
+	Too long	ਬਹੁਤ ਲੰਬਾ
 	Too many bullets to sync.	ਸਿੰਕ ਕਰਨ ਲਈ ਬਹੁਤ ਜ਼ਿਆਦਾ ਬੁਲੇਟ ਹਨ।
 	Too many cues (maximum {max}).	ਬਹੁਤ ਜ਼ਿਆਦਾ ਕਿਊ (ਵੱਧ ਤੋਂ ਵੱਧ {max})।
 	Too many feedback files: at most {n} at once	ਬਹੁਤ ਜ਼ਿਆਦਾ ਫੀਡਬੈਕ ਫ਼ਾਈਲਾਂ: ਇੱਕ ਵਾਰ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {n}
@@ -4983,6 +4989,7 @@
 	Units	ਇਕਾਈਆਂ
 	Unknown	ਅਣਜਾਣ
 	Unknown effect	ਅਣਜਾਣ ਇਫੈਕਟ
+	Unknown id	ਅਣਜਾਣ ID
 	Unknown reviewer	ਅਣਜਾਣ ਰਿਵਿਊਅਰ
 	Unlimited	ਅਸੀਮਤ
 	Unlink	ਲਿੰਕ ਹਟਾਓ
@@ -4997,6 +5004,7 @@
 	Unlock the object first	ਪਹਿਲਾਂ ਆਬਜੈਕਟ ਅਨਲਾਕ ਕਰੋ
 	Unlock the object to delete it	ਮਿਟਾਉਣ ਲਈ ਆਬਜੈਕਟ ਅਨਲਾਕ ਕਰੋ
 	Unreachable: nothing leads to this slide	ਪਹੁੰਚ ਤੋਂ ਬਾਹਰ: ਇਸ ਸਲਾਈਡ ਤੱਕ ਕੁਝ ਨਹੀਂ ਲਿਜਾਂਦਾ
+	Unsupported script	ਲਿਪੀ ਲਈ ਸਪੋਰਟ ਨਹੀਂ
 	Until end of slide	ਸਲਾਈਡ ਦੇ ਅੰਤ ਤੱਕ
 	Until slide end	ਸਲਾਈਡ ਦੇ ਅੰਤ ਤੱਕ
 	Untitled slide	ਬਿਨਾਂ ਨਾਮ ਵਾਲੀ ਸਲਾਈਡ
@@ -6175,4 +6183,4 @@ timeline target	this layer	ਇਸ ਲੇਅਰ ਦੀ ਟਾਈਮਲਾਈਨ
 timeline target	timeline	ਟਾਈਮਲਾਈਨ
 verb	Format	ਫ਼ਾਰਮੈਟ ਕਰੋ
 verb	Open…	ਖੋਲ੍ਹੋ…
-# end-of-catalog 6163
+# end-of-catalog 6171

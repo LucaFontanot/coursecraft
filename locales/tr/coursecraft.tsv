@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Öğrenciler menüden istedikleri slaytı açabilir.
 	Learners can open the slides they have already seen.	Öğrenciler yalnızca daha önce gördükleri slaytları açabilir.
 	Learners can play the slide slower or faster.	Öğrenciler slaytı daha yavaş veya daha hızlı oynatabilir.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Öğrenciler menüden hâlâ başka bir slayt seçebilir. Bunu önlemek için “Gezinme” ayarını “Kısıtlı” yapın.
 	Learners click {picture}; edit the regions in the Question panel.	Öğrenciler {picture} üzerine tıklar; bölgeleri Soru panelinde düzenleyin.
 	Learners type their own answer. It is not graded.	Öğrenciler kendi yanıtlarını yazar. Puanlanmaz.
 	Learners without {family} will see Inter.	{family} yazı tipine sahip olmayan öğrenciler Inter görecektir.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Eksik medya: {src}
 	Missing object	Eksik nesne
 	Missing slide ({id})	Eksik slayt ({id})
+	Missing target	Çeviri eksik
 	Missing target — click to choose a valid one	Eksik hedef — geçerli bir tane seçmek için tıklayın
 	Mixed	Karışık
 	Mixed values	Karışık değerler
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Seçili simgeyi yuvarlatılmış kare bir rozetin içine yerleştirin.
 	Place the selected icon inside a square badge.	Seçili simgeyi kare bir rozetin içine yerleştirin.
 	Placeholder	Yer tutucu
+	Placeholder mismatch	Yer tutucular uyuşmuyor
 	Places	Yerler
 	Places using this file	Bu dosyayı kullanan yerler
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Düz JSON dosyaları içe aktarılan medyayı saklayamaz; bunun yerine .ccraft projesi olarak kaydedin.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Menüdeki slaytlar
 	Slides panel	Slaytlar paneli
 	Slides viewed	Görüntülenen slaytlar
+	Slides viewed: not counted in this preview	Görüntülenen slaytlar: bu önizlemede sayılmaz
 	Slides viewed: {visited} of {needed}	Görüntülenen slaytlar: {visited} / {needed}
 	Small caps	Küçük büyük harf
 	Small changes to the course's theme.	Kursun temasında küçük değişiklikler.
@@ -4306,6 +4310,7 @@
 	Sound action button	Ses eylem düğmesi
 	Sounds whose channels carry the same signal become mono	Kanalları aynı sinyali taşıyan sesler mono olur
 	Source	Kaynak
+	Source changed	Orijinal metin değişti
 	Source scenes	Kaynak sahneler
 	Source variable cannot be empty	Kaynak değişken boş olamaz
 	Space + Drag	Boşluk + Sürükle
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Seçili metinde italik biçimlendirmeyi açıp kapatın.
 	Toggle {variable}	{variable} değişkenini aç/kapat
 	Too large to send.	Gönderilemeyecek kadar büyük.
+	Too long	Çok uzun
 	Too many bullets to sync.	Eşitlenecek çok fazla madde var.
 	Too many cues (maximum {max}).	Çok fazla satır (en fazla {max}).
 	Too many feedback files: at most {n} at once	Çok fazla geri bildirim dosyası: tek seferde en fazla {n}
@@ -4983,6 +4989,7 @@
 	Units	Birimler
 	Unknown	Bilinmiyor
 	Unknown effect	Bilinmeyen efekt
+	Unknown id	Bilinmeyen kimlik
 	Unknown reviewer	Bilinmeyen inceleyen
 	Unlimited	Sınırsız
 	Unlink	Bağlantıyı Kaldır
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Önce nesnenin kilidini açın
 	Unlock the object to delete it	Silmek için nesnenin kilidini açın
 	Unreachable: nothing leads to this slide	Ulaşılamaz: bu slayta gelen hiçbir bağlantı yok
+	Unsupported script	Desteklenmeyen yazı sistemi
 	Until end of slide	Slayt sonuna kadar
 	Until slide end	Slayt sonuna kadar
 	Untitled slide	İsimsiz slayt
@@ -6175,4 +6183,4 @@ timeline target	this layer	Bu katman
 timeline target	timeline	Zaman çizelgesi
 verb	Format	Biçimlendir
 verb	Open…	Aç…
-# end-of-catalog 6163
+# end-of-catalog 6171

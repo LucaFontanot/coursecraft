@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	ಕಲಿಯುವವರು ಮೆನುವಿನಿಂದ ಯಾವ ಸ್ಲೈಡ್ ಬೇಕಾದರೂ ತೆರೆಯಬಹುದು.
 	Learners can open the slides they have already seen.	ಕಲಿಯುವವರು ಈಗಾಗಲೇ ನೋಡಿದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಮಾತ್ರ ತೆರೆಯಬಹುದು.
 	Learners can play the slide slower or faster.	ಕಲಿಯುವವರು ಸ್ಲೈಡ್ ಅನ್ನು ನಿಧಾನವಾಗಿ ಅಥವಾ ವೇಗವಾಗಿ ಪ್ಲೇ ಮಾಡಬಹುದು.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	ಕಲಿಯುವವರು ಇನ್ನೂ ಮೆನುವಿನಿಂದ ಬೇರೆ ಸ್ಲೈಡ್ ಆರಿಸಬಹುದು. ಇದನ್ನು ತಡೆಯಲು ನ್ಯಾವಿಗೇಷನ್ ಅನ್ನು "ನಿರ್ಬಂಧಿತ" ಎಂದು ಸೆಟ್ ಮಾಡಿ.
 	Learners click {picture}; edit the regions in the Question panel.	ಕಲಿಯುವವರು {picture} ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡುತ್ತಾರೆ; ಪ್ರದೇಶಗಳನ್ನು ಪ್ರಶ್ನೆ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ಎಡಿಟ್ ಮಾಡಿ.
 	Learners type their own answer. It is not graded.	ಕಲಿಯುವವರು ತಮ್ಮದೇ ಉತ್ತರ ಟೈಪ್ ಮಾಡುತ್ತಾರೆ. ಅದಕ್ಕೆ ಗ್ರೇಡ್ ಇಲ್ಲ.
 	Learners without {family} will see Inter.	{family} ಇಲ್ಲದ ಕಲಿಯುವವರಿಗೆ Inter ಕಾಣುತ್ತದೆ.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	ಕಾಣೆಯಾದ ಮೀಡಿಯಾ: {src}
 	Missing object	ಆಬ್ಜೆಕ್ಟ್ ಸಿಗುತ್ತಿಲ್ಲ
 	Missing slide ({id})	ಕಾಣೆಯಾದ ಸ್ಲೈಡ್ ({id})
+	Missing target	ಅನುವಾದ ಇಲ್ಲ
 	Missing target — click to choose a valid one	ಗುರಿ ಸಿಗುತ್ತಿಲ್ಲ — ಸರಿ ಗುರಿ ಆರಿಸಲು ಕ್ಲಿಕ್ ಮಾಡಿ
 	Mixed	ಮಿಶ್ರ
 	Mixed values	ಬೇರೆ ಬೇರೆ ಮೌಲ್ಯಗಳು
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	ಆಯ್ಕೆಮಾಡಿದ ಐಕಾನ್ ಅನ್ನು ದುಂಡು ಮೂಲೆಯ ಚೌಕ ಬ್ಯಾಡ್ಜ್ ಒಳಗೆ ಇರಿಸಿ.
 	Place the selected icon inside a square badge.	ಆಯ್ಕೆಮಾಡಿದ ಐಕಾನ್ ಅನ್ನು ಚೌಕ ಬ್ಯಾಡ್ಜ್ ಒಳಗೆ ಇರಿಸಿ.
 	Placeholder	ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್
+	Placeholder mismatch	ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ
 	Places	ಸ್ಥಳಗಳು
 	Places using this file	ಈ ಫೈಲ್ ಬಳಸುವ ಜಾಗಗಳು
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	ಸಾದಾ JSON ಫೈಲ್‌ಗಳಲ್ಲಿ ಇಂಪೋರ್ಟ್ ಮಾಡಿದ ಮೀಡಿಯಾ ಇರಿಸಲು ಆಗುವುದಿಲ್ಲ; ಬದಲಿಗೆ .ccraft ಪ್ರಾಜೆಕ್ಟ್ ಆಗಿ ಉಳಿಸಿ.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	ಮೆನುವಿನಲ್ಲಿರುವ ಸ್ಲೈಡ್‌ಗಳು
 	Slides panel	ಸ್ಲೈಡ್‌ಗಳ ಪ್ಯಾನೆಲ್
 	Slides viewed	ನೋಡಿದ ಸ್ಲೈಡ್‌ಗಳು
+	Slides viewed: not counted in this preview	ನೋಡಿದ ಸ್ಲೈಡ್‌ಗಳು: ಈ ಪ್ರಿವ್ಯೂನಲ್ಲಿ ಎಣಿಸುವುದಿಲ್ಲ
 	Slides viewed: {visited} of {needed}	ನೋಡಿದ ಸ್ಲೈಡ್‌ಗಳು: {needed} ರಲ್ಲಿ {visited}
 	Small caps	ಸಣ್ಣ ದೊಡ್ಡಕ್ಷರ
 	Small changes to the course's theme.	ಕೋರ್ಸ್ ಥೀಮ್‌ಗೆ ಸಣ್ಣ ಬದಲಾವಣೆಗಳು.
@@ -4306,6 +4310,7 @@
 	Sound action button	ಧ್ವನಿ ಕ್ರಿಯೆ ಬಟನ್
 	Sounds whose channels carry the same signal become mono	ಎರಡೂ ಚಾನೆಲ್‌ಗಳಲ್ಲಿ ಒಂದೇ ಸಿಗ್ನಲ್ ಇರುವ ಸೌಂಡ್‌ಗಳು ಮೊನೊ ಆಗುತ್ತವೆ
 	Source	ಮೂಲ
+	Source changed	ಮೂಲ ಟೆಕ್ಸ್ಟ್ ಬದಲಾಗಿದೆ
 	Source scenes	ಮೂಲ ಸೀನ್‌ಗಳು
 	Source variable cannot be empty	ಮೂಲ ವೇರಿಯಬಲ್ ಖಾಲಿ ಇರುವಂತಿಲ್ಲ
 	Space + Drag	Space + ಎಳೆಯಿರಿ
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್‌ನ ಓರೆ ಅಕ್ಷರ ಆನ್/ಆಫ್ ಮಾಡಿ.
 	Toggle {variable}	{variable} ಟಾಗಲ್ ಮಾಡಿ
 	Too large to send.	ಕಳುಹಿಸಲು ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ.
+	Too long	ತುಂಬಾ ಉದ್ದವಾಗಿದೆ
 	Too many bullets to sync.	ಸಿಂಕ್ ಮಾಡಲು ತುಂಬಾ ಬುಲೆಟ್‌ಗಳಿವೆ.
 	Too many cues (maximum {max}).	ತುಂಬಾ ಹೆಚ್ಚು ಕ್ಯೂಗಳು (ಗರಿಷ್ಠ {max}).
 	Too many feedback files: at most {n} at once	ತುಂಬಾ ಹೆಚ್ಚು ಫೀಡ್‌ಬ್ಯಾಕ್ ಫೈಲ್‌ಗಳು: ಒಮ್ಮೆಗೆ ಗರಿಷ್ಠ {n}
@@ -4983,6 +4989,7 @@
 	Units	ಯೂನಿಟ್‌ಗಳು
 	Unknown	ಗೊತ್ತಿಲ್ಲ
 	Unknown effect	ಗೊತ್ತಿಲ್ಲದ ಎಫೆಕ್ಟ್
+	Unknown id	ಗೊತ್ತಿಲ್ಲದ ID
 	Unknown reviewer	ಗೊತ್ತಿಲ್ಲದ ರಿವ್ಯೂವರ್
 	Unlimited	ಮಿತಿಯಿಲ್ಲ
 	Unlink	ಲಿಂಕ್ ತೆಗೆಯಿರಿ
@@ -4997,6 +5004,7 @@
 	Unlock the object first	ಮೊದಲು ಆಬ್ಜೆಕ್ಟ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ
 	Unlock the object to delete it	ಅಳಿಸಲು ಆಬ್ಜೆಕ್ಟ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ
 	Unreachable: nothing leads to this slide	ತಲುಪಲಾಗದು: ಈ ಸ್ಲೈಡ್‌ಗೆ ಯಾವುದೂ ಕರೆದೊಯ್ಯುವುದಿಲ್ಲ
+	Unsupported script	ಬೆಂಬಲವಿಲ್ಲದ ಲಿಪಿ
 	Until end of slide	ಸ್ಲೈಡ್ ಕೊನೆಯವರೆಗೆ
 	Until slide end	ಸ್ಲೈಡ್ ಮುಗಿಯುವವರೆಗೆ
 	Untitled slide	ಶೀರ್ಷಿಕೆಯಿಲ್ಲದ ಸ್ಲೈಡ್
@@ -6175,4 +6183,4 @@ timeline target	this layer	ಈ ಲೇಯರ್ ಟೈಮ್‌ಲೈನ್
 timeline target	timeline	ಟೈಮ್‌ಲೈನ್
 verb	Format	ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 verb	Open…	ತೆರೆಯಿರಿ…
-# end-of-catalog 6163
+# end-of-catalog 6171

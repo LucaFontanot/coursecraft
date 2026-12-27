@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	学员可以从菜单中打开任意幻灯片。
 	Learners can open the slides they have already seen.	学员只能打开已经浏览过的幻灯片。
 	Learners can play the slide slower or faster.	学员可以放慢或加快幻灯片的播放速度。
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	学员仍可在菜单中选择其他幻灯片。要避免这种情况，请将“导航”设为“受限”。
 	Learners click {picture}; edit the regions in the Question panel.	学员点击 {picture} 作答；请在“题目”面板中编辑热区。
 	Learners type their own answer. It is not graded.	学员自行输入答案，此题不计分。
 	Learners without {family} will see Inter.	未安装 {family} 字体的学员将看到 Inter 字体。
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	缺少媒体文件：{src}
 	Missing object	缺失对象
 	Missing slide ({id})	缺失幻灯片（{id}）
+	Missing target	缺少翻译
 	Missing target — click to choose a valid one	目标缺失——点击选择有效目标
 	Mixed	混合
 	Mixed values	混合值
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	将所选图标放入圆角正方形徽章内。
 	Place the selected icon inside a square badge.	将所选图标放入正方形徽章内。
 	Placeholder	占位文字
+	Placeholder mismatch	占位符不匹配
 	Places	地点
 	Places using this file	使用此文件的位置
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	纯 JSON 文件无法保存导入的媒体，请改存为 .ccraft 项目。
@@ -4263,6 +4266,7 @@
 	Slides in the menu	菜单中的幻灯片
 	Slides panel	幻灯片面板
 	Slides viewed	已浏览幻灯片
+	Slides viewed: not counted in this preview	已浏览幻灯片：本次预览不计入
 	Slides viewed: {visited} of {needed}	已浏览幻灯片：{visited}/{needed}
 	Small caps	小型大写字母
 	Small changes to the course's theme.	对课程主题的细微调整。
@@ -4306,6 +4310,7 @@
 	Sound action button	声音动作按钮
 	Sounds whose channels carry the same signal become mono	左右声道信号相同的音频将转为单声道
 	Source	源
+	Source changed	原文已更改
 	Source scenes	来源场景
 	Source variable cannot be empty	源变量不能为空
 	Space + Drag	空格 + 拖动
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	为所选文字添加或取消斜体格式。
 	Toggle {variable}	切换 {variable}
 	Too large to send.	文件过大，无法发送。
+	Too long	内容过长
 	Too many bullets to sync.	列表项过多，无法同步。
 	Too many cues (maximum {max}).	字幕条数过多（上限 {max} 条）。
 	Too many feedback files: at most {n} at once	反馈文件过多：一次最多导入 {n} 个
@@ -4983,6 +4989,7 @@
 	Units	单位
 	Unknown	未知
 	Unknown effect	未知效果
+	Unknown id	未知 ID
 	Unknown reviewer	未知审阅人
 	Unlimited	不限次数
 	Unlink	取消关联
@@ -4997,6 +5004,7 @@
 	Unlock the object first	请先解除对象锁定
 	Unlock the object to delete it	请先解除对象锁定再删除
 	Unreachable: nothing leads to this slide	无法到达：没有任何路径指向此幻灯片
+	Unsupported script	不支持的文字
 	Until end of slide	直至幻灯片结束
 	Until slide end	直至幻灯片结束
 	Untitled slide	未命名幻灯片
@@ -6175,4 +6183,4 @@ timeline target	this layer	当前图层时间轴
 timeline target	timeline	时间轴
 verb	Format	设置格式
 verb	Open…	打开…
-# end-of-catalog 6163
+# end-of-catalog 6171

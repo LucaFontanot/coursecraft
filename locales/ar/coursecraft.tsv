@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	يمكن للمتعلّمين فتح أي شريحة من القائمة.
 	Learners can open the slides they have already seen.	يمكن للمتعلّمين فتح الشرائح التي شاهدوها من قبل فقط.
 	Learners can play the slide slower or faster.	يمكن للمتعلّمين تشغيل الشريحة بسرعة أبطأ أو أسرع.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	لا يزال بإمكان المتعلّمين اختيار شريحة أخرى من القائمة. اضبط «التنقل» على «مقيّد» لمنع ذلك.
 	Learners click {picture}; edit the regions in the Question panel.	ينقر المتعلّمون على {picture}؛ عدّل المناطق في لوحة «السؤال».
 	Learners type their own answer. It is not graded.	يكتب المتعلّمون إجابتهم بأنفسهم. لا يُقيّم هذا السؤال.
 	Learners without {family} will see Inter.	سيرى المتعلّمون الذين لا يملكون الخط {family} الخط Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	وسائط مفقودة: {src}
 	Missing object	عنصر مفقود
 	Missing slide ({id})	شريحة مفقودة ({id})
+	Missing target	ترجمة مفقودة
 	Missing target — click to choose a valid one	الهدف مفقود — انقر لاختيار هدف صالح
 	Mixed	مختلط
 	Mixed values	قيم مختلطة
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	وضع الأيقونة المحددة داخل شارة مربعة مستديرة الزوايا.
 	Place the selected icon inside a square badge.	وضع الأيقونة المحددة داخل شارة مربعة.
 	Placeholder	نص توضيحي
+	Placeholder mismatch	عناصر نائبة غير متطابقة
 	Places	أماكن
 	Places using this file	الأماكن التي تستخدم هذا الملف
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	لا يمكن لملفات JSON العادية تخزين الوسائط المستوردة؛ احفظ كمشروع .ccraft بدلاً من ذلك.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	الشرائح في القائمة
 	Slides panel	لوحة الشرائح
 	Slides viewed	الشرائح المعروضة
+	Slides viewed: not counted in this preview	الشرائح المعروضة: لا تُحتسب في هذه المعاينة
 	Slides viewed: {visited} of {needed}	الشرائح المعروضة: {visited} من {needed}
 	Small caps	أحرف كبيرة مصغّرة
 	Small changes to the course's theme.	تعديلات بسيطة على سمة الدورة.
@@ -4306,6 +4310,7 @@
 	Sound action button	زر الصوت
 	Sounds whose channels carry the same signal become mono	تتحول الأصوات التي تحمل قنواتها نفس الإشارة إلى صوت أحادي
 	Source	المصدر
+	Source changed	تغيّر النص الأصلي
 	Source scenes	المشاهد الأصلية
 	Source variable cannot be empty	لا يمكن أن يكون المتغير المصدر فارغاً
 	Space + Drag	Space + سحب
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	تفعيل أو إلغاء الخط المائل على النص المحدد.
 	Toggle {variable}	تبديل {variable}
 	Too large to send.	أكبر من اللازم للإرسال.
+	Too long	النص طويل جداً
 	Too many bullets to sync.	عدد النقاط كبير جداً للمزامنة.
 	Too many cues (maximum {max}).	مقاطع كثيرة جداً (الحد الأقصى {max}).
 	Too many feedback files: at most {n} at once	ملفات ملاحظات كثيرة جداً: بحد أقصى {n} دفعة واحدة
@@ -4983,6 +4989,7 @@
 	Units	الوحدات
 	Unknown	غير معروف
 	Unknown effect	تأثير غير معروف
+	Unknown id	معرّف غير معروف
 	Unknown reviewer	مراجع غير معروف
 	Unlimited	غير محدود
 	Unlink	إلغاء الربط
@@ -4997,6 +5004,7 @@
 	Unlock the object first	ألغِ قفل العنصر أولاً
 	Unlock the object to delete it	ألغِ قفل العنصر لحذفه
 	Unreachable: nothing leads to this slide	لا يمكن الوصول إليها: لا يوجد ما يؤدي إلى هذه الشريحة
+	Unsupported script	نظام كتابة غير مدعوم
 	Until end of slide	حتى نهاية الشريحة
 	Until slide end	حتى نهاية الشريحة
 	Untitled slide	شريحة بدون عنوان
@@ -6175,4 +6183,4 @@ timeline target	this layer	الخط الزمني لهذه الطبقة
 timeline target	timeline	الخط الزمني
 verb	Format	تنسيق
 verb	Open…	فتح…
-# end-of-catalog 6163
+# end-of-catalog 6171

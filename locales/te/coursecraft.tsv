@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	లెర్నర్లు మెనూ నుండి ఏ స్లైడ్ అయినా తెరవగలరు.
 	Learners can open the slides they have already seen.	లెర్నర్లు ఇప్పటికే చూసిన స్లైడ్‌లను మాత్రమే తెరవగలరు.
 	Learners can play the slide slower or faster.	లెర్నర్లు స్లైడ్‌ను నెమ్మదిగా లేదా వేగంగా ప్లే చేయగలరు.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	లెర్నర్లు ఇప్పటికీ మెనూ నుండి వేరే స్లైడ్ ఎంచుకోవచ్చు. దీన్ని ఆపడానికి "నావిగేషన్"ను "పరిమితం"గా పెట్టండి.
 	Learners click {picture}; edit the regions in the Question panel.	లెర్నర్‌లు {picture} పై క్లిక్ చేస్తారు; ప్రాంతాలను ప్రశ్న ప్యానెల్‌లో సవరించండి.
 	Learners type their own answer. It is not graded.	లెర్నర్‌లు సొంత జవాబు టైప్ చేస్తారు. దానికి గ్రేడ్ ఇవ్వరు.
 	Learners without {family} will see Inter.	{family} లేని లెర్నర్‌లకు Inter కనిపిస్తుంది.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	మీడియా ఫైల్ లేదు: {src}
 	Missing object	ఆబ్జెక్ట్ లేదు
 	Missing slide ({id})	లేని స్లైడ్ ({id})
+	Missing target	అనువాదం లేదు
 	Missing target — click to choose a valid one	టార్గెట్ లేదు — సరైనది ఎంచుకోవడానికి క్లిక్ చేయండి
 	Mixed	మిక్స్డ్
 	Mixed values	వేర్వేరు విలువలు
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	ఎంచుకున్న ఐకాన్‌ను రౌండెడ్ స్క్వేర్ బ్యాడ్జ్‌లో పెట్టండి.
 	Place the selected icon inside a square badge.	ఎంచుకున్న ఐకాన్‌ను స్క్వేర్ బ్యాడ్జ్‌లో పెట్టండి.
 	Placeholder	ప్లేస్‌హోల్డర్
+	Placeholder mismatch	ప్లేస్‌హోల్డర్‌లు సరిపోలడం లేదు
 	Places	ప్రదేశాలు
 	Places using this file	ఈ ఫైల్ వాడుతున్న చోట్లు
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	సాదా JSON ఫైళ్లు ఇంపోర్ట్ చేసిన మీడియాను ఉంచలేవు; బదులుగా .ccraft ప్రాజెక్ట్‌గా సేవ్ చేయండి.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	మెనూలోని స్లైడ్‌లు
 	Slides panel	స్లైడ్‌ల ప్యానెల్
 	Slides viewed	చూసిన స్లైడ్‌లు
+	Slides viewed: not counted in this preview	చూసిన స్లైడ్‌లు: ఈ ప్రివ్యూలో లెక్కలోకి రావు
 	Slides viewed: {visited} of {needed}	చూసిన స్లైడ్‌లు: {needed} లో {visited}
 	Small caps	చిన్న క్యాపిటల్స్
 	Small changes to the course's theme.	కోర్సు థీమ్‌లో చిన్న మార్పులు.
@@ -4306,6 +4310,7 @@
 	Sound action button	సౌండ్ యాక్షన్ బటన్
 	Sounds whose channels carry the same signal become mono	ఛానెల్‌లలో ఒకే సిగ్నల్ ఉన్న సౌండ్‌లు మోనో అవుతాయి
 	Source	సోర్స్
+	Source changed	అసలు టెక్స్ట్ మారింది
 	Source scenes	సోర్స్ సీన్‌లు
 	Source variable cannot be empty	సోర్స్ వేరియబుల్ ఖాళీగా ఉండకూడదు
 	Space + Drag	Space + లాగు
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	ఎంచుకున్న టెక్స్ట్‌పై ఇటాలిక్ పెట్టండి లేదా తీసేయండి.
 	Toggle {variable}	{variable} ను టాగుల్ చేయి
 	Too large to send.	పంపడానికి మరీ పెద్దది.
+	Too long	మరీ పొడవుగా ఉంది
 	Too many bullets to sync.	సింక్ చేయడానికి బుల్లెట్లు మరీ ఎక్కువ.
 	Too many cues (maximum {max}).	క్యూలు మరీ ఎక్కువ (గరిష్ఠం {max}).
 	Too many feedback files: at most {n} at once	ఫీడ్‌బ్యాక్ ఫైళ్లు మరీ ఎక్కువ: ఒకేసారి గరిష్ఠంగా {n}
@@ -4983,6 +4989,7 @@
 	Units	యూనిట్‌లు
 	Unknown	తెలియని
 	Unknown effect	తెలియని ఎఫెక్ట్
+	Unknown id	తెలియని ID
 	Unknown reviewer	తెలియని రివ్యూయర్
 	Unlimited	పరిమితి లేదు
 	Unlink	అన్‌లింక్ చేయి
@@ -4997,6 +5004,7 @@
 	Unlock the object first	ముందు ఆబ్జెక్ట్‌ను అన్‌లాక్ చేయండి
 	Unlock the object to delete it	తొలగించడానికి ఆబ్జెక్ట్‌ను అన్‌లాక్ చేయండి
 	Unreachable: nothing leads to this slide	చేరలేరు: ఈ స్లైడ్‌కు ఏదీ దారి తీయడం లేదు
+	Unsupported script	సపోర్ట్ లేని లిపి
 	Until end of slide	స్లైడ్ చివరి వరకు
 	Until slide end	స్లైడ్ చివరి వరకు
 	Untitled slide	టైటిల్ లేని స్లైడ్
@@ -6175,4 +6183,4 @@ timeline target	this layer	ఈ లేయర్ టైమ్‌లైన్
 timeline target	timeline	టైమ్‌లైన్
 verb	Format	ఫార్మాట్ చేయి
 verb	Open…	తెరువు…
-# end-of-catalog 6163
+# end-of-catalog 6171

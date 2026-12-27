@@ -2363,6 +2363,7 @@
 	Learners can open any slide from the menu.	Cursisten kunnen elke dia vanuit het menu openen.
 	Learners can open the slides they have already seen.	Cursisten kunnen alleen dia's openen die ze al hebben gezien.
 	Learners can play the slide slower or faster.	Cursisten kunnen de dia langzamer of sneller afspelen.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Cursisten kunnen nog steeds een andere dia kiezen in het menu. Stel Navigatie in op Beperkt om dit te voorkomen.
 	Learners click {picture}; edit the regions in the Question panel.	Cursisten klikken op {picture}; bewerk de gebieden in het paneel Vraag.
 	Learners type their own answer. It is not graded.	Cursisten typen hun eigen antwoord. Dit wordt niet beoordeeld.
 	Learners without {family} will see Inter.	Cursisten zonder {family} zien Inter.
@@ -2587,6 +2588,7 @@
 	Missing media: {src}	Ontbrekende media: {src}
 	Missing object	Ontbrekend object
 	Missing slide ({id})	Ontbrekende dia ({id})
+	Missing target	Vertaling ontbreekt
 	Missing target — click to choose a valid one	Ontbrekend doel — klik om een geldig doel te kiezen
 	Mixed	Gemengd
 	Mixed values	Gemengde waarden
@@ -3232,6 +3234,7 @@
 	Place the selected icon inside a rounded square badge.	Het geselecteerde pictogram in een afgeronde vierkante badge plaatsen.
 	Place the selected icon inside a square badge.	Het geselecteerde pictogram in een vierkante badge plaatsen.
 	Placeholder	Plaatshouder
+	Placeholder mismatch	Plaatshouders komen niet overeen
 	Places	Plaatsen
 	Places using this file	Plekken waar dit bestand wordt gebruikt
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Gewone JSON-bestanden kunnen geen geïmporteerde media opslaan; sla in plaats daarvan op als .ccraft-project.
@@ -4263,6 +4266,7 @@
 	Slides in the menu	Dia's in het menu
 	Slides panel	Paneel Dia's
 	Slides viewed	Bekeken dia's
+	Slides viewed: not counted in this preview	Bekeken dia's: worden in dit voorbeeld niet geteld
 	Slides viewed: {visited} of {needed}	Bekeken dia's: {visited} van {needed}
 	Small caps	Kleine hoofdletters
 	Small changes to the course's theme.	Kleine wijzigingen aan het thema van de cursus.
@@ -4306,6 +4310,7 @@
 	Sound action button	Actieknop Geluid
 	Sounds whose channels carry the same signal become mono	Geluiden waarvan de kanalen hetzelfde signaal bevatten worden mono
 	Source	Bron
+	Source changed	Oorspronkelijke tekst gewijzigd
 	Source scenes	Bronscènes
 	Source variable cannot be empty	Bronvariabele mag niet leeg zijn
 	Space + Drag	Spatie + slepen
@@ -4851,6 +4856,7 @@
 	Toggle italic formatting on the selected text.	Cursief voor de geselecteerde tekst in- of uitschakelen.
 	Toggle {variable}	{variable} omschakelen
 	Too large to send.	Te groot om te versturen.
+	Too long	Te lang
 	Too many bullets to sync.	Te veel opsommingspunten om te synchroniseren.
 	Too many cues (maximum {max}).	Te veel cues (maximaal {max}).
 	Too many feedback files: at most {n} at once	Te veel feedbackbestanden: maximaal {n} tegelijk
@@ -4983,6 +4989,7 @@
 	Units	Eenheden
 	Unknown	Onbekend
 	Unknown effect	Onbekend effect
+	Unknown id	Onbekende ID
 	Unknown reviewer	Onbekende beoordelaar
 	Unlimited	Onbeperkt
 	Unlink	Ontkoppelen
@@ -4997,6 +5004,7 @@
 	Unlock the object first	Ontgrendel het object eerst
 	Unlock the object to delete it	Ontgrendel het object om het te verwijderen
 	Unreachable: nothing leads to this slide	Onbereikbaar: niets leidt naar deze dia
+	Unsupported script	Niet-ondersteund schrift
 	Until end of slide	Tot einde van dia
 	Until slide end	Tot einde dia
 	Untitled slide	Naamloze dia
@@ -6175,4 +6183,4 @@ timeline target	this layer	tijdlijn van deze laag
 timeline target	timeline	tijdlijn
 verb	Format	Opmaak
 verb	Open…	Openen…
-# end-of-catalog 6163
+# end-of-catalog 6171
