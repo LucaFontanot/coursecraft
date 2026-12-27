@@ -11,8 +11,8 @@
 # computing vocabulary. No other product's localisation, string table or translated UI was
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
-
 	 and 	 ಮತ್ತು 
+	 min	 ನಿಮಿ
 	 ms	 ms
 	 or 	 ಅಥವಾ 
 	 pt	 pt
@@ -29,6 +29,7 @@
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	ಧ್ವನಿಯನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ರಚಿಸುವುದರಿಂದ, %name% ರೆಫರೆನ್ಸ್‌ಗಳನ್ನು ಇದ್ದ ಹಾಗೇ ಓದಲಾಗುತ್ತದೆ.
 	%{name}%	%{name}%
+	%{name}:{format}%	%{name}:{format}%
 	'normal' is a built-in state name	'normal' ಬಿಲ್ಟ್-ಇನ್ ಸ್ಟೇಟ್ ಹೆಸರು
 	(A) (B) (C)	(A) (B) (C)
 	(I) (II) (III)	(I) (II) (III)
@@ -115,6 +116,7 @@
 	75%	75%
 	8-point star	8-ಮೂಲೆ ನಕ್ಷತ್ರ
 	9:16 Portrait (1080 × 1920)	9:16 ಲಂಬ (1080 × 1920)
+	A %reference% in text shows nothing while the value is 0	ಮೌಲ್ಯ 0 ಇರುವಾಗ ಟೆಕ್ಸ್ಟ್‌ನಲ್ಲಿರುವ %reference% ಏನನ್ನೂ ತೋರಿಸುವುದಿಲ್ಲ
 	A PNG or SVG picture, drawn at most 64×64 over the slide. Over a clickable object the hand cursor still shows, unless this slide's cursor is Hidden.	PNG ಅಥವಾ SVG ಚಿತ್ರ, ಸ್ಲೈಡ್ ಮೇಲೆ ಗರಿಷ್ಠ 64×64 ಗಾತ್ರದಲ್ಲಿ. ಈ ಸ್ಲೈಡ್‌ನ ಕರ್ಸರ್ ಮರೆಮಾಡದಿದ್ದರೆ, ಕ್ಲಿಕ್ ಮಾಡಬಹುದಾದ ಆಬ್ಜೆಕ್ಟ್ ಮೇಲೆ ಕೈ ಕರ್ಸರ್ ಆಗಲೂ ಕಾಣುತ್ತದೆ.
 	A SCORM import is already running.	ಈಗಾಗಲೇ ಒಂದು SCORM ಇಂಪೋರ್ಟ್ ನಡೆಯುತ್ತಿದೆ.
 	A balanced Whisper size; rough word times that the helper then sharpens.	ಸಮತೋಲಿತ ಗಾತ್ರದ Whisper; ಅಂದಾಜು ಪದ-ಸಮಯ ನೀಡುತ್ತದೆ, ನಂತರ ಹೆಲ್ಪರ್ ಅದನ್ನು ನಿಖರಗೊಳಿಸುತ್ತದೆ.
@@ -124,7 +126,16 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	ಶಾಂತ ಕಾರ್ಪೊರೇಟ್ ಶೈಲಿ: ಗಾಢ ನೀಲಿ-ಹಸಿರು, ತೆಳುವಾದ ಬದಿ ಪಟ್ಟಿ ಮತ್ತು ಸರಳ ಪ್ಯಾನೆಲ್‌ಗಳು.
 	A calm look for long courses. 	ಉದ್ದದ ಕೋರ್ಸ್‌ಗಳಿಗೆ ಶಾಂತ ಶೈಲಿ. 
 	A calm look for short courses.	ಚಿಕ್ಕ ಕೋರ್ಸ್‌ಗಳಿಗೆ ಶಾಂತವಾದ ಲುಕ್.
+	A caption file with this name is already beside the video. Exporting replaces it.	ಈ ಹೆಸರಿನ ಕ್ಯಾಪ್ಶನ್ ಫೈಲ್ ಈಗಾಗಲೇ ವೀಡಿಯೊ ಪಕ್ಕದಲ್ಲಿದೆ. ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿದರೆ ಅದು ಬದಲಾಗುತ್ತದೆ.
+	A chart can have at most 100 categories	ಒಂದು ಚಾರ್ಟ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ 100 ವರ್ಗಗಳಿರಬಹುದು
+	A chart can have at most 12 series	ಒಂದು ಚಾರ್ಟ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ 12 ಸರಣಿಗಳಿರಬಹುದು
+	A chart draws no glow.	ಚಾರ್ಟ್ ಹೊಳಪನ್ನು ಬಿಡಿಸುವುದಿಲ್ಲ.
+	A chart draws no shadow or glow	ಚಾರ್ಟ್ ನೆರಳು ಅಥವಾ ಹೊಳಪನ್ನು ಬಿಡಿಸುವುದಿಲ್ಲ
+	A chart draws no shadow.	ಚಾರ್ಟ್ ನೆರಳನ್ನು ಬಿಡಿಸುವುದಿಲ್ಲ.
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	ವೀಡಿಯೊ ಮೇಲಿನ ಕ್ಲಿಕ್ ಟ್ರಿಗರ್ ಅದರ ಬಿಲ್ಟ್-ಇನ್ ಕ್ಲಿಕ್-ಟು-ಪಾಜ್ ಅನ್ನು ಆಫ್ ಮಾಡುತ್ತದೆ. ಅದನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು “ಮೀಡಿಯಾ ಪ್ಲೇ/ಪಾಜ್ ಮಾಡಿ” ಬಳಸಿ.
+	A colour, gradient or picture over the background and under every object	ಹಿನ್ನೆಲೆಯ ಮೇಲೆ ಮತ್ತು ಪ್ರತಿ ಆಬ್ಜೆಕ್ಟ್‌ನ ಕೆಳಗೆ ಒಂದು ಬಣ್ಣ, ಗ್ರೇಡಿಯಂಟ್ ಅಥವಾ ಚಿತ್ರ
+	A component cannot be placed in itself	ಕಾಂಪೊನೆಂಟ್ ಅನ್ನು ಅದರೊಳಗೇ ಇರಿಸಲಾಗದು
+	A component has no slide settings. Select an object to change it in every copy.	ಕಾಂಪೊನೆಂಟ್‌ಗೆ ಸ್ಲೈಡ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಲ್ಲ. ಪ್ರತಿ ಕಾಪಿಯಲ್ಲೂ ಬದಲಿಸಲು ಒಂದು ಆಬ್ಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ.
 	A countdown that fires triggers.	ಟ್ರಿಗರ್‌ಗಳನ್ನು ರನ್ ಮಾಡುವ ಕೌಂಟ್‌ಡೌನ್.
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 ಅಥವಾ 2004 .zip ಪ್ಯಾಕೇಜ್‌ನಿಂದ ಕೋರ್ಸ್.
 	A course holds at most 50 styles	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ 50 ಸ್ಟೈಲ್‌ಗಳಿರಬಹುದು
@@ -133,6 +144,7 @@
 	A course needs at least one slide	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಸ್ಲೈಡ್ ಇರಬೇಕು
 	A description of the image	ಚಿತ್ರದ ವಿವರಣೆ
 	A design name used twice is saved as “{name}”	ಎರಡು ಸಲ ಬಳಸಿದ ಡಿಸೈನ್ ಹೆಸರನ್ನು “{name}” ಆಗಿ ಉಳಿಸಲಾಗಿದೆ
+	A dialog lost its title or description: choose another in the layer properties.	ಒಂದು ಡೈಲಾಗ್ ತನ್ನ ಶೀರ್ಷಿಕೆ ಅಥವಾ ವಿವರಣೆ ಕಳೆದುಕೊಂಡಿದೆ: ಲೇಯರ್ ಪ್ರಾಪರ್ಟೀಸ್‌ನಲ್ಲಿ ಮತ್ತೊಂದನ್ನು ಆರಿಸಿ.
 	A drag item cannot also be a drop target.	ಡ್ರ್ಯಾಗ್ ಐಟಂ ಡ್ರಾಪ್ ಗುರಿಯೂ ಆಗಲು ಸಾಧ್ಯವಿಲ್ಲ.
 	A drag-and-drop question needs at least one item; choose a different object for it instead	ಡ್ರ್ಯಾಗ್ ಮತ್ತು ಡ್ರಾಪ್ ಪ್ರಶ್ನೆಗೆ ಕನಿಷ್ಠ ಒಂದು ಐಟಂ ಬೇಕು; ಬದಲಿಗೆ ಬೇರೆ ಆಬ್ಜೆಕ್ಟ್ ಆರಿಸಿ
 	A draw slide has no question of its own	ಡ್ರಾ ಸ್ಲೈಡ್‌ಗೆ ತನ್ನದೇ ಪ್ರಶ್ನೆ ಇರುವುದಿಲ್ಲ
@@ -146,6 +158,9 @@
 	A linked spotlight's holes follow its objects	ಲಿಂಕ್ ಆದ ಸ್ಪಾಟ್‌ಲೈಟ್‌ನ ರಂಧ್ರಗಳು ಅದರ ಆಬ್ಜೆಕ್ಟ್‌ಗಳ ಜೊತೆ ಸಾಗುತ್ತವೆ
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	ಲಾಕ್ ಆದ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ನೀವು ಅನ್‌ಲಾಕ್ ಮಾಡುವವರೆಗೆ ಸರಿಸಲು, ಗಾತ್ರ ಬದಲಿಸಲು, ತಿರುಗಿಸಲು, ಮಗುಚಲು, ಟೆಕ್ಸ್ಟ್ ಎಡಿಟ್ ಮಾಡಲು ಅಥವಾ ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ.
 	A modern standard using xAPI. Your LMS must support cmi5.	xAPI ಬಳಸುವ ಆಧುನಿಕ ಸ್ಟ್ಯಾಂಡರ್ಡ್. ನಿಮ್ಮ LMS cmi5 ಬೆಂಬಲಿಸಬೇಕು.
+	A new number is picked for each attempt	ಪ್ರತಿ ಪ್ರಯತ್ನಕ್ಕೂ ಹೊಸ ಸಂಖ್ಯೆ ಆರಿಸಲಾಗುತ್ತದೆ
+	A new tab	ಹೊಸ ಟ್ಯಾಬ್
+	A number	ಒಂದು ಸಂಖ್ಯೆ
 	A pack holds at most six variants	ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ ಆರು ರೂಪಾಂತರಗಳಿರಬಹುದು
 	A pack holds at most {n} slide masters and designs.	ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ {n} ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್ ಮತ್ತು ಡಿಸೈನ್‌ಗಳಿರಬಹುದು.
 	A pack holds at most {n} slide templates.	ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ {n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿರಬಹುದು.
@@ -153,8 +168,12 @@
 	A panel for long content.	ಉದ್ದ ವಿಷಯಕ್ಕೆ ಒಂದು ಪ್ಯಾನೆಲ್.
 	A picture area paired with a text column.	ಚಿತ್ರದ ಜಾಗ ಮತ್ತು ಟೆಕ್ಸ್ಟ್ ಕಾಲಮ್ ಜೋಡಿ.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	ಸ್ಲೈಡ್‌ನ ಆಬ್ಜೆಕ್ಟ್ ತೋರಿಸುವ ಉತ್ತರಕ್ಕೆ ಚಿತ್ರ ತೋರಿಸುವುದಿಲ್ಲ. ಒಂದು ಸೇರಿಸಲು ಲೇಔಟ್ ರೀಸೆಟ್ ಮಾಡಿ.
+	A picture with a frame has no shadow inside	ಫ್ರೇಮ್ ಇರುವ ಚಿತ್ರಕ್ಕೆ ಒಳ ನೆರಳಿಲ್ಲ
+	A pie shows the first series. Its slices take theme colours.	ಪೈ ಚಾರ್ಟ್ ಮೊದಲ ಸರಣಿಯನ್ನು ತೋರಿಸುತ್ತದೆ. ಅದರ ತುಂಡುಗಳು ಥೀಮ್ ಬಣ್ಣಗಳನ್ನು ಪಡೆಯುತ್ತವೆ.
 	A playful look: triangles and slanted fields in three bright colours on white.	ಲವಲವಿಕೆಯ ಶೈಲಿ: ಬಿಳಿ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಮೂರು ಪ್ರಕಾಶಮಾನ ಬಣ್ಣಗಳ ತ್ರಿಕೋನಗಳು ಮತ್ತು ಓರೆ ವಿನ್ಯಾಸಗಳು.
 	A pre-styled multiple-choice question slide.	ಸ್ಟೈಲ್ ಸಿದ್ಧವಿರುವ ಬಹು ಆಯ್ಕೆ ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್.
+	A quiz	ಒಂದು ಕ್ವಿಜ್
+	A quiz needs at least one question	ಕ್ವಿಜ್‌ಗೆ ಕನಿಷ್ಠ ಒಂದು ಪ್ರಶ್ನೆ ಬೇಕು
 	A random number	ರ‍್ಯಾಂಡಮ್ ಸಂಖ್ಯೆ
 	A share of the slide's height.	ಸ್ಲೈಡ್ ಎತ್ತರದ ಒಂದು ಭಾಗ.
 	A short course with tabs, a hotspot and a quiz	ಟ್ಯಾಬ್‌ಗಳು, ಹಾಟ್‌ಸ್ಪಾಟ್ ಮತ್ತು ಕ್ವಿಜ್ ಇರುವ ಚಿಕ್ಕ ಕೋರ್ಸ್
@@ -165,12 +184,15 @@
 	A standalone spotlight uses Change Shape	ಸ್ವತಂತ್ರ ಸ್ಪಾಟ್‌ಲೈಟ್‌ಗೆ “ಆಕಾರ ಬದಲಿಸಿ” ಬಳಸಲಾಗುತ್ತದೆ
 	A table must have at least one column	ಟೇಬಲ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಕಾಲಮ್ ಇರಬೇಕು
 	A table must have at least one row	ಟೇಬಲ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಸಾಲು ಇರಬೇಕು
+	A time past the end goes to the end	ಅಂತ್ಯವನ್ನು ಮೀರಿದ ಸಮಯ ಅಂತ್ಯಕ್ಕೆ ಹೋಗುತ್ತದೆ
 	A title bar above a single content area.	ಒಂದು ವಿಷಯ ಜಾಗದ ಮೇಲೆ ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿ.
 	A title bar above two side-by-side content areas.	ಅಕ್ಕಪಕ್ಕದ ಎರಡು ವಿಷಯ ಜಾಗಗಳ ಮೇಲೆ ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿ.
 	A tour of media, layers, motion and six question types	ಮೀಡಿಯಾ, ಲೇಯರ್‌ಗಳು, ಚಲನೆ ಮತ್ತು ಆರು ಪ್ರಶ್ನೆ ಪ್ರಕಾರಗಳ ಪರಿಚಯ
 	A value	ಒಂದು ಮೌಲ್ಯ
+	A variable is true	ಒಂದು ವೇರಿಯಬಲ್ ಟ್ರೂ ಆಗಿದೆ
 	A vector graphic is moved and resized by its frame	ವೆಕ್ಟರ್ ಗ್ರಾಫಿಕ್ ಅನ್ನು ಅದರ ಫ್ರೇಮ್ ಮೂಲಕ ಸರಿಸಿ ಗಾತ್ರ ಬದಲಿಸಲಾಗುತ್ತದೆ
 	A whole number, both ends included, picked each time the trigger runs	ಎರಡೂ ತುದಿಗಳನ್ನು ಒಳಗೊಂಡ ಪೂರ್ಣ ಸಂಖ್ಯೆ, ಟ್ರಿಗರ್ ರನ್ ಆದ ಪ್ರತಿ ಬಾರಿಯೂ ಆರಿಸಲಾಗುತ್ತದೆ
+	A window with a size	ಗಾತ್ರವಿರುವ ವಿಂಡೋ
 	A wrong answer: it is right only when it stays off every target	ತಪ್ಪು ಉತ್ತರ: ಅದು ಯಾವ ಗುರಿ ಮೇಲೂ ಇಲ್ಲದಿದ್ದರೆ ಮಾತ್ರ ಸರಿ
 	A) B) C)	A) B) C)
 	A. B. C.	A. B. C.
@@ -213,6 +235,7 @@
 	Accepted answers, one per line:	ಒಪ್ಪಿಕೊಳ್ಳುವ ಉತ್ತರಗಳು, ಸಾಲಿಗೆ ಒಂದು:
 	Accessibility	ಆಕ್ಸೆಸಿಬಿಲಿಟಿ
 	Accessibility check	ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಪರಿಶೀಲನೆ
+	Accessibility settings	ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 	Accessibility…	ಆಕ್ಸೆಸಿಬಿಲಿಟಿ…
 	Accessible description	ಆಕ್ಸೆಸಿಬಲ್ ವಿವರಣೆ
 	Accessible name	ಆಕ್ಸೆಸಿಬಲ್ ಹೆಸರು
@@ -222,6 +245,7 @@
 	Action Buttons	ಕ್ರಿಯೆ ಬಟನ್‌ಗಳು
 	Actions	ಕ್ರಿಯೆಗಳು
 	Activity ID base	ಆ್ಯಕ್ಟಿವಿಟಿ ID ಬೇಸ್
+	Actual size	ನಿಜವಾದ ಗಾತ್ರ
 	Add	ಸೇರಿಸಿ
 	Add (+)	ಕೂಡಿಸಿ (+)
 	Add Captions	ಕ್ಯಾಪ್ಶನ್ ಸೇರಿಸಿ
@@ -230,37 +254,59 @@
 	Add Emphasis Animation	ಎಂಪಸಿಸ್ ಅನಿಮೇಷನ್ ಸೇರಿಸಿ
 	Add Finish button	ಮುಗಿಸಿ ಬಟನ್ ಸೇರಿಸಿ
 	Add Font…	ಫಾಂಟ್ ಸೇರಿಸಿ…
+	Add Layer	ಲೇಯರ್ ಸೇರಿಸಿ
 	Add Motion Path	ಚಲನೆಯ ದಾರಿ ಸೇರಿಸಿ
+	Add Shadow	ನೆರಳು ಸೇರಿಸಿ
 	Add Submit button	ಸಲ್ಲಿಸಿ ಬಟನ್ ಸೇರಿಸಿ
 	Add Try Again layer	ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಲೇಯರ್ ಸೇರಿಸಿ
+	Add a button	ಬಟನ್ ಸೇರಿಸಿ
 	Add a button to the last slide that completes the course	ಕೋರ್ಸ್ ಮುಗಿಸುವ ಬಟನ್ ಅನ್ನು ಕೊನೆಯ ಸ್ಲೈಡ್‌ಗೆ ಸೇರಿಸಿ
+	Add a chart with horizontal bars, for long category names.	ಉದ್ದ ವರ್ಗ ಹೆಸರುಗಳಿಗಾಗಿ, ಅಡ್ಡ ಬಾರ್‌ಗಳ ಚಾರ್ಟ್ ಸೇರಿಸಿ.
+	Add a chart with upright bars to compare categories.	ವರ್ಗಗಳನ್ನು ಹೋಲಿಸಲು ನೇರ ಬಾರ್‌ಗಳ ಚಾರ್ಟ್ ಸೇರಿಸಿ.
 	Add a clickable link to open a web address or jump to a slide.	ವೆಬ್ ವಿಳಾಸ ತೆರೆಯಲು ಅಥವಾ ಸ್ಲೈಡ್‌ಗೆ ಜಂಪ್ ಮಾಡಲು ಕ್ಲಿಕ್ ಮಾಡಬಹುದಾದ ಲಿಂಕ್ ಸೇರಿಸಿ.
+	Add a column, bar, line or pie chart. Its numbers are in Properties.	ಕಾಲಮ್, ಬಾರ್, ಲೈನ್ ಅಥವಾ ಪೈ ಚಾರ್ಟ್ ಸೇರಿಸಿ. ಅದರ ಸಂಖ್ಯೆಗಳು ಪ್ರಾಪರ್ಟೀಸ್‌ನಲ್ಲಿವೆ.
 	Add a cue at the playhead that doesn't pause (for triggers)	ಪ್ಲೇಹೆಡ್‌ನಲ್ಲಿ ಪಾಜ್ ಮಾಡದ ಕ್ಯೂ ಸೇರಿಸಿ (ಟ್ರಿಗರ್‌ಗಳಿಗಾಗಿ)
 	Add a cue at the playhead that pauses the video there	ಪ್ಲೇಹೆಡ್‌ನಲ್ಲಿ ವೀಡಿಯೊವನ್ನು ಅಲ್ಲೇ ಪಾಜ್ ಮಾಡುವ ಕ್ಯೂ ಸೇರಿಸಿ
 	Add a fill or outline to see the glow.	ಹೊಳಪು ನೋಡಲು ಫಿಲ್ ಅಥವಾ ಔಟ್‌ಲೈನ್ ಸೇರಿಸಿ.
 	Add a fill or outline to see the shadow.	ನೆರಳು ನೋಡಲು ಫಿಲ್ ಅಥವಾ ಔಟ್‌ಲೈನ್ ಸೇರಿಸಿ.
+	Add a fill to see a shadow inside	ಒಳ ನೆರಳು ನೋಡಲು ಫಿಲ್ ಸೇರಿಸಿ
 	Add a fill to see the glow.	ಹೊಳಪು ನೋಡಲು ಫಿಲ್ ಸೇರಿಸಿ.
 	Add a fill to see the shadow.	ನೆರಳು ನೋಡಲು ಫಿಲ್ ಸೇರಿಸಿ.
+	Add a heading	ಶೀರ್ಷಿಕೆ ಸೇರಿಸಿ
+	Add a language first	ಮೊದಲು ಒಂದು ಭಾಷೆ ಸೇರಿಸಿ
 	Add a layer to the current slide.	ಈಗಿನ ಸ್ಲೈಡ್‌ಗೆ ಲೇಯರ್ ಸೇರಿಸಿ.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	ಆಯ್ಕೆಮಾಡಿದ ಮಾಸ್ಟರ್ ಅಡಿಯಲ್ಲಿ ಒಂದು ಲೇಔಟ್ ಸೇರಿಸಿ: ಇದು ಮಾಸ್ಟರ್ ಮೇಲೆ ಕಾಣಿಸುತ್ತದೆ ಮತ್ತು ತನ್ನದೇ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್‌ಗಳನ್ನು ಹೊಂದಿರುತ್ತದೆ.
+	Add a line chart to show how values change.	ಮೌಲ್ಯಗಳು ಹೇಗೆ ಬದಲಾಗುತ್ತವೆ ಎಂದು ತೋರಿಸಲು ಲೈನ್ ಚಾರ್ಟ್ ಸೇರಿಸಿ.
+	Add a link	ಲಿಂಕ್ ಸೇರಿಸಿ
+	Add a menu entry	ಮೆನು ನಮೂದು ಸೇರಿಸಿ
+	Add a motion path on the Animations tab.	ಅನಿಮೇಷನ್‌ಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಮೋಷನ್ ಪಾಥ್ ಸೇರಿಸಿ.
 	Add a new, empty slide master.	ಹೊಸ ಖಾಲಿ ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್ ಸೇರಿಸಿ.
 	Add a picture or a video to the question slide	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್‌ಗೆ ಚಿತ್ರ ಅಥವಾ ವೀಡಿಯೊ ಸೇರಿಸಿ
 	Add a picture or an audio clip to this feedback layer	ಈ ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಯರ್‌ಗೆ ಚಿತ್ರ ಅಥವಾ ಆಡಿಯೊ ಕ್ಲಿಪ್ ಸೇರಿಸಿ
+	Add a picture to the course first	ಮೊದಲು ಕೋರ್ಸ್‌ಗೆ ಒಂದು ಚಿತ್ರ ಸೇರಿಸಿ
+	Add a pie chart to show the parts of a whole.	ಒಟ್ಟಾರೆಯ ಭಾಗಗಳನ್ನು ತೋರಿಸಲು ಪೈ ಚಾರ್ಟ್ ಸೇರಿಸಿ.
+	Add a player button	ಪ್ಲೇಯರ್ ಬಟನ್ ಸೇರಿಸಿ
 	Add a question	ಪ್ರಶ್ನೆ ಸೇರಿಸಿ
 	Add a question bank, or draw questions from one.	ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್ ಸೇರಿಸಿ, ಅಥವಾ ಬ್ಯಾಂಕ್‌ನಿಂದ ಪ್ರಶ್ನೆಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳಿ.
+	Add a question first	ಮೊದಲು ಒಂದು ಪ್ರಶ್ನೆ ಸೇರಿಸಿ
 	Add a question slide	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್ ಸೇರಿಸಿ
 	Add a question slide.	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್ ಸೇರಿಸಿ.
 	Add a question slide: pick the kind.	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್ ಸೇರಿಸಿ: ಪ್ರಕಾರ ಆರಿಸಿ.
+	Add a quiz for a results slide…	ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್‌ಗಾಗಿ ಕ್ವಿಜ್ ಸೇರಿಸಿ…
 	Add a results slide after this slide	ಈ ಸ್ಲೈಡ್ ನಂತರ ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್ ಸೇರಿಸಿ
+	Add a results slide first	ಮೊದಲು ಒಂದು ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್ ಸೇರಿಸಿ
 	Add a scene that starts with one slide.	ಒಂದು ಸ್ಲೈಡ್‌ನಿಂದ ಶುರುವಾಗುವ ಸೀನ್ ಸೇರಿಸಿ.
 	Add a scene with one slide.	ಒಂದು ಸ್ಲೈಡ್‌ನ ಸೀನ್ ಸೇರಿಸಿ.
+	Add a slide	ಸ್ಲೈಡ್ ಸೇರಿಸಿ
 	Add a slide after the current one.	ಈಗಿನ ಸ್ಲೈಡ್ ನಂತರ ಒಂದು ಸ್ಲೈಡ್ ಸೇರಿಸಿ.
 	Add a slide first	ಮೊದಲು ಒಂದು ಸ್ಲೈಡ್ ಸೇರಿಸಿ
 	Add a slide first.	ಮೊದಲು ಒಂದು ಸ್ಲೈಡ್ ಸೇರಿಸಿ.
 	Add a text box or button to the slide first. An answer can then take its text and look from it (it must have no click trigger)	ಮೊದಲು ಸ್ಲೈಡ್‌ಗೆ ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಅಥವಾ ಬಟನ್ ಸೇರಿಸಿ. ಉತ್ತರ ಅದರ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ನೋಟ ತೆಗೆದುಕೊಳ್ಳಬಹುದು (ಅದಕ್ಕೆ ಕ್ಲಿಕ್ ಟ್ರಿಗರ್ ಇರಬಾರದು)
 	Add a trigger that runs when this button is clicked.	ಈ ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ ರನ್ ಆಗುವ ಟ್ರಿಗರ್ ಸೇರಿಸಿ.
 	Add a trigger to the selected object or the slide.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್ ಅಥವಾ ಸ್ಲೈಡ್‌ಗೆ ಟ್ರಿಗರ್ ಸೇರಿಸಿ.
+	Add a variable first	ಮೊದಲು ಒಂದು ವೇರಿಯಬಲ್ ಸೇರಿಸಿ
 	Add accepted answer	ಒಪ್ಪುವ ಉತ್ತರ ಸೇರಿಸಿ
+	Add an action	ಕ್ರಿಯೆ ಸೇರಿಸಿ
 	Add an audio clip that plays when the question slide shows	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್ ತೋರಿಸಿದಾಗ ಪ್ಲೇ ಆಗುವ ಆಡಿಯೊ ಕ್ಲಿಪ್ ಸೇರಿಸಿ
 	Add an emphasis to the selected objects, at the playhead.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ ಪ್ಲೇಹೆಡ್‌ನಲ್ಲಿ ಎಂಪಸಿಸ್ ಎಫೆಕ್ಟ್ ಸೇರಿಸಿ.
 	Add an object of this kind to the slide first	ಮೊದಲು ಸ್ಲೈಡ್‌ಗೆ ಈ ಬಗೆಯ ಒಂದು ಆಬ್ಜೆಕ್ಟ್ ಸೇರಿಸಿ
@@ -269,6 +315,7 @@
 	Add at least one slide to the outline	ಔಟ್‌ಲೈನ್‌ಗೆ ಕನಿಷ್ಠ ಒಂದು ಸ್ಲೈಡ್ ಸೇರಿಸಿ
 	Add at least two terms to sort	ವಿಂಗಡಿಸಲು ಕನಿಷ್ಠ ಎರಡು ಪದ ಸೇರಿಸಿ
 	Add captions from a WebVTT or SRT file.	WebVTT ಅಥವಾ SRT ಫೈಲ್‌ನಿಂದ ಕ್ಯಾಪ್ಶನ್ ಸೇರಿಸಿ.
+	Add category	ವರ್ಗ ಸೇರಿಸಿ
 	Add colour	ಬಣ್ಣ ಸೇರಿಸಿ
 	Add comment	ಕಾಮೆಂಟ್ ಸೇರಿಸಿ
 	Add cue	ಕ್ಯೂ ಸೇರಿಸಿ
@@ -288,6 +335,8 @@
 	Add hotspot region	ಹಾಟ್‌ಸ್ಪಾಟ್ ಪ್ರದೇಶ ಸೇರಿಸಿ
 	Add its {n} slide template	ಇದರ {n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಿ
 	Add its {n} slide templates	ಅದರ {n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ
+	Add language	ಭಾಷೆ ಸೇರಿಸಿ
+	Add language…	ಭಾಷೆ ಸೇರಿಸಿ…
 	Add layer	ಲೇಯರ್ ಸೇರಿಸಿ
 	Add match pair	ಹೊಂದಿಸುವ ಜೋಡಿ ಸೇರಿಸಿ
 	Add motion path	ಚಲನೆಯ ದಾರಿ ಸೇರಿಸಿ
@@ -300,6 +349,7 @@
 	Add question at cue	ಕ್ಯೂನಲ್ಲಿ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ
 	Add question here	ಇಲ್ಲಿ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ
 	Add resource	ರಿಸೋರ್ಸ್ ಸೇರಿಸಿ
+	Add series	ಸರಣಿ ಸೇರಿಸಿ
 	Add slides	ಸ್ಲೈಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ
 	Add something to this layer	ಈ ಲೇಯರ್‌ಗೆ ಏನಾದರೂ ಸೇರಿಸಿ
 	Add something to this slide	ಈ ಸ್ಲೈಡ್‌ಗೆ ಏನಾದರೂ ಸೇರಿಸಿ
@@ -310,6 +360,10 @@
 	Add submit button	ಸಲ್ಲಿಸಿ ಬಟನ್ ಸೇರಿಸಿ
 	Add term	ಪದ ಸೇರಿಸಿ
 	Add text	ಟೆಕ್ಸ್ಟ್ ಸೇರಿಸಿ
+	Add the file first: Home › Player › Resources	ಮೊದಲು ಫೈಲ್ ಸೇರಿಸಿ: ಹೋಮ್ › ಪ್ಲೇಯರ್ › ರಿಸೋರ್ಸ್‌ಗಳು
+	Add the missing slides	ಇಲ್ಲದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ
+	Add the missing slides to the menu	ಇಲ್ಲದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಮೆನುಗೆ ಸೇರಿಸಿ
+	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ಫಿಲ್ಟರ್ ತೋರಿಸುವ ಸಾಲುಗಳನ್ನು, ಪ್ರತಿಯೊಂದನ್ನೂ ಅದರ ಸ್ಲೈಡ್‌ನಲ್ಲಿ, ಕಾಮೆಂಟ್‌ಗಳಿಗೆ ಸೇರಿಸಿ. ಸ್ಲೈಡ್ ಇಲ್ಲದ ಸಾಲು ಮೊದಲ ಸ್ಲೈಡ್‌ಗೆ ಹೋಗುತ್ತದೆ.
 	Add timeline cue point	ಟೈಮ್‌ಲೈನ್ ಕ್ಯೂ ಪಾಯಿಂಟ್ ಸೇರಿಸಿ
 	Add to	ಇದಕ್ಕೆ ಸೇರಿಸಿ
 	Add to Quick Access Toolbar	ಕ್ವಿಕ್ ಆಕ್ಸೆಸ್ ಟೂಲ್‌ಬಾರ್‌ಗೆ ಸೇರಿಸಿ
@@ -343,6 +397,7 @@
 	After	ನಂತರ
 	After a correct answer	ಸರಿಯಾದ ಉತ್ತರದ ನಂತರ
 	After an incorrect answer	ತಪ್ಪಾದ ಉತ್ತರದ ನಂತರ
+	After the first visit, the course can also be opened without a connection.	ಮೊದಲ ಭೇಟಿಯ ನಂತರ, ಕನೆಕ್ಷನ್ ಇಲ್ಲದೆಯೂ ಕೋರ್ಸ್ ತೆರೆಯಬಹುದು.
 	Agent	ಏಜೆಂಟ್
 	Agents	ಏಜೆಂಟ್‌ಗಳು
 	Alert	ಎಚ್ಚರಿಕೆ
@@ -389,10 +444,14 @@
 	All or nothing	ಪೂರ್ತಿ ಅಥವಾ ಏನೂ ಇಲ್ಲ
 	All reviewers	ಎಲ್ಲಾ ರಿವ್ಯೂವರ್‌ಗಳು
 	All rounds	ಎಲ್ಲಾ ಸುತ್ತುಗಳು
+	All selected options are met	ಆಯ್ದ ಎಲ್ಲಾ ಆಯ್ಕೆಗಳು ಈಡೇರಿವೆ
 	All shapes	ಎಲ್ಲಾ ಆಕಾರಗಳು
 	All slides ({total})	ಎಲ್ಲಾ ಸ್ಲೈಡ್‌ಗಳು ({total})
 	All statuses	ಎಲ್ಲಾ ಸ್ಟೇಟಸ್‌ಗಳು
+	All triggers	ಎಲ್ಲಾ ಟ್ರಿಗರ್‌ಗಳು
+	All triggers in the course	ಕೋರ್ಸ್‌ನ ಎಲ್ಲಾ ಟ್ರಿಗರ್‌ಗಳು
 	All {gallery}	ಎಲ್ಲಾ {gallery}
+	All, learners choose	ಎಲ್ಲಾ, ಕಲಿಯುವವರು ಆರಿಸುತ್ತಾರೆ
 	Allow Automation	ಆಟೋಮೇಷನ್‌ಗೆ ಅನುಮತಿ ಕೊಡಿ
 	Allow automation	ಆಟೋಮೇಷನ್‌ಗೆ ಅನುಮತಿ ಕೊಡಿ
 	Allow clicks on base slide	ಬೇಸ್ ಸ್ಲೈಡ್ ಮೇಲೆ ಕ್ಲಿಕ್‌ಗೆ ಅನುಮತಿ
@@ -407,6 +466,7 @@
 	Already at minimum zoom	ಈಗಾಗಲೇ ಕನಿಷ್ಠ ಝೂಮ್‌ನಲ್ಲಿದೆ
 	Already at the back	ಈಗಾಗಲೇ ತೀರಾ ಹಿಂದೆ ಇದೆ
 	Already at the bottom	ಈಗಾಗಲೇ ಕೆಳಭಾಗದಲ್ಲಿದೆ
+	Already at the first level	ಈಗಾಗಲೇ ಮೊದಲ ಹಂತದಲ್ಲಿದೆ
 	Already at the front	ಈಗಾಗಲೇ ತೀರಾ ಮುಂದೆ ಇದೆ
 	Already at the top	ಈಗಾಗಲೇ ಮೇಲ್ಭಾಗದಲ್ಲಿದೆ
 	Already automatic	ಈಗಾಗಲೇ ಆಟೋಮ್ಯಾಟಿಕ್ ಆಗಿದೆ
@@ -419,8 +479,10 @@
 	Already last colour	ಈಗಾಗಲೇ ಕೊನೆಯ ಬಣ್ಣ
 	Already last custom state	ಈಗಾಗಲೇ ಕೊನೆಯ ಕಸ್ಟಮ್ ಸ್ಟೇಟ್
 	Already last option	ಈಗಾಗಲೇ ಕೊನೆಯ ಆಯ್ಕೆ
+	Already the bottom layer	ಈಗಾಗಲೇ ಕೆಳಗಿನ ಲೇಯರ್ ಆಗಿದೆ
 	Already the default for new courses	ಈಗಾಗಲೇ ಹೊಸ ಕೋರ್ಸ್‌ಗಳ ಡೀಫಾಲ್ಟ್
 	Already the initial state	ಈಗಾಗಲೇ ಆರಂಭದ ಸ್ಟೇಟ್
+	Already the top layer	ಈಗಾಗಲೇ ಮೇಲಿನ ಲೇಯರ್ ಆಗಿದೆ
 	Already using the default text	ಈಗಾಗಲೇ ಡೀಫಾಲ್ಟ್ ಟೆಕ್ಸ್ಟ್ ಬಳಕೆಯಲ್ಲಿದೆ
 	Also download word-timing helper (about {size}) for Sync to narration with a script	ಸ್ಕ್ರಿಪ್ಟ್ ಜೊತೆ ನರೇಶನ್‌ಗೆ ಸಿಂಕ್ ಮಾಡಲು ಪದ-ಸಮಯದ ಹೆಲ್ಪರ್ (ಸುಮಾರು {size}) ಕೂಡ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ
 	Also send xAPI statements to an LRS	LRS ಗೆ xAPI ಸ್ಟೇಟ್‌ಮೆಂಟ್‌ಗಳನ್ನೂ ಕಳುಹಿಸಿ
@@ -428,36 +490,47 @@
 	Alt + Drag	Alt + ಎಳೆಯಿರಿ
 	Alt text	ಆಲ್ಟ್ ಟೆಕ್ಸ್ಟ್
 	Alternate process	ಪರ್ಯಾಯ ಪ್ರಕ್ರಿಯೆ
+	Alternative text	ಪರ್ಯಾಯ ಟೆಕ್ಸ್ಟ್
 	Always	ಯಾವಾಗಲೂ
+	Always include	ಯಾವಾಗಲೂ ಸೇರಿಸಿ
 	Always on for a dialog layer	ಡೈಲಾಗ್ ಲೇಯರ್‌ಗೆ ಯಾವಾಗಲೂ ಆನ್
+	Always or never include	ಯಾವಾಗಲೂ ಸೇರಿಸಿ ಅಥವಾ ಎಂದಿಗೂ ಸೇರಿಸಬೇಡಿ
 	Always shows the object for the whole slide	ಇಡೀ ಸ್ಲೈಡ್‌ನುದ್ದಕ್ಕೂ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ಯಾವಾಗಲೂ ತೋರಿಸುತ್ತದೆ
+	Always start from the beginning	ಯಾವಾಗಲೂ ಆರಂಭದಿಂದ ಪ್ರಾರಂಭಿಸಿ
 	Amber	ಅಂಬರ್
 	An API endpoint	API ಎಂಡ್‌ಪಾಯಿಂಟ್
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	ಎಡಿಟೋರಿಯಲ್ ಶೈಲಿ: ಸೆರಿಫ್ ಹೆಡಿಂಗ್‌ಗಳು, ಬೆಚ್ಚಗಿನ ಕಾಗದದ ಬಣ್ಣ, ತೆಳುವಾದ ಗೆರೆಗಳು ಮತ್ತು ವಿಶಾಲ ಅಂಚುಗಳು.
 	An empty slide with no placeholders.	ಯಾವುದೇ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್ ಇಲ್ಲದ ಖಾಲಿ ಸ್ಲೈಡ್.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	ಒಂದು https:// ವಿಳಾಸ, YouTube, Vimeo ಅಥವಾ Google Drive ಲಿಂಕ್, ಅಥವಾ <iframe> ಎಂಬೆಡ್ ಕೋಡ್. ಇದು ಪಬ್ಲಿಷ್ ಆದ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಮಾತ್ರ ಪ್ಲೇ ಆಗುತ್ತದೆ (ಎಡಿಟರ್ ಕ್ಯಾನ್ವಾಸ್ ಅಥವಾ ಪ್ರಿವ್ಯೂನಲ್ಲಿ ಅಲ್ಲ).
 	An object inside a scrolling panel cannot be linked	ಸ್ಕ್ರಾಲ್ ಪ್ಯಾನೆಲ್ ಒಳಗಿನ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ಲಿಂಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ
+	An object with a 3-D look has no shadow inside	3-D ನೋಟದ ಆಬ್ಜೆಕ್ಟ್‌ಗೆ ಒಳ ನೆರಳಿಲ್ಲ
 	Angle	ಕೋನ
 	Animation	ಅನಿಮೇಷನ್
 	Animation Painter	ಅನಿಮೇಷನ್ ಪೇಂಟರ್
 	Animation completes	ಅನಿಮೇಷನ್ ಮುಗಿದಾಗ
 	Animation properties	ಅನಿಮೇಷನ್ ಪ್ರಾಪರ್ಟೀಸ್
 	Animations	ಅನಿಮೇಷನ್‌ಗಳು
+	Animations and transitions	ಅನಿಮೇಷನ್‌ಗಳು ಮತ್ತು ಟ್ರಾನ್ಸಿಷನ್‌ಗಳು
 	Animations…	ಅನಿಮೇಷನ್‌ಗಳು…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	ಇನ್ನೊಂದು ಕ್ಲಿಪ್ (“{src}”) ಈಗ ಟ್ರಾನ್ಸ್‌ಕ್ರೈಬ್ ಆಗುತ್ತಿದೆ. ಅದು ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ ಅಥವಾ ಮೊದಲು ಅದನ್ನು ರದ್ದುಮಾಡಿ.
+	Another colour	ಬೇರೆ ಬಣ್ಣ
 	Another variable	ಇನ್ನೊಂದು ವೇರಿಯಬಲ್
 	Answered and given feedback as usual, but adds nothing to the quiz score	ಎಂದಿನಂತೆ ಉತ್ತರಿಸಿ ಫೀಡ್‌ಬ್ಯಾಕ್ ಸಿಗುತ್ತದೆ, ಆದರೆ ಕ್ವಿಜ್ ಸ್ಕೋರ್‌ಗೆ ಏನೂ ಸೇರುವುದಿಲ್ಲ
 	Answers	ಉತ್ತರಗಳು
+	Answers and feedback	ಉತ್ತರಗಳು ಮತ್ತು ಫೀಡ್‌ಬ್ಯಾಕ್
 	Answers from text boxes	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ಗಳಿಂದ ಉತ್ತರಗಳು
 	Answers from text boxes ({n})	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ಗಳಿಂದ ಉತ್ತರಗಳು ({n})
 	Any	ಯಾವುದಾದರೂ
 	Any choice	ಯಾವುದೇ ಆಯ್ಕೆ
 	Any of	ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ
+	Any selected option is met	ಆಯ್ದ ಯಾವುದಾದರೂ ಆಯ್ಕೆ ಈಡೇರಿದೆ
 	Any state	ಯಾವುದೇ ಸ್ಟೇಟ್
 	Any state change	ಯಾವುದೇ ಸ್ಟೇಟ್ ಬದಲಾವಣೆ
 	Anywhere on slide	ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಎಲ್ಲಿಯಾದರೂ
 	Appear	ಕಾಣಿಸಿಕೊಳ್ಳುವುದು
 	Appearance	ನೋಟ
+	Append text	ಟೆಕ್ಸ್ಟ್ ಕೊನೆಗೆ ಸೇರಿಸಿ
+	Append {value} to {variable}	{variable} ಕೊನೆಗೆ {value} ಸೇರಿಸಿ
 	Applies to the selected object.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	ಕೆಳಗಿರುವ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್ ಮಾಡೆಲ್‌ಗಳಿಗೆ ಮತ್ತು Kokoro ಧ್ವನಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ಮುಂದಿನ ಬಾರಿ ಮಾಡೆಲ್ ಲೋಡ್ ಆದಾಗ ಜಾರಿಯಾಗುತ್ತದೆ.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	ಆಯ್ಕೆಮಾಡಿದ {count} ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ಖಾಲಿ ಬಿಟ್ಟ ಬಾಕ್ಸ್ ಪ್ರತಿ ಆಬ್ಜೆಕ್ಟ್‌ನ ಸ್ವಂತ ಮೌಲ್ಯವನ್ನೇ ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.
@@ -492,6 +565,7 @@
 	Apply {count}	{count} ಅನ್ವಯಿಸಿ
 	Arc	ಕಮಾನು
 	Around	ಸುತ್ತಲೂ
+	Around the slide	ಸ್ಲೈಡ್ ಸುತ್ತ
 	Arrange	ಜೋಡಿಸಿ
 	Arrange and Align	ಜೋಡಿಸಿ ಮತ್ತು ಅಲೈನ್ ಮಾಡಿ
 	Arrange items into the correct order.	ಐಟಂಗಳನ್ನು ಸರಿಯಾದ ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಿ.
@@ -500,8 +574,12 @@
 	Arrows	ಬಾಣಗಳು
 	Artwork part {n}, drawn for this pack	ಕಲಾಕೃತಿ ಭಾಗ {n}, ಈ ಪ್ಯಾಕ್‌ಗಾಗಿ ಬಿಡಿಸಿದ್ದು
 	As one object	ಒಂದೇ ಆಬ್ಜೆಕ್ಟ್ ಆಗಿ
+	As the course	ಕೋರ್ಸ್‌ನಂತೆಯೇ
+	As the layer is set	ಲೇಯರ್ ಹೊಂದಿಸಿದಂತೆ
 	Ask a question or draft ideas for your slide.	ನಿಮ್ಮ ಸ್ಲೈಡ್‌ಗಾಗಿ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಐಡಿಯಾಗಳನ್ನು ಬರೆಸಿ.
 	Ask about your course…	ನಿಮ್ಮ ಕೋರ್ಸ್ ಬಗ್ಗೆ ಕೇಳಿ…
+	Ask the learner	ಕಲಿಯುವವರನ್ನು ಕೇಳಿ
+	Ask whether to restart the course	ಕೋರ್ಸ್ ಮರುಪ್ರಾರಂಭಿಸಬೇಕೇ ಎಂದು ಕೇಳಿ
 	Aspect	ಅನುಪಾತ
 	Aspect ratio	ಆಕಾರ ಅನುಪಾತ
 	Assess	ಮೌಲ್ಯಮಾಪನ
@@ -518,7 +596,9 @@
 	At least two choices are required	ಕನಿಷ್ಠ ಎರಡು ಆಯ್ಕೆಗಳು ಬೇಕು
 	At least two options are required	ಕನಿಷ್ಠ ಎರಡು ಆಯ್ಕೆಗಳು ಬೇಕು
 	At least two pairs are required	ಕನಿಷ್ಠ ಎರಡು ಜೋಡಿಗಳು ಬೇಕು
+	At least {minimum} is needed	ಕನಿಷ್ಠ {minimum} ಬೇಕು
 	At most {max} bytes	ಗರಿಷ್ಠ {max} ಬೈಟ್‌ಗಳು
+	At random	ಯಾದೃಚ್ಛಿಕವಾಗಿ
 	Atlas	Atlas
 	Attempts	ಪ್ರಯತ್ನಗಳು
 	Attempts (0 = unlimited)	ಪ್ರಯತ್ನಗಳು (0 = ಮಿತಿಯಿಲ್ಲ)
@@ -559,6 +639,7 @@
 	Autoplay	ಆಟೋಪ್ಲೇ
 	Autosave	ಆಟೋಸೇವ್
 	Autosave every	ಆಟೋಸೇವ್ ಅವಧಿ: ಪ್ರತಿ
+	Autosaved copies	ಆಟೋಸೇವ್ ಆದ ಕಾಪಿಗಳು
 	Autostart	ಆಟೋಸ್ಟಾರ್ಟ್
 	Available in the desktop app	ಡೆಸ್ಕ್‌ಟಾಪ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಲಭ್ಯವಿದೆ
 	Awards a printable completion certificate.	ಪ್ರಿಂಟ್ ಮಾಡಬಹುದಾದ ಮುಕ್ತಾಯ ಸರ್ಟಿಫಿಕೇಟ್ ಕೊಡುತ್ತದೆ.
@@ -570,6 +651,7 @@
 	Back to course	ಕೋರ್ಸ್‌ಗೆ ಹಿಂತಿರುಗಿ
 	Back to the slide canvas	ಸ್ಲೈಡ್ ಕ್ಯಾನ್ವಾಸ್‌ಗೆ ಮರಳಿ
 	Back to the slide canvas.	ಸ್ಲೈಡ್ ಕ್ಯಾನ್ವಾಸ್‌ಗೆ ಮರಳಿ.
+	Backdrop blur	ಹಿಂಬದಿ ಬ್ಲರ್
 	Background	ಹಿನ್ನೆಲೆ
 	Background Border	ಹಿನ್ನೆಲೆ ಬಾರ್ಡರ್
 	Background Colour	ಹಿನ್ನೆಲೆ ಬಣ್ಣ
@@ -582,6 +664,9 @@
 	Bank	ಬ್ಯಾಂಕ್
 	Bank slides	ಬ್ಯಾಂಕ್ ಸ್ಲೈಡ್‌ಗಳು
 	Bar	ಬಾರ್
+	Bar fill	ಬಾರ್ ಫಿಲ್
+	Bar text	ಬಾರ್ ಟೆಕ್ಸ್ಟ್
+	Bars from left to right, with room for long names.	ಉದ್ದ ಹೆಸರುಗಳಿಗೆ ಜಾಗವಿರುವ, ಎಡದಿಂದ ಬಲಕ್ಕೆ ಸಾಗುವ ಬಾರ್‌ಗಳು.
 	Base	ಬೇಸ್
 	Base URL	ಬೇಸ್ URL
 	Base layer	ಬೇಸ್ ಲೇಯರ್
@@ -612,6 +697,7 @@
 	Blank	ಖಾಲಿ
 	Blank action button	ಖಾಲಿ ಕ್ರಿಯೆ ಬಟನ್
 	Blank {n}: {word}	ಖಾಲಿ ಜಾಗ {n}: {word}
+	Blend mode	ಬ್ಲೆಂಡ್ ಮೋಡ್
 	Blinds	ಬ್ಲೈಂಡ್ಸ್
 	Blink	ಮಿಣುಕು
 	Block Arrows	ಬ್ಲಾಕ್ ಬಾಣಗಳು
@@ -677,7 +763,9 @@
 	Button Tools	ಬಟನ್ ಟೂಲ್‌ಗಳು
 	Button set	ಬಟನ್ ಸೆಟ್
 	Button text style is shared by all states	ಬಟನ್ ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್ ಎಲ್ಲಾ ಸ್ಟೇಟ್‌ಗಳಿಗೂ ಒಂದೇ
+	Buttons	ಬಟನ್‌ಗಳು
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	ಒಂದೇ ಸೆಟ್ ಹೆಸರಿನ ಬಟನ್‌ಗಳು ರೇಡಿಯೊ ಬಟನ್‌ಗಳಂತೆ: ಒಂದನ್ನು ಆರಿಸಿದರೆ ಉಳಿದವು ಆಯ್ಕೆಯಿಂದ ಹೋಗುತ್ತವೆ.
+	Buttons you add to the player, the same on every slide. A press runs their actions in order.	ನೀವು ಪ್ಲೇಯರ್‌ಗೆ ಸೇರಿಸುವ ಬಟನ್‌ಗಳು, ಪ್ರತಿ ಸ್ಲೈಡ್‌ನಲ್ಲೂ ಒಂದೇ. ಒತ್ತಿದರೆ ಅವುಗಳ ಕ್ರಿಯೆಗಳು ಕ್ರಮವಾಗಿ ನಡೆಯುತ್ತವೆ.
 	By choice	ಆಯ್ಕೆಗೆ ತಕ್ಕಂತೆ
 	By event	ಈವೆಂಟ್ ಪ್ರಕಾರ
 	By letter	ಒಂದೊಂದು ಅಕ್ಷರವಾಗಿ
@@ -704,6 +792,7 @@
 	Cancel tool / close dialog / clear selection	ಟೂಲ್ ರದ್ದು / ಡೈಲಾಗ್ ಮುಚ್ಚಿ / ಆಯ್ಕೆ ತೆರವು
 	Cancelled	ರದ್ದಾಗಿದೆ
 	Cancelling…	ರದ್ದುಮಾಡಲಾಗುತ್ತಿದೆ…
+	Cannot delete '{name}': it decides whether Next or Previous is locked	'{name}' ಅಳಿಸಲಾಗದು: ಮುಂದಿನದು ಅಥವಾ ಹಿಂದಿನದು ಲಾಕ್ ಆಗಿದೆಯೇ ಎಂದು ಅದು ನಿರ್ಧರಿಸುತ್ತದೆ
 	Cannot delete '{name}': it is the button group's initial state	'{name}' ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ: ಅದು ಬಟನ್ ಗುಂಪಿನ ಆರಂಭದ ಸ್ಟೇಟ್
 	Cannot delete '{name}': it is the object's initial state	'{name}' ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ: ಅದು ಆಬ್ಜೆಕ್ಟ್‌ನ ಆರಂಭದ ಸ್ಟೇಟ್
 	Cannot delete '{name}': referenced by a trigger	'{name}' ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ: ಒಂದು ಟ್ರಿಗರ್ ಇದನ್ನು ಬಳಸುತ್ತದೆ
@@ -722,16 +811,18 @@
 	Captions exceed the 2 MiB size limit.	ಕ್ಯಾಪ್ಶನ್‌ಗಳು 2 MiB ಗಾತ್ರದ ಮಿತಿಯನ್ನು ಮೀರಿವೆ.
 	Captions from Transcript…	ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್‌ನಿಂದ ಕ್ಯಾಪ್ಶನ್‌ಗಳು…
 	Captions from transcript…	ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್‌ನಿಂದ ಕ್ಯಾಪ್ಶನ್…
+	Captions in another language	ಮತ್ತೊಂದು ಭಾಷೆಯಲ್ಲಿ ಕ್ಯಾಪ್ಶನ್‌ಗಳು
 	Captions need an API endpoint	ಕ್ಯಾಪ್ಶನ್‌ಗಳಿಗೆ API ಎಂಡ್‌ಪಾಯಿಂಟ್ ಬೇಕು
 	Captions removed	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ
 	Captions saved	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ
 	Captions…	ಕ್ಯಾಪ್ಶನ್‌ಗಳು…
-	Capture a screenshot and insert it onto the slide.	ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ತೆಗೆದು ಸ್ಲೈಡ್ ಮೇಲೆ ಸೇರಿಸಿ.
 	Card	ಕಾರ್ಡ್
 	Case sensitive	ದೊಡ್ಡ/ಸಣ್ಣ ಅಕ್ಷರ ವ್ಯತ್ಯಾಸ
+	Category {number}	ವರ್ಗ {number}
 	Cell	ಸೆಲ್
 	Cell Margins	ಸೆಲ್ ಅಂಚುಗಳು
 	Cell Size	ಸೆಲ್ ಗಾತ್ರ
+	Cells past 100 categories or 12 series were left out.	100 ವರ್ಗಗಳು ಅಥವಾ 12 ಸರಣಿಗಳನ್ನು ಮೀರಿದ ಸೆಲ್‌ಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.
 	Cent	ಸೆಂಟ್
 	Center	ಮಧ್ಯ
 	Center Vertically	ಲಂಬವಾಗಿ ಮಧ್ಯಕ್ಕೆ
@@ -750,9 +841,11 @@
 	Change Shape	ಆಕಾರ ಬದಲಿಸಿ
 	Change all	ಎಲ್ಲಾ ಬದಲಿಸಿ
 	Change icon	ಐಕಾನ್ ಬದಲಿಸಿ
+	Change language	ಭಾಷೆ ಬದಲಿಸಿ
 	Change palette colour	ಪ್ಯಾಲೆಟ್ ಬಣ್ಣ ಬದಲಿಸಿ
 	Change removed part	ತೆಗೆದ ಭಾಗ ಬದಲಿಸಿ
 	Change shape	ಆಕಾರ ಬದಲಿಸಿ
+	Change shape…	ಆಕಾರ ಬದಲಿಸಿ…
 	Change slide design	ಸ್ಲೈಡ್ ಡಿಸೈನ್ ಬದಲಿಸಿ
 	Change stacking order, alignment, grouping, or rotation of objects.	ಆಬ್ಜೆಕ್ಟ್‌ಗಳ ಮೇಲೆ-ಕೆಳಗಿನ ಕ್ರಮ, ಅಲೈನ್‌ಮೆಂಟ್, ಗುಂಪು ಅಥವಾ ತಿರುಗುವಿಕೆ ಬದಲಿಸಿ.
 	Change state	ಸ್ಟೇಟ್ ಬದಲಿಸಿ
@@ -777,6 +870,9 @@
 	Character Spacing	ಅಕ್ಷರಗಳ ಅಂತರ
 	Character code (hex)	ಅಕ್ಷರ ಕೋಡ್ (hex)
 	Characters	ಪಾತ್ರಗಳು
+	Chart	ಚಾರ್ಟ್
+	Chart Tools	ಚಾರ್ಟ್ ಪರಿಕರಗಳು
+	Chart Type	ಚಾರ್ಟ್ ಪ್ರಕಾರ
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	ಚಾಟ್ ಮಾತ್ರ — ಈ ಪ್ಯಾನೆಲ್ ನಿಮ್ಮ ಕೋರ್ಸ್ ಅನ್ನು ಎಂದೂ ಬದಲಿಸುವುದಿಲ್ಲ. ತಾನಾಗಿಯೇ ಎಡಿಟ್ ಮಾಡಿಸಲು “AI ಏಜೆಂಟ್ ಕನೆಕ್ಟ್ ಮಾಡಿ…” ಬಳಸಿ.
 	Check "Include technical details" above to preview or share them	ನೋಡಲು ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಲು ಮೇಲಿನ "ತಾಂತ್ರಿಕ ವಿವರ ಸೇರಿಸಿ" ಟಿಕ್ ಮಾಡಿ
 	Check Course	ಕೋರ್ಸ್ ಪರಿಶೀಲಿಸಿ
@@ -799,8 +895,11 @@
 	Check that the reading order makes sense when the slide is read aloud.	ಸ್ಲೈಡ್ ಅನ್ನು ಗಟ್ಟಿಯಾಗಿ ಓದಿದಾಗ ಓದುವ ಕ್ರಮ ಸರಿಯಾಗಿ ಅರ್ಥವಾಗುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.
 	Check that timed content can be paused or extended.	ಸಮಯ ನಿಗದಿಯಾದ ವಿಷಯವನ್ನು ಪಾಜ್ ಮಾಡಲು ಅಥವಾ ಸಮಯ ವಿಸ್ತರಿಸಲು ಸಾಧ್ಯವಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.
 	Check the CLI	CLI ಪರಿಶೀಲಿಸಿ
+	Check the animation on the Animations tab.	ಅನಿಮೇಷನ್‌ಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಅನಿಮೇಷನ್ ಪರಿಶೀಲಿಸಿ.
+	Check the correct answer before you publish.	ಪಬ್ಲಿಷ್ ಮಾಡುವ ಮೊದಲು ಸರಿಯಾದ ಉತ್ತರ ಪರಿಶೀಲಿಸಿ.
 	Check the correct answer: this question type is experimental.	ಸರಿ ಉತ್ತರ ಪರಿಶೀಲಿಸಿ: ಈ ಪ್ರಶ್ನೆ ಪ್ರಕಾರ ಪ್ರಾಯೋಗಿಕ.
 	Check the spelling of the whole course.	ಇಡೀ ಕೋರ್ಸ್‌ನ ಸ್ಪೆಲ್ಲಿಂಗ್ ಪರಿಶೀಲಿಸಿ.
+	Check the trigger in the Triggers panel, or make it again with its conditions.	ಟ್ರಿಗರ್‌ಗಳ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ಟ್ರಿಗರ್ ಪರಿಶೀಲಿಸಿ, ಅಥವಾ ಅದರ ಷರತ್ತುಗಳೊಂದಿಗೆ ಮತ್ತೆ ರಚಿಸಿ.
 	Check whether a newer version of CourseCraft is available.	CourseCraft ನ ಹೊಸ ವರ್ಷನ್ ಬಂದಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.
 	Check which designs fit a slide	ಸ್ಲೈಡ್‌ಗೆ ಯಾವ ಡಿಸೈನ್‌ಗಳು ಹೊಂದುತ್ತವೆ ಎಂದು ನೋಡಿ
 	Check word timing	ಪದಗಳ ಸಮಯ ಪರಿಶೀಲಿಸಿ
@@ -821,26 +920,33 @@
 	Choose PDF file…	PDF ಫೈಲ್ ಆರಿಸಿ…
 	Choose a .ccraft or course.json file to open.	ತೆರೆಯಲು ಒಂದು .ccraft ಅಥವಾ course.json ಫೈಲ್ ಆರಿಸಿ.
 	Choose a drop target	ಒಂದು ಡ್ರಾಪ್ ಗುರಿ ಆಯ್ಕೆಮಾಡಿ
+	Choose a file	ಫೈಲ್ ಆರಿಸಿ
 	Choose a file…	ಫೈಲ್ ಆರಿಸಿ…
 	Choose a font family for the selected text.	ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್‌ಗೆ ಫಾಂಟ್ ಆರಿಸಿ.
 	Choose a hotspot image.	ಹಾಟ್‌ಸ್ಪಾಟ್ ಚಿತ್ರ ಆರಿಸಿ.
+	Choose a layer	ಲೇಯರ್ ಆರಿಸಿ
 	Choose a marker	ಒಂದು ಮಾರ್ಕರ್ ಆಯ್ಕೆಮಾಡಿ
 	Choose a model.	ಒಂದು ಮಾಡೆಲ್ ಆರಿಸಿ.
 	Choose a picture file and add it to the project	ಒಂದು ಚಿತ್ರದ ಫೈಲ್ ಆರಿಸಿ ಅದನ್ನು ಪ್ರಾಜೆಕ್ಟ್‌ಗೆ ಸೇರಿಸಿ
+	Choose a screen, a window or an area, and insert a still picture of it onto the slide.	ಸ್ಕ್ರೀನ್, ವಿಂಡೋ ಅಥವಾ ಪ್ರದೇಶ ಆರಿಸಿ, ಅದರ ಸ್ಥಿರ ಚಿತ್ರವನ್ನು ಸ್ಲೈಡ್‌ಗೆ ಸೇರಿಸಿ.
 	Choose a shape	ಒಂದು ಆಕಾರ ಆರಿಸಿ
 	Choose a slide first	ಮೊದಲು ಒಂದು ಸ್ಲೈಡ್ ಆಯ್ಕೆಮಾಡಿ
+	Choose a slider or a dial	ಸ್ಲೈಡರ್ ಅಥವಾ ಡಯಲ್ ಆರಿಸಿ
 	Choose a slide…	ಸ್ಲೈಡ್ ಆರಿಸಿ…
 	Choose a specific clipboard format before pasting.	ಪೇಸ್ಟ್ ಮಾಡುವ ಮೊದಲು ಕ್ಲಿಪ್‌ಬೋರ್ಡ್ ಫಾರ್ಮ್ಯಾಟ್ ಆರಿಸಿ.
 	Choose a timer	ಒಂದು ಟೈಮರ್ ಆಯ್ಕೆಮಾಡಿ
 	Choose a transcription model first.	ಮೊದಲು ಒಂದು ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್ ಮಾಡೆಲ್ ಆರಿಸಿ.
+	Choose a transition on the Transitions tab.	ಟ್ರಾನ್ಸಿಷನ್‌ಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಟ್ರಾನ್ಸಿಷನ್ ಆರಿಸಿ.
 	Choose a video with cues	ಕ್ಯೂಗಳಿರುವ ಒಂದು ವೀಡಿಯೊ ಆಯ್ಕೆಮಾಡಿ
 	Choose a voice.	ಒಂದು ಧ್ವನಿ ಆರಿಸಿ.
+	Choose among the files of the project. Add new ones in the media library.	ಪ್ರಾಜೆಕ್ಟ್‌ನ ಫೈಲ್‌ಗಳಿಂದ ಆರಿಸಿ. ಹೊಸವನ್ನು ಮೀಡಿಯಾ ಲೈಬ್ರರಿಯಲ್ಲಿ ಸೇರಿಸಿ.
 	Choose an audio or video	ಒಂದು ಆಡಿಯೊ ಅಥವಾ ವೀಡಿಯೊ ಆಯ್ಕೆಮಾಡಿ
 	Choose an icon to display inside the selected button.	ಆಯ್ಕೆಮಾಡಿದ ಬಟನ್ ಒಳಗೆ ತೋರಿಸಲು ಐಕಾನ್ ಆರಿಸಿ.
 	Choose an image	ಒಂದು ಚಿತ್ರ ಆರಿಸಿ
 	Choose an object	ಒಂದು ಆಬ್ಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ
 	Choose at least one slide master or design.	ಕನಿಷ್ಠ ಒಂದು ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್ ಅಥವಾ ಡಿಸೈನ್ ಆರಿಸಿ.
 	Choose at most 20 drop targets.	ಗರಿಷ್ಠ 20 ಡ್ರಾಪ್ ಗುರಿಗಳನ್ನು ಆರಿಸಿ.
+	Choose each place from a list	ಪ್ರತಿ ಸ್ಥಳವನ್ನು ಪಟ್ಟಿಯಿಂದ ಆರಿಸಿ
 	Choose file…	ಫೈಲ್ ಆರಿಸಿ…
 	Choose folder…	ಫೋಲ್ಡರ್ ಆರಿಸಿ…
 	Choose image…	ಚಿತ್ರ ಆರಿಸಿ…
@@ -859,6 +965,7 @@
 	Choose the exit effect for the spotlight.	ಸ್ಪಾಟ್‌ಲೈಟ್‌ನ ನಿರ್ಗಮನ ಎಫೆಕ್ಟ್ ಆರಿಸಿ.
 	Choose the image learners will click on.	ಕಲಿಯುವವರು ಕ್ಲಿಕ್ ಮಾಡಬೇಕಾದ ಚಿತ್ರ ಆರಿಸಿ.
 	Choose the mouse cursor for this slide: a built-in cursor or a picture.	ಈ ಸ್ಲೈಡ್‌ನ ಮೌಸ್ ಕರ್ಸರ್ ಆರಿಸಿ: ಬಿಲ್ಟ್-ಇನ್ ಕರ್ಸರ್ ಅಥವಾ ಒಂದು ಚಿತ್ರ.
+	Choose the object of each answer below. It is picked where it stands, with no radio button or check mark	ಕೆಳಗೆ ಪ್ರತಿ ಉತ್ತರದ ಆಬ್ಜೆಕ್ಟ್ ಆರಿಸಿ. ರೇಡಿಯೋ ಬಟನ್ ಅಥವಾ ಚೆಕ್ ಮಾರ್ಕ್ ಇಲ್ಲದೆ, ಅದು ಇರುವ ಜಾಗದಲ್ಲೇ ಆಯ್ಕೆಯಾಗುತ್ತದೆ
 	Choose the object to drag	ಎಳೆಯಬೇಕಾದ ಆಬ್ಜೆಕ್ಟ್ ಆರಿಸಿ
 	Choose when the learner sees playback controls on this video.	ಈ ವೀಡಿಯೊದ ಪ್ಲೇ ಕಂಟ್ರೋಲ್‌ಗಳು ಕಲಿಯುವವರಿಗೆ ಯಾವಾಗ ಕಾಣಬೇಕು ಎಂದು ಆರಿಸಿ.
 	Choose where each drag item belongs.	ಪ್ರತಿ ಡ್ರ್ಯಾಗ್ ಐಟಂ ಎಲ್ಲಿ ಸೇರಬೇಕು ಎಂದು ಆರಿಸಿ.
@@ -903,8 +1010,10 @@
 	Click to remove this line	ಈ ಗೆರೆ ತೆಗೆಯಲು ಕ್ಲಿಕ್ ಮಾಡಿ
 	Click to select referenced slide/object	ಉಲ್ಲೇಖಿಸಿದ ಸ್ಲೈಡ್/ಆಬ್ಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ
 	Click to select the referenced slide and object	ಉಲ್ಲೇಖಿಸಿದ ಸ್ಲೈಡ್ ಮತ್ತು ಆಬ್ಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ
+	Click to show it, double-click to edit it	ತೋರಿಸಲು ಕ್ಲಿಕ್ ಮಾಡಿ, ಎಡಿಟ್ ಮಾಡಲು ಡಬಲ್ ಕ್ಲಿಕ್ ಮಾಡಿ
 	Click to view error history	ಎರರ್ ಹಿಸ್ಟರಿ ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ
 	Clicked Next: Next is locked.	ಮುಂದೆ ಕ್ಲಿಕ್: ಮುಂದೆ ಬಟನ್ ಲಾಕ್ ಆಗಿದೆ.
+	Clicked Previous: Previous is locked.	ಹಿಂದಿನದು ಕ್ಲಿಕ್ ಮಾಡಿದ್ದೀರಿ: ಹಿಂದಿನದು ಲಾಕ್ ಆಗಿದೆ.
 	Clip	ಕ್ಲಿಪ್
 	Clipboard	ಕ್ಲಿಪ್‌ಬೋರ್ಡ್
 	Clipboard is too large to paste	ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿರುವುದು ಪೇಸ್ಟ್ ಮಾಡಲು ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ
@@ -915,6 +1024,7 @@
 	Close Feedback Layouts	ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಔಟ್‌ಗಳನ್ನು ಮುಚ್ಚಿ
 	Close Master View	ಮಾಸ್ಟರ್ ನೋಟ ಮುಚ್ಚಿ
 	Close and reopen	ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ
+	Close component	ಕಾಂಪೊನೆಂಟ್ ಮುಚ್ಚಿ
 	Close feedback layouts	ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಔಟ್‌ಗಳನ್ನು ಮುಚ್ಚಿ
 	Close in	ಒಳಕ್ಕೆ ಮುಚ್ಚುವುದು
 	Close is desktop-only, and needs an open course	ಮುಚ್ಚುವುದು ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಮಾತ್ರ, ಮತ್ತು ಒಂದು ಕೋರ್ಸ್ ತೆರೆದಿರಬೇಕು
@@ -932,6 +1042,7 @@
 	Closed Captions	ಕ್ಲೋಸ್ಡ್ ಕ್ಯಾಪ್ಶನ್‌ಗಳು
 	Closed captions	ಕ್ಲೋಸ್ಡ್ ಕ್ಯಾಪ್ಶನ್‌ಗಳು
 	Closing	ಮುಕ್ತಾಯ
+	Closing this window stops it. Narration that is finished is kept.	ಈ ವಿಂಡೋ ಮುಚ್ಚಿದರೆ ಇದು ನಿಲ್ಲುತ್ತದೆ. ಮುಗಿದ ನರೇಶನ್ ಉಳಿಯುತ್ತದೆ.
 	Cloud	ಮೋಡ
 	Cloud callout	ಮೋಡದ ಕಾಲ್‌ಔಟ್
 	Cmd	Cmd
@@ -985,6 +1096,8 @@
 	Commercial use: No — Apple allows system voices for personal, non-commercial use only	ವಾಣಿಜ್ಯ ಬಳಕೆ: ಇಲ್ಲ — Apple ಸಿಸ್ಟಮ್ ಧ್ವನಿಗಳನ್ನು ವೈಯಕ್ತಿಕ, ವಾಣಿಜ್ಯೇತರ ಬಳಕೆಗೆ ಮಾತ್ರ ಅನುಮತಿಸುತ್ತದೆ
 	Commercial use: Yes	ವಾಣಿಜ್ಯ ಬಳಕೆ: ಹೌದು
 	Common	ಸಾಮಾನ್ಯ
+	Common Cartridge (*.imscc)	Common Cartridge (*.imscc)
+	Common Cartridge (pages and quizzes)	Common Cartridge (ಪುಟಗಳು ಮತ್ತು ಕ್ವಿಜ್‌ಗಳು)
 	Common languages	ಸಾಮಾನ್ಯ ಭಾಷೆಗಳು
 	Communication	ಸಂವಹನ
 	Community	ಸಮುದಾಯ
@@ -996,12 +1109,18 @@
 	Complete course and Submit results triggers always report to the LMS.	ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸಿ ಮತ್ತು ರಿಸಲ್ಟ್ ಸಲ್ಲಿಸಿ ಟ್ರಿಗರ್‌ಗಳು ಯಾವಾಗಲೂ LMS ಗೆ ವರದಿ ಮಾಡುತ್ತವೆ.
 	Complete course with status {status}	“{status}” ಸ್ಟೇಟಸ್‌ನೊಂದಿಗೆ ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸಿ
 	Complete it when all slides are viewed	ಎಲ್ಲಾ ಸ್ಲೈಡ್‌ಗಳನ್ನು ನೋಡಿದಾಗ ಇದನ್ನು ಪೂರ್ಣವೆಂದು ಪರಿಗಣಿಸಿ
+	Complete the course when	ಕೋರ್ಸ್ ಯಾವಾಗ ಪೂರ್ಣಗೊಳ್ಳುತ್ತದೆ
 	Completed	ಪೂರ್ಣಗೊಂಡಿದೆ
 	Completed / Failed	ಪೂರ್ಣ / ಫೇಲ್
 	Completed / Incomplete	ಪೂರ್ಣ / ಅಪೂರ್ಣ
 	CompletedOrPassed	CompletedOrPassed
 	Completion	ಪೂರ್ಣಗೊಳಿಸುವಿಕೆ
 	Completion triggers are always active	ಪೂರ್ಣಗೊಳಿಸುವ ಟ್ರಿಗರ್‌ಗಳು ಯಾವಾಗಲೂ ಚಾಲನೆಯಲ್ಲಿರುತ್ತವೆ
+	Component	ಕಾಂಪೊನೆಂಟ್
+	Component saved	ಕಾಂಪೊನೆಂಟ್ ಉಳಿಸಲಾಗಿದೆ
+	Components	ಕಾಂಪೊನೆಂಟ್‌ಗಳು
+	Components of this course	ಈ ಕೋರ್ಸ್‌ನ ಕಾಂಪೊನೆಂಟ್‌ಗಳು
+	Components…	ಕಾಂಪೊನೆಂಟ್‌ಗಳು…
 	Compression	ಕಂಪ್ರೆಷನ್
 	Condition	ಕಂಡೀಷನ್
 	Conditional	ಕಂಡೀಷನ್ ಇರುವ
@@ -1020,7 +1139,7 @@
 	Content	ವಿಷಯ
 	Content height	ವಿಷಯದ ಎತ್ತರ
 	Content placeholder	ವಿಷಯದ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್
-	Continue from here (legacy)	ಇಲ್ಲಿಂದ ಮುಂದುವರಿಸಿ (ಹಳೆಯದು)
+	Continue	ಮುಂದುವರಿಸಿ
 	Contract	ಕುಗ್ಗುವುದು
 	Contrast	ಕಾಂಟ್ರಾಸ್ಟ್
 	Convert	ಪರಿವರ್ತಿಸಿ
@@ -1046,6 +1165,8 @@
 	Copy a local HTML file, folder, or PDF file into this project. Plays only in the published course.	ಲೋಕಲ್ HTML ಫೈಲ್, ಫೋಲ್ಡರ್ ಅಥವಾ PDF ಫೈಲ್ ಅನ್ನು ಈ ಪ್ರಾಜೆಕ್ಟ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ. ಪಬ್ಲಿಷ್ ಮಾಡಿದ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಮಾತ್ರ ಪ್ಲೇ ಆಗುತ್ತದೆ.
 	Copy animation	ಅನಿಮೇಷನ್ ಕಾಪಿ ಮಾಡಿ
 	Copy animations from the selected object to another object.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ನ ಅನಿಮೇಷನ್‌ಗಳನ್ನು ಇನ್ನೊಂದು ಆಬ್ಜೆಕ್ಟ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ.
+	Copy as text	ಟೆಕ್ಸ್ಟ್ ಆಗಿ ಕಾಪಿ ಮಾಡಿ
+	Copy data	ಡೇಟಾ ಕಾಪಿ ಮಾಡಿ
 	Copy reference	ರೆಫರೆನ್ಸ್ ಕಾಪಿ ಮಾಡಿ
 	Copy report	ರಿಪೋರ್ಟ್ ಕಾಪಿ ಮಾಡಿ
 	Copy something first	ಮೊದಲು ಏನನ್ನಾದರೂ ಕಾಪಿ ಮಾಡಿ
@@ -1053,6 +1174,7 @@
 	Copy summary	ಸಾರಾಂಶ ಕಾಪಿ ಮಾಡಿ
 	Copy system and graphics driver details for bug reports.	ಬಗ್ ವರದಿಗಾಗಿ ಸಿಸ್ಟಮ್ ಮತ್ತು ಗ್ರಾಫಿಕ್ಸ್ ಡ್ರೈವರ್ ವಿವರ ಕಾಪಿ ಮಾಡಿ.
 	Copy the report as Markdown	ರಿಪೋರ್ಟ್ ಅನ್ನು Markdown ಆಗಿ ಕಾಪಿ ಮಾಡಿ
+	Copy the report, with the rows the filter shows	ಫಿಲ್ಟರ್ ತೋರಿಸುವ ಸಾಲುಗಳೊಂದಿಗೆ ವರದಿಯನ್ನು ಕಾಪಿ ಮಾಡಿ
 	Copy the selected object's format. Double-click to keep it on.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ನ ಫಾರ್ಮ್ಯಾಟ್ ಕಾಪಿ ಮಾಡಿ. ಆನ್ ಆಗಿಡಲು ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿ.
 	Copy the selected objects or text to the clipboard.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ.
 	Copy the selected slides to the clipboard.	ಆಯ್ಕೆಮಾಡಿದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ.
@@ -1062,6 +1184,7 @@
 	Corner Left	ಎಡ ಮೂಲೆ
 	Corner Right	ಬಲ ಮೂಲೆ
 	Corner brackets	ಮೂಲೆಯ ಬ್ರ್ಯಾಕೆಟ್‌ಗಳು
+	Corner radius	ಮೂಲೆ ತ್ರಿಜ್ಯ
 	Corners	ಮೂಲೆಗಳು
 	Correct	ಸರಿ
 	Correct feedback:	ಸರಿ ಉತ್ತರದ ಫೀಡ್‌ಬ್ಯಾಕ್:
@@ -1099,6 +1222,7 @@
 	Couldn't add the audio. Nothing was changed.	ಆಡಿಯೊ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.
 	Couldn't build the package: {other}	ಪ್ಯಾಕೇಜ್ ಬಿಲ್ಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {other}
 	Couldn't create the zip file: {e}	zip ಫೈಲ್ ರಚಿಸಲು ಆಗಲಿಲ್ಲ: {e}
+	Couldn't delete the copies: {error}	ಕಾಪಿಗಳನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ: {error}
 	Couldn't download {file_name}: {err}	{file_name} ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {err}
 	Couldn't download {name}: {error}	{name} ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {error}
 	Couldn't find the media file '{src}' used by object {object}. It may have been moved or deleted.	{object} ಆಬ್ಜೆಕ್ಟ್ ಬಳಸುವ '{src}' ಮೀಡಿಯಾ ಫೈಲ್ ಸಿಗಲಿಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು ಅಥವಾ ಅಳಿಸಿರಬಹುದು.
@@ -1115,12 +1239,15 @@
 	Couldn't read {name}: {error}. Skipped 1 file (reached the {max} state limit).	{name} ಓದಲು ಆಗಲಿಲ್ಲ: {error}. 1 ಫೈಲ್ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ ({max} ಸ್ಟೇಟ್‌ಗಳ ಮಿತಿ ತಲುಪಿದೆ).
 	Couldn't read {name}: {error}. Skipped {skipped} files (reached the {max} state limit).	{name} ಓದಲು ಆಗಲಿಲ್ಲ: {error}. {skipped} ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ ({max} ಸ್ಟೇಟ್‌ಗಳ ಮಿತಿ ತಲುಪಿದೆ).
 	Couldn't remove the cut parts from '{src}' on {slide}: {reason}. Remove the cuts from that clip or replace its file, then publish again.	{slide} ನ '{src}' ನಿಂದ ಕಟ್ ಮಾಡಿದ ಭಾಗಗಳನ್ನು ತೆಗೆಯಲು ಆಗಲಿಲ್ಲ: {reason}. ಆ ಕ್ಲಿಪ್‌ನ ಕಟ್‌ಗಳನ್ನು ತೆಗೆಯಿರಿ ಅಥವಾ ಅದರ ಫೈಲ್ ರಿಪ್ಲೇಸ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪಬ್ಲಿಷ್ ಮಾಡಿ.
+	Couldn't restore the unsaved changes: {error}	ಉಳಿಸದ ಬದಲಾವಣೆಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ: {error}
 	Couldn't save project: {err}	ಪ್ರಾಜೆಕ್ಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ: {err}
 	Couldn't save the captions. Nothing was changed.	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.
+	Couldn't take a screenshot: {error}	ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ತೆಗೆಯಲಾಗಲಿಲ್ಲ: {error}
 	Couldn't update the images. Nothing was changed.	ಚಿತ್ರಗಳನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.
 	Couldn't write player settings: {error}	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬರೆಯಲು ಆಗಲಿಲ್ಲ: {error}
 	Couldn't write the report: {error}	ರಿಪೋರ್ಟ್ ಬರೆಯಲು ಆಗಲಿಲ್ಲ: {error}
 	Count	ಎಣಿಕೆ
+	Count in slide numbers	ಸ್ಲೈಡ್ ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಎಣಿಸಿ
 	Course	ಕೋರ್ಸ್
 	Course ({n})	ಕೋರ್ಸ್ ({n})
 	Course ID	ಕೋರ್ಸ್ ID
@@ -1183,6 +1310,7 @@
 	Create a duplicate of the selected objects or slides.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಅಥವಾ ಸ್ಲೈಡ್‌ಗಳ ಡೂಪ್ಲಿಕೇಟ್ ರಚಿಸಿ.
 	Create a master	ಮಾಸ್ಟರ್ ರಚಿಸಿ
 	Create a new blank course	ಹೊಸ ಖಾಲಿ ಕೋರ್ಸ್ ರಚಿಸಿ
+	Create component	ಕಾಂಪೊನೆಂಟ್ ರಚಿಸಿ
 	Create feedback layouts	ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಔಟ್‌ಗಳನ್ನು ರಚಿಸಿ
 	Create new	ಹೊಸದು ರಚಿಸಿ
 	Create scenes and slides from a structured outline.	ಕ್ರಮಬದ್ಧ ಔಟ್‌ಲೈನ್‌ನಿಂದ ಸೀನ್‌ಗಳು ಮತ್ತು ಸ್ಲೈಡ್‌ಗಳನ್ನು ರಚಿಸಿ.
@@ -1259,8 +1387,10 @@
 	Dashed	ಡ್ಯಾಶ್ ರೇಖೆ
 	Dashed border	ಡ್ಯಾಶ್ ಬಾರ್ಡರ್
 	Dashes	ಡ್ಯಾಶ್‌ಗಳು
+	Data	ಡೇಟಾ
 	Decagon	ದಶಭುಜ
 	Decimal	ದಶಮಾಂಶ
+	Decimals to keep; 0 gives a whole number	ಉಳಿಸಬೇಕಾದ ದಶಮಾಂಶ ಸ್ಥಾನಗಳು; 0 ಆದರೆ ಪೂರ್ಣ ಸಂಖ್ಯೆ
 	Decision	ನಿರ್ಧಾರ
 	Decision point, two outcomes and debrief	ನಿರ್ಧಾರದ ಹಂತ, ಎರಡು ಫಲಿತಾಂಶಗಳು ಮತ್ತು ವಿಮರ್ಶೆ
 	Decorative	ಅಲಂಕಾರಿಕ
@@ -1274,6 +1404,7 @@
 	DeepSeek	DeepSeek
 	Default	ಡೀಫಾಲ್ಟ್
 	Default (arrow)	ಡೀಫಾಲ್ಟ್ (ಬಾಣ)
+	Defaults for new questions	ಹೊಸ ಪ್ರಶ್ನೆಗಳ ಡೀಫಾಲ್ಟ್‌ಗಳು
 	Definition	ಅರ್ಥ
 	Degree	ಡಿಗ್ರಿ
 	Del	Del
@@ -1284,6 +1415,8 @@
 	Delete Row	ಸಾಲು ಅಳಿಸಿ
 	Delete column	ಕಾಲಮ್ ಅಳಿಸಿ
 	Delete comment	ಕಾಮೆಂಟ್ ಅಳಿಸಿ
+	Delete component	ಕಾಂಪೊನೆಂಟ್ ಅಳಿಸಿ
+	Delete copies…	ಕಾಪಿಗಳನ್ನು ಅಳಿಸಿ…
 	Delete cue	ಕ್ಯೂ ಅಳಿಸಿ
 	Delete cue point	ಕ್ಯೂ ಪಾಯಿಂಟ್ ಅಳಿಸಿ
 	Delete cue?	ಕ್ಯೂ ಅಳಿಸಬೇಕೇ?
@@ -1297,6 +1430,7 @@
 	Delete object	ಆಬ್ಜೆಕ್ಟ್ ಅಳಿಸಿ
 	Delete question	ಪ್ರಶ್ನೆ ಅಳಿಸಿ
 	Delete question bank	ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್ ಅಳಿಸಿ
+	Delete quiz	ಕ್ವಿಜ್ ಅಳಿಸಿ
 	Delete row	ಸಾಲು ಅಳಿಸಿ
 	Delete scene	ಸೀನ್ ಅಳಿಸಿ
 	Delete selected objects or the selected part of a clip	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್ ಅಥವಾ ಕ್ಲಿಪ್‌ನ ಆಯ್ಕೆಮಾಡಿದ ಭಾಗ ಅಳಿಸಿ
@@ -1309,6 +1443,8 @@
 	Delete template	ಟೆಂಪ್ಲೇಟ್ ಅಳಿಸಿ
 	Delete text style	ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್ ಅಳಿಸಿ
 	Delete the Kokoro voice files (about 330 MB)?	Kokoro ಧ್ವನಿ ಫೈಲ್‌ಗಳನ್ನು (ಸುಮಾರು 330 MB) ಅಳಿಸಬೇಕೇ?
+	Delete the autosaved copies?	ಆಟೋಸೇವ್ ಆದ ಕಾಪಿಗಳನ್ನು ಅಳಿಸುವುದೇ?
+	Delete the copies too	ಕಾಪಿಗಳನ್ನೂ ಅಳಿಸಿ
 	Delete the downloaded model files?	ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಮಾಡೆಲ್ ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಬೇಕೇ?
 	Delete the master "{title}"? {slides} use it and will draw with no master.	"{title}" ಮಾಸ್ಟರ್ ಅಳಿಸಬೇಕೇ? ಇದನ್ನು ಬಳಸುತ್ತಿರುವ {slides} ಮಾಸ್ಟರ್ ಇಲ್ಲದೆ ಕಾಣಿಸುತ್ತವೆ.
 	Delete the scene "{title}"?	"{title}" ಸೀನ್ ಅಳಿಸಬೇಕೇ?
@@ -1330,9 +1466,14 @@
 	Delete {n} file? This cannot be undone.	{n} ಫೈಲ್ ಅಳಿಸಬೇಕೇ? ಇದನ್ನು ಅನ್‌ಡೂ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.
 	Delete {n} files? This cannot be undone.	{n} ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಬೇಕೇ? ಇದನ್ನು ಅನ್‌ಡೂ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.
 	Delete “{name}” from your theme packs? The file is removed. Courses that use this look keep it.	ನಿಮ್ಮ ಥೀಮ್ ಪ್ಯಾಕ್‌ಗಳಿಂದ “{name}” ಅಳಿಸಬೇಕೇ? ಫೈಲ್ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಈ ಲುಕ್ ಬಳಸುವ ಕೋರ್ಸ್‌ಗಳಲ್ಲಿ ಅದು ಉಳಿಯುತ್ತದೆ.
+	Delete “{name}”? No slide uses it. You can undo this.	“{name}” ಅಳಿಸುವುದೇ? ಯಾವುದೇ ಸ್ಲೈಡ್ ಅದನ್ನು ಬಳಸುತ್ತಿಲ್ಲ. ಇದನ್ನು ಅನ್‌ಡೂ ಮಾಡಬಹುದು.
+	Delete “{name}”? The course holds {copies}. Keep them as ordinary objects, or delete them too. You can undo this.	“{name}” ಅಳಿಸುವುದೇ? ಕೋರ್ಸ್‌ನಲ್ಲಿ {copies} ಇವೆ. ಅವನ್ನು ಸಾಮಾನ್ಯ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಾಗಿ ಉಳಿಸಿ, ಅಥವಾ ಅವನ್ನೂ ಅಳಿಸಿ. ಇದನ್ನು ಅನ್‌ಡೂ ಮಾಡಬಹುದು.
+	Delete, keep the copies	ಅಳಿಸಿ, ಕಾಪಿಗಳನ್ನು ಉಳಿಸಿ
 	Deleted template from My library.	ನನ್ನ ಲೈಬ್ರರಿಯಿಂದ ಟೆಂಪ್ಲೇಟ್ ಅಳಿಸಲಾಗಿದೆ.
+	Deleted the copies kept in this browser	ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿದ್ದ ಕಾಪಿಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ
 	Deleted {n} file. File operations are not undoable.	{n} ಫೈಲ್ ಅಳಿಸಲಾಗಿದೆ. ಫೈಲ್ ಕ್ರಿಯೆಗಳನ್ನು ಅನ್‌ಡೂ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.
 	Deleted {n} files. File operations are not undoable.	{n} ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ. ಫೈಲ್ ಕೆಲಸಗಳನ್ನು ಅನ್‌ಡೂ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.
+	Delete…	ಅಳಿಸಿ…
 	Depth	ಆಳ
 	Describe how to rewrite the text…	ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಹೇಗೆ ಮತ್ತೆ ಬರೆಯಬೇಕು ಎಂದು ತಿಳಿಸಿ…
 	Describe the course's pictures for screen readers.	ಸ್ಕ್ರೀನ್ ರೀಡರ್‌ಗಳಿಗಾಗಿ ಕೋರ್ಸ್‌ನ ಚಿತ್ರಗಳನ್ನು ವಿವರಿಸಿ.
@@ -1343,6 +1484,8 @@
 	Designs	ಡಿಸೈನ್‌ಗಳು
 	Designs in this course	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿರುವ ಡಿಸೈನ್‌ಗಳು
 	Desktop	ಡೆಸ್ಕ್‌ಟಾಪ್
+	Detach	ಬೇರ್ಪಡಿಸಿ
+	Detach from component	ಕಾಂಪೊನೆಂಟ್‌ನಿಂದ ಬೇರ್ಪಡಿಸಿ
 	Device	ಸಾಧನ
 	Diagonal line down	ಕೆಳಮುಖ ಓರೆ ರೇಖೆ
 	Diagonal line up	ಮೇಲ್ಮುಖ ಓರೆ ರೇಖೆ
@@ -1352,6 +1495,8 @@
 	Dialog description	ಡೈಲಾಗ್ ವಿವರಣೆ
 	Dialog title	ಡೈಲಾಗ್ ಶೀರ್ಷಿಕೆ
 	Diamond	ವಜ್ರಾಕಾರ
+	Dictionary folder	ನಿಘಂಟು ಫೋಲ್ಡರ್
+	Difference	ವ್ಯತ್ಯಾಸ
 	Dim	ಮಸುಕು ಮಾಡಿ
 	Dim other objects	ಇತರ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಮಸುಕು ಮಾಡಿ
 	Dim the slide around the selected objects, or draw a spotlight shape.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳ ಸುತ್ತ ಸ್ಲೈಡ್ ಮಸುಕು ಮಾಡಿ, ಅಥವಾ ಸ್ಪಾಟ್‌ಲೈಟ್ ಆಕಾರ ಬಿಡಿಸಿ.
@@ -1391,6 +1536,8 @@
 	Documents	ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು
 	Documents (*.docx, *.txt, *.md)	ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು (*.docx, *.txt, *.md)
 	Dodecagon	ದ್ವಾದಶಭುಜ
+	Does its own job after the trigger	ಟ್ರಿಗರ್ ನಂತರ ತನ್ನದೇ ಕೆಲಸವನ್ನೂ ಮಾಡುತ್ತದೆ
+	Does only what the trigger says	ಟ್ರಿಗರ್ ಹೇಳಿದ್ದನ್ನು ಮಾತ್ರ ಮಾಡುತ್ತದೆ
 	Don't Save	ಉಳಿಸಬೇಡಿ
 	Don't ask again	ಮತ್ತೆ ಕೇಳಬೇಡಿ
 	Done	ಮುಗಿಯಿತು
@@ -1416,6 +1563,7 @@
 	Download a transcription model first (Preferences › Transcription)	ಮೊದಲು ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್ ಮಾಡೆಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (ಪ್ರಿಫರೆನ್ಸ್‌ಗಳು › ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್)
 	Download cancelled.	ಡೌನ್‌ಲೋಡ್ ರದ್ದಾಗಿದೆ.
 	Download file	ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ
+	Download file {file}	{file} ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ
 	Download the Kokoro voice first.	ಮೊದಲು Kokoro ಧ್ವನಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.
 	Download the word-timing helper (wav2vec2) below to use this model.	ಈ ಮಾಡೆಲ್ ಬಳಸಲು ಕೆಳಗಿರುವ ಪದ-ಸಮಯದ ಹೆಲ್ಪರ್ (wav2vec2) ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.
 	Download the word-timing helper first (Preferences › Transcription)	ಮೊದಲು ಪದ-ಸಮಯದ ಹೆಲ್ಪರ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (ಪ್ರಿಫರೆನ್ಸ್‌ಗಳು › ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್)
@@ -1434,6 +1582,7 @@
 	Drag and drop allows at most 20 items	ಡ್ರ್ಯಾಗ್ ಮತ್ತು ಡ್ರಾಪ್‌ನಲ್ಲಿ ಗರಿಷ್ಠ 20 ಐಟಂಗಳಿರಬಹುದು
 	Drag items & targets	ಡ್ರ್ಯಾಗ್ ಐಟಂಗಳು ಮತ್ತು ಗುರಿಗಳು
 	Drag items onto matching drop targets.	ಐಟಂಗಳನ್ನು ಹೊಂದುವ ಡ್ರಾಪ್ ಗುರಿಗಳಿಗೆ ಎಳೆಯಿರಿ.
+	Drag on the slide to draw the way the object goes. The line is smoothed into a few curves.	ಆಬ್ಜೆಕ್ಟ್ ಸಾಗುವ ದಾರಿ ಬಿಡಿಸಲು ಸ್ಲೈಡ್ ಮೇಲೆ ಎಳೆಯಿರಿ. ರೇಖೆಯನ್ನು ಕೆಲವು ವಕ್ರಗಳಾಗಿ ನಯಗೊಳಿಸಲಾಗುತ್ತದೆ.
 	Drag on the slide to place a button.	ಬಟನ್ ಇಡಲು ಸ್ಲೈಡ್ ಮೇಲೆ ಎಳೆಯಿರಿ.
 	Drag over	ಮೇಲೆ ಎಳೆದಾಗ
 	Drag the crop handles on the canvas; Enter applies.	ಕ್ಯಾನ್ವಾಸ್‌ನ ಕ್ರಾಪ್ ಹ್ಯಾಂಡಲ್‌ಗಳನ್ನು ಎಳೆಯಿರಿ; Enter ಅನ್ವಯಿಸುತ್ತದೆ.
@@ -1441,6 +1590,7 @@
 	Draggable	ಎಳೆಯಬಹುದು
 	Draggable object	ಡ್ರ್ಯಾಗ್ ಮಾಡಬಹುದಾದ ಆಬ್ಜೆಕ್ಟ್
 	Draw	ಡ್ರಾ
+	Draw Path	ಪಾಥ್ ಬಿಡಿಸಿ
 	Draw a custom polygon invisible clickable hotspot.	ನಿಮ್ಮಿಷ್ಟದ ಬಹುಭುಜ, ಕಾಣದ ಕ್ಲಿಕ್ ಹಾಟ್‌ಸ್ಪಾಟ್ ಬಿಡಿಸಿ.
 	Draw a rectangular invisible clickable hotspot.	ಆಯತಾಕಾರದ, ಕಾಣದ ಕ್ಲಿಕ್ ಹಾಟ್‌ಸ್ಪಾಟ್ ಬಿಡಿಸಿ.
 	Draw a shape on the slide.	ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಆಕಾರ ಬಿಡಿಸಿ.
@@ -1449,6 +1599,7 @@
 	Draw borders	ಬಾರ್ಡರ್ ಬಿಡಿಸಿ
 	Draw edges on the selected cell, or on the whole table, with the pen.	ಪೆನ್‌ನಿಂದ ಆಯ್ಕೆಮಾಡಿದ ಸೆಲ್ ಅಥವಾ ಇಡೀ ಟೇಬಲ್‌ನ ಅಂಚುಗಳನ್ನು ಎಳೆಯಿರಿ.
 	Draw from this bank	ಈ ಬ್ಯಾಂಕ್‌ನಿಂದ ಡ್ರಾ ಮಾಡಿ
+	Draw group	ಡ್ರಾ ಗುಂಪು
 	Draw properties	ಡ್ರಾ ಪ್ರಾಪರ್ಟೀಸ್
 	Drawing	ಡ್ರಾಯಿಂಗ್
 	Drawing Tools	ಡ್ರಾಯಿಂಗ್ ಟೂಲ್‌ಗಳು
@@ -1479,15 +1630,19 @@
 	Duplicates skipped: {n}	ಬಿಟ್ಟ ಡೂಪ್ಲಿಕೇಟ್‌ಗಳು: {n}
 	Duration	ಅವಧಿ
 	Each accepted answer can be at most 500 characters.	ಪ್ರತಿ ಒಪ್ಪುವ ಉತ್ತರ ಗರಿಷ್ಠ 500 ಅಕ್ಷರಗಳಿರಬಹುದು.
+	Each one scores its own questions and has its own passing score.	ಪ್ರತಿಯೊಂದೂ ತನ್ನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಸ್ಕೋರ್ ಕೊಡುತ್ತದೆ, ತನ್ನದೇ ಪಾಸ್ ಸ್ಕೋರ್ ಹೊಂದಿದೆ.
 	Each save keeps the file it replaced. 0 turns versions off.	ಪ್ರತಿ ಸಲ ಉಳಿಸಿದಾಗ ಹಿಂದಿನ ಫೈಲ್ ಇರಿಸಲಾಗುತ್ತದೆ. 0 ಇಟ್ಟರೆ ವರ್ಷನ್‌ಗಳು ಆಫ್.
 	Each save keeps the file it replaced. Open as copy never changes your project.	ಪ್ರತಿ ಸೇವ್ ಹಿಂದಿನ ಫೈಲ್ ಅನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ಕಾಪಿಯಾಗಿ ತೆರೆಯುವುದು ನಿಮ್ಮ ಪ್ರಾಜೆಕ್ಟ್ ಅನ್ನು ಎಂದಿಗೂ ಬದಲಿಸುವುದಿಲ್ಲ.
 	Each variant needs its own name	ಪ್ರತಿ ರೂಪಾಂತರಕ್ಕೂ ತನ್ನದೇ ಹೆಸರು ಬೇಕು
+	Each video on the slide must play its whole length. Skipping ahead does not count.	ಸ್ಲೈಡ್‌ನ ಪ್ರತಿ ವೀಡಿಯೊ ಪೂರ್ತಿಯಾಗಿ ಪ್ಲೇ ಆಗಬೇಕು. ಮುಂದಕ್ಕೆ ಜಿಗಿಯುವುದು ಲೆಕ್ಕಕ್ಕಿಲ್ಲ.
+	Earlier progress is not used. A result the LMS already has is not lowered.	ಹಿಂದಿನ ಪ್ರಗತಿಯನ್ನು ಬಳಸುವುದಿಲ್ಲ. LMS ನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ಫಲಿತಾಂಶ ಕಡಿಮೆಯಾಗುವುದಿಲ್ಲ.
 	Earlier versions	ಹಿಂದಿನ ವರ್ಷನ್‌ಗಳು
 	Ease in	ಈಸ್ ಇನ್
 	Ease in and out	ಈಸ್ ಇನ್ ಮತ್ತು ಔಟ್
 	Ease out	ಈಸ್ ಔಟ್
 	Easing	ಈಸಿಂಗ್
 	Edit	ಎಡಿಟ್ ಮಾಡಿ
+	Edit Data	ಡೇಟಾ ಎಡಿಟ್ ಮಾಡಿ
 	Edit Layout	ಲೇಔಟ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit Master	ಮಾಸ್ಟರ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit Points	ಪಾಯಿಂಟ್ ಎಡಿಟ್ ಮಾಡಿ
@@ -1496,10 +1651,13 @@
 	Edit Text	ಟೆಕ್ಸ್ಟ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit Text with AI	AI ನಿಂದ ಟೆಕ್ಸ್ಟ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit Theme	ಥೀಮ್ ಎಡಿಟ್ ಮಾಡಿ
+	Edit a menu entry	ಮೆನು ನಮೂದು ಎಡಿಟ್ ಮಾಡಿ
+	Edit a player button	ಪ್ಲೇಯರ್ ಬಟನ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit audio…	ಆಡಿಯೊ ಎಡಿಟ್ ಮಾಡಿ…
 	Edit cue point	ಕ್ಯೂ ಪಾಯಿಂಟ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit glossary entry	ಗ್ಲಾಸರಿ ಎಂಟ್ರಿ ಎಡಿಟ್ ಮಾಡಿ
 	Edit hotspot	ಹಾಟ್‌ಸ್ಪಾಟ್ ಎಡಿಟ್ ಮಾಡಿ
+	Edit original	ಮೂಲವನ್ನು ಎಡಿಟ್ ಮಾಡಿ
 	Edit parent	ಪೇರೆಂಟ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit path points	ಪಾಥ್ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಎಡಿಟ್ ಮಾಡಿ
 	Edit points	ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಎಡಿಟ್ ಮಾಡಿ
@@ -1514,6 +1672,7 @@
 	Edit the slide instead	ಬದಲಿಗೆ ಸ್ಲೈಡ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit timeline cue point	ಟೈಮ್‌ಲೈನ್ ಕ್ಯೂ ಪಾಯಿಂಟ್ ಎಡಿಟ್ ಮಾಡಿ
 	Edit trigger	ಟ್ರಿಗರ್ ಎಡಿಟ್ ಮಾಡಿ
+	Edit triggers	ಟ್ರಿಗರ್‌ಗಳನ್ನು ಎಡಿಟ್ ಮಾಡಿ
 	Edit video…	ವೀಡಿಯೊ ಎಡಿಟ್ ಮಾಡಿ…
 	Edit/	Edit/
 	Editing	ಎಡಿಟಿಂಗ್
@@ -1544,6 +1703,7 @@
 	Emphasis Animations	ಎಂಪಸಿಸ್ ಅನಿಮೇಷನ್‌ಗಳು
 	Emphasize	ಎಂಪಸಿಸ್ ಮಾಡಿ
 	Emphasize {object} with {effect}	{object} ಗೆ “{effect}” ಎಂಪಸಿಸ್ ನೀಡಿ
+	Empty text when zero	ಸೊನ್ನೆಯಾದರೆ ಖಾಲಿ ಟೆಕ್ಸ್ಟ್
 	En dash	ಎನ್ ಡ್ಯಾಶ್
 	Enable	ಆನ್ ಮಾಡಿ
 	Enable condition	ಕಂಡೀಷನ್ ಆನ್ ಮಾಡಿ
@@ -1566,6 +1726,7 @@
 	Enter a valid https:// address, link, or <iframe> embed code	ಸರಿಯಾದ https:// ವಿಳಾಸ, ಲಿಂಕ್ ಅಥವಾ <iframe> ಎಂಬೆಡ್ ಕೋಡ್ ನಮೂದಿಸಿ
 	Enter a valid number	ಸರಿಯಾದ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ
 	Enter a valid start time for every included item.	ಸೇರಿಸಿದ ಪ್ರತಿ ಐಟಂಗೆ ಸರಿಯಾದ ಶುರು ಸಮಯ ಕೊಡಿ.
+	Enter a whole number of decimals from 0 to 10	0 ರಿಂದ 10 ರವರೆಗಿನ ದಶಮಾಂಶ ಸ್ಥಾನಗಳ ಪೂರ್ಣ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ
 	Enter an API URL and model	API URL ಮತ್ತು ಮಾಡೆಲ್ ನಮೂದಿಸಿ
 	Enter an editing instruction first	ಮೊದಲು ಏನು ಎಡಿಟ್ ಮಾಡಬೇಕು ಎಂದು ತಿಳಿಸಿ
 	Enter an https:// address with a host.	ಹೋಸ್ಟ್ ಇರುವ https:// ವಿಳಾಸ ನಮೂದಿಸಿ.
@@ -1581,6 +1742,7 @@
 	Entrance	ಪ್ರವೇಶ
 	Entrance Animations	ಪ್ರವೇಶ ಅನಿಮೇಷನ್‌ಗಳು
 	Entrance animation	ಪ್ರವೇಶ ಅನಿಮೇಷನ್
+	Entries	ನಮೂದುಗಳು
 	Entry	ಪ್ರವೇಶ
 	Equal	ಸಮ
 	Equal to	ಸಮವಾಗಿದೆ
@@ -1593,8 +1755,12 @@
 	Essay	ಪ್ರಬಂಧ
 	Euro	ಯೂರೊ
 	Event	ಈವೆಂಟ್
+	Every colour is kept: there is nothing to apply	ಪ್ರತಿ ಬಣ್ಣವನ್ನೂ ಉಳಿಸಲಾಗಿದೆ: ಅನ್ವಯಿಸಲು ಏನೂ ಇಲ್ಲ
+	Every copy follows what you change here, and keeps its own differences.	ನೀವು ಇಲ್ಲಿ ಬದಲಿಸುವುದನ್ನು ಪ್ರತಿ ಕಾಪಿ ಅನುಸರಿಸುತ್ತದೆ, ತನ್ನದೇ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.
 	Every file is used	ಪ್ರತಿ ಫೈಲ್ ಬಳಕೆಯಲ್ಲಿದೆ
 	Every file is used.	ಪ್ರತಿ ಫೈಲ್ ಬಳಕೆಯಲ್ಲಿದೆ.
+	Every kind	ಪ್ರತಿ ವಿಧ
+	Every narration made from the slide notes says what the notes say.	ಸ್ಲೈಡ್ ನೋಟ್ಸ್‌ನಿಂದ ಮಾಡಿದ ಪ್ರತಿ ನರೇಶನ್ ನೋಟ್ಸ್ ಹೇಳುವುದನ್ನೇ ಹೇಳುತ್ತದೆ.
 	Every object on the slide is already a drag item or a drop target	ಸ್ಲೈಡ್‌ನ ಪ್ರತಿ ಆಬ್ಜೆಕ್ಟ್ ಈಗಾಗಲೇ ಡ್ರ್ಯಾಗ್ ಐಟಂ ಅಥವಾ ಡ್ರಾಪ್ ಗುರಿಯಾಗಿದೆ
 	Every panel, grouped by kind. Tick one to show it, untick to hide it.	ಎಲ್ಲಾ ಪ್ಯಾನೆಲ್‌ಗಳು, ಪ್ರಕಾರದಂತೆ. ತೋರಿಸಲು ಟಿಕ್ ಮಾಡಿ, ಮರೆಮಾಡಲು ಟಿಕ್ ತೆಗೆಯಿರಿ.
 	Every question must have a non-empty prompt.	ಪ್ರತಿ ಪ್ರಶ್ನೆಯಲ್ಲೂ ಪ್ರಶ್ನೆಯ ಟೆಕ್ಸ್ಟ್ ಇರಬೇಕು.
@@ -1603,7 +1769,11 @@
 	Every scene and slide, and how they connect	ಎಲ್ಲಾ ಸೀನ್ ಮತ್ತು ಸ್ಲೈಡ್‌ಗಳು, ಹಾಗೂ ಅವು ಹೇಗೆ ಕನೆಕ್ಟ್ ಆಗಿವೆ
 	Every scene and slide, with how they link.	ಪ್ರತಿ ಸೀನ್ ಮತ್ತು ಸ್ಲೈಡ್, ಅವುಗಳ ಲಿಂಕ್‌ಗಳ ಸಹಿತ.
 	Every slide with its notes.	ಪ್ರತಿ ಸ್ಲೈಡ್ ಅದರ ನೋಟ್ಸ್ ಸಹಿತ.
+	Every text is translated.	ಪ್ರತಿ ಟೆಕ್ಸ್ಟ್ ಅನುವಾದಗೊಂಡಿದೆ.
+	Every text on a known background is readable.	ತಿಳಿದ ಹಿನ್ನೆಲೆಯ ಮೇಲಿನ ಪ್ರತಿ ಟೆಕ್ಸ್ಟ್ ಓದಲಾಗುವಂತಿದೆ.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	ಎಲ್ಲಾ ಟೆಕ್ಸ್ಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು: ಫಾಂಟ್, ಪ್ಯಾರಾಗ್ರಾಫ್, ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್, ಪ್ರಾಪರ್ಟೀಸ್ › ಆಬ್ಜೆಕ್ಟ್ › ಟೆಕ್ಸ್ಟ್‌ನಲ್ಲಿ. ಟೆಕ್ಸ್ಟ್ ಎಡಿಟ್ ಮಾಡಿದಾಗ ತಾನಾಗಿಯೇ ತೆರೆಯುತ್ತದೆ.
+	Every trigger of the course in one list: find, open, turn off or delete many at once.	ಕೋರ್ಸ್‌ನ ಪ್ರತಿ ಟ್ರಿಗರ್ ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ: ಒಮ್ಮೆಗೇ ಹಲವನ್ನು ಹುಡುಕಿ, ತೆರೆಯಿರಿ, ಆಫ್ ಮಾಡಿ ಅಥವಾ ಅಳಿಸಿ.
+	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ಉಳಿಸಬಹುದು. ಬಣ್ಣಗಳು, ಫಾಂಟ್‌ಗಳು, ಸ್ಥಾನಗಳು ಮತ್ತು ಪ್ಲೇಯರ್ LMS ಅನ್ನು ಅವಲಂಬಿಸಿವೆ.
 	Exactly	ನಿಖರವಾಗಿ
 	Exceeds course slide count ({total}); completes when all slides are viewed.	ಕೋರ್ಸ್‌ನ ಸ್ಲೈಡ್ ಸಂಖ್ಯೆಗಿಂತ ({total}) ಹೆಚ್ಚಿದೆ; ಎಲ್ಲಾ ಸ್ಲೈಡ್‌ಗಳನ್ನು ನೋಡಿದಾಗ ಪೂರ್ಣಗೊಳ್ಳುತ್ತದೆ.
 	Exciting	ರೋಮಾಂಚಕ
@@ -1644,6 +1814,7 @@
 	Export player settings	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
 	Export review comments	ರಿವ್ಯೂ ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
 	Export translation	ಅನುವಾದ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
+	Export translation…	ಅನುವಾದ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ…
 	Export video	ವೀಡಿಯೊ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
 	Exporting video: slide {current} of {total}	ವೀಡಿಯೊ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಆಗುತ್ತಿದೆ: {total} ರಲ್ಲಿ {current}ನೇ ಸ್ಲೈಡ್
 	Export…	ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ…
@@ -1695,6 +1866,7 @@
 	Feedback text	ಫೀಡ್‌ಬ್ಯಾಕ್ ಟೆಕ್ಸ್ಟ್
 	Feminine ordinal	ಸ್ತ್ರೀಲಿಂಗ ಕ್ರಮಸೂಚಕ
 	Field notes	ಫೀಲ್ಡ್ ನೋಟ್ಸ್
+	Figure eight	ಎಂಟರ ಆಕಾರ
 	File	ಫೈಲ್
 	File name	ಫೈಲ್ ಹೆಸರು
 	File not found: {path}	ಫೈಲ್ ಸಿಗಲಿಲ್ಲ: {path}
@@ -1719,11 +1891,13 @@
 	Fill the selected cell, or every cell when none is selected.	ಆಯ್ಕೆಮಾಡಿದ ಸೆಲ್ ಫಿಲ್ ಮಾಡಿ, ಯಾವುದೂ ಆಯ್ಕೆಯಾಗದಿದ್ದರೆ ಎಲ್ಲಾ ಸೆಲ್.
 	Fill the text box behind its text	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಹಿಂದೆ ಫಿಲ್ ಮಾಡಿ
 	Fill the whole text box behind its text with a colour, or remove the fill.	ಇಡೀ ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಹಿಂದೆ ಬಣ್ಣ ತುಂಬಿಸಿ, ಅಥವಾ ಫಿಲ್ ತೆಗೆದುಹಾಕಿ.
+	Fill the window	ವಿಂಡೋ ತುಂಬಿಸಿ
 	Fill type	ಫಿಲ್ ಪ್ರಕಾರ
 	Filled	ತುಂಬಿದ
 	Fills the new size edge to edge; edges may extend past the slide if the aspect ratio changes.	ಹೊಸ ಗಾತ್ರವನ್ನು ಅಂಚಿನಿಂದ ಅಂಚಿನವರೆಗೆ ತುಂಬುತ್ತದೆ; ಅನುಪಾತ ಬದಲಾದರೆ ಅಂಚುಗಳು ಸ್ಲೈಡ್ ಹೊರಗೆ ಹೋಗಬಹುದು.
 	Film strip	ಫಿಲ್ಮ್ ಸ್ಟ್ರಿಪ್
 	Filter	ಫಿಲ್ಟರ್
+	Filter the report…	ವರದಿ ಫಿಲ್ಟರ್ ಮಾಡಿ…
 	Filter triggers…	ಟ್ರಿಗರ್‌ಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ…
 	Filter variables	ವೇರಿಯಬಲ್‌ಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ
 	Filter voices	ಧ್ವನಿಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ
@@ -1732,8 +1906,11 @@
 	Find and replace	ಹುಡುಕಿ ರಿಪ್ಲೇಸ್ ಮಾಡಿ
 	Find and replace…	ಹುಡುಕಿ ಮತ್ತು ರಿಪ್ಲೇಸ್ ಮಾಡಿ…
 	Find text in the course and replace it.	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಹುಡುಕಿ ರಿಪ್ಲೇಸ್ ಮಾಡಿ.
+	Find the narration whose slide notes changed and make it again with the same voice.	ಸ್ಲೈಡ್ ನೋಟ್ಸ್ ಬದಲಾದ ನರೇಶನ್ ಹುಡುಕಿ, ಅದೇ ಧ್ವನಿಯಲ್ಲಿ ಮತ್ತೆ ರಚಿಸಿ.
+	Finish editing the trigger first	ಮೊದಲು ಟ್ರಿಗರ್ ಎಡಿಟ್ ಮಾಡುವುದನ್ನು ಮುಗಿಸಿ
 	Finish the inline suggestion first	ಮೊದಲು ಇನ್‌ಲೈನ್ ಸಲಹೆಯನ್ನು ಮುಗಿಸಿ
 	Finishing video…	ವೀಡಿಯೊ ಮುಗಿಸಲಾಗುತ್ತಿದೆ…
+	First	ಮೊದಲು
 	First column	ಮೊದಲ ಕಾಲಮ್
 	First item	ಮೊದಲ ಐಟಂ
 	Fit	ಹೊಂದಿಸಿ
@@ -1741,12 +1918,16 @@
 	Fit in Window	ವಿಂಡೋಗೆ ಹೊಂದಿಸಿ
 	Fit removed parts to file	ತೆಗೆದ ಭಾಗಗಳನ್ನು ಫೈಲ್‌ಗೆ ಹೊಂದಿಸಿ
 	Fit slide to view	ಸ್ಲೈಡ್ ನೋಟಕ್ಕೆ ಹೊಂದಿಸಿ
+	Fit the window	ವಿಂಡೋಗೆ ಹೊಂದಿಸಿ
 	Fit to Longest	ಅತಿ ಉದ್ದದ್ದಕ್ಕೆ ಹೊಂದಿಸಿ
 	Fit to content	ವಿಷಯಕ್ಕೆ ಹೊಂದಿಸಿ
 	Fits every slide inside the new size, adding margins if the aspect ratio changes.	ಪ್ರತಿ ಸ್ಲೈಡ್ ಹೊಸ ಗಾತ್ರದೊಳಗೆ ಹೊಂದುತ್ತದೆ; ಅನುಪಾತ ಬದಲಾದರೆ ಅಂಚುಗಳು ಸೇರುತ್ತವೆ.
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	ಅಗಲ ಟೆಕ್ಸ್ಟ್‌ಗೆ ಹೊಂದುತ್ತದೆ. ಸ್ಥಿರ ಅಗಲಕ್ಕೆ ರ್‍ಯಾಪ್ ಆನ್ ಮಾಡಿ ಅಥವಾ ಬದಿಯ ಹ್ಯಾಂಡಲ್ ಎಳೆಯಿರಿ.
 	Five dated points open details.	ದಿನಾಂಕವಿರುವ ಐದು ಅಂಶಗಳು ವಿವರ ತೆರೆಯುತ್ತವೆ.
 	Fix Spelling and Grammar	ಸ್ಪೆಲ್ಲಿಂಗ್ ಮತ್ತು ವ್ಯಾಕರಣ ಸರಿಪಡಿಸಿ
+	Fix colours…	ಬಣ್ಣಗಳನ್ನು ಸರಿಪಡಿಸಿ…
+	Fix hard-to-read colours	ಓದಲು ಕಷ್ಟವಾದ ಬಣ್ಣಗಳನ್ನು ಸರಿಪಡಿಸಿ
+	Fix hard-to-read colours…	ಓದಲು ಕಷ್ಟವಾದ ಬಣ್ಣಗಳನ್ನು ಸರಿಪಡಿಸಿ…
 	Fix the first one	ಮೊದಲನೆಯದನ್ನು ಸರಿಪಡಿಸಿ
 	Fix the problems above first	ಮೊದಲು ಮೇಲಿನ ಸಮಸ್ಯೆಗಳನ್ನು ಸರಿಪಡಿಸಿ
 	Fix the problems listed above first	ಮೊದಲು ಮೇಲೆ ಪಟ್ಟಿ ಮಾಡಿದ ಸಮಸ್ಯೆಗಳನ್ನು ಸರಿಪಡಿಸಿ
@@ -1757,6 +1938,7 @@
 	Fixed side menu	ಬದಿಯ ಸ್ಥಿರ ಮೆನು
 	Flag	ಧ್ವಜ
 	Flashes off and on	ಆಫ್ ಮತ್ತು ಆನ್ ಆಗಿ ಮಿಣುಕುವುದು
+	Flat	ಸಮತಟ್ಟು
 	Flip	ಮಗುಚಿ
 	Flip H	ಅಡ್ಡ ಮಗುಚಿ
 	Flip V	ಲಂಬ ಮಗುಚಿ
@@ -1780,9 +1962,12 @@
 	Focus Order	ಫೋಕಸ್ ಕ್ರಮ
 	Focus Order closed because the slide changed	ಸ್ಲೈಡ್ ಬದಲಾದ್ದರಿಂದ ಫೋಕಸ್ ಕ್ರಮ ಮುಚ್ಚಲಾಗಿದೆ
 	Focus a bullet row first	ಮೊದಲು ಒಂದು ಬುಲೆಟ್ ಸಾಲನ್ನು ಫೋಕಸ್ ಮಾಡಿ
+	Focus arrives on	ಫೋಕಸ್ ಬರುವುದು
+	Focus leaves	ಫೋಕಸ್ ಹೊರಡುವುದು
 	Focus order	ಫೋಕಸ್ ಕ್ರಮ
 	Folded corner	ಮಡಚಿದ ಮೂಲೆ
 	Folder	ಫೋಲ್ಡರ್
+	Folders of this computer	ಈ ಕಂಪ್ಯೂಟರ್‌ನ ಫೋಲ್ಡರ್‌ಗಳು
 	Follow label colour	ಲೇಬಲ್ ಬಣ್ಣವನ್ನೇ ಬಳಸಿ
 	Font	ಫಾಂಟ್
 	Font Colour	ಫಾಂಟ್ ಬಣ್ಣ
@@ -1824,6 +2009,7 @@
 	From an older version: {n}	ಹಳೆಯ ವರ್ಷನ್‌ನಿಂದ: {n}
 	From another course: {n}	ಬೇರೆ ಕೋರ್ಸ್‌ನಿಂದ: {n}
 	From project…	ಪ್ರಾಜೆಕ್ಟ್‌ನಿಂದ…
+	From the theme	ಥೀಮ್‌ನಿಂದ
 	From variable	ವೇರಿಯಬಲ್‌ನಿಂದ
 	From your ElevenLabs voice library	ನಿಮ್ಮ ElevenLabs ಧ್ವನಿ ಲೈಬ್ರರಿಯಿಂದ
 	From “{from}” to “{to}”	“{from}” ನಿಂದ “{to}” ಗೆ
@@ -1851,6 +2037,9 @@
 	Generate question with AI	AI ನಿಂದ ಪ್ರಶ್ನೆ ರಚಿಸಿ
 	Generate quiz with AI	AI ನಿಂದ ಕ್ವಿಜ್ ರಚಿಸಿ
 	Generate rewritten text first	ಮೊದಲು ಮತ್ತೆ ಬರೆದ ಟೆಕ್ಸ್ಟ್ ರಚಿಸಿ
+	Generate sends the document to the AI endpoint.	“ರಚಿಸಿ” ದಾಖಲೆಯನ್ನು AI ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+	Generate sends the document to {host}, on this computer.	“ರಚಿಸಿ” ದಾಖಲೆಯನ್ನು ಈ ಕಂಪ್ಯೂಟರ್‌ನ {host} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+	Generate sends the document to {host}.	“ರಚಿಸಿ” ದಾಖಲೆಯನ್ನು {host} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
 	Generate spoken narration audio from text.	ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ಮಾತಿನ ನರೇಶನ್ ಆಡಿಯೊ ರಚಿಸಿ.
 	Generate spoken narration audio from written text.	ಬರೆದ ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ಮಾತಿನ ನರೇಶನ್ ಆಡಿಯೊ ರಚಿಸಿ.
 	Generate spoken narration, sound effects, or music with AI.	AI ನಿಂದ ಮಾತಿನ ನರೇಶನ್, ಸೌಂಡ್ ಎಫೆಕ್ಟ್ ಅಥವಾ ಸಂಗೀತ ರಚಿಸಿ.
@@ -1870,10 +2059,15 @@
 	Glossary	ಗ್ಲಾಸರಿ
 	Glossary is already sorted A–Z	ಗ್ಲಾಸರಿ ಈಗಾಗಲೇ A–Z ಕ್ರಮದಲ್ಲಿದೆ
 	Glow	ಹೊಳಪು
+	Go back to the scenes and slides	ಸೀನ್‌ಗಳು ಮತ್ತು ಸ್ಲೈಡ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ
 	Go back to the slides.	ಸ್ಲೈಡ್‌ಗಳಿಗೆ ಮರಳಿ.
+	Go on when the timeline ends	ಟೈಮ್‌ಲೈನ್ ಮುಗಿದಾಗ ಮುಂದುವರಿಯಿರಿ
 	Go to	ಇಲ್ಲಿಗೆ ಹೋಗಿ
+	Go to a time on the timeline	ಟೈಮ್‌ಲೈನ್‌ನ ಒಂದು ಸಮಯಕ್ಕೆ ಹೋಗಿ
 	Go to comment by {reviewer}	{reviewer} ಅವರ ಕಾಮೆಂಟ್‌ಗೆ ಹೋಗಿ
 	Go to slide "{title}" — {reason}	"{title}" ಸ್ಲೈಡ್‌ಗೆ ಹೋಗಿ — {reason}
+	Go to the object	ಆಬ್ಜೆಕ್ಟ್‌ಗೆ ಹೋಗಿ
+	Go to the slide	ಸ್ಲೈಡ್‌ಗೆ ಹೋಗಿ
 	Go to this comment	ಈ ಕಾಮೆಂಟ್‌ಗೆ ಹೋಗಿ
 	Good text accuracy; sharpened word times land near 45 ms median error on test narrations.	ಉತ್ತಮ ಟೆಕ್ಸ್ಟ್ ನಿಖರತೆ; ನಿಖರಗೊಳಿಸಿದ ಪದ-ಸಮಯ ಟೆಸ್ಟ್ ನರೇಶನ್‌ಗಳಲ್ಲಿ ಸುಮಾರು 45 ms ಸರಾಸರಿ ವ್ಯತ್ಯಾಸದಲ್ಲಿರುತ್ತದೆ.
 	Got it	ಸರಿ, ತಿಳಿಯಿತು
@@ -1917,6 +2111,7 @@
 	Handle size	ಹ್ಯಾಂಡಲ್ ಗಾತ್ರ
 	Harbour	Harbour
 	Hard	ಗಟ್ಟಿ
+	Hard-to-read colours	ಓದಲು ಕಷ್ಟವಾದ ಬಣ್ಣಗಳು
 	Hardware	ಹಾರ್ಡ್‌ವೇರ್
 	Header Row	ಹೆಡರ್ ಸಾಲು
 	Header row	ಹೆಡರ್ ಸಾಲು
@@ -1952,8 +2147,10 @@
 	Hide object in editor	ಎಡಿಟರ್‌ನಲ್ಲಿ ಆಬ್ಜೆಕ್ಟ್ ಮರೆಮಾಡಿ
 	Hide objects inherited from the slide master on this slide.	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್‌ನಿಂದ ಬಂದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ.
 	Hide objects on the base layer	ಬೇಸ್ ಲೇಯರ್‌ನ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ
+	Hide on phones	ಫೋನ್‌ಗಳಲ್ಲಿ ಮರೆಮಾಡಿ
 	Hide other layers	ಬೇರೆ ಲೇಯರ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ
 	Hide placeholder	ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್ ಮರೆಮಾಡಿ
+	Hide them	ಅವನ್ನು ಮರೆಮಾಡಿ
 	Hide this layer	ಈ ಲೇಯರ್ ಮರೆಮಾಡಿ
 	Hide while this layer shows	ಈ ಲೇಯರ್ ಕಾಣುವಾಗ ಮರೆಮಾಡಿ
 	Hide {layer}	{layer} ಮರೆಮಾಡಿ
@@ -1974,7 +2171,9 @@
 	Hotspot image	ಹಾಟ್‌ಸ್ಪಾಟ್ ಚಿತ್ರ
 	Hotspot reveal	ಹಾಟ್‌ಸ್ಪಾಟ್ ರಿವೀಲ್
 	Hover	ಹೋವರ್
+	How	ಹೇಗೆ
 	How captions look by default. Learners can still make them larger from the Aa button in the player.	ಕ್ಯಾಪ್ಶನ್‌ಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಹೇಗೆ ಕಾಣುತ್ತವೆ. ಕಲಿಯುವವರು ಪ್ಲೇಯರ್‌ನ Aa ಬಟನ್‌ನಿಂದ ಅವುಗಳನ್ನು ಇನ್ನೂ ದೊಡ್ಡದು ಮಾಡಬಹುದು.
+	How far from the number an answer may be and still be right. 0 takes only the number itself.	ಸಂಖ್ಯೆಯಿಂದ ಎಷ್ಟು ದೂರವಿದ್ದರೂ ಉತ್ತರ ಸರಿ ಎನಿಸುತ್ತದೆ. 0 ಆದರೆ ಆ ಸಂಖ್ಯೆ ಮಾತ್ರ.
 	How many of the course's slides the learner has viewed.	ಕೋರ್ಸ್‌ನ ಎಷ್ಟು ಸ್ಲೈಡ್‌ಗಳನ್ನು ಕಲಿಯುವವರು ನೋಡಿದ್ದಾರೆ.
 	How many of the current scene's slides the learner has viewed.	ಈಗಿನ ಸೀನ್‌ನ ಎಷ್ಟು ಸ್ಲೈಡ್‌ಗಳನ್ನು ಕಲಿಯುವವರು ನೋಡಿದ್ದಾರೆ.
 	How many of the menu's slides the learner has viewed.	ಮೆನುವಿನಲ್ಲಿರುವ ಎಷ್ಟು ಸ್ಲೈಡ್‌ಗಳನ್ನು ಕಲಿಯುವವರು ನೋಡಿದ್ದಾರೆ.
@@ -1985,7 +2184,9 @@
 	How many slides the menu lists.	ಮೆನುವಿನಲ್ಲಿ ಎಷ್ಟು ಸ್ಲೈಡ್‌ಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಲಾಗಿದೆ.
 	How many times the learner has submitted the quiz this session.	ಈ ಸೆಷನ್‌ನಲ್ಲಿ ಕಲಿಯುವವರು ಕ್ವಿಜ್ ಅನ್ನು ಎಷ್ಟು ಬಾರಿ ಸಲ್ಲಿಸಿದ್ದಾರೆ.
 	How many times the question on the current slide has been submitted.	ಈಗಿನ ಸ್ಲೈಡ್‌ನಲ್ಲಿರುವ ಪ್ರಶ್ನೆಯನ್ನು ಎಷ್ಟು ಬಾರಿ ಸಲ್ಲಿಸಲಾಗಿದೆ.
+	How many times the quiz can be taken. 0 = unlimited.	ಕ್ವಿಜ್ ಎಷ್ಟು ಬಾರಿ ತೆಗೆದುಕೊಳ್ಳಬಹುದು. 0 = ಮಿತಿಯಿಲ್ಲ.
 	How many triggers, conditions, objects and %references% in text use it	ಎಷ್ಟು ಟ್ರಿಗರ್‌ಗಳು, ಕಂಡೀಷನ್‌ಗಳು, ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಮತ್ತು ಟೆಕ್ಸ್ಟ್‌ನಲ್ಲಿರುವ %references% ಇದನ್ನು ಬಳಸುತ್ತವೆ
+	How many: the answer is a count	ಎಷ್ಟು: ಉತ್ತರ ಒಂದು ಎಣಿಕೆ
 	How the selected objects come in.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಹೇಗೆ ಬರುತ್ತವೆ.
 	How the selected objects go out.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಹೇಗೆ ಹೋಗುತ್ತವೆ.
 	How this slide comes in.	ಈ ಸ್ಲೈಡ್ ಹೇಗೆ ಬರುತ್ತದೆ.
@@ -2033,10 +2234,14 @@
 	Import questions from CSV	CSV ಯಿಂದ ಪ್ರಶ್ನೆಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ
 	Import quiz questions from a CSV spreadsheet.	CSV ಸ್ಪ್ರೆಡ್‌ಶೀಟ್‌ನಿಂದ ಕ್ವಿಜ್ ಪ್ರಶ್ನೆಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ.
 	Import report	ಇಂಪೋರ್ಟ್ ರಿಪೋರ್ಟ್
+	Import report copied	ಇಂಪೋರ್ಟ್ ವರದಿ ಕಾಪಿ ಆಗಿದೆ
+	Import report…	ಇಂಪೋರ್ಟ್ ವರದಿ…
 	Import review comments	ರಿವ್ಯೂ ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ
 	Import slides from a PowerPoint presentation.	PowerPoint ಪ್ರೆಸೆಂಟೇಶನ್‌ನಿಂದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ.
 	Import slides, questions, or packages from another source.	ಬೇರೆ ಮೂಲದಿಂದ ಸ್ಲೈಡ್‌ಗಳು, ಪ್ರಶ್ನೆಗಳು ಅಥವಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ.
+	Import this file into a course in your LMS, as a Common Cartridge.	ಈ ಫೈಲ್ ಅನ್ನು Common Cartridge ಆಗಿ ನಿಮ್ಮ LMS ನ ಕೋರ್ಸ್‌ಗೆ ಇಂಪೋರ್ಟ್ ಮಾಡಿ.
 	Import translation	ಅನುವಾದ ಇಂಪೋರ್ಟ್ ಮಾಡಿ
+	Import translation…	ಅನುವಾದ ಇಂಪೋರ್ಟ್ ಮಾಡಿ…
 	Import/	ಇಂಪೋರ್ಟ್/
 	Imported player settings (player, theme, labels)	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಇಂಪೋರ್ಟ್ ಆಗಿವೆ (ಪ್ಲೇಯರ್, ಥೀಮ್, ಲೇಬಲ್‌ಗಳು)
 	Imported player settings; skipped: {items}	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಇಂಪೋರ್ಟ್ ಆಗಿವೆ; ಬಿಟ್ಟಿದ್ದು: {items}
@@ -2045,9 +2250,12 @@
 	Improve this translation	ಈ ಅನುವಾದವನ್ನು ಸುಧಾರಿಸಿ
 	Improve this translation, opens on GitHub	ಈ ಅನುವಾದವನ್ನು ಸುಧಾರಿಸಿ, GitHub ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ
 	In	ಒಳಗೆ
+	In Lite performance mode this object draws plain.	Lite ಕಾರ್ಯಕ್ಷಮತೆ ಮೋಡ್‌ನಲ್ಲಿ ಈ ಆಬ್ಜೆಕ್ಟ್ ಸರಳವಾಗಿ ಬಿಡಿಸಲಾಗುತ್ತದೆ.
 	In my theme packs	ನನ್ನ ಥೀಮ್ ಪ್ಯಾಕ್‌ಗಳಲ್ಲಿ
 	In new window	ಹೊಸ ವಿಂಡೋದಲ್ಲಿ
 	In or out	ಒಳಗೆ ಅಥವಾ ಹೊರಗೆ
+	In the menu panel	ಮೆನು ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ
+	In the picture	ಚಿತ್ರದಲ್ಲಿ
 	In the player bar when there is room.	ಜಾಗ ಇದ್ದಾಗ ಪ್ಲೇಯರ್ ಬಾರ್‌ನಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.
 	In this course	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ
 	In use	ಬಳಕೆಯಲ್ಲಿದೆ
@@ -2068,6 +2276,7 @@
 	Increase the font size of the selected text by one step.	ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್‌ನ ಫಾಂಟ್ ಗಾತ್ರ ಒಂದು ಹಂತ ಹೆಚ್ಚಿಸಿ.
 	Increase the indentation level of the selected paragraphs.	ಆಯ್ಕೆಮಾಡಿದ ಪ್ಯಾರಾಗ್ರಾಫ್‌ಗಳ ಇಂಡೆಂಟ್ ಹೆಚ್ಚಿಸಿ.
 	Indent	ಇಂಡೆಂಟ್
+	Indent a menu entry	ಮೆನು ನಮೂದನ್ನು ಒಳಸರಿಸಿ
 	Info	ಮಾಹಿತಿ
 	Info circle	ಮಾಹಿತಿ ವೃತ್ತ
 	Information action button	ಮಾಹಿತಿ ಕ್ರಿಯೆ ಬಟನ್
@@ -2116,6 +2325,7 @@
 	Insert a scrollable container for tall content.	ಉದ್ದ ವಿಷಯಕ್ಕಾಗಿ ಸ್ಕ್ರಾಲ್ ಮಾಡಬಹುದಾದ ಕಂಟೇನರ್ ಸೇರಿಸಿ.
 	Insert a slider, dial, marker, spotlight or scrolling panel, or open the variables.	ಸ್ಲೈಡರ್, ಡಯಲ್, ಮಾರ್ಕರ್, ಸ್ಪಾಟ್‌ಲೈಟ್ ಅಥವಾ ಸ್ಕ್ರೋಲಿಂಗ್ ಪ್ಯಾನೆಲ್ ಸೇರಿಸಿ, ಅಥವಾ ವೇರಿಯಬಲ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ.
 	Insert a symbol such as a copyright sign, an arrow or a Greek letter.	ಕಾಪಿರೈಟ್ ಚಿಹ್ನೆ, ಬಾಣ ಅಥವಾ ಗ್ರೀಕ್ ಅಕ್ಷರದಂತಹ ಚಿಹ್ನೆ ಸೇರಿಸಿ.
+	Insert a table from the Insert tab.	ಸೇರಿಸಿ ಟ್ಯಾಬ್‌ನಿಂದ ಟೇಬಲ್ ಸೇರಿಸಿ.
 	Insert a table with rows and columns onto the slide.	ಸ್ಲೈಡ್ ಮೇಲೆ ಸಾಲು ಮತ್ತು ಕಾಲಮ್‌ಗಳಿರುವ ಟೇಬಲ್ ಸೇರಿಸಿ.
 	Insert a text box onto the slide.	ಸ್ಲೈಡ್ ಮೇಲೆ ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಸೇರಿಸಿ.
 	Insert a text entry field where learners can type an answer.	ಕಲಿಯುವವರು ಉತ್ತರ ಟೈಪ್ ಮಾಡಬಹುದಾದ ಟೆಕ್ಸ್ಟ್ ಎಂಟ್ರಿ ಫೀಲ್ಡ್ ಸೇರಿಸಿ.
@@ -2142,6 +2352,8 @@
 	Insert below	ಕೆಳಗೆ ಸೇರಿಸಿ
 	Insert blank	ಖಾಲಿ ಜಾಗ ಸೇರಿಸಿ
 	Insert button	ಬಟನ್ ಸೇರಿಸಿ
+	Insert component	ಕಾಂಪೊನೆಂಟ್ ಸೇರಿಸಿ
+	Insert copy	ಕಾಪಿ ಸೇರಿಸಿ
 	Insert dynamic tokens showing the current slide and total count.	ಈಗಿನ ಸ್ಲೈಡ್ ಮತ್ತು ಒಟ್ಟು ಸಂಖ್ಯೆ ತೋರಿಸುವ ಡೈನಾಮಿಕ್ ಟೋಕನ್‌ಗಳನ್ನು ಸೇರಿಸಿ.
 	Insert icon	ಐಕಾನ್ ಸೇರಿಸಿ
 	Insert image	ಚಿತ್ರ ಸೇರಿಸಿ
@@ -2163,6 +2375,7 @@
 	Insert table row	ಟೇಬಲ್ ಸಾಲು ಸೇರಿಸಿ
 	Insert text box	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಸೇರಿಸಿ
 	Insert text box / picture	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ / ಚಿತ್ರ ಸೇರಿಸಿ
+	Insert the file again from the Insert tab.	ಸೇರಿಸಿ ಟ್ಯಾಬ್‌ನಿಂದ ಫೈಲ್ ಅನ್ನು ಮತ್ತೆ ಸೇರಿಸಿ.
 	Insert the slide number and the number of slides, such as 3 / 12.	ಸ್ಲೈಡ್ ಸಂಖ್ಯೆ ಮತ್ತು ಒಟ್ಟು ಸ್ಲೈಡ್‌ಗಳ ಸಂಖ್ಯೆ ಸೇರಿಸಿ, ಉದಾಹರಣೆಗೆ 3 / 12.
 	Insert the slide number. It shows the number in the preview and the player.	ಸ್ಲೈಡ್ ಸಂಖ್ಯೆ ಸೇರಿಸಿ. ಪ್ರಿವ್ಯೂ ಮತ್ತು ಪ್ಲೇಯರ್‌ನಲ್ಲಿ ಸಂಖ್ಯೆ ತೋರಿಸುತ್ತದೆ.
 	Insert trigger	ಟ್ರಿಗರ್ ಸೇರಿಸಿ
@@ -2172,12 +2385,15 @@
 	Inserted “{src}”.	“{src}” ಸೇರಿಸಲಾಗಿದೆ.
 	Insets	ಒಳ ಅಂಚುಗಳು
 	Inside	ಒಳಗೆ
+	Inside Around	ಒಳಗೆ ಸುತ್ತಲೂ
 	Inside Borders	ಒಳಗಿನ ಬಾರ್ಡರ್‌ಗಳು
 	Inside Horizontal Border	ಒಳಗಿನ ಅಡ್ಡ ಬಾರ್ಡರ್
+	Inside Top	ಒಳಗೆ ಮೇಲ್ಭಾಗ
 	Inside Vertical Border	ಒಳಗಿನ ಲಂಬ ಬಾರ್ಡರ್
 	Inside horizontal	ಒಳಗಿನ ಅಡ್ಡ
 	Inside panel	ಪ್ಯಾನೆಲ್ ಒಳಗೆ
 	Inside vertical	ಒಳಗಿನ ಲಂಬ
+	Install a Hunspell dictionary, or pick a folder that holds one in Preferences.	Hunspell ನಿಘಂಟು ಸ್ಥಾಪಿಸಿ, ಅಥವಾ ಅದಿರುವ ಫೋಲ್ಡರ್ ಅನ್ನು ಪ್ರಿಫರೆನ್ಸ್‌ಗಳಲ್ಲಿ ಆರಿಸಿ.
 	Install and connect the agent first	ಮೊದಲು ಏಜೆಂಟ್ ಅನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ ಕನೆಕ್ಟ್ ಮಾಡಿ
 	Install ffmpeg to record from a webcam.	ವೆಬ್‌ಕ್ಯಾಮ್‌ನಿಂದ ರೆಕಾರ್ಡ್ ಮಾಡಲು ffmpeg ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ.
 	Installed	ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿದೆ
@@ -2205,10 +2421,14 @@
 	Invisible to learners; shows a focus ring for keyboard users.	ಕಲಿಯುವವರಿಗೆ ಕಾಣುವುದಿಲ್ಲ; ಕೀಬೋರ್ಡ್ ಬಳಸುವವರಿಗೆ ಫೋಕಸ್ ರಿಂಗ್ ತೋರಿಸುತ್ತದೆ.
 	Isometric Left	ಐಸೊಮೆಟ್ರಿಕ್ ಎಡ
 	Isometric Right	ಐಸೊಮೆಟ್ರಿಕ್ ಬಲ
+	It does not show while the slide fills the window.	ಸ್ಲೈಡ್ ವಿಂಡೋ ತುಂಬಿರುವಾಗ ಇದು ಕಾಣಿಸುವುದಿಲ್ಲ.
 	Italic	ಓರೆ
 	Item	ಐಟಂ
 	Items (correct order)	ಐಟಂಗಳು (ಸರಿಯಾದ ಕ್ರಮದಲ್ಲಿ)
 	Items in this state	ಈ ಸ್ಟೇಟ್‌ನಲ್ಲಿರುವ ಐಟಂಗಳು
+	Its buttons open: {items}	ಇದರ ಬಟನ್‌ಗಳು ತೆರೆಯುವುದು: {items}
+	Its captions stay as they are and may no longer match the new sound.	ಇದರ ಕ್ಯಾಪ್ಶನ್‌ಗಳು ಹಾಗೇ ಉಳಿಯುತ್ತವೆ, ಹೊಸ ಧ್ವನಿಗೆ ಹೊಂದದೇ ಇರಬಹುದು.
+	Its trim, removed parts and split points go: the new sound plays whole.	ಇದರ ಟ್ರಿಮ್, ತೆಗೆದ ಭಾಗಗಳು, ವಿಭಜನೆ ಬಿಂದುಗಳು ಹೋಗುತ್ತವೆ: ಹೊಸ ಧ್ವನಿ ಪೂರ್ತಿ ಪ್ಲೇ ಆಗುತ್ತದೆ.
 	JPEG	JPEG
 	JSON (*.json)	JSON (*.json)
 	JavaScript cannot be empty	JavaScript ಖಾಲಿ ಇರುವಂತಿಲ್ಲ
@@ -2224,6 +2444,7 @@
 	Keep Source Formatting	ಮೂಲ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ಇರಿಸಿ
 	Keep Text Only	ಟೆಕ್ಸ್ಟ್ ಮಾತ್ರ ಇರಿಸಿ
 	Keep as is	ಹಾಗೇ ಇರಲಿ
+	Keep as notes	ನೋಟ್ಸ್ ಆಗಿ ಉಳಿಸಿ
 	Keep at least one question type selected	ಕನಿಷ್ಠ ಒಂದು ಪ್ರಶ್ನೆ ಪ್ರಕಾರವನ್ನು ಆಯ್ಕೆಯಲ್ಲಿ ಇರಿಸಿ
 	Keep both	ಎರಡನ್ನೂ ಇರಿಸಿ
 	Keep each credit line under 200 characters	ಪ್ರತಿ ಕ್ರೆಡಿಟ್ ಸಾಲನ್ನು 200 ಅಕ್ಷರಗಳೊಳಗೆ ಇರಿಸಿ
@@ -2231,7 +2452,10 @@
 	Keep other layers visible	ಇತರ ಲೇಯರ್‌ಗಳು ಕಾಣುತ್ತಿರಲಿ
 	Keep picture's shape	ಚಿತ್ರದ ಆಕಾರ ಉಳಿಸಿಕೊಳ್ಳಿ
 	Keep proportions while resizing	ಗಾತ್ರ ಬದಲಿಸುವಾಗ ಅನುಪಾತ ಉಳಿಸಿ
+	Keep them open	ಅವನ್ನು ತೆರೆದೇ ಇಡಿ
 	Keep this master from being removed when unused.	ಬಳಕೆಯಲ್ಲಿಲ್ಲದಿದ್ದರೂ ಈ ಮಾಸ್ಟರ್ ಅಳಿಸದಂತೆ ಇರಿಸಿ.
+	Keep this translation for the main text as it is now	ಮುಖ್ಯ ಟೆಕ್ಸ್ಟ್ ಈಗ ಇರುವಂತೆಯೇ ಇದ್ದುದಕ್ಕೆ ಈ ಅನುವಾದ ಉಳಿಸಿ
+	Keep with the next	ಮುಂದಿನದರೊಂದಿಗೆ ಇಡಿ
 	Keeps current object positions and sizes.	ಈಗಿನ ಆಬ್ಜೆಕ್ಟ್ ಸ್ಥಾನಗಳು ಮತ್ತು ಗಾತ್ರಗಳನ್ನು ಹಾಗೇ ಇರಿಸುತ್ತದೆ.
 	Kept as they are, because you edited them:	ನೀವು ಎಡಿಟ್ ಮಾಡಿದ್ದರಿಂದ ಹಾಗೇ ಉಳಿಸಲಾಗಿದೆ:
 	Kept for this session only.	ಈ ಸೆಷನ್‌ಗೆ ಮಾತ್ರ ಇಡಲಾಗುತ್ತದೆ.
@@ -2260,13 +2484,18 @@
 	Label	ಲೇಬಲ್
 	Label position	ಲೇಬಲ್ ಸ್ಥಾನ
 	Label width	ಲೇಬಲ್ ಅಗಲ
+	Labels	ಲೇಬಲ್‌ಗಳು
 	Lagoon	ಲಗೂನ್
 	Language	ಭಾಷೆ
+	Languages	ಭಾಷೆಗಳು
+	Languages…	ಭಾಷೆಗಳು…
 	Laptop	ಲ್ಯಾಪ್‌ಟಾಪ್
 	Large download and slower; rough word times that the helper then sharpens.	ದೊಡ್ಡ ಡೌನ್‌ಲೋಡ್ ಮತ್ತು ನಿಧಾನ; ಅಂದಾಜು ಪದ-ಸಮಯ ನೀಡುತ್ತದೆ, ನಂತರ ಹೆಲ್ಪರ್ ಅದನ್ನು ನಿಖರಗೊಳಿಸುತ್ತದೆ.
 	Large download; fast for its size, with rough word times the helper sharpens.	ದೊಡ್ಡ ಡೌನ್‌ಲೋಡ್; ತನ್ನ ಗಾತ್ರಕ್ಕೆ ವೇಗವಾಗಿದೆ, ಅಂದಾಜು ಪದ-ಸಮಯವನ್ನು ಹೆಲ್ಪರ್ ನಿಖರಗೊಳಿಸುತ್ತದೆ.
 	Large glow	ದೊಡ್ಡ ಹೊಳಪು
 	Large media library detected. Consider saving as a project folder or switching Preferences to Lite mode.	ದೊಡ್ಡ ಮೀಡಿಯಾ ಲೈಬ್ರರಿ ಕಂಡುಬಂದಿದೆ. ಪ್ರಾಜೆಕ್ಟ್ ಫೋಲ್ಡರ್ ಆಗಿ ಉಳಿಸಿ ಅಥವಾ ಪ್ರಿಫರೆನ್ಸ್‌ಗಳಲ್ಲಿ Lite ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ.
+	Larger of the two (max)	ಎರಡರಲ್ಲಿ ದೊಡ್ಡದು (max)
+	Larger text, high contrast, less motion and the list of keys.	ದೊಡ್ಡ ಟೆಕ್ಸ್ಟ್, ಹೆಚ್ಚು ಕಾಂಟ್ರಾಸ್ಟ್, ಕಡಿಮೆ ಚಲನೆ ಮತ್ತು ಕೀಗಳ ಪಟ್ಟಿ.
 	Largest download and heaviest memory use; 16 GB of RAM or more is recommended.	ಅತ್ಯಂತ ದೊಡ್ಡ ಡೌನ್‌ಲೋಡ್ ಮತ್ತು ಹೆಚ್ಚು ಮೆಮೊರಿ ಬಳಕೆ; ಕನಿಷ್ಠ 16 GB RAM ಇರಬೇಕು ಎಂದು ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ.
 	Last column	ಕೊನೆಯ ಕಾಲಮ್
 	Last visited	ಕೊನೆಯದಾಗಿ ನೋಡಿದ
@@ -2274,6 +2503,8 @@
 	Latest answers	ಇತ್ತೀಚಿನ ಉತ್ತರಗಳು
 	Launch from an LTI 1.3 platform through your own CourseCraft LTI server.	ನಿಮ್ಮ CourseCraft LTI ಸರ್ವರ್ ಮೂಲಕ LTI 1.3 ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನಿಂದ ಶುರು ಮಾಡಿ.
 	Layer	ಲೇಯರ್
+	Layer is hidden	ಲೇಯರ್ ಮರೆಯಾಗಿದೆ
+	Layer is shown	ಲೇಯರ್ ತೋರಿಸಲಾಗಿದೆ
 	Layer lengthened to {time} to fit the sound	ಸೌಂಡ್‌ಗೆ ಹೊಂದುವಂತೆ ಲೇಯರ್ {time} ವರೆಗೆ ಉದ್ದ ಮಾಡಲಾಗಿದೆ
 	Layer lengthened to {time} to fit the video	ವೀಡಿಯೊಗೆ ಹೊಂದುವಂತೆ ಲೇಯರ್ {time} ವರೆಗೆ ಉದ್ದ ಮಾಡಲಾಗಿದೆ
 	Layer not found	ಲೇಯರ್ ಸಿಗಲಿಲ್ಲ
@@ -2285,6 +2516,7 @@
 	Layer to show cannot be empty	ತೋರಿಸಬೇಕಾದ ಲೇಯರ್ ಖಾಲಿ ಇರುವಂತಿಲ್ಲ
 	Layer {layer} started.	{layer} ಲೇಯರ್ ಶುರುವಾಯಿತು.
 	Layer {name}	ಲೇಯರ್ {name}
+	Layer {n}	ಲೇಯರ್ {n}
 	Layer: {name}	ಲೇಯರ್: {name}
 	Layers	ಲೇಯರ್‌ಗಳು
 	Layers show extra content on top of the slide, like popups and feedback.	ಲೇಯರ್‌ಗಳು ಪಾಪ್-ಅಪ್ ಮತ್ತು ಫೀಡ್‌ಬ್ಯಾಕ್‌ನಂಥ ಹೆಚ್ಚುವರಿ ವಿಷಯವನ್ನು ಸ್ಲೈಡ್ ಮೇಲೆ ತೋರಿಸುತ್ತವೆ.
@@ -2293,6 +2525,7 @@
 	Layout {title}	ಲೇಔಟ್ {title}
 	Layouts	ಲೇಔಟ್‌ಗಳು
 	Layouts in this course	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿರುವ ಲೇಔಟ್‌ಗಳು
+	Leading zeros (007)	ಮುಂದಿನ ಸೊನ್ನೆಗಳು (007)
 	Leads to {target}	{target} ಗೆ ಹೋಗುತ್ತದೆ
 	Lean Back	ಹಿಂದಕ್ಕೆ ವಾಲಿದ
 	Lean Forward	ಮುಂದಕ್ಕೆ ವಾಲಿದ
@@ -2313,6 +2546,7 @@
 	Learning record store	ಲರ್ನಿಂಗ್ ರೆಕಾರ್ಡ್ ಸ್ಟೋರ್
 	Least accurate Whisper on test narrations; about 150 ms median word-onset error before sharpening.	ಟೆಸ್ಟ್ ನರೇಶನ್‌ಗಳಲ್ಲಿ ಅತ್ಯಂತ ಕಡಿಮೆ ನಿಖರತೆಯ Whisper; ನಿಖರಗೊಳಿಸುವ ಮೊದಲು ಸರಾಸರಿ ಸುಮಾರು 150 ms ಪದ-ಆರಂಭದ ವ್ಯತ್ಯಾಸ.
 	Leave empty for a local server	ಲೋಕಲ್ ಸರ್ವರ್‌ಗೆ ಖಾಲಿ ಬಿಡಿ
+	Leave one empty and the player picks it: from Dark or Light, or the theme's Accent 1.	ಒಂದನ್ನು ಖಾಲಿ ಬಿಟ್ಟರೆ ಪ್ಲೇಯರ್ ಆರಿಸುತ್ತದೆ: “ಗಾಢ” ಅಥವಾ “ತಿಳಿ” ಬಣ್ಣದಿಂದ, ಇಲ್ಲವೇ ಥೀಮ್‌ನ ಎದ್ದುಕಾಣುವ ಬಣ್ಣ 1.
 	Leaves the master's objects off this slide; its background still applies	ಮಾಸ್ಟರ್‌ನ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ತೋರಿಸುವುದಿಲ್ಲ; ಅದರ ಹಿನ್ನೆಲೆ ಅನ್ವಯವಾಗುತ್ತದೆ
 	Leaves the slide out of the player's slide menu; it still plays in order	ಪ್ಲೇಯರ್‌ನ ಸ್ಲೈಡ್ ಮೆನುವಿನಲ್ಲಿ ಈ ಸ್ಲೈಡ್ ತೋರಿಸುವುದಿಲ್ಲ; ಕ್ರಮದಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ
 	Ledger	Ledger
@@ -2327,6 +2561,7 @@
 	Left line arrow	ಎಡ ರೇಖಾ ಬಾಣ
 	Left of label	ಲೇಬಲ್ ಎಡಕ್ಕೆ
 	Left out of the pack	ಪ್ಯಾಕ್‌ನಿಂದ ಹೊರಗುಳಿದವು
+	Left out, because the same question came back: {stem}	ಅದೇ ಪ್ರಶ್ನೆ ಮತ್ತೆ ಬಂದದ್ದರಿಂದ ಬಿಡಲಾಗಿದೆ: {stem}
 	Left single angle quote	ಎಡ ಒಂಟಿ ಕೋನ ಉದ್ಧರಣ ಚಿಹ್ನೆ
 	Left single quote	ಎಡ ಒಂಟಿ ಉದ್ಧರಣ ಚಿಹ್ನೆ
 	Left to right	ಎಡದಿಂದ ಬಲಕ್ಕೆ
@@ -2334,11 +2569,12 @@
 	Left-right arrow callout	ಎಡ-ಬಲ ಬಾಣ ಕಾಲ್‌ಔಟ್
 	Left-right-up arrow	ಎಡ-ಬಲ-ಮೇಲೆ ಬಾಣ
 	Left-up arrow	ಎಡ-ಮೇಲೆ ಬಾಣ
-	Legacy course setting; choose Stay at the end or Start over to replace it.	ಹಳೆಯ ಕೋರ್ಸ್ ಸೆಟ್ಟಿಂಗ್; ಬದಲಿಸಲು “ಕೊನೆಯಲ್ಲೇ ಇರಿ” ಅಥವಾ “ಮೊದಲಿನಿಂದ ಶುರು” ಆರಿಸಿ.
+	Legend	ಲೆಜೆಂಡ್
 	Less	ಕಡಿಮೆ
 	Less than	ಕಡಿಮೆ ಚಿಹ್ನೆ
 	Less than or equal to	ಕಡಿಮೆ ಅಥವಾ ಸಮ
 	Letters	ಅಕ್ಷರಗಳು
+	Level {n}	ಹಂತ {n}
 	Library	ಲೈಬ್ರರಿ
 	Licence	ಲೈಸೆನ್ಸ್
 	Licence: {licence}	ಲೈಸೆನ್ಸ್: {licence}
@@ -2356,13 +2592,18 @@
 	Lightens and back	ತಿಳಿಯಾಗಿ ಮತ್ತೆ ಮೊದಲಿನಂತೆ
 	Lightning bolt	ಮಿಂಚು
 	Likert scale	Likert ಅಳತೆ
+	Limit the time for this question	ಈ ಪ್ರಶ್ನೆಗೆ ಸಮಯ ಮಿತಿ ಹಾಕಿ
+	Limit the time to answer	ಉತ್ತರಿಸುವ ಸಮಯಕ್ಕೆ ಮಿತಿ ಹಾಕಿ
 	Line	ರೇಖೆ
 	Line Spacing	ಸಾಲುಗಳ ಅಂತರ
 	Line callout	ರೇಖಾ ಕಾಲ್‌ಔಟ್
+	Line ends	ರೇಖೆಯ ತುದಿಗಳು
+	Line fill	ರೇಖೆ ಫಿಲ್
 	Linear	ಲೀನಿಯರ್
 	Linear Lesson	ಸರಳ ಪಾಠ
 	Linear gradient	ನೇರ ಗ್ರೇಡಿಯಂಟ್
 	Lines	ರೇಖೆಗಳು
+	Lines, to show change over time.	ಕಾಲಾನುಕ್ರಮದ ಬದಲಾವಣೆ ತೋರಿಸುವ ರೇಖೆಗಳು.
 	Link	ಲಿಂಕ್
 	Link Selected	ಆಯ್ಕೆಮಾಡಿದ್ದನ್ನು ಲಿಂಕ್ ಮಾಡಿ
 	Link in “{name}”	“{name}” ನಲ್ಲಿರುವ ಲಿಂಕ್
@@ -2384,10 +2625,13 @@
 	Load the image file first	ಮೊದಲು ಚಿತ್ರದ ಫೈಲ್ ಲೋಡ್ ಮಾಡಿ
 	Loading fonts…	ಫಾಂಟ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…
 	Loading preview…	ಪ್ರಿವ್ಯೂ ಲೋಡ್ ಆಗುತ್ತಿದೆ…
+	Loading the spelling dictionary…	ಕಾಗುಣಿತ ನಿಘಂಟು ಲೋಡ್ ಆಗುತ್ತಿದೆ…
 	Local HTML, folder, or PDF	ಲೋಕಲ್ HTML, ಫೋಲ್ಡರ್ ಅಥವಾ PDF
 	Location	ಸ್ಥಳ
 	Location pin	ಸ್ಥಳದ ಪಿನ್
 	Lock	ಲಾಕ್ ಮಾಡಿ
+	Lock Next until a condition is true	ಒಂದು ಷರತ್ತು ನಿಜವಾಗುವವರೆಗೆ ಮುಂದಿನದು ಲಾಕ್ ಮಾಡಿ
+	Lock Previous until a condition is true	ಒಂದು ಷರತ್ತು ನಿಜವಾಗುವವರೆಗೆ ಹಿಂದಿನದು ಲಾಕ್ ಮಾಡಿ
 	Lock aspect ratio	ಅನುಪಾತ ಲಾಕ್ ಮಾಡಿ
 	Lock group	ಗುಂಪು ಲಾಕ್ ಮಾಡಿ
 	Lock object	ಆಬ್ಜೆಕ್ಟ್ ಲಾಕ್ ಮಾಡಿ
@@ -2397,6 +2641,7 @@
 	Locked until timeline ends	ಟೈಮ್‌ಲೈನ್ ಮುಗಿಯುವವರೆಗೆ ಲಾಕ್
 	Logo	ಲೋಗೊ
 	Longest side	ಉದ್ದವಾದ ಬದಿ
+	Look	ನೋಟ
 	Looking for the Kokoro voice…	Kokoro ಧ್ವನಿಯನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…
 	Looking for the voices on this computer…	ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿರುವ ಧ್ವನಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…
 	Loop	ಲೂಪ್
@@ -2405,20 +2650,35 @@
 	Lottie animation	Lottie ಅನಿಮೇಷನ್
 	Lottie…	Lottie…
 	Low	ಕಡಿಮೆ
+	Lower it while a sound or video plays	ಧ್ವನಿ ಅಥವಾ ವೀಡಿಯೊ ಪ್ಲೇ ಆಗುವಾಗ ಇದನ್ನು ತಗ್ಗಿಸಿ
+	Lowered volume	ತಗ್ಗಿಸಿದ ವಾಲ್ಯೂಮ್
 	MP3	MP3
 	MP4	MP4
 	MP4 video (*.mp4)	MP4 ವೀಡಿಯೊ (*.mp4)
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	ಮ್ಯಾಗ್ನೆಟಿಕ್ ಡಿಸ್ಕ್
 	Magnifier	ಭೂತಕನ್ನಡಿ
+	Make	ರಚಿಸಿ
+	Make Narration Again…	ನರೇಶನ್ ಮತ್ತೆ ರಚಿಸಿ…
+	Make a menu of your own	ನಿಮ್ಮದೇ ಮೆನು ರಚಿಸಿ
+	Make again…	ಮತ್ತೆ ರಚಿಸಿ…
+	Make all again	ಎಲ್ಲವನ್ನೂ ಮತ್ತೆ ರಚಿಸಿ
+	Make all again…	ಎಲ್ಲವನ್ನೂ ಮತ್ತೆ ರಚಿಸಿ…
 	Make an edit first	ಮೊದಲು ಏನಾದರೂ ಎಡಿಟ್ ಮಾಡಿ
 	Make button from group	ಗುಂಪಿನಿಂದ ಬಟನ್ ಮಾಡಿ
+	Make everything the same as the component again: the objects deleted from this copy come back, and so do the component's triggers	ಎಲ್ಲವನ್ನೂ ಮತ್ತೆ ಕಾಂಪೊನೆಂಟ್‌ನಂತೆ ಮಾಡಿ: ಈ ಕಾಪಿಯಿಂದ ಅಳಿಸಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಮತ್ತು ಕಾಂಪೊನೆಂಟ್‌ನ ಟ್ರಿಗರ್‌ಗಳು ಮರಳುತ್ತವೆ
+	Make it again from the objects on the Insert tab.	ಸೇರಿಸಿ ಟ್ಯಾಬ್‌ನ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಂದ ಅದನ್ನು ಮತ್ತೆ ರಚಿಸಿ.
+	Make narration again	ನರೇಶನ್ ಮತ್ತೆ ರಚಿಸಿ
 	Make text and bullets appear when the narration says them.	ನರೇಶನ್ ಹೇಳುವ ಸಮಯಕ್ಕೆ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಬುಲೆಟ್‌ಗಳು ಕಾಣಿಸುವಂತೆ ಮಾಡಿ.
+	Make the bank again with Question Banks on the Slides tab.	ಸ್ಲೈಡ್‌ಗಳು ಟ್ಯಾಬ್‌ನ ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್‌ಗಳಿಂದ ಬ್ಯಾಂಕ್ ಅನ್ನು ಮತ್ತೆ ರಚಿಸಿ.
 	Make the clip's captions from its transcript, ready to correct and save.	ಕ್ಲಿಪ್‌ನ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್‌ನಿಂದ ಅದರ ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ತಯಾರಿಸಿ; ಅವುಗಳನ್ನು ಸರಿಪಡಿಸಿ ಉಳಿಸಬಹುದು.
 	Make the light and dark parts of the picture more or less different.	ಚಿತ್ರದ ತಿಳಿ ಮತ್ತು ಗಾಢ ಭಾಗಗಳ ವ್ಯತ್ಯಾಸ ಹೆಚ್ಚು ಅಥವಾ ಕಡಿಮೆ ಮಾಡಿ.
 	Make the picture lighter or darker; Options… has an exact value.	ಚಿತ್ರವನ್ನು ತಿಳಿ ಅಥವಾ ಗಾಢ ಮಾಡಿ; ನಿಖರ ಮೌಲ್ಯಕ್ಕೆ ಆಯ್ಕೆಗಳು… ನೋಡಿ.
+	Make the question again with Question on the Slides tab.	ಸ್ಲೈಡ್‌ಗಳು ಟ್ಯಾಬ್‌ನ ಪ್ರಶ್ನೆಯಿಂದ ಪ್ರಶ್ನೆಯನ್ನು ಮತ್ತೆ ರಚಿಸಿ.
 	Make the selected buttons a group where choosing one deselects the others.	ಆಯ್ಕೆಮಾಡಿದ ಬಟನ್‌ಗಳನ್ನು ಗುಂಪು ಮಾಡಿ; ಒಂದನ್ನು ಆರಿಸಿದರೆ ಉಳಿದವು ಆಯ್ಕೆಯಿಂದ ಹೋಗುತ್ತವೆ.
 	Make the slide longer if a bar passes its end	ಯಾವುದಾದರೂ ಬಾರ್ ಸ್ಲೈಡ್ ಕೊನೆ ದಾಟಿದರೆ ಸ್ಲೈಡ್ ಅನ್ನು ಉದ್ದ ಮಾಡಿ
+	Make the trigger again in the Triggers panel.	ಟ್ರಿಗರ್‌ಗಳ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ಟ್ರಿಗರ್ ಮತ್ತೆ ರಚಿಸಿ.
+	Make this copy ordinary objects that no longer follow the component	ಈ ಕಾಪಿಯನ್ನು ಇನ್ನು ಕಾಂಪೊನೆಂಟ್ ಅನುಸರಿಸದ ಸಾಮಾನ್ಯ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನಾಗಿ ಮಾಡಿ
 	Making audio… part {done} of {total}	ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ… {total} ರಲ್ಲಿ ಭಾಗ {done}
 	Manage Fonts…	ಫಾಂಟ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ…
 	Manage Styles…	ಸ್ಟೈಲ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ…
@@ -2492,7 +2752,10 @@
 	Media files…	ಮೀಡಿಯಾ ಫೈಲ್‌ಗಳು…
 	Media library	ಮೀಡಿಯಾ ಲೈಬ್ರರಿ
 	Media object	ಮೀಡಿಯಾ ಆಬ್ಜೆಕ್ಟ್
+	Media pauses	ಮೀಡಿಯಾ ಪಾಸ್ ಆದಾಗ
 	Media placeholder	ಮೀಡಿಯಾ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್
+	Media reaches	ಮೀಡಿಯಾ ತಲುಪಿದಾಗ
+	Media starts	ಮೀಡಿಯಾ ಶುರುವಾದಾಗ
 	Medium	ಮಧ್ಯಮ
 	Medium 1	ಮಧ್ಯಮ 1
 	Medium 2	ಮಧ್ಯಮ 2
@@ -2501,6 +2764,7 @@
 	Menu	ಮೆನು
 	Menu access	ಮೆನು ಆಕ್ಸೆಸ್
 	Menu navigation is disabled on this slide.	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಮೆನು ನ್ಯಾವಿಗೇಷನ್ ಆಫ್ ಆಗಿದೆ.
+	Menu text	ಮೆನು ಟೆಕ್ಸ್ಟ್
 	Merge	ವಿಲೀನ
 	Merge Cells	ಸೆಲ್‌ಗಳನ್ನು ವಿಲೀನಗೊಳಿಸಿ
 	Merge down	ಕೆಳಗಿನದರ ಜೊತೆ ವಿಲೀನ
@@ -2520,6 +2784,7 @@
 	Milliseconds the learner has spent on the current slide this session, over all visits.	ಈ ಸೆಷನ್‌ನಲ್ಲಿ ಎಲ್ಲಾ ಭೇಟಿಗಳಲ್ಲೂ ಸೇರಿ ಕಲಿಯುವವರು ಈಗಿನ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಕಳೆದ ಮಿಲಿಸೆಕೆಂಡುಗಳು.
 	Min	ಕನಿಷ್ಠ
 	Minus	ಮೈನಸ್
+	Minutes and seconds, from milliseconds (01:15)	ನಿಮಿಷ ಮತ್ತು ಸೆಕೆಂಡ್‌ಗಳು, ಮಿಲಿಸೆಕೆಂಡ್‌ಗಳಿಂದ (01:15)
 	Missing column: {column}	ಕಾಲಮ್ ಇಲ್ಲ: {column}
 	Missing fonts, not replaced by others: {fonts}	ಕಾಣೆಯಾದ ಫಾಂಟ್‌ಗಳು, ಬೇರೆಯವುಗಳಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಿಲ್ಲ: {fonts}
 	Missing media: {src}	ಕಾಣೆಯಾದ ಮೀಡಿಯಾ: {src}
@@ -2558,6 +2823,8 @@
 	Mouse cursor	ಮೌಸ್ ಕರ್ಸರ್
 	Move Down	ಕೆಳಕ್ಕೆ ಸರಿಸಿ
 	Move Up	ಮೇಲಕ್ಕೆ ಸರಿಸಿ
+	Move a menu entry	ಮೆನು ನಮೂದು ಸರಿಸಿ
+	Move a player button	ಪ್ಲೇಯರ್ ಬಟನ್ ಸರಿಸಿ
 	Move back to start	ಶುರುವಿಗೆ ಮರಳಿಸಿ
 	Move backward	ಹಿಂದಕ್ಕೆ ಸರಿಸಿ
 	Move before the jump	ಜಂಪ್‌ಗಿಂತ ಮೊದಲಿಗೆ ಸರಿಸಿ
@@ -2567,9 +2834,14 @@
 	Move forward	ಮುಂದಕ್ಕೆ ಸರಿಸಿ
 	Move glossary entry	ಗ್ಲಾಸರಿ ಎಂಟ್ರಿ ಸರಿಸಿ
 	Move guide	ಗೈಡ್ ಸರಿಸಿ
+	Move in a level	ಒಂದು ಹಂತ ಒಳಗೆ ಸರಿಸಿ
 	Move layer	ಲೇಯರ್ ಸರಿಸಿ
+	Move layer down	ಲೇಯರ್ ಕೆಳಗೆ ಸರಿಸಿ
+	Move layer up	ಲೇಯರ್ ಮೇಲೆ ಸರಿಸಿ
 	Move left	ಎಡಕ್ಕೆ ಸರಿಸಿ
+	Move on from there	ಅಲ್ಲಿಂದ ಮುಂದುವರಿಯಿರಿ
 	Move on path	ಪಾಥ್‌ನಲ್ಲಿ ಚಲಿಸಿ
+	Move out a level	ಒಂದು ಹಂತ ಹೊರಗೆ ಸರಿಸಿ
 	Move resource	ರಿಸೋರ್ಸ್ ಸರಿಸಿ
 	Move right	ಬಲಕ್ಕೆ ಸರಿಸಿ
 	Move slide	ಸ್ಲೈಡ್ ಸರಿಸಿ
@@ -2578,15 +2850,20 @@
 	Move the playhead inside the clip, not at its start	ಪ್ಲೇಹೆಡ್ ಅನ್ನು ಕ್ಲಿಪ್ ಒಳಗೆ ತನ್ನಿ, ಶುರುವಿನಲ್ಲಲ್ಲ
 	Move the playhead over the selected clip first	ಮೊದಲು ಪ್ಲೇಹೆಡ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿದ ಕ್ಲಿಪ್ ಮೇಲೆ ತನ್ನಿ
 	Move the points of the selected freeform.	ಆಯ್ಕೆಮಾಡಿದ ಫ್ರೀಫಾರ್ಮ್‌ನ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಸರಿಸಿ.
-	Move the selected object along a path.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ಒಂದು ದಾರಿಯಲ್ಲಿ ಚಲಿಸಿ.
+	Move the selected object along a path. The arrow lists shapes and Draw Path.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ಪಾಥ್ ಉದ್ದಕ್ಕೂ ಚಲಿಸಿ. ಬಾಣವು ಆಕಾರಗಳು ಮತ್ತು ಪಾಥ್ ಬಿಡಿಸಿ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ.
+	Move the timeline of layer {layer} to {ms}ms	{layer} ಲೇಯರ್‌ನ ಟೈಮ್‌ಲೈನ್ ಅನ್ನು {ms}ms ಗೆ ಸರಿಸಿ
+	Move the timeline of layer {layer} to {point}	{layer} ಲೇಯರ್‌ನ ಟೈಮ್‌ಲೈನ್ ಸರಿಸಿ: {point}
 	Move to Scene	ಸೀನ್‌ಗೆ ಸರಿಸಿ
 	Move to bank	ಬ್ಯಾಂಕ್‌ಗೆ ಸರಿಸಿ
+	Move to layer	ಲೇಯರ್‌ಗೆ ಸರಿಸಿ
 	Move trigger	ಟ್ರಿಗರ್ ಸರಿಸಿ
 	Move trigger down	ಟ್ರಿಗರ್ ಕೆಳಕ್ಕೆ ಸರಿಸಿ
 	Move trigger up	ಟ್ರಿಗರ್ ಮೇಲಕ್ಕೆ ಸರಿಸಿ
 	Move up	ಮೇಲಕ್ಕೆ ಸರಿಸಿ
 	Move {object} along {path}	{object} ಅನ್ನು {path} ಮೂಲಕ ಸರಿಸಿ
 	Move {object} back to start	{object} ಅನ್ನು ಶುರುವಿಗೆ ಮರಳಿಸಿ
+	Move {timeline} to {ms}ms	{timeline} ಅನ್ನು {ms}ms ಗೆ ಸರಿಸಿ
+	Move {timeline} to {point}	{timeline} ಅನ್ನು ಸರಿಸಿ: {point}
 	Move, tab, float and close the panels. Off keeps them fixed.	ಪ್ಯಾನೆಲ್‌ಗಳನ್ನು ಸರಿಸಿ, ಟ್ಯಾಬ್ ಮಾಡಿ, ತೇಲಿಸಿ ಮತ್ತು ಮುಚ್ಚಿ. ಆಫ್ ಇದ್ದರೆ ಅವು ಸ್ಥಿರವಾಗಿರುತ್ತವೆ.
 	Move/resize object	ಆಬ್ಜೆಕ್ಟ್ ಸರಿಸಿ/ಗಾತ್ರ ಬದಲಿಸಿ
 	Moved and resized objects line up with guides and other objects.	ಸರಿಸಿದ ಮತ್ತು ಗಾತ್ರ ಬದಲಿಸಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಗೈಡ್‌ಗಳು ಮತ್ತು ಇತರ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ ಸರಿಹೊಂದುತ್ತವೆ.
@@ -2608,6 +2885,9 @@
 	My templates	ನನ್ನ ಟೆಂಪ್ಲೇಟ್‌ಗಳು
 	Name	ಹೆಸರು
 	Name (A–Z)	ಹೆಸರು (A–Z)
+	Name learners see	ಕಲಿಯುವವರಿಗೆ ಕಾಣುವ ಹೆಸರು
+	Name of category {number}	ವರ್ಗ {number} ರ ಹೆಸರು
+	Name of series {number}	ಸರಣಿ {number} ರ ಹೆಸರು
 	Narrate…	ನರೇಶನ್ ಮಾಡಿ…
 	Narration	ನರೇಶನ್
 	Narration added	ನರೇಶನ್ ಸೇರಿಸಲಾಗಿದೆ
@@ -2616,6 +2896,7 @@
 	Narration from text	ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ನರೇಶನ್
 	Narration from text…	ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ನರೇಶನ್…
 	Narration needs an API endpoint or ElevenLabs	ನರೇಶನ್‌ಗೆ API ಎಂಡ್‌ಪಾಯಿಂಟ್ ಅಥವಾ ElevenLabs ಬೇಕು
+	Narration {n} of {total}	ನರೇಶನ್ {n} / {total}
 	Narrow	ಕಿರಿದು
 	Native word times near 16-19 ms median error on test narrations, like Nano.	Nano ತರಹವೇ ಟೆಸ್ಟ್ ನರೇಶನ್‌ಗಳಲ್ಲಿ ನೇರ ಪದ-ಸಮಯ ಸುಮಾರು 16-19 ms ಸರಾಸರಿ ವ್ಯತ್ಯಾಸದಲ್ಲಿರುತ್ತದೆ.
 	Native word times near 35-75 ms median error on test narrations.	ಟೆಸ್ಟ್ ನರೇಶನ್‌ಗಳಲ್ಲಿ ನೇರ ಪದ-ಸಮಯ ಸುಮಾರು 35-75 ms ಸರಾಸರಿ ವ್ಯತ್ಯಾಸದಲ್ಲಿರುತ್ತದೆ.
@@ -2624,7 +2905,9 @@
 	Navigation is blocked while a lightbox is open.	ಲೈಟ್‌ಬಾಕ್ಸ್ ತೆರೆದಿರುವಾಗ ನ್ಯಾವಿಗೇಷನ್ ತಡೆಯಲಾಗುತ್ತದೆ.
 	Navigation is disabled on this slide.	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ನ್ಯಾವಿಗೇಷನ್ ಆಫ್ ಆಗಿದೆ.
 	Navigation rules tied to variables on “{name}”	“{name}” ನಲ್ಲಿ ವೇರಿಯಬಲ್‌ಗಳಿಗೆ ಜೋಡಿಸಿದ ನ್ಯಾವಿಗೇಷನ್ ನಿಯಮಗಳು
+	Nearest readable shade	ಓದಬಲ್ಲ ಅತಿ ಹತ್ತಿರದ ಛಾಯೆ
 	Neon	ನಿಯಾನ್
+	Never include	ಎಂದಿಗೂ ಸೇರಿಸಬೇಡಿ
 	New	ಹೊಸ
 	New / Open	ಹೊಸದು / ತೆರೆಯಿರಿ
 	New Question Bank	ಹೊಸ ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್
@@ -2633,16 +2916,22 @@
 	New Style from Selection	ಆಯ್ಕೆಯಿಂದ ಹೊಸ ಸ್ಟೈಲ್
 	New bank question	ಹೊಸ ಬ್ಯಾಂಕ್ ಪ್ರಶ್ನೆ
 	New blank course	ಹೊಸ ಖಾಲಿ ಕೋರ್ಸ್
+	New button	ಹೊಸ ಬಟನ್
 	New comments: {n}	ಹೊಸ ಕಾಮೆಂಟ್‌ಗಳು: {n}
 	New course with this pack	ಈ ಪ್ಯಾಕ್‌ನೊಂದಿಗೆ ಹೊಸ ಕೋರ್ಸ್
 	New courses	ಹೊಸ ಕೋರ್ಸ್‌ಗಳು
 	New draw	ಹೊಸ ಡ್ರಾ
 	New feedback layers start from these. Existing questions change only when you apply a layout.	ಹೊಸ ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಯರ್‌ಗಳು ಇವುಗಳಿಂದ ಶುರುವಾಗುತ್ತವೆ. ನೀವು ಲೇಔಟ್ ಅನ್ವಯಿಸಿದಾಗ ಮಾತ್ರ ಈಗಿರುವ ಪ್ರಶ್ನೆಗಳು ಬದಲಾಗುತ್ತವೆ.
+	New guides on this slide only	ಹೊಸ ಗೈಡ್‌ಗಳು ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಮಾತ್ರ
+	New heading	ಹೊಸ ಶೀರ್ಷಿಕೆ
 	New layer	ಹೊಸ ಲೇಯರ್
 	New length unknown until the file is loaded	ಫೈಲ್ ಲೋಡ್ ಆಗುವವರೆಗೆ ಹೊಸ ಉದ್ದ ಗೊತ್ತಿಲ್ಲ
 	New length {time}	ಹೊಸ ಉದ್ದ {time}
+	New link	ಹೊಸ ಲಿಂಕ್
 	New master	ಹೊಸ ಮಾಸ್ಟರ್
 	New question bank	ಹೊಸ ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್
+	New questions start with	ಹೊಸ ಪ್ರಶ್ನೆಗಳು ಶುರುವಾಗುವ ಬಗೆ
+	New quiz for a results slide	ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್‌ಗಾಗಿ ಹೊಸ ಕ್ವಿಜ್
 	New scene	ಹೊಸ ಸೀನ್
 	New slide	ಹೊಸ ಸ್ಲೈಡ್
 	New slide after	ನಂತರ ಹೊಸ ಸ್ಲೈಡ್
@@ -2660,8 +2949,10 @@
 	New variable…	ಹೊಸ ವೇರಿಯಬಲ್…
 	New, open, save, import, export and publish	ಹೊಸದು, ತೆರೆಯಿರಿ, ಉಳಿಸಿ, ಇಂಪೋರ್ಟ್, ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮತ್ತು ಪಬ್ಲಿಷ್
 	Next	ಮುಂದಿನದು
+	Next and a swipe forward work only while the condition is true.	ಷರತ್ತು ನಿಜವಾಗಿರುವಾಗ ಮಾತ್ರ ಮುಂದಿನದು ಮತ್ತು ಮುಂದಕ್ಕೆ ಸ್ವೈಪ್ ಕೆಲಸ ಮಾಡುತ್ತವೆ.
 	Next slide	ಮುಂದಿನ ಸ್ಲೈಡ್
 	Next unlocks	ಮುಂದೆ ಯಾವಾಗ ತೆರೆಯುತ್ತದೆ
+	Next, choose how many questions and which types. Nothing is sent yet.	ಮುಂದೆ, ಎಷ್ಟು ಪ್ರಶ್ನೆಗಳು ಮತ್ತು ಯಾವ ವಿಧಗಳು ಎಂದು ಆರಿಸಿ. ಇನ್ನೂ ಏನನ್ನೂ ಕಳುಹಿಸಿಲ್ಲ.
 	Night	ರಾತ್ರಿ
 	No	ಇಲ್ಲ
 	No 3-D Rotation	3-D ತಿರುಗಿಸುವಿಕೆ ಇಲ್ಲ
@@ -2686,6 +2977,7 @@
 	No audio loaded.	ಆಡಿಯೊ ಲೋಡ್ ಆಗಿಲ್ಲ.
 	No audio output device	ಆಡಿಯೊ ಔಟ್‌ಪುಟ್ ಸಾಧನವಿಲ್ಲ
 	No automated accessibility findings.	ಆಟೋಮ್ಯಾಟಿಕ್ ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಪರಿಶೀಲನೆಯಲ್ಲಿ ಏನೂ ಸಿಗಲಿಲ್ಲ.
+	No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels.	ಈ ಕೋರ್ಸ್‌ನ ಭಾಷೆಯಲ್ಲಿ ({language}) ಪ್ಲೇಯರ್‌ನ ಸ್ವಂತ ಲೇಬಲ್‌ಗಳೆಲ್ಲವನ್ನೂ ಬಿಡಿಸಬಲ್ಲ ಫಾಂಟ್ ಲಭ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಪ್ಲೇಯರ್ ಲೇಬಲ್‌ಗಳು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಪಬ್ಲಿಷ್ ಆಗುತ್ತವೆ. ಆ ಭಾಷೆಯ ಫಾಂಟ್ ಅನ್ನು ಕೋರ್ಸ್‌ಗೆ ಸೇರಿಸಿ, ಅಥವಾ ಪ್ಲೇಯರ್ › ಟೆಕ್ಸ್ಟ್ ಲೇಬಲ್‌ಗಳಲ್ಲಿ ಲೇಬಲ್‌ಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ.
 	No built-in variable matches the search.	ಹುಡುಕಾಟಕ್ಕೆ ಯಾವ ಬಿಲ್ಟ್-ಇನ್ ವೇರಿಯಬಲ್ ಕೂಡ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.
 	No bullets to align	ಅಲೈನ್ ಮಾಡಲು ಬುಲೆಟ್‌ಗಳಿಲ್ಲ
 	No bundled font can draw U+{code} ({ch}); it shows as an empty box unless the font is embedded	ಸೇರಿಸಿರುವ ಯಾವ ಫಾಂಟ್‌ನಲ್ಲೂ U+{code} ({ch}) ಇಲ್ಲ; ಫಾಂಟ್ ಸೇರಿಸದಿದ್ದರೆ ಅದು ಖಾಲಿ ಬಾಕ್ಸ್ ಆಗಿ ಕಾಣುತ್ತದೆ
@@ -2700,6 +2992,7 @@
 	No comments match these filters.	ಈ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ.
 	No comments to export	ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಲು ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ
 	No comments yet. Import feedback from reviewers, or publish for review.	ಇನ್ನೂ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ. ರಿವ್ಯೂ ಮಾಡುವವರ ಫೀಡ್‌ಬ್ಯಾಕ್ ಇಂಪೋರ್ಟ್ ಮಾಡಿ, ಅಥವಾ ರಿವ್ಯೂಗಾಗಿ ಪಬ್ಲಿಷ್ ಮಾಡಿ.
+	No components yet.	ಇನ್ನೂ ಕಾಂಪೊನೆಂಟ್‌ಗಳಿಲ್ಲ.
 	No condition set.	ಯಾವುದೇ ಕಂಡೀಷನ್ ಸೆಟ್ ಮಾಡಿಲ್ಲ.
 	No control on this slide submits the question: add a Submit button	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಪ್ರಶ್ನೆ ಸಲ್ಲಿಸುವ ಕಂಟ್ರೋಲ್ ಇಲ್ಲ: ಸಲ್ಲಿಸಿ ಬಟನ್ ಸೇರಿಸಿ
 	No crop set	ಕ್ರಾಪ್ ಸೆಟ್ ಮಾಡಿಲ್ಲ
@@ -2746,18 +3039,21 @@
 	No palette colours yet	ಇನ್ನೂ ಪ್ಯಾಲೆಟ್ ಬಣ್ಣಗಳಿಲ್ಲ
 	No passing score is set in Course Info, Quiz.	ಕೋರ್ಸ್ ಮಾಹಿತಿ, ಕ್ವಿಜ್‌ನಲ್ಲಿ ಯಾವುದೇ ಪಾಸ್ ಸ್ಕೋರ್ ಸೆಟ್ ಮಾಡಿಲ್ಲ.
 	No picture is selected	ಯಾವ ಚಿತ್ರವೂ ಆಯ್ಕೆಯಾಗಿಲ್ಲ
+	No player bar	ಪ್ಲೇಯರ್ ಬಾರ್ ಇಲ್ಲ
 	No problems	ಯಾವುದೇ ಸಮಸ್ಯೆ ಇಲ್ಲ
 	No recent courses yet	ಇನ್ನೂ ಇತ್ತೀಚಿನ ಕೋರ್ಸ್‌ಗಳಿಲ್ಲ
 	No recent courses yet.	ಇನ್ನೂ ಇತ್ತೀಚಿನ ಕೋರ್ಸ್‌ಗಳಿಲ್ಲ.
 	No recent files	ಇತ್ತೀಚಿನ ಫೈಲ್‌ಗಳಿಲ್ಲ
 	No recolour	ಮರುಬಣ್ಣ ಇಲ್ಲ
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	ತೆಗೆದ ಭಾಗಗಳಿಲ್ಲ. ಈ ಕ್ಲಿಪ್ ಕಟ್ ಮಾಡಲು ಟೈಮ್‌ಲೈನ್‌ನಲ್ಲಿ “ಪ್ಲೇಹೆಡ್‌ನಲ್ಲಿ ಸ್ಪ್ಲಿಟ್ ಮಾಡಿ” ಬಳಸಿ, ನಂತರ “ತೆಗೆದುಹಾಕಿ” ಕ್ಲಿಕ್ ಮಾಡಿ.
+	No row matches the filter.	ಫಿಲ್ಟರ್‌ಗೆ ಯಾವ ಸಾಲೂ ಹೊಂದುವುದಿಲ್ಲ.
 	No saved templates yet.	ಇನ್ನೂ ಉಳಿಸಿದ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಲ್ಲ.
 	No scenes yet.	ಇನ್ನೂ ಸೀನ್‌ಗಳಿಲ್ಲ.
 	No selection groups on this layer yet	ಈ ಲೇಯರ್‌ನಲ್ಲಿ ಇನ್ನೂ ಆಯ್ಕೆ ಗುಂಪುಗಳಿಲ್ಲ
 	No shapes match	ಹೊಂದುವ ಆಕಾರಗಳಿಲ್ಲ
 	No slide selected	ಯಾವುದೇ ಸ್ಲೈಡ್ ಆಯ್ಕೆಯಾಗಿಲ್ಲ
 	No slides yet	ಇನ್ನೂ ಯಾವುದೇ ಸ್ಲೈಡ್‌ಗಳಿಲ್ಲ
+	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} ಗೆ ಕಾಗುಣಿತ ನಿಘಂಟು ಸಿಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನನ್ನೂ ಗುರುತಿಸಿಲ್ಲ.
 	No style	ಸ್ಟೈಲ್ ಇಲ್ಲ
 	No styles yet	ಇನ್ನೂ ಸ್ಟೈಲ್‌ಗಳಿಲ್ಲ
 	No suggestions	ಸಲಹೆಗಳಿಲ್ಲ
@@ -2790,6 +3086,7 @@
 	Normal arrow	ಸಾಮಾನ್ಯ ಬಾಣ
 	Not	ಅಲ್ಲ
 	Not a mistake?	ತಪ್ಪಲ್ಲವೇ?
+	Not a number	ಸಂಖ್ಯೆಯಲ್ಲ
 	Not allowed	ಅನುಮತಿಯಿಲ್ಲ
 	Not available here	ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ
 	Not available in Feedback Layouts	ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಔಟ್‌ಗಳಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ
@@ -2810,6 +3107,7 @@
 	Not now	ಈಗ ಬೇಡ
 	Not planned: {reason}	ಯೋಜನೆಯಲ್ಲಿಲ್ಲ: {reason}
 	Not playing	ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲ
+	Not restored, because you went on working. You will be asked again once this course is saved.	ನೀವು ಕೆಲಸ ಮುಂದುವರಿಸಿದ್ದರಿಂದ ಮರುಸ್ಥಾಪಿಸಿಲ್ಲ. ಈ ಕೋರ್ಸ್ ಉಳಿಸಿದ ನಂತರ ಮತ್ತೆ ಕೇಳಲಾಗುತ್ತದೆ.
 	Not scored yet	ಇನ್ನೂ ಸ್ಕೋರ್ ಇಲ್ಲ
 	Not set	ಸೆಟ್ ಮಾಡಿಲ್ಲ
 	Not shown: an object on the slide draws this answer	ತೋರಿಸಿಲ್ಲ: ಸ್ಲೈಡ್‌ನ ಒಂದು ಆಬ್ಜೆಕ್ಟ್ ಈ ಉತ್ತರ ತೋರಿಸುತ್ತದೆ
@@ -2817,6 +3115,7 @@
 	Not supported: {detail}	ಬೆಂಬಲವಿಲ್ಲ: {detail}
 	Notched right arrow	ಕಚ್ಚು ಬಲ ಬಾಣ
 	Notes	ನೋಟ್ಸ್
+	Notes added to View › Comments: {n}	ವೀಕ್ಷಣೆ › ಕಾಮೆಂಟ್‌ಗಳಿಗೆ ಸೇರಿಸಿದ ನೋಟ್ಸ್: {n}
 	Nothing copied yet	ಇನ್ನೂ ಏನೂ ಕಾಪಿ ಮಾಡಿಲ್ಲ
 	Nothing has been moved	ಏನನ್ನೂ ಸರಿಸಿಲ್ಲ
 	Nothing marks this course complete, so an LMS will never show it as finished.	ಈ ಕೋರ್ಸ್ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸುವ ಯಾವ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ, ಹಾಗಾಗಿ LMS ಇದನ್ನು ಎಂದಿಗೂ ಮುಗಿದಿದೆ ಎಂದು ತೋರಿಸುವುದಿಲ್ಲ.
@@ -2832,7 +3131,10 @@
 	Now	ಈಗ
 	Nudge / move clip parts (Shift: larger)	ಕ್ಲಿಪ್ ಭಾಗಗಳನ್ನು ಸ್ವಲ್ಪ ಸರಿಸಿ (Shift: ಹೆಚ್ಚು)
 	Number	ಸಂಖ್ಯೆ
+	Number format	ಸಂಖ್ಯೆ ಫಾರ್ಮ್ಯಾಟ್
 	Number of questions	ಪ್ರಶ್ನೆಗಳ ಸಂಖ್ಯೆ
+	Number options	ಸಂಖ್ಯೆ ಆಯ್ಕೆಗಳು
+	Number the entries	ನಮೂದುಗಳಿಗೆ ಸಂಖ್ಯೆ ಹಾಕಿ
 	Number value	ಸಂಖ್ಯೆ ಮೌಲ್ಯ
 	Numbered	ನಂಬರ್ ಪಟ್ಟಿ
 	Numbered comment pins on the slide and marks on the timeline ruler. On by default when the course has open comments.	ಸ್ಲೈಡ್ ಮೇಲೆ ಸಂಖ್ಯೆಯ ಕಾಮೆಂಟ್ ಪಿನ್‌ಗಳು ಮತ್ತು ಟೈಮ್‌ಲೈನ್ ರೂಲರ್‌ನಲ್ಲಿ ಗುರುತುಗಳು. ಕೋರ್ಸ್‌ನಲ್ಲಿ ತೆರೆದ ಕಾಮೆಂಟ್‌ಗಳಿದ್ದರೆ ಡೀಫಾಲ್ಟ್ ಆಗಿ ಆನ್.
@@ -2852,7 +3154,9 @@
 	Object properties	ಆಬ್ಜೆಕ್ಟ್ ಪ್ರಾಪರ್ಟೀಸ್
 	Object state	ಆಬ್ಜೆಕ್ಟ್ ಸ್ಟೇಟ್
 	Object that asks the question:	ಪ್ರಶ್ನೆ ಕೇಳುವ ಆಬ್ಜೆಕ್ಟ್:
+	Object visited	ಆಬ್ಜೆಕ್ಟ್‌ಗೆ ಭೇಟಿ ನೀಡಲಾಗಿದೆ
 	Objectives, tabbed steps and summary	ಗುರಿಗಳು, ಟ್ಯಾಬ್ ಹಂತಗಳು ಮತ್ತು ಸಾರಾಂಶ
+	Objects	ಆಬ್ಜೆಕ್ಟ್‌ಗಳು
 	Objects intersect	ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ತಾಕಿದಾಗ
 	Objects stop intersecting	ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ತಾಕುವುದು ನಿಂತಾಗ
 	Objects you add appear here on the timeline.	ನೀವು ಸೇರಿಸುವ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಟೈಮ್‌ಲೈನ್‌ನಲ್ಲಿ ಇಲ್ಲಿ ಕಾಣುತ್ತವೆ.
@@ -2862,6 +3166,9 @@
 	Off, learners move only with your own buttons and triggers.	ಆಫ್ ಆಗಿದ್ದರೆ, ಕಲಿಯುವವರು ನಿಮ್ಮ ಸ್ವಂತ ಬಟನ್‌ಗಳು ಮತ್ತು ಟ್ರಿಗರ್‌ಗಳಿಂದ ಮಾತ್ರ ಮುಂದೆ ಹೋಗುತ್ತಾರೆ.
 	Off, the map shows the jumps of the selected slide and of the slide under the pointer	ಆಫ್ ಆಗಿದ್ದರೆ, ಮ್ಯಾಪ್ ಆಯ್ಕೆಮಾಡಿದ ಸ್ಲೈಡ್ ಮತ್ತು ಪಾಯಿಂಟರ್ ಕೆಳಗಿರುವ ಸ್ಲೈಡ್‌ನ ಜಂಪ್‌ಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ
 	Off-page connector	ಪುಟದ ಹೊರಗಿನ ಕನೆಕ್ಟರ್
+	Off: a guide you add here or drag out of a ruler shows on every slide.	ಆಫ್: ನೀವು ಇಲ್ಲಿ ಸೇರಿಸುವ ಅಥವಾ ರೂಲರ್‌ನಿಂದ ಎಳೆಯುವ ಗೈಡ್ ಪ್ರತಿ ಸ್ಲೈಡ್‌ನಲ್ಲೂ ಕಾಣುತ್ತದೆ.
+	Off: the learner does not see this question when reviewing the quiz.	ಆಫ್: ಕ್ವಿಜ್ ಪರಿಶೀಲಿಸುವಾಗ ಕಲಿಯುವವರಿಗೆ ಈ ಪ್ರಶ್ನೆ ಕಾಣುವುದಿಲ್ಲ.
+	Off: the slide has no number and is left out of totals and progress.	ಆಫ್: ಸ್ಲೈಡ್‌ಗೆ ಸಂಖ್ಯೆ ಇಲ್ಲ, ಒಟ್ಟು ಮತ್ತು ಪ್ರಗತಿಯಲ್ಲಿ ಎಣಿಸುವುದಿಲ್ಲ.
 	Offline transcription models	ಆಫ್‌ಲೈನ್ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್ ಮಾಡೆಲ್‌ಗಳು
 	Offset X	ಆಫ್‌ಸೆಟ್ X
 	Offset Y	ಆಫ್‌ಸೆಟ್ Y
@@ -2871,26 +3178,38 @@
 	Ollama (on this computer)	Ollama (ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ)
 	On	ಆನ್
 	On Click	ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
+	On a phone	ಫೋನ್‌ನಲ್ಲಿ
+	On a phone held upright, each slide is one column that scrolls, with text large enough to read.	ನೆಟ್ಟಗೆ ಹಿಡಿದ ಫೋನ್‌ನಲ್ಲಿ, ಪ್ರತಿ ಸ್ಲೈಡ್ ಸ್ಕ್ರಾಲ್ ಆಗುವ ಒಂದೇ ಕಾಲಮ್ ಆಗಿ, ಓದಲು ಸಾಕಾಗುವಷ್ಟು ದೊಡ್ಡ ಟೆಕ್ಸ್ಟ್‌ನೊಂದಿಗೆ ಇರುತ್ತದೆ.
+	On a phone this object and the one after it stay together.	ಫೋನ್‌ನಲ್ಲಿ ಈ ಆಬ್ಜೆಕ್ಟ್ ಮತ್ತು ಅದರ ನಂತರದ್ದು ಒಟ್ಟಿಗೇ ಇರುತ್ತವೆ.
 	On deleted slides: {n}	ಅಳಿಸಿದ ಸ್ಲೈಡ್‌ಗಳ ಮೇಲೆ: {n}
 	On hover	ಮೌಸ್ ತಂದಾಗ
 	On layer {name}	{name} ಲೇಯರ್‌ನಲ್ಲಿ
 	On slide	ಸ್ಲೈಡ್ ಮೇಲೆ
+	On the player bar	ಪ್ಲೇಯರ್ ಬಾರ್‌ನಲ್ಲಿ
 	On the slide	ಸ್ಲೈಡ್‌ನಲ್ಲಿ
 	On this computer	ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ
 	On this slide	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ
 	On timeline	ಟೈಮ್‌ಲೈನ್‌ನಲ್ಲಿ
 	On touch screens, swipe left for Next and right for Previous.	ಟಚ್ ಸ್ಕ್ರೀನ್‌ಗಳಲ್ಲಿ, ಮುಂದಿನದಕ್ಕೆ ಎಡಕ್ಕೆ ಮತ್ತು ಹಿಂದಿನದಕ್ಕೆ ಬಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ.
 	Once completed, the course stays completed; a failed quiz still records its score.	ಒಮ್ಮೆ ಪೂರ್ಣಗೊಂಡರೆ ಕೋರ್ಸ್ ಪೂರ್ಣವಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ; ಕ್ವಿಜ್ ಫೇಲ್ ಆದರೂ ಅದರ ಸ್ಕೋರ್ ದಾಖಲಾಗುತ್ತದೆ.
+	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	ಒಮ್ಮೆ ತೆರೆದ ಮೇಲೆ, ಕನೆಕ್ಷನ್ ಇಲ್ಲದೆಯೂ ಕೋರ್ಸ್ ನಡೆಯುತ್ತದೆ. ಕನೆಕ್ಷನ್ ಇಲ್ಲದೆ LMS ನಿಂದ ಅದನ್ನು ತೆರೆಯಲಾಗದು.
 	One clean slide ready to author	ಕೋರ್ಸ್ ಮಾಡಲು ಸಿದ್ಧವಿರುವ ಒಂದು ಖಾಲಿ ಸ್ಲೈಡ್
 	One colour	ಒಂದು ಬಣ್ಣ
+	One column	ಒಂದು ಕಾಲಮ್
 	One full turn	ಒಂದು ಪೂರ್ತಿ ಸುತ್ತು
 	One half	ಅರ್ಧ
 	One per target	ಗುರಿಗೆ ಒಂದು
 	One quarter	ಕಾಲು ಭಾಗ
+	One way takes {seconds} s	ಒಂದು ದಿಕ್ಕಿಗೆ {seconds} ಸೆ ಬೇಕು
+	Only a relative path can move on: turn Relative on	ಸಾಪೇಕ್ಷ ಪಾಥ್ ಮಾತ್ರ ಮುಂದೆ ಸಾಗಬಲ್ಲದು: ರಿಲೇಟಿವ್ ಆನ್ ಮಾಡಿ
 	Only available for Tablet or Phone	ಟ್ಯಾಬ್ಲೆಟ್ ಅಥವಾ ಫೋನ್‌ಗೆ ಮಾತ್ರ ಲಭ್ಯ
+	Only if a condition is true	ಒಂದು ಷರತ್ತು ನಿಜವಾಗಿದ್ದರೆ ಮಾತ್ರ
 	Only multiple choice and true/false questions have feedback by choice	ಬಹು ಆಯ್ಕೆ ಮತ್ತು ಸರಿ/ತಪ್ಪು ಪ್ರಶ್ನೆಗಳಿಗೆ ಮಾತ್ರ ಆಯ್ಕೆಗೆ ತಕ್ಕ ಫೀಡ್‌ಬ್ಯಾಕ್ ಇರುತ್ತದೆ
-	Only text and button objects without their own click trigger can be answers.	ತಮ್ಮದೇ ಕ್ಲಿಕ್ ಟ್ರಿಗರ್ ಇಲ್ಲದ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಬಟನ್ ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಮಾತ್ರ ಉತ್ತರಗಳಾಗಬಹುದು.
+	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	ಆಕಾರಗಳು, ಬಟನ್‌ಗಳು, ಚಿತ್ರಗಳು, ಟೇಬಲ್‌ಗಳು ಮತ್ತು ಮುಚ್ಚಿದ ಡ್ರಾಯಿಂಗ್‌ಗಳಿಗೆ ಮಾತ್ರ ಒಳ ನೆರಳಿದೆ
+	Only texts and buttons can hold one. The learner picks the objects themselves	ಟೆಕ್ಸ್ಟ್‌ಗಳು ಮತ್ತು ಬಟನ್‌ಗಳು ಮಾತ್ರ ಒಂದನ್ನು ಹೊಂದಬಹುದು. ಕಲಿಯುವವರು ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನೇ ಆರಿಸುತ್ತಾರೆ
 	Only the beginning is shown. Editing this feedback replaces the original with up to 4096 bytes.	ಆರಂಭದ ಭಾಗ ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ. ಈ ಫೀಡ್‌ಬ್ಯಾಕ್ ಎಡಿಟ್ ಮಾಡಿದರೆ ಮೂಲದ ಜಾಗದಲ್ಲಿ ಗರಿಷ್ಠ 4096 ಬೈಟ್‌ಗಳು ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ.
+	Only the first {n} objects with a blend mode or a backdrop blur on a slide draw it. This one draws plain.	ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಬ್ಲೆಂಡ್ ಮೋಡ್ ಅಥವಾ ಹಿಂಬದಿ ಬ್ಲರ್ ಇರುವ ಮೊದಲ {n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಮಾತ್ರ ಅದನ್ನು ಬಿಡಿಸುತ್ತವೆ. ಇದು ಸರಳವಾಗಿ ಬಿಡಿಸಲಾಗುತ್ತದೆ.
+	Only with a problem	ಸಮಸ್ಯೆ ಇರುವುದು ಮಾತ್ರ
 	Opacity	ಒಪ್ಯಾಸಿಟಿ
 	Open	ತೆರೆಯಿರಿ
 	Open AI provider and model settings.	AI ಪ್ರೊವೈಡರ್ ಮತ್ತು ಮಾಡೆಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ.
@@ -2906,6 +3225,8 @@
 	Open States tab ({n})	ಸ್ಟೇಟ್‌ಗಳ ಟ್ಯಾಬ್ ತೆರೆಯಿರಿ ({n})
 	Open URL	URL ತೆರೆಯಿರಿ
 	Open URL {url}	URL ತೆರೆಯಿರಿ: {url}
+	Open URL {url} in a window of {width} by {height} pixels	{url} URL ಅನ್ನು {width} x {height} ಪಿಕ್ಸೆಲ್ ವಿಂಡೋದಲ್ಲಿ ತೆರೆಯಿರಿ
+	Open URL {url} in the same window	{url} URL ಅನ್ನು ಅದೇ ವಿಂಡೋದಲ್ಲಿ ತೆರೆಯಿರಿ
 	Open a project folder, such as one kept in git	git ನಲ್ಲಿ ಇಟ್ಟಂಥ ಪ್ರಾಜೆಕ್ಟ್ ಫೋಲ್ಡರ್ ತೆರೆಯಿರಿ
 	Open a slide first	ಮೊದಲು ಒಂದು ಸ್ಲೈಡ್ ತೆರೆಯಿರಿ
 	Open a slide to draft a question.	ಪ್ರಶ್ನೆಯ ಕರಡು ರಚಿಸಲು ಒಂದು ಸ್ಲೈಡ್ ತೆರೆಯಿರಿ.
@@ -2915,9 +3236,13 @@
 	Open and manage question banks for randomised quizzes.	ರ‍್ಯಾಂಡಮ್ ಕ್ವಿಜ್‌ಗಳಿಗಾಗಿ ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್‌ಗಳನ್ನು ತೆರೆದು ನಿರ್ವಹಿಸಿ.
 	Open arrow	ತೆರೆದ ಬಾಣ
 	Open as copy	ಕಾಪಿಯಾಗಿ ತೆರೆಯಿರಿ
+	Open file	ಫೈಲ್ ತೆರೆಯಿರಿ
+	Open file {file}	{file} ಫೈಲ್ ತೆರೆಯಿರಿ
 	Open folder…	ಫೋಲ್ಡರ್ ತೆರೆಯಿರಿ…
+	Open in a new tab	ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ
 	Open in browser	ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ
 	Open in browser (preview, no LMS)	ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ (ಪ್ರಿವ್ಯೂ, LMS ಇಲ್ಲ)
+	Open in full screen	ಫುಲ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ
 	Open in window	ಬೇರೆ ವಿಂಡೋದಲ್ಲಿ ತೆರೆಯಿರಿ
 	Open latest version	ಇತ್ತೀಚಿನ ವರ್ಷನ್ ತೆರೆಯಿರಿ
 	Open on GitHub	GitHub ನಲ್ಲಿ ತೆರೆಯಿರಿ
@@ -2928,6 +3253,7 @@
 	Open the CourseCraft repository on GitHub.	GitHub ನಲ್ಲಿ CourseCraft ರೆಪೊಸಿಟರಿ ತೆರೆಯಿರಿ.
 	Open the CourseCraft user guide.	CourseCraft ಬಳಕೆದಾರರ ಗೈಡ್ ತೆರೆಯಿರಿ.
 	Open the question's choices, feedback and scoring.	ಪ್ರಶ್ನೆಯ ಆಯ್ಕೆಗಳು, ಫೀಡ್‌ಬ್ಯಾಕ್ ಮತ್ತು ಸ್ಕೋರಿಂಗ್ ತೆರೆಯಿರಿ.
+	Open the side panels used last time	ಕೊನೆಯ ಬಾರಿ ಬಳಸಿದ ಬದಿ ಪ್ಯಾನೆಲ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ
 	Open the slide's notes in the Notes panel	ನೋಟ್ಸ್ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ಸ್ಲೈಡ್‌ನ ನೋಟ್ಸ್ ತೆರೆಯಿರಿ
 	Open the start screen and recent projects.	ಸ್ಟಾರ್ಟ್ ಸ್ಕ್ರೀನ್ ಮತ್ತು ಇತ್ತೀಚಿನ ಪ್ರಾಜೆಕ್ಟ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ.
 	Open the translation guide on GitHub	GitHub ನಲ್ಲಿ ಅನುವಾದ ಗೈಡ್ ತೆರೆಯಿರಿ
@@ -2942,6 +3268,8 @@
 	Opened {name}	{name} ತೆರೆಯಲಾಗಿದೆ
 	Opening and saving files is desktop-only in this version	ಈ ವರ್ಷನ್‌ನಲ್ಲಿ ಫೈಲ್ ತೆರೆಯುವುದು ಮತ್ತು ಉಳಿಸುವುದು ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಮಾತ್ರ
 	Opening slide	ಆರಂಭಿಕ ಸ್ಲೈಡ್
+	Opens in	ತೆರೆಯುವ ಸ್ಥಳ
+	Opens the next slide by itself. An open question or dialog is waited for.	ಮುಂದಿನ ಸ್ಲೈಡ್ ತಾನಾಗಿಯೇ ತೆರೆಯುತ್ತದೆ. ತೆರೆದಿರುವ ಪ್ರಶ್ನೆ ಅಥವಾ ಡೈಲಾಗ್‌ಗಾಗಿ ಕಾಯುತ್ತದೆ.
 	Open…	ತೆರೆಯಿರಿ…
 	Operator	ಆಪರೇಟರ್
 	Opt	Opt
@@ -2972,8 +3300,11 @@
 	Original video file is missing.	ಮೂಲ ವೀಡಿಯೊ ಫೈಲ್ ಕಾಣೆಯಾಗಿದೆ.
 	Other	ಇತರೆ
 	Other colour	ಬೇರೆ ಬಣ್ಣ
+	Other layers	ಇತರ ಲೇಯರ್‌ಗಳು
+	Other player colours	ಇತರ ಪ್ಲೇಯರ್ ಬಣ್ಣಗಳು
 	Our own master	ನಮ್ಮದೇ ಮಾಸ್ಟರ್
 	Out	ಹೊರಗೆ
+	Out of date: the notes of the slide changed.	ಹಳತಾಗಿದೆ: ಸ್ಲೈಡ್ ನೋಟ್ಸ್ ಬದಲಾಗಿವೆ.
 	Outer	ಹೊರಗಿನ
 	Outer width	ಹೊರಗಿನ ಅಗಲ
 	Outline	ಔಟ್‌ಲೈನ್
@@ -2988,9 +3319,19 @@
 	Oval border	ಅಂಡಾಕಾರದ ಬಾರ್ಡರ್
 	Oval callout	ಅಂಡಾಕಾರದ ಕಾಲ್‌ಔಟ್
 	Oval with soft edge	ಮೃದು ಅಂಚಿನ ಅಂಡಾಕಾರ
+	Over a video that plays or has played, this object draws plain.	ಪ್ಲೇ ಆಗುವ ಅಥವಾ ಪ್ಲೇ ಆದ ವೀಡಿಯೊ ಮೇಲೆ ಈ ಆಬ್ಜೆಕ್ಟ್ ಸರಳವಾಗಿ ಬಿಡಿಸಲಾಗುತ್ತದೆ.
+	Over a web object this object draws plain.	ವೆಬ್ ಆಬ್ಜೆಕ್ಟ್ ಮೇಲೆ ಈ ಆಬ್ಜೆಕ್ಟ್ ಸರಳವಾಗಿ ಬಿಡಿಸಲಾಗುತ್ತದೆ.
+	Overlay	ಓವರ್‌ಲೇ
 	Overridden in “{state}”	“{state}” ನಲ್ಲಿ ಬದಲಿಸಲಾಗಿದೆ
 	Overshoot	ಓವರ್‌ಶೂಟ್
 	Overwrite	ಓವರ್‌ರೈಟ್ ಮಾಡಿ
+	Own colours	ಸ್ವಂತ ಬಣ್ಣಗಳು
+	Own fill	ಸ್ವಂತ ಫಿಲ್
+	Own look or place	ಸ್ವಂತ ನೋಟ ಅಥವಾ ಸ್ಥಾನ
+	Own picture	ಸ್ವಂತ ಚಿತ್ರ
+	Own text	ಸ್ವಂತ ಟೆಕ್ಸ್ಟ್
+	Own triggers	ಸ್ವಂತ ಟ್ರಿಗರ್‌ಗಳು
+	Own visibility	ಸ್ವಂತ ಗೋಚರತೆ
 	PDF	PDF
 	PDF (*.pdf)	PDF (*.pdf)
 	PDF for review…	ರಿವ್ಯೂಗಾಗಿ PDF…
@@ -3015,20 +3356,27 @@
 	Part restored	ಭಾಗ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ
 	Part {done} of {total}	{total} ರಲ್ಲಿ ಭಾಗ {done}
 	Part {index} of {total}, {start} to {end}	{total} ರಲ್ಲಿ {index} ನೇ ಭಾಗ, {start} ರಿಂದ {end}
+	Part {part}: {note}	ಭಾಗ {part}: {note}
 	Partial credit	ಭಾಗಶಃ ಅಂಕ
 	Partially downloaded	ಭಾಗಶಃ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ
 	Pass	ಪಾಸ್
+	Pass by points	ಬಿಂದುಗಳ ಮೂಲಕ ಸಾಗಿ
+	Pass mark	ಪಾಸ್ ಅಂಕ
 	Passed	ಪಾಸ್ ಆಗಿದೆ
 	Passed / Failed	ಪಾಸ್ / ಫೇಲ್
 	Passed / Incomplete	ಪಾಸ್ / ಅಪೂರ್ಣ
 	Passing score	ಪಾಸ್ ಸ್ಕೋರ್
 	Passing score is {percent}% in Course Info, Quiz.	ಕೋರ್ಸ್ ಮಾಹಿತಿ, ಕ್ವಿಜ್‌ನಲ್ಲಿ ಪಾಸ್ ಸ್ಕೋರ್ {percent}% ಎಂದು ಸೆಟ್ ಮಾಡಲಾಗಿದೆ.
+	Passing score is {points} points in Course Info, Quiz.	ಪಾಸ್ ಸ್ಕೋರ್ {points} ಅಂಕಗಳು, ಕೋರ್ಸ್ ಮಾಹಿತಿ, ಕ್ವಿಜ್‌ನಲ್ಲಿದೆ.
 	Paste	ಪೇಸ್ಟ್ ಮಾಡಿ
 	Paste Special	ಪೇಸ್ಟ್ ಸ್ಪೆಷಲ್
 	Paste Special…	ಪೇಸ್ಟ್ ಸ್ಪೆಷಲ್…
 	Paste a document first	ಮೊದಲು ಒಂದು ಡಾಕ್ಯುಮೆಂಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	ಔಟ್‌ಲೈನ್ ಪೇಸ್ಟ್ ಮಾಡಿ: `#` ಸೀನ್ ಶುರು ಮಾಡುತ್ತದೆ, `##` ಸ್ಲೈಡ್, `-` ಮುಖ್ಯ ಸಾಲು, `>` ಸ್ಪೀಕರ್ ನೋಟ್ಸ್, `?` ಪ್ರಶ್ನೆ ಮತ್ತು `[x]` / `[ ]` ಅದರ ಆಯ್ಕೆಗಳು.
 	Paste as	ಹೀಗೆ ಪೇಸ್ಟ್ ಮಾಡಿ
+	Paste cells	ಸೆಲ್‌ಗಳನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ
+	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	ಸ್ಪ್ರೆಡ್‌ಶೀಟ್‌ನಿಂದ ಸೆಲ್‌ಗಳನ್ನು ಯಾವುದೇ ಫೀಲ್ಡ್‌ಗೆ ಪೇಸ್ಟ್ ಮಾಡಿ. ಖಾಲಿ ಮೂಲೆಯಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿದರೆ ಎಲ್ಲಾ ಡೇಟಾ ಬದಲಾಗುತ್ತದೆ.
+	Paste chart data	ಚಾರ್ಟ್ ಡೇಟಾ ಪೇಸ್ಟ್ ಮಾಡಿ
 	Paste clipboard items using the destination theme formatting.	ಇಲ್ಲಿನ ಥೀಮ್ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ಬಳಸಿ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್ ಐಟಂಗಳನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.
 	Paste clipboard items while keeping their original formatting.	ಮೂಲ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ಇಟ್ಟುಕೊಂಡು ಕ್ಲಿಪ್‌ಬೋರ್ಡ್ ಐಟಂಗಳನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.
 	Paste copied slides into the selected scene.	ಕಾಪಿ ಮಾಡಿದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿದ ಸೀನ್‌ಗೆ ಪೇಸ್ಟ್ ಮಾಡಿ.
@@ -3047,6 +3395,7 @@
 	Pasted 1 trigger onto {objects} objects	{objects} ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ 1 ಟ್ರಿಗರ್ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ 1 ಟ್ರಿಗರ್ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ; ಇಲ್ಲಿ ಹೊಂದದ {skipped} ಅನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ
 	Pasted as a text box	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಆಗಿ ಪೇಸ್ಟ್ ಆಗಿದೆ
+	Pasted cells that are not numbers, now empty: {count}	ಸಂಖ್ಯೆಗಳಲ್ಲದ ಪೇಸ್ಟ್ ಮಾಡಿದ ಸೆಲ್‌ಗಳು ಈಗ ಖಾಲಿ: {count}
 	Pasted layer	ಲೇಯರ್ ಪೇಸ್ಟ್ ಆಗಿದೆ
 	Pasted {n} layers	{n} ಲೇಯರ್‌ಗಳು ಪೇಸ್ಟ್ ಆಗಿವೆ
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} ಟ್ರಿಗರ್ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ; ಇಲ್ಲಿ ಹೊಂದದ {skipped} ಅನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ
@@ -3089,6 +3438,7 @@
 	Phone	ಫೋನ್
 	Phone (Landscape)	ಫೋನ್ (ಅಡ್ಡ)
 	Phone (Portrait)	ಫೋನ್ (ಲಂಬ)
+	Phone layout	ಫೋನ್ ಲೇಔಟ್
 	Photo stack	ಫೋಟೊಗಳ ರಾಶಿ
 	Photos	ಫೋಟೊಗಳು
 	Pick a background from the theme colours.	ಥೀಮ್ ಬಣ್ಣಗಳಿಂದ ಹಿನ್ನೆಲೆ ಆಯ್ಕೆಮಾಡಿ.
@@ -3124,6 +3474,7 @@
 	Picture Styles	ಚಿತ್ರದ ಸ್ಟೈಲ್‌ಗಳು
 	Picture Tools	ಚಿತ್ರ ಟೂಲ್‌ಗಳು
 	Picture and text	ಚಿತ್ರ ಮತ್ತು ಟೆಕ್ಸ್ಟ್
+	Picture around the slide	ಸ್ಲೈಡ್ ಸುತ್ತಲಿನ ಚಿತ್ರ
 	Picture edge	ಅಂಚಿನ ಚಿತ್ರ
 	Picture fit	ಚಿತ್ರ ಹೊಂದಿಕೆ
 	Picture from File…	ಫೈಲ್‌ನಿಂದ ಚಿತ್ರ…
@@ -3135,6 +3486,7 @@
 	Pictures	ಚಿತ್ರಗಳು
 	Pictures or media on “{name}” whose file is missing	ಫೈಲ್ ಕಾಣೆಯಾದ “{name}” ನ ಚಿತ್ರ ಅಥವಾ ಮೀಡಿಯಾ
 	Pictures with transparency never become JPEG	ಪಾರದರ್ಶಕತೆ ಇರುವ ಚಿತ್ರಗಳು ಯಾವತ್ತೂ JPEG ಆಗುವುದಿಲ್ಲ
+	Pictures, sound and video	ಚಿತ್ರಗಳು, ಧ್ವನಿ ಮತ್ತು ವೀಡಿಯೊ
 	Picture…	ಚಿತ್ರ…
 	Pie	ಪೈ ಆಕಾರ
 	Pin	ಪಿನ್
@@ -3142,6 +3494,7 @@
 	Pixels	ಪಿಕ್ಸೆಲ್‌ಗಳು
 	Place a question answer	ಪ್ರಶ್ನೆಯ ಉತ್ತರ ಇರಿಸಿ
 	Place a question prompt	ಪ್ರಶ್ನೆಯ ವಾಕ್ಯ ಇರಿಸಿ
+	Place on phones	ಫೋನ್‌ಗಳಲ್ಲಿ ಸ್ಥಾನ
 	Place the button icon to the left or right of its label.	ಬಟನ್ ಐಕಾನ್ ಅನ್ನು ಅದರ ಲೇಬಲ್‌ನ ಎಡ ಅಥವಾ ಬಲಕ್ಕೆ ಇರಿಸಿ.
 	Place the selected icon inside a circular badge.	ಆಯ್ಕೆಮಾಡಿದ ಐಕಾನ್ ಅನ್ನು ವೃತ್ತಾಕಾರದ ಬ್ಯಾಡ್ಜ್ ಒಳಗೆ ಇರಿಸಿ.
 	Place the selected icon inside a rounded square badge.	ಆಯ್ಕೆಮಾಡಿದ ಐಕಾನ್ ಅನ್ನು ದುಂಡು ಮೂಲೆಯ ಚೌಕ ಬ್ಯಾಡ್ಜ್ ಒಳಗೆ ಇರಿಸಿ.
@@ -3149,6 +3502,7 @@
 	Placeholder	ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್
 	Places	ಸ್ಥಳಗಳು
 	Places using this file	ಈ ಫೈಲ್ ಬಳಸುವ ಜಾಗಗಳು
+	Plain	ಫಾರ್ಮ್ಯಾಟ್ ಇಲ್ಲದೆ
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	ಸಾದಾ JSON ಫೈಲ್‌ಗಳಲ್ಲಿ ಇಂಪೋರ್ಟ್ ಮಾಡಿದ ಮೀಡಿಯಾ ಇರಿಸಲು ಆಗುವುದಿಲ್ಲ; ಬದಲಿಗೆ .ccraft ಪ್ರಾಜೆಕ್ಟ್ ಆಗಿ ಉಳಿಸಿ.
 	Plain header	ಸಾದಾ ಹೆಡರ್
 	Plan narration sync	ನರೇಶನ್ ಸಿಂಕ್ ಯೋಜಿಸಿ
@@ -3172,8 +3526,11 @@
 	Play/pause media {media}	{media} ಮೀಡಿಯಾ ಪ್ಲೇ/ಪಾಜ್ ಮಾಡಿ
 	Playback speed	ಪ್ಲೇಬ್ಯಾಕ್ ವೇಗ
 	Player	ಪ್ಲೇಯರ್
+	Player accent	ಪ್ಲೇಯರ್ ಆಕ್ಸೆಂಟ್
 	Player bar	ಪ್ಲೇಯರ್ ಬಾರ್
 	Player bundle is not available in this build	ಈ ಬಿಲ್ಡ್‌ನಲ್ಲಿ ಪ್ಲೇಯರ್ ಬಂಡಲ್ ಲಭ್ಯವಿಲ್ಲ
+	Player button is pressed	ಪ್ಲೇಯರ್ ಬಟನ್ ಒತ್ತಿದಾಗ
+	Player colours	ಪ್ಲೇಯರ್ ಬಣ್ಣಗಳು
 	Player controls	ಪ್ಲೇಯರ್ ಕಂಟ್ರೋಲ್‌ಗಳು
 	Player font	ಪ್ಲೇಯರ್ ಫಾಂಟ್
 	Player on this slide	ಈ ಸ್ಲೈಡ್‌ನ ಪ್ಲೇಯರ್
@@ -3183,7 +3540,6 @@
 	Player settings	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 	Player settings…	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು…
 	Player text labels	ಪ್ಲೇಯರ್ ಟೆಕ್ಸ್ಟ್ ಲೇಬಲ್‌ಗಳು
-	Playing in the editor is desktop-only	ಎಡಿಟರ್‌ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡುವುದು ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಮಾತ್ರ
 	Plays under every slide.	ಎಲ್ಲಾ ಸ್ಲೈಡ್‌ಗಳ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ.
 	Plum	ಪ್ಲಮ್
 	Plus	ಪ್ಲಸ್
@@ -3191,6 +3547,7 @@
 	Pointer	ಪಾಯಿಂಟರ್
 	Points	ಅಂಕಗಳು
 	Points for this answer	ಈ ಉತ್ತರಕ್ಕೆ ಅಂಕ
+	Points off when wrong	ತಪ್ಪಾದಾಗ ಕಳೆಯುವ ಅಂಕಗಳು
 	Points per answer	ಪ್ರತಿ ಉತ್ತರಕ್ಕೆ ಅಂಕ
 	Pop in	ಪುಟಿದು ಬರುವುದು
 	Pop out	ಪುಟಿದು ಹೋಗುವುದು
@@ -3218,6 +3575,7 @@
 	Preview course	ಕೋರ್ಸ್ ಪ್ರಿವ್ಯೂ
 	Preview from here	ಇಲ್ಲಿಂದ ಪ್ರಿವ್ಯೂ ಮಾಡಿ
 	Preview selected slides	ಆಯ್ಕೆಮಾಡಿದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಪ್ರಿವ್ಯೂ ಮಾಡಿ
+	Preview settings	ಪ್ರಿವ್ಯೂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 	Preview slide	ಸ್ಲೈಡ್ ಪ್ರಿವ್ಯೂ
 	Preview slide / from here / course	ಸ್ಲೈಡ್ / ಇಲ್ಲಿಂದ / ಕೋರ್ಸ್ ಪ್ರಿವ್ಯೂ
 	Preview the course, a scene or the selected slides.	ಪೂರ್ತಿ ಕೋರ್ಸ್, ಒಂದು ಸೀನ್ ಅಥವಾ ಆಯ್ಕೆಮಾಡಿದ ಸ್ಲೈಡ್‌ಗಳ ಪ್ರಿವ್ಯೂ ನೋಡಿ.
@@ -3231,7 +3589,9 @@
 	Preview whole course	ಇಡೀ ಕೋರ್ಸ್ ಪ್ರಿವ್ಯೂ ಮಾಡಿ
 	Previous	ಹಿಂದಿನದು
 	Previous and Next buttons	ಹಿಂದಿನದು ಮತ್ತು ಮುಂದಿನದು ಬಟನ್‌ಗಳು
+	Previous and a swipe back work only while the condition is true.	ಷರತ್ತು ನಿಜವಾಗಿರುವಾಗ ಮಾತ್ರ ಹಿಂದಿನದು ಮತ್ತು ಹಿಂದಕ್ಕೆ ಸ್ವೈಪ್ ಕೆಲಸ ಮಾಡುತ್ತವೆ.
 	Previous slide	ಹಿಂದಿನ ಸ್ಲೈಡ್
+	Print results	ಫಲಿತಾಂಶ ಮುದ್ರಿಸಿ
 	Print slide	ಸ್ಲೈಡ್ ಪ್ರಿಂಟ್ ಮಾಡಿ
 	Problem	ಸಮಸ್ಯೆ
 	Problems	ಸಮಸ್ಯೆಗಳು
@@ -3260,7 +3620,7 @@
 	Pulse	ಪಲ್ಸ್
 	Punched tape	ಪಂಚ್ಡ್ ಟೇಪ್
 	Push	ಪುಶ್
-	Put a translated XLIFF file back.	ಅನುವಾದಿಸಿದ XLIFF ಫೈಲ್ ಅನ್ನು ಮರಳಿ ಸೇರಿಸಿ.
+	Put a translated XLIFF or CSV file back.	ಅನುವಾದಿಸಿದ XLIFF ಅಥವಾ CSV ಫೈಲ್ ಅನ್ನು ಮರಳಿ ಸೇರಿಸಿ.
 	Put every panel back where it starts.	ಎಲ್ಲಾ ಪ್ಯಾನೆಲ್‌ಗಳನ್ನು ಮೊದಲಿನ ಜಾಗಕ್ಕೆ ತನ್ನಿ.
 	Put the question text and the answers back in their places	ಪ್ರಶ್ನೆ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಉತ್ತರಗಳನ್ನು ಮತ್ತೆ ಅವುಗಳ ಜಾಗಕ್ಕೆ ತನ್ನಿ
 	Put the selected layout back to the built-in design.	ಆಯ್ಕೆಮಾಡಿದ ಲೇಔಟ್ ಅನ್ನು ಬಿಲ್ಟ್-ಇನ್ ಡಿಸೈನ್‌ಗೆ ಮರಳಿಸಿ.
@@ -3286,8 +3646,10 @@
 	Question:	ಪ್ರಶ್ನೆ:
 	Questions	ಪ್ರಶ್ನೆಗಳು
 	Questions (*.csv)	ಪ್ರಶ್ನೆಗಳು (*.csv)
+	Questions and banks	ಪ್ರಶ್ನೆಗಳು ಮತ್ತು ಬ್ಯಾಂಕ್‌ಗಳು
 	Questions from CSV…	CSV ಯಿಂದ ಪ್ರಶ್ನೆಗಳು…
 	Questions from spreadsheet (CSV)…	ಸ್ಪ್ರೆಡ್‌ಶೀಟ್‌ನಿಂದ ಪ್ರಶ್ನೆಗಳು (CSV)…
+	Questions of the bank with the same group name are drawn together or not at all	ಒಂದೇ ಗುಂಪು ಹೆಸರಿನ ಬ್ಯಾಂಕ್ ಪ್ರಶ್ನೆಗಳು ಒಟ್ಟಿಗೇ ಡ್ರಾ ಆಗುತ್ತವೆ, ಇಲ್ಲವೇ ಆಗುವುದೇ ಇಲ್ಲ
 	Quick Access Toolbar is already set to defaults	ಕ್ವಿಕ್ ಆಕ್ಸೆಸ್ ಟೂಲ್‌ಬಾರ್ ಈಗಾಗಲೇ ಡೀಫಾಲ್ಟ್‌ನಲ್ಲಿದೆ
 	Quick Access Toolbar is full	ಕ್ವಿಕ್ ಆಕ್ಸೆಸ್ ಟೂಲ್‌ಬಾರ್ ತುಂಬಿದೆ
 	Quick Knowledge Check	ತ್ವರಿತ ಜ್ಞಾನ ಪರೀಕ್ಷೆ
@@ -3296,9 +3658,11 @@
 	Quit	ಹೊರಬನ್ನಿ
 	Quit is desktop-only — close the browser tab to quit	ಹೊರಬರುವುದು ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಮಾತ್ರ — ಹೊರಬರಲು ಬ್ರೌಸರ್ ಟ್ಯಾಬ್ ಮುಚ್ಚಿ
 	Quiz	ಕ್ವಿಜ್
+	Quiz of a results slide	ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್‌ನ ಕ್ವಿಜ್
 	Quiz result	ಕ್ವಿಜ್ ರಿಸಲ್ಟ್
 	Quiz settings	ಕ್ವಿಜ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 	Quiz settings…	ಕ್ವಿಜ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು…
+	Quizzes with their own results slide	ತಮ್ಮದೇ ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್ ಇರುವ ಕ್ವಿಜ್‌ಗಳು
 	Quote	ಉಲ್ಲೇಖ
 	Quotes and numbers	ಉಲ್ಲೇಖಗಳು ಮತ್ತು ಸಂಖ್ಯೆಗಳು
 	R	R
@@ -3307,6 +3671,8 @@
 	Radio buttons	ರೇಡಿಯೊ ಬಟನ್‌ಗಳು
 	Random bars	ರ‍್ಯಾಂಡಮ್ ಪಟ್ಟಿಗಳು
 	Random range must be two finite numbers	ರ‍್ಯಾಂಡಮ್ ವ್ಯಾಪ್ತಿ ಎರಡು ನಿರ್ದಿಷ್ಟ ಸಂಖ್ಯೆಗಳಾಗಿರಬೇಕು
+	Random start value	ಯಾದೃಚ್ಛಿಕ ಆರಂಭ ಮೌಲ್ಯ
+	Random {min} to {max}	{min} ರಿಂದ {max} ವರೆಗೆ ಯಾದೃಚ್ಛಿಕ
 	Range, {start} to {end}	ವ್ಯಾಪ್ತಿ, {start} ರಿಂದ {end}
 	Ratio	ಅನುಪಾತ
 	Raw calls	ರಾ ಕಾಲ್‌ಗಳು
@@ -3360,9 +3726,13 @@
 	Rejected rows: {n}	ತಿರಸ್ಕರಿಸಿದ ಸಾಲುಗಳು: {n}
 	Relative	ರಿಲೇಟಿವ್
 	Relative, orient, reverse and play back for the object's motion path.	ಆಬ್ಜೆಕ್ಟ್‌ನ ಚಲನೆಯ ದಾರಿಗೆ ರಿಲೇಟಿವ್, ತಿರುಗಿಸುವಿಕೆ, ಹಿಮ್ಮುಖ ಮತ್ತು ಮರಳಿ ಪ್ಲೇ.
+	Remainder (modulo)	ಶೇಷ (modulo)
 	Remove	ತೆಗೆದುಹಾಕಿ
 	Remove All Cue Points	ಎಲ್ಲಾ ಕ್ಯೂ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ
 	Remove Icon	ಐಕಾನ್ ತೆಗೆದುಹಾಕಿ
+	Remove Shadow	ನೆರಳು ತೆಗೆದುಹಾಕಿ
+	Remove a menu entry	ಮೆನು ನಮೂದು ತೆಗೆದುಹಾಕಿ
+	Remove a player button	ಪ್ಲೇಯರ್ ಬಟನ್ ತೆಗೆದುಹಾಕಿ
 	Remove accepted answer	ಒಪ್ಪುವ ಉತ್ತರ ತೆಗೆದುಹಾಕಿ
 	Remove all	ಎಲ್ಲಾ ತೆಗೆದುಹಾಕಿ
 	Remove all cue points?	ಎಲ್ಲಾ ಕ್ಯೂ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ತೆಗೆಯಬೇಕೇ?
@@ -3371,6 +3741,7 @@
 	Remove answer	ಉತ್ತರ ತೆಗೆದುಹಾಕಿ
 	Remove bank slide	ಬ್ಯಾಂಕ್ ಸ್ಲೈಡ್ ತೆಗೆದುಹಾಕಿ
 	Remove button behaviour	ಬಟನ್ ವರ್ತನೆ ತೆಗೆದುಹಾಕಿ
+	Remove category	ವರ್ಗ ತೆಗೆದುಹಾಕಿ
 	Remove character formatting from the selected text while keeping links.	ಲಿಂಕ್‌ಗಳನ್ನು ಉಳಿಸಿಕೊಂಡು ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್‌ನ ಅಕ್ಷರ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ತೆಗೆದುಹಾಕಿ.
 	Remove choice	ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ
 	Remove closed captions from this clip.	ಈ ಕ್ಲಿಪ್‌ನ ಕ್ಲೋಸ್ಡ್ ಕ್ಯಾಪ್ಶನ್ ತೆಗೆದುಹಾಕಿ.
@@ -3387,6 +3758,8 @@
 	Remove hotspot region	ಹಾಟ್‌ಸ್ಪಾಟ್ ಪ್ರದೇಶ ತೆಗೆದುಹಾಕಿ
 	Remove icon	ಐಕಾನ್ ತೆಗೆದುಹಾಕಿ
 	Remove item	ಐಟಂ ತೆಗೆದುಹಾಕಿ
+	Remove language	ಭಾಷೆ ತೆಗೆದುಹಾಕಿ
+	Remove layer	ಲೇಯರ್ ತೆಗೆದುಹಾಕಿ
 	Remove link	ಲಿಂಕ್ ತೆಗೆದುಹಾಕಿ
 	Remove match pair	ಹೊಂದಿಸುವ ಜೋಡಿ ತೆಗೆದುಹಾಕಿ
 	Remove motion path	ಚಲನೆಯ ದಾರಿ ತೆಗೆದುಹಾಕಿ
@@ -3397,6 +3770,7 @@
 	Remove question	ಪ್ರಶ್ನೆ ತೆಗೆದುಹಾಕಿ
 	Remove region	ಪ್ರದೇಶ ತೆಗೆದುಹಾಕಿ
 	Remove resource	ರಿಸೋರ್ಸ್ ತೆಗೆದುಹಾಕಿ
+	Remove series	ಸರಣಿ ತೆಗೆದುಹಾಕಿ
 	Remove split point	ಸ್ಪ್ಲಿಟ್ ಪಾಯಿಂಟ್ ತೆಗೆದುಹಾಕಿ
 	Remove style	ಸ್ಟೈಲ್ ತೆಗೆದುಹಾಕಿ
 	Remove tab stop	ಟ್ಯಾಬ್ ಸ್ಟಾಪ್ ತೆಗೆದುಹಾಕಿ
@@ -3406,14 +3780,19 @@
 	Remove the exit animation	ನಿರ್ಗಮನ ಅನಿಮೇಷನ್ ತೆಗೆದುಹಾಕಿ
 	Remove the icon from the selected button.	ಆಯ್ಕೆಮಾಡಿದ ಬಟನ್‌ನಿಂದ ಐಕಾನ್ ತೆಗೆದುಹಾಕಿ.
 	Remove the selected part of the clip	ಕ್ಲಿಪ್‌ನ ಆಯ್ಕೆಮಾಡಿದ ಭಾಗ ತೆಗೆದುಹಾಕಿ
+	Remove the sign (absolute)	ಚಿಹ್ನೆ ತೆಗೆದುಹಾಕಿ (absolute)
+	Remove the sign of {variable}	{variable} ನ ಚಿಹ್ನೆ ತೆಗೆದುಹಾಕಿ
 	Remove the slides' own setting so this course setting applies everywhere	ಈ ಕೋರ್ಸ್ ಸೆಟ್ಟಿಂಗ್ ಎಲ್ಲೆಡೆ ಅನ್ವಯವಾಗಲು ಸ್ಲೈಡ್‌ಗಳ ತಮ್ಮದೇ ಸೆಟ್ಟಿಂಗ್ ತೆಗೆದುಹಾಕಿ
 	Remove this colour	ಈ ಬಣ್ಣ ತೆಗೆದುಹಾಕಿ
 	Remove this emphasis	ಈ ಎಂಪಸಿಸ್ ತೆಗೆದುಹಾಕಿ
 	Remove this guide	ಈ ಗೈಡ್ ತೆಗೆದುಹಾಕಿ
+	Remove this language and its translations?	ಈ ಭಾಷೆ ಮತ್ತು ಅದರ ಅನುವಾದಗಳನ್ನು ತೆಗೆದುಹಾಕುವುದೇ?
+	Remove unused translations	ಬಳಸದ ಅನುವಾದಗಳನ್ನು ತೆಗೆದುಹಾಕಿ
 	Remove voice files	ಧ್ವನಿ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ
 	Remove word	ಪದ ತೆಗೆದುಹಾಕಿ
 	Remove word bank blank	ಪದಪಟ್ಟಿಯ ಖಾಲಿ ಜಾಗ ತೆಗೆದುಹಾಕಿ
 	Remove word bank word	ಪದಪಟ್ಟಿಯ ಪದ ತೆಗೆದುಹಾಕಿ
+	Remove your menu	ನಿಮ್ಮ ಮೆನು ತೆಗೆದುಹಾಕಿ
 	Remove {family} ({style})	{family} ({style}) ತೆಗೆದುಹಾಕಿ
 	Removed part	ತೆಗೆದ ಭಾಗ
 	Removed part end, {time}	ತೆಗೆದ ಭಾಗದ ಕೊನೆ, {time}
@@ -3421,8 +3800,11 @@
 	Removed part, {time}	ತೆಗೆದ ಭಾಗ, {time}
 	Removed parts	ತೆಗೆದ ಭಾಗಗಳು
 	Removed parts, trim and split points that no longer fit the new file were cleared or shortened.	ಹೊಸ ಫೈಲ್‌ಗೆ ಹೊಂದದ ತೆಗೆದ ಭಾಗಗಳು, ಟ್ರಿಮ್ ಮತ್ತು ಸ್ಪ್ಲಿಟ್ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ ಅಥವಾ ಚಿಕ್ಕದು ಮಾಡಲಾಗಿದೆ.
+	Removes your menu and its entries	ನಿಮ್ಮ ಮೆನು ಮತ್ತು ಅದರ ನಮೂದುಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ
+	Remove…	ತೆಗೆದುಹಾಕಿ…
 	Rename	ಮರುಹೆಸರಿಸಿ
 	Rename built-in state?	ಬಿಲ್ಟ್-ಇನ್ ಸ್ಟೇಟ್‌ನ ಹೆಸರು ಬದಲಿಸಬೇಕೇ?
+	Rename component	ಕಾಂಪೊನೆಂಟ್ ಮರುಹೆಸರಿಸಿ
 	Rename cue	ಕ್ಯೂ ಹೆಸರು ಬದಲಿಸಿ
 	Rename everywhere it is used	ಬಳಕೆಯಾಗಿರುವ ಎಲ್ಲಾ ಕಡೆ ಮರುಹೆಸರಿಸಿ
 	Rename slide or state	ಸ್ಲೈಡ್ ಅಥವಾ ಸ್ಟೇಟ್ ಹೆಸರು ಬದಲಿಸಿ
@@ -3430,6 +3812,7 @@
 	Rename the selected master or layout.	ಆಯ್ಕೆಮಾಡಿದ ಮಾಸ್ಟರ್ ಅಥವಾ ಲೇಔಟ್‌ನ ಹೆಸರು ಬದಲಿಸಿ.
 	Rename timeline cue	ಟೈಮ್‌ಲೈನ್ ಕ್ಯೂ ಹೆಸರು ಬದಲಿಸಿ
 	Rename variable	ವೇರಿಯಬಲ್ ಹೆಸರು ಬದಲಿಸಿ
+	Rename, reorder, group and hide entries, and add headings and links, without changing the scenes.	ಸೀನ್‌ಗಳನ್ನು ಬದಲಿಸದೆ ನಮೂದುಗಳನ್ನು ಮರುಹೆಸರಿಸಿ, ಮರುಕ್ರಮಗೊಳಿಸಿ, ಗುಂಪು ಮಾಡಿ, ಮರೆಮಾಡಿ, ಶೀರ್ಷಿಕೆ ಮತ್ತು ಲಿಂಕ್ ಸೇರಿಸಿ.
 	Renames this slide when you edit its question text.	ಪ್ರಶ್ನೆ ಟೆಕ್ಸ್ಟ್ ಎಡಿಟ್ ಮಾಡಿದಾಗ ಈ ಸ್ಲೈಡ್ ಹೆಸರೂ ಬದಲಾಗುತ್ತದೆ.
 	Renames this slide when you edit its title box.	ಶೀರ್ಷಿಕೆ ಬಾಕ್ಸ್ ಎಡಿಟ್ ಮಾಡಿದಾಗ ಈ ಸ್ಲೈಡ್ ಹೆಸರೂ ಬದಲಾಗುತ್ತದೆ.
 	Rename…	ಹೆಸರು ಬದಲಿಸಿ…
@@ -3453,6 +3836,7 @@
 	Replace it	ಅದನ್ನು ರಿಪ್ಲೇಸ್ ಮಾಡಿ
 	Replace layers	ಲೇಯರ್‌ಗಳನ್ನು ರಿಪ್ಲೇಸ್ ಮಾಡಿ
 	Replace my copy	ನನ್ನ ಕಾಪಿ ರಿಪ್ಲೇಸ್ ಮಾಡಿ
+	Replace narration	ನರೇಶನ್ ಬದಲಿಸಿ
 	Replace picture	ಚಿತ್ರ ರಿಪ್ಲೇಸ್ ಮಾಡಿ
 	Replace picture cancelled	ಚಿತ್ರ ರಿಪ್ಲೇಸ್ ರದ್ದಾಗಿದೆ
 	Replace the same feedback layer of every question with this layout.	ಪ್ರತಿ ಪ್ರಶ್ನೆಯ ಅದೇ ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಯರ್ ಅನ್ನು ಈ ಲೇಔಟ್‌ನಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಿ.
@@ -3460,6 +3844,7 @@
 	Replace with Picture…	ಚಿತ್ರದಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಿ…
 	Replace with picture	ಚಿತ್ರದಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಿ
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} ಈ ಲೇಔಟ್‌ನಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಬೇಕೇ? ಅವುಗಳ ಈಗಿನ ವಿಷಯ ಬದಲಾಗುತ್ತದೆ. ಇದನ್ನು ನೀವು ಅನ್‌ಡೂ ಮಾಡಬಹುದು.
+	Replace {name}?	{name} ಬದಲಿಸುವುದೇ?
 	Replaced with picture; custom state text or fill formatting could not be kept.	ಚಿತ್ರದಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಲಾಗಿದೆ; ಕಸ್ಟಮ್ ಸ್ಟೇಟ್ ಟೆಕ್ಸ್ಟ್ ಅಥವಾ ಫಿಲ್ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ.
 	Replaced with picture; text and custom state formatting could not be kept.	ಚಿತ್ರದಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಲಾಗಿದೆ; ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಕಸ್ಟಮ್ ಸ್ಟೇಟ್ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ.
 	Replaced with picture; the object's text could not be kept.	ಚಿತ್ರದಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಲಾಗಿದೆ; ಆಬ್ಜೆಕ್ಟ್‌ನ ಟೆಕ್ಸ್ಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ.
@@ -3484,6 +3869,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft ನ ಬಗ್ ಅಥವಾ ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ.
 	Report a problem	ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ
 	Report a problem…	ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ…
+	Report completion to the LMS when all selected options are met.	ಆಯ್ದ ಎಲ್ಲಾ ಆಯ್ಕೆಗಳು ಈಡೇರಿದಾಗ ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು LMS ಗೆ ತಿಳಿಸಿ.
 	Report completion to the LMS when any selected option is met.	ಆಯ್ಕೆಮಾಡಿದ ಯಾವುದೇ ಆಯ್ಕೆ ಪೂರೈಸಿದಾಗ LMS ಗೆ ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ವರದಿ ಮಾಡಿ.
 	Report status as	ಸ್ಟೇಟಸ್ ಹೀಗೆ ವರದಿ ಮಾಡಿ
 	Reporting to an LMS	LMS ಗೆ ವರದಿ ಮಾಡುವುದು
@@ -3504,6 +3890,7 @@
 	Reset crop	ಕ್ರಾಪ್ ರೀಸೆಟ್ ಮಾಡಿ
 	Reset feedback layout	ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಔಟ್ ರೀಸೆಟ್ ಮಾಡಿ
 	Reset layout	ಲೇಔಟ್ ರೀಸೆಟ್ ಮಾಡಿ
+	Reset object states	ಆಬ್ಜೆಕ್ಟ್ ಸ್ಟೇಟ್‌ಗಳನ್ನು ಮರುಹೊಂದಿಸಿ
 	Reset overrides	ಬದಲಾವಣೆಗಳನ್ನು ರೀಸೆಟ್ ಮಾಡಿ
 	Reset question layout	ಪ್ರಶ್ನೆ ಲೇಔಟ್ ರೀಸೆಟ್ ಮಾಡಿ
 	Reset shape	ಆಕಾರ ರೀಸೆಟ್ ಮಾಡಿ
@@ -3513,6 +3900,7 @@
 	Reset the default shape.	ಡೀಫಾಲ್ಟ್ ಆಕಾರ ರೀಸೆಟ್ ಮಾಡಿ.
 	Reset the slide canvas zoom to 100%.	ಸ್ಲೈಡ್ ಕ್ಯಾನ್ವಾಸ್ ಝೂಮ್ ಅನ್ನು 100% ಗೆ ರೀಸೆಟ್ ಮಾಡಿ.
 	Reset the theme colours, fonts and player bar to the defaults?	ಥೀಮ್ ಬಣ್ಣಗಳು, ಫಾಂಟ್‌ಗಳು ಮತ್ತು ಪ್ಲೇಯರ್ ಬಾರ್ ಅನ್ನು ಡೀಫಾಲ್ಟ್‌ಗೆ ರೀಸೆಟ್ ಮಾಡಬೇಕೇ?
+	Reset the whole copy	ಇಡೀ ಕಾಪಿಯನ್ನು ಮರುಹೊಂದಿಸಿ
 	Reset theme	ಥೀಮ್ ರೀಸೆಟ್ ಮಾಡಿ
 	Reset this layout first	ಮೊದಲು ಈ ಲೇಔಟ್ ರೀಸೆಟ್ ಮಾಡಿ
 	Reset timer	ಟೈಮರ್ ರೀಸೆಟ್ ಮಾಡಿ
@@ -3553,6 +3941,7 @@
 	Resume timeline	ಟೈಮ್‌ಲೈನ್ ಮುಂದುವರಿಸಿ
 	Resume timeline of layer {layer}	{layer} ಲೇಯರ್‌ನ ಟೈಮ್‌ಲೈನ್ ಮುಂದುವರಿಸಿ
 	Resume where it left off	ನಿಲ್ಲಿಸಿದಲ್ಲಿಂದ ಮುಂದುವರಿಸಿ
+	Resume where they left off	ಬಿಟ್ಟಲ್ಲಿಂದ ಮುಂದುವರಿಸಿ
 	Resume {timeline}	{timeline} ಮುಂದುವರಿಸಿ
 	Resumed on slide {restored_slide} with matching variables and answers.	ಹೊಂದಿಕೆಯಾಗುವ ವೇರಿಯಬಲ್‌ಗಳು ಮತ್ತು ಉತ್ತರಗಳೊಂದಿಗೆ {restored_slide} ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಮತ್ತೆ ಶುರುವಾಯಿತು.
 	Resumed on the same slide with answers and variables restored.	ಅದೇ ಸ್ಲೈಡ್‌ನಿಂದ ಉತ್ತರ ಮತ್ತು ವೇರಿಯಬಲ್‌ಗಳ ಸಹಿತ ಮುಂದುವರಿದಿದೆ.
@@ -3566,6 +3955,7 @@
 	Reveal Effects	ರಿವೀಲ್ ಎಫೆಕ್ಟ್‌ಗಳು
 	Reveal grid	ತೆರೆದು ತೋರಿಸುವ ಗ್ರಿಡ್
 	Reverse	ಹಿಮ್ಮುಖ
+	Review	ಪರಿಶೀಲನೆ
 	Review before inserting	ಸೇರಿಸುವ ಮುನ್ನ ಪರಿಶೀಲಿಸಿ
 	Review bullet points (one per line)	ಬುಲೆಟ್ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ (ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು)
 	Review comments from one or more CSV files.	ಒಂದು ಅಥವಾ ಹೆಚ್ಚು CSV ಫೈಲ್‌ಗಳಿಂದ ರಿವ್ಯೂ ಕಾಮೆಂಟ್‌ಗಳು.
@@ -3606,7 +3996,10 @@
 	Round diagonal	ಓರೆ ದುಂಡಾದ ಮೂಲೆ
 	Round same side	ಒಂದೇ ಬದಿ ದುಂಡಾದ ಮೂಲೆ
 	Round single corner	ಒಂದು ದುಂಡಾದ ಮೂಲೆ
+	Round to decimals	ದಶಮಾಂಶಗಳಿಗೆ ರೌಂಡ್ ಮಾಡಿ
 	Round {round}	ಸುತ್ತು {round}
+	Round {variable} to a whole number	{variable} ಅನ್ನು ಪೂರ್ಣ ಸಂಖ್ಯೆಗೆ ರೌಂಡ್ ಮಾಡಿ
+	Round {variable} to {value} decimals	{variable} ಅನ್ನು {value} ದಶಮಾಂಶಗಳಿಗೆ ರೌಂಡ್ ಮಾಡಿ
 	Rounded	ದುಂಡಗಿನ
 	Rounded Rectangle	ದುಂಡಾದ ಮೂಲೆಯ ಆಯತ
 	Rounded Square	ದುಂಡು ಮೂಲೆಯ ಚೌಕ
@@ -3639,6 +4032,8 @@
 	SVG files on “{name}” with scripts or outside links	ಸ್ಕ್ರಿಪ್ಟ್ ಅಥವಾ ಹೊರಗಿನ ಲಿಂಕ್ ಇರುವ “{name}” ನ SVG ಫೈಲ್‌ಗಳು
 	Same as normal	ಸಾಮಾನ್ಯ ಸ್ಟೇಟ್‌ನಂತೆಯೇ
 	Same as text	ಟೆಕ್ಸ್ಟ್‌ನಂತೆಯೇ
+	Same as the component	ಕಾಂಪೊನೆಂಟ್‌ನಂತೆಯೇ
+	Same as the main language	ಮುಖ್ಯ ಭಾಷೆಯಂತೆಯೇ
 	Same size	ಒಂದೇ ಗಾತ್ರ
 	Sample author	ಮಾದರಿ ಲೇಖಕರು
 	Sample closed caption text	ಮಾದರಿ ಕ್ಲೋಸ್ಡ್ ಕ್ಯಾಪ್ಶನ್ ಟೆಕ್ಸ್ಟ್
@@ -3662,12 +4057,17 @@
 	Save as…	ಹೀಗೆ ಉಳಿಸಿ…
 	Save captions as a WebVTT or SRT file.	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು WebVTT ಅಥವಾ SRT ಫೈಲ್ ಆಗಿ ಉಳಿಸಿ.
 	Save changes to {name}?	{name} ನ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಬೇಕೇ?
+	Save component	ಕಾಂಪೊನೆಂಟ್ ಉಳಿಸಿ
 	Save embedded fonts to project	ಸೇರಿಸಿರುವ ಫಾಂಟ್‌ಗಳನ್ನು ಪ್ರಾಜೆಕ್ಟ್‌ಗೆ ಉಳಿಸಿ
 	Save failed: the save stopped unexpectedly.	ಉಳಿಸಲು ಆಗಲಿಲ್ಲ: ಉಳಿಸುವುದು ಅನಿರೀಕ್ಷಿತವಾಗಿ ನಿಂತಿತು.
+	Save it as a picture in the source file, then insert the picture.	ಮೂಲ ಫೈಲ್‌ನಲ್ಲಿ ಅದನ್ನು ಚಿತ್ರವಾಗಿ ಉಳಿಸಿ, ನಂತರ ಚಿತ್ರ ಸೇರಿಸಿ.
 	Save report…	ರಿಪೋರ್ಟ್ ಉಳಿಸಿ…
 	Save the audio file to your computer.	ಆಡಿಯೊ ಫೈಲ್ ನಿಮ್ಮ ಕಂಪ್ಯೂಟರ್‌ಗೆ ಉಳಿಸಿ.
 	Save the course first to start its history.	ಹಿಸ್ಟರಿ ಶುರು ಮಾಡಲು ಮೊದಲು ಕೋರ್ಸ್ ಉಳಿಸಿ.
+	Save the picture as PNG or JPEG, then insert it.	ಚಿತ್ರವನ್ನು PNG ಅಥವಾ JPEG ಆಗಿ ಉಳಿಸಿ, ನಂತರ ಸೇರಿಸಿ.
 	Save the picture file to your computer.	ಚಿತ್ರ ಫೈಲ್ ನಿಮ್ಮ ಕಂಪ್ಯೂಟರ್‌ಗೆ ಉಳಿಸಿ.
+	Save the selected objects to use again, and place copies that follow the original.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಮತ್ತೆ ಬಳಸಲು ಉಳಿಸಿ, ಮೂಲವನ್ನು ಅನುಸರಿಸುವ ಕಾಪಿಗಳನ್ನು ಇರಿಸಿ.
+	Save the selection as a component	ಆಯ್ಕೆಯನ್ನು ಕಾಂಪೊನೆಂಟ್ ಆಗಿ ಉಳಿಸಿ
 	Save the video file to your computer.	ವೀಡಿಯೊ ಫೈಲ್ ನಿಮ್ಮ ಕಂಪ್ಯೂಟರ್‌ಗೆ ಉಳಿಸಿ.
 	Save theme as pack	ಥೀಮ್ ಅನ್ನು ಪ್ಯಾಕ್ ಆಗಿ ಉಳಿಸಿ
 	Save theme as pack…	ಥೀಮ್ ಅನ್ನು ಪ್ಯಾಕ್ ಆಗಿ ಉಳಿಸಿ…
@@ -3685,6 +4085,7 @@
 	Saved template from your shared library.	ನಿಮ್ಮ ಹಂಚಿಕೊಂಡ ಲೈಬ್ರರಿಯಲ್ಲಿ ಉಳಿಸಿದ ಟೆಂಪ್ಲೇಟ್.
 	Saved {path}	{path} ಉಳಿಸಲಾಗಿದೆ
 	Saved “{title}” to My library.	“{title}” ಅನ್ನು ನನ್ನ ಲೈಬ್ರರಿಯಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.
+	Saves the progress, then the page replaces the course. In an LMS it opens in the frame of the course; some sites refuse that.	ಪ್ರಗತಿ ಉಳಿಸುತ್ತದೆ, ನಂತರ ಕೋರ್ಸ್ ಜಾಗದಲ್ಲಿ ಪುಟ ಬರುತ್ತದೆ. LMS ನಲ್ಲಿ ಅದು ಕೋರ್ಸ್‌ನ ಫ್ರೇಮ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ; ಕೆಲವು ಸೈಟ್‌ಗಳು ಅದನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ.
 	Saving and versions	ಸೇವ್ ಮತ್ತು ವರ್ಷನ್‌ಗಳು
 	Saving files is desktop-only in this version	ಈ ವರ್ಷನ್‌ನಲ್ಲಿ ಫೈಲ್ ಉಳಿಸುವುದು ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯ
 	Saving video…	ವೀಡಿಯೊ ಉಳಿಸಲಾಗುತ್ತಿದೆ…
@@ -3708,12 +4109,15 @@
 	Score	ಸ್ಕೋರ್
 	Scoring	ಸ್ಕೋರಿಂಗ್
 	Scoring and attempts	ಸ್ಕೋರಿಂಗ್ ಮತ್ತು ಪ್ರಯತ್ನಗಳು
+	Screen	ಸ್ಕ್ರೀನ್
+	Screen readers do not read hover and pressed looks.	ಹೋವರ್ ಮತ್ತು ಒತ್ತಿದ ನೋಟಗಳನ್ನು ಸ್ಕ್ರೀನ್ ರೀಡರ್‌ಗಳು ಓದುವುದಿಲ್ಲ.
 	Screen-reader label	ಸ್ಕ್ರೀನ್ ರೀಡರ್ ಲೇಬಲ್
 	Screenshot	ಸ್ಕ್ರೀನ್‌ಶಾಟ್
 	Scribble	ಸ್ಕ್ರಿಬಲ್
 	Script alignment	ಸ್ಕ್ರಿಪ್ಟ್ ಅಲೈನ್‌ಮೆಂಟ್
 	Scroll tabs left	ಟ್ಯಾಬ್‌ಗಳನ್ನು ಎಡಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ
 	Scroll tabs right	ಟ್ಯಾಬ್‌ಗಳನ್ನು ಬಲಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ
+	Scroll text on overflow	ತುಂಬಿ ಹರಿದರೆ ಟೆಕ್ಸ್ಟ್ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ
 	Scrollbar	ಸ್ಕ್ರಾಲ್‌ಬಾರ್
 	Scrolling Panel	ಸ್ಕ್ರಾಲ್ ಪ್ಯಾನೆಲ್
 	Scrolling panel	ಸ್ಕ್ರಾಲ್ ಆಗುವ ಪ್ಯಾನೆಲ್
@@ -3722,6 +4126,7 @@
 	Search commands, slides, objects…	ಕಮಾಂಡ್‌ಗಳು, ಸ್ಲೈಡ್‌ಗಳು, ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಹುಡುಕಿ…
 	Search comments	ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಹುಡುಕಿ
 	Search effects	ಎಫೆಕ್ಟ್‌ಗಳನ್ನು ಹುಡುಕಿ
+	Search field	ಹುಡುಕಾಟ ಫೀಲ್ಡ್
 	Search fonts	ಫಾಂಟ್‌ಗಳನ್ನು ಹುಡುಕಿ
 	Search icons	ಐಕಾನ್‌ಗಳನ್ನು ಹುಡುಕಿ
 	Search icons by name	ಹೆಸರಿನಿಂದ ಐಕಾನ್‌ಗಳನ್ನು ಹುಡುಕಿ
@@ -3746,8 +4151,10 @@
 	Select a button to give it a border	ಬಾರ್ಡರ್ ಕೊಡಲು ಒಂದು ಬಟನ್ ಆಯ್ಕೆಮಾಡಿ
 	Select a cell in a table with at least two columns	ಕನಿಷ್ಠ ಎರಡು ಕಾಲಮ್‌ಗಳ ಟೇಬಲ್‌ನಲ್ಲಿ ಸೆಲ್ ಆಯ್ಕೆಮಾಡಿ
 	Select a cell in a table with at least two rows	ಕನಿಷ್ಠ ಎರಡು ಸಾಲುಗಳ ಟೇಬಲ್‌ನಲ್ಲಿ ಸೆಲ್ ಆಯ್ಕೆಮಾಡಿ
+	Select a chart to change its data and look	ಚಾರ್ಟ್‌ನ ಡೇಟಾ ಮತ್ತು ನೋಟ ಬದಲಿಸಲು ಅದನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Select a clip first	ಮೊದಲು ಒಂದು ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ
 	Select a clip on this timeline first	ಮೊದಲು ಈ ಟೈಮ್‌ಲೈನ್‌ನ ಒಂದು ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ
+	Select a copy of a component to see what it follows	ಕಾಂಪೊನೆಂಟ್ ಕಾಪಿ ಏನನ್ನು ಅನುಸರಿಸುತ್ತದೆ ಎಂದು ನೋಡಲು ಅದನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Select a draw slide to change its bank and count	ಬ್ಯಾಂಕ್ ಮತ್ತು ಸಂಖ್ಯೆ ಬದಲಿಸಲು ಒಂದು ಡ್ರಾ ಸ್ಲೈಡ್ ಆಯ್ಕೆಮಾಡಿ
 	Select a file to replace	ರಿಪ್ಲೇಸ್ ಮಾಡಲು ಒಂದು ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ
 	Select a file to save	ಉಳಿಸಲು ಒಂದು ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ
@@ -3829,10 +4236,12 @@
 	Select at least one slide or question to insert	ಸೇರಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಸ್ಲೈಡ್ ಅಥವಾ ಪ್ರಶ್ನೆ ಆಯ್ಕೆಮಾಡಿ
 	Select at least three objects	ಕನಿಷ್ಠ ಮೂರು ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Select at least two objects	ಕನಿಷ್ಠ ಎರಡು ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
+	Select every trigger in the list	ಪಟ್ಟಿಯ ಪ್ರತಿ ಟ್ರಿಗರ್ ಆಯ್ಕೆಮಾಡಿ
 	Select media {name}	ಮೀಡಿಯಾ {name} ಆಯ್ಕೆಮಾಡಿ
 	Select one audio clip that has its file	ಫೈಲ್ ಇರುವ ಒಂದು ಆಡಿಯೊ ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ
 	Select one button	ಒಂದು ಬಟನ್ ಆಯ್ಕೆಮಾಡಿ
 	Select one button with an icon	ಐಕಾನ್ ಇರುವ ಒಂದು ಬಟನ್ ಆಯ್ಕೆಮಾಡಿ
+	Select one chart	ಒಂದು ಚಾರ್ಟ್ ಆಯ್ಕೆಮಾಡಿ
 	Select one clip	ಒಂದು ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ
 	Select one freeform shape	ಒಂದು ಫ್ರೀಫಾರ್ಮ್ ಆಕಾರ ಆಯ್ಕೆಮಾಡಿ
 	Select one icon	ಒಂದು ಐಕಾನ್ ಆಯ್ಕೆಮಾಡಿ
@@ -3857,7 +4266,10 @@
 	Select path	ಪಾಥ್ ಆಯ್ಕೆಮಾಡಿ
 	Select something first	ಮೊದಲು ಏನನ್ನಾದರೂ ಆಯ್ಕೆಮಾಡಿ
 	Select text or a text object first	ಮೊದಲು ಟೆಕ್ಸ್ಟ್ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಆಬ್ಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ
+	Select the objects on the slide first	ಮೊದಲು ಸ್ಲೈಡ್‌ನ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Select the objects to light up first	ಮೊದಲು ಹೈಲೈಟ್ ಮಾಡಬೇಕಾದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
+	Select this trigger	ಈ ಟ್ರಿಗರ್ ಆಯ್ಕೆಮಾಡಿ
+	Select triggers first	ಮೊದಲು ಟ್ರಿಗರ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Select two or more cells first	ಮೊದಲು ಎರಡು ಅಥವಾ ಹೆಚ್ಚು ಸೆಲ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Select two or more slides to preview them	ಪ್ರಿವ್ಯೂ ಮಾಡಲು ಎರಡು ಅಥವಾ ಹೆಚ್ಚು ಸ್ಲೈಡ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ
 	Selected	ಆಯ್ಕೆಯಾದ
@@ -3875,9 +4287,11 @@
 	Sends results to a Learning Record Store.	ಫಲಿತಾಂಶಗಳನ್ನು Learning Record Store ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
 	Sentence	ವಾಕ್ಯ
 	Sentence case	ವಾಕ್ಯದ ರೂಪ
+	Separate file (.srt)	ಪ್ರತ್ಯೇಕ ಫೈಲ್ (.srt)
 	Sepia	ಸೆಪಿಯಾ
 	Sequence	ಅನುಕ್ರಮ
 	Sequential access	ಕ್ರಮಬದ್ಧ ಆಕ್ಸೆಸ್
+	Series {number}	ಸರಣಿ {number}
 	Set Lottie playback	Lottie ಪ್ಲೇಬ್ಯಾಕ್ ಸೆಟ್ ಮಾಡಿ
 	Set Markers to at least {n}, or the learner can never mark every correct area.	ಮಾರ್ಕರ್‌ಗಳನ್ನು ಕನಿಷ್ಠ {n} ಗೆ ಸೆಟ್ ಮಾಡಿ, ಇಲ್ಲದಿದ್ದರೆ ಕಲಿಯುವವರು ಎಲ್ಲಾ ಸರಿ ಜಾಗಗಳನ್ನು ಗುರುತಿಸಲು ಆಗುವುದಿಲ್ಲ.
 	Set an answer picture	ಉತ್ತರದ ಚಿತ್ರ ಸೆಟ್ ಮಾಡಿ
@@ -3887,9 +4301,13 @@
 	Set as start slide	ಶುರು ಸ್ಲೈಡ್ ಆಗಿ ಸೆಟ್ ಮಾಡಿ
 	Set autofit	ಆಟೋಫಿಟ್ ಸೆಟ್ ಮಾಡಿ
 	Set background audio	ಹಿನ್ನೆಲೆ ಆಡಿಯೊ ಸೆಟ್ ಮಾಡಿ
+	Set blend mode and backdrop blur	ಬ್ಲೆಂಡ್ ಮೋಡ್ ಮತ್ತು ಹಿಂಬದಿ ಬ್ಲರ್ ಸೆಟ್ ಮಾಡಿ
 	Set button border	ಬಟನ್ ಬಾರ್ಡರ್ ಸೆಟ್ ಮಾಡಿ
 	Set captions	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set case sensitive	ದೊಡ್ಡ/ಸಣ್ಣ ಅಕ್ಷರ ವ್ಯತ್ಯಾಸ ಸೆಟ್ ಮಾಡಿ
+	Set chart data	ಚಾರ್ಟ್ ಡೇಟಾ ಸೆಟ್ ಮಾಡಿ
+	Set chart options	ಚಾರ್ಟ್ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
+	Set chart series	ಚಾರ್ಟ್ ಸರಣಿ ಸೆಟ್ ಮಾಡಿ
 	Set comment status	ಕಾಮೆಂಟ್ ಸ್ಟೇಟಸ್ ಸೆಟ್ ಮಾಡಿ
 	Set default shape	ಡೀಫಾಲ್ಟ್ ಆಕಾರ ಸೆಟ್ ಮಾಡಿ
 	Set drag	ಡ್ರ್ಯಾಗ್ ಸೆಟ್ ಮಾಡಿ
@@ -3897,7 +4315,9 @@
 	Set drop targets	ಡ್ರಾಪ್ ಗುರಿಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set emphasis	ಎಂಪಸಿಸ್ ಸೆಟ್ ಮಾಡಿ
 	Set feedback mode	ಫೀಡ್‌ಬ್ಯಾಕ್ ಮೋಡ್ ಸೆಟ್ ಮಾಡಿ
+	Set file for language	ಭಾಷೆಗಾಗಿ ಫೈಲ್ ಸೆಟ್ ಮಾಡಿ
 	Set fill style	ಫಿಲ್ ಸ್ಟೈಲ್ ಸೆಟ್ ಮಾಡಿ
+	Set focus	ಫೋಕಸ್ ಸೆಟ್ ಮಾಡಿ
 	Set glow	ಹೊಳಪು ಸೆಟ್ ಮಾಡಿ
 	Set header row	ಹೆಡರ್ ಸಾಲು ಸೆಟ್ ಮಾಡಿ
 	Set hotspot image	ಹಾಟ್‌ಸ್ಪಾಟ್ ಚಿತ್ರ ಸೆಟ್ ಮಾಡಿ
@@ -3910,6 +4330,7 @@
 	Set link	ಲಿಂಕ್ ಸೆಟ್ ಮಾಡಿ
 	Set marker	ಮಾರ್ಕರ್ ಸೆಟ್ ಮಾಡಿ
 	Set media options	ಮೀಡಿಯಾ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
+	Set menu options	ಮೆನು ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set object panel	ಆಬ್ಜೆಕ್ಟ್ ಪ್ಯಾನೆಲ್ ಸೆಟ್ ಮಾಡಿ
 	Set opacity	ಒಪ್ಯಾಸಿಟಿ ಸೆಟ್ ಮಾಡಿ
 	Set outline corners	ಔಟ್‌ಲೈನ್ ಮೂಲೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
@@ -3920,6 +4341,7 @@
 	Set progress meter	ಪ್ರೋಗ್ರೆಸ್ ಮೀಟರ್ ಸೆಟ್ ಮಾಡಿ
 	Set question	ಪ್ರಶ್ನೆ ಸೆಟ್ ಮಾಡಿ
 	Set question kind	ಪ್ರಶ್ನೆಯ ಪ್ರಕಾರ ಸೆಟ್ ಮಾಡಿ
+	Set question options	ಪ್ರಶ್ನೆ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set scrolling panel	ಸ್ಕ್ರಾಲ್ ಪ್ಯಾನೆಲ್ ಸೆಟ್ ಮಾಡಿ
 	Set selection group	ಆಯ್ಕೆ ಗುಂಪು ಸೆಟ್ ಮಾಡಿ
 	Set shadow	ನೆರಳು ಸೆಟ್ ಮಾಡಿ
@@ -3931,6 +4353,7 @@
 	Set table style options	ಟೇಬಲ್ ಸ್ಟೈಲ್ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set text	ಟೆಕ್ಸ್ಟ್ ಸೆಟ್ ಮಾಡಿ
 	Set text box fill	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಫಿಲ್ ಸೆಟ್ ಮಾಡಿ
+	Set text by list level	ಪಟ್ಟಿ ಹಂತದ ಪ್ರಕಾರ ಟೆಕ್ಸ್ಟ್ ಸೆಟ್ ಮಾಡಿ
 	Set the background audio that plays across the course.	ಇಡೀ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುವ ಹಿನ್ನೆಲೆ ಆಡಿಯೊ ಹೊಂದಿಸಿ.
 	Set the background fill colour of the selected button.	ಆಯ್ಕೆಮಾಡಿದ ಬಟನ್‌ನ ಹಿನ್ನೆಲೆ ಫಿಲ್ ಬಣ್ಣ ಸೆಟ್ ಮಾಡಿ.
 	Set the background highlight colour behind the selected text.	ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್ ಹಿಂದಿನ ಹೈಲೈಟ್ ಬಣ್ಣ ಸೆಟ್ ಮಾಡಿ.
@@ -3940,6 +4363,7 @@
 	Set the duration of the entrance animation in seconds.	ಪ್ರವೇಶ ಅನಿಮೇಷನ್‌ನ ಅವಧಿಯನ್ನು ಸೆಕೆಂಡ್‌ಗಳಲ್ಲಿ ಸೆಟ್ ಮಾಡಿ.
 	Set the duration of the exit animation in seconds.	ನಿರ್ಗಮನ ಅನಿಮೇಷನ್‌ನ ಅವಧಿಯನ್ನು ಸೆಕೆಂಡ್‌ಗಳಲ್ಲಿ ಸೆಟ್ ಮಾಡಿ.
 	Set the extra space around each spotlight cutout in pixels.	ಪ್ರತಿ ಸ್ಪಾಟ್‌ಲೈಟ್ ಕತ್ತರಿಸಿದ ಜಾಗದ ಸುತ್ತಲಿನ ಹೆಚ್ಚುವರಿ ಜಾಗವನ್ನು ಪಿಕ್ಸೆಲ್‌ಗಳಲ್ಲಿ ಸೆಟ್ ಮಾಡಿ.
+	Set the focus to {object}	ಫೋಕಸ್ ಅನ್ನು {object} ಗೆ ಸೆಟ್ ಮಾಡಿ
 	Set the height of the selected icon in pixels.	ಆಯ್ಕೆಮಾಡಿದ ಐಕಾನ್‌ನ ಎತ್ತರವನ್ನು ಪಿಕ್ಸೆಲ್‌ಗಳಲ್ಲಿ ಸೆಟ್ ಮಾಡಿ.
 	Set the height of the selected object in pixels.	ಆಯ್ಕೆಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ನ ಎತ್ತರವನ್ನು ಪಿಕ್ಸೆಲ್‌ಗಳಲ್ಲಿ ಸೆಟ್ ಮಾಡಿ.
 	Set the height of the selected picture in pixels.	ಆಯ್ಕೆಮಾಡಿದ ಚಿತ್ರದ ಎತ್ತರವನ್ನು ಪಿಕ್ಸೆಲ್‌ಗಳಲ್ಲಿ ಸೆಟ್ ಮಾಡಿ.
@@ -3975,6 +4399,7 @@
 	Set up by hand	ಕೈಯಾರೆ ಸೆಟಪ್ ಮಾಡಿ
 	Set up the player around the course.	ಕೋರ್ಸ್ ಸುತ್ತಲಿನ ಪ್ಲೇಯರ್ ಹೊಂದಿಸಿ.
 	Set variable	ವೇರಿಯಬಲ್ ಸೆಟ್ ಮಾಡಿ
+	Set variable start options	ವೇರಿಯಬಲ್ ಆರಂಭ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set variable value	ವೇರಿಯಬಲ್ ಮೌಲ್ಯ ಸೆಟ್ ಮಾಡಿ
 	Set web source	ವೆಬ್ ಮೂಲ ಸೆಟ್ ಮಾಡಿ
 	Set web trust	ವೆಬ್ ಟ್ರಸ್ಟ್ ಸೆಟ್ ಮಾಡಿ
@@ -3987,6 +4412,9 @@
 	Set {variable} - {value}	{variable} ನಿಂದ {value} ಕಳೆಯಿರಿ
 	Set {variable} / {value}	{variable} ಅನ್ನು {value} ರಿಂದ ಭಾಗಿಸಿ
 	Set {variable} = {value}	{variable} ಮೌಲ್ಯವನ್ನು {value} ಆಗಿ ಸೆಟ್ ಮಾಡಿ
+	Set {variable} to its remainder after dividing by {value}	{variable} ಅನ್ನು {value} ರಿಂದ ಭಾಗಿಸಿದ ಶೇಷಕ್ಕೆ ಸೆಟ್ ಮಾಡಿ
+	Set {variable} to the larger of itself and {value}	{variable} ಅನ್ನು ಅದು ಮತ್ತು {value} ಗಳಲ್ಲಿ ದೊಡ್ಡದಕ್ಕೆ ಸೆಟ್ ಮಾಡಿ
+	Set {variable} to the smaller of itself and {value}	{variable} ಅನ್ನು ಅದು ಮತ್ತು {value} ಗಳಲ್ಲಿ ಚಿಕ್ಕದಕ್ಕೆ ಸೆಟ್ ಮಾಡಿ
 	Sets the ground around the slide, the menu and matching bar colours.	ಸ್ಲೈಡ್ ಸುತ್ತಲಿನ ಹಿನ್ನೆಲೆ, ಮೆನು ಮತ್ತು ಅದಕ್ಕೆ ಹೊಂದುವ ಬಾರ್ ಬಣ್ಣಗಳನ್ನು ಸೆಟ್ ಮಾಡುತ್ತದೆ.
 	Settings	ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 	Settings for all of them…	ಎಲ್ಲದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳು…
@@ -3996,6 +4424,7 @@
 	Shading	ಶೇಡಿಂಗ್
 	Shadow	ನೆರಳು
 	Shadow and glow around the picture.	ಚಿತ್ರದ ಸುತ್ತ ನೆರಳು ಮತ್ತು ಹೊಳಪು.
+	Shadow {n}	ನೆರಳು {n}
 	Shake	ಅಲುಗಾಟ
 	Shakes sideways, for a wrong answer	ತಪ್ಪು ಉತ್ತರಕ್ಕೆ ಅಕ್ಕಪಕ್ಕ ಅಲುಗಾಡುತ್ತದೆ
 	Shallow	ಕಡಿಮೆ ಆಳ
@@ -4027,6 +4456,7 @@
 	Show Until End	ಕೊನೆಯವರೆಗೆ ತೋರಿಸಿ
 	Show Video	ವೀಡಿಯೊ ತೋರಿಸಿ
 	Show a picture with this answer	ಈ ಉತ್ತರದ ಜೊತೆ ಚಿತ್ರ ತೋರಿಸಿ
+	Show a radio button or check mark on each answer	ಪ್ರತಿ ಉತ್ತರದ ಮೇಲೆ ರೇಡಿಯೋ ಬಟನ್ ಅಥವಾ ಚೆಕ್ ಮಾರ್ಕ್ ತೋರಿಸಿ
 	Show all ({n})	ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ ({n})
 	Show all hidden objects	ಮರೆಮಾಡಿದ ಎಲ್ಲಾ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ತೋರಿಸಿ
 	Show all hidden objects on this slide	ಈ ಸ್ಲೈಡ್‌ನ ಮರೆಯಾದ ಎಲ್ಲಾ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ತೋರಿಸಿ
@@ -4039,11 +4469,16 @@
 	Show guides	ಗೈಡ್‌ಗಳನ್ನು ತೋರಿಸಿ
 	Show here	ಇಲ್ಲೇ ತೋರಿಸಿ
 	Show in Media Library…	ಮೀಡಿಯಾ ಲೈಬ್ರರಿಯಲ್ಲಿ ತೋರಿಸಿ…
+	Show in answer review	ಉತ್ತರ ಪರಿಶೀಲನೆಯಲ್ಲಿ ತೋರಿಸಿ
 	Show in folder	ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ತೋರಿಸಿ
 	Show in new window	ಹೊಸ ವಿಂಡೋದಲ್ಲಿ ತೋರಿಸಿ
 	Show layer	ಲೇಯರ್ ತೋರಿಸಿ
 	Show layer {layer}	{layer} ಲೇಯರ್ ತೋರಿಸಿ
+	Show layer {layer} and hide the other layers	{layer} ಲೇಯರ್ ತೋರಿಸಿ, ಇತರ ಲೇಯರ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ
+	Show layer {layer} and keep the other layers	{layer} ಲೇಯರ್ ತೋರಿಸಿ, ಇತರ ಲೇಯರ್‌ಗಳನ್ನು ಉಳಿಸಿ
 	Show objects off the slide	ಸ್ಲೈಡ್ ಹೊರಗಿನ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ತೋರಿಸಿ
+	Show on the canvas	ಕ್ಯಾನ್ವಾಸ್‌ನಲ್ಲಿ ತೋರಿಸಿ
+	Show only the wrong answers	ತಪ್ಪು ಉತ್ತರಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ
 	Show only those needing attention	ಗಮನ ಬೇಕಾದವುಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ
 	Show or hide draggable alignment guides.	ಎಳೆಯಬಹುದಾದ ಅಲೈನ್‌ಮೆಂಟ್ ಗೈಡ್‌ಗಳನ್ನು ತೋರಿಸಿ ಅಥವಾ ಮರೆಮಾಡಿ.
 	Show or hide jump and link flow arrows in the Scenes panel.	ಸೀನ್‌ಗಳ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ಜಂಪ್ ಮತ್ತು ಲಿಂಕ್ ಬಾಣಗಳನ್ನು ತೋರಿಸಿ ಅಥವಾ ಮರೆಮಾಡಿ.
@@ -4062,13 +4497,16 @@
 	Show scrollbar	ಸ್ಕ್ರಾಲ್‌ಬಾರ್ ತೋರಿಸಿ
 	Show slide {slide} in a lightbox	{slide} ಸ್ಲೈಡ್ ಅನ್ನು ಲೈಟ್‌ಬಾಕ್ಸ್‌ನಲ್ಲಿ ತೋರಿಸಿ
 	Show the choices in a new order each time.	ಪ್ರತಿ ಸಲ ಆಯ್ಕೆಗಳನ್ನು ಹೊಸ ಕ್ರಮದಲ್ಲಿ ತೋರಿಸಿ.
+	Show the correct answers	ಸರಿಯಾದ ಉತ್ತರಗಳನ್ನು ತೋರಿಸಿ
 	Show the player bar	ಪ್ಲೇಯರ್ ಬಾರ್ ತೋರಿಸಿ
+	Show the slide in the source file, then import it again.	ಮೂಲ ಫೈಲ್‌ನಲ್ಲಿ ಸ್ಲೈಡ್ ತೋರುವಂತೆ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಇಂಪೋರ್ಟ್ ಮಾಡಿ.
 	Show value	ಮೌಲ್ಯ ತೋರಿಸಿ
 	Show warnings	ಎಚ್ಚರಿಕೆಗಳನ್ನು ತೋರಿಸಿ
 	Show while this layer shows	ಈ ಲೇಯರ್ ಕಾಣುವಾಗ ತೋರಿಸಿ
 	Showing properties for the focused slide.	ಫೋಕಸ್‌ನಲ್ಲಿರುವ ಸ್ಲೈಡ್‌ನ ಪ್ರಾಪರ್ಟೀಸ್ ತೋರಿಸಲಾಗುತ್ತಿದೆ.
 	Showing the first {max} matches.	ಮೊದಲ {max} ಹೊಂದಿಕೆಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.
 	Showing {shown} of {total} comments	{total} ಕಾಮೆಂಟ್‌ಗಳಲ್ಲಿ {shown} ತೋರಿಸಲಾಗುತ್ತಿದೆ
+	Showing {shown} of {total} rows. Use the filter to see the others.	{total} ಸಾಲುಗಳಲ್ಲಿ {shown} ತೋರಿಸಲಾಗುತ್ತಿದೆ. ಉಳಿದವನ್ನು ನೋಡಲು ಫಿಲ್ಟರ್ ಬಳಸಿ.
 	Shown behind the Play button before the published course starts.	ಪಬ್ಲಿಷ್ ಮಾಡಿದ ಕೋರ್ಸ್ ಶುರುವಾಗುವ ಮೊದಲು ಪ್ಲೇ ಬಟನ್ ಹಿಂದೆ ತೋರಿಸಲಾಗುತ್ತದೆ.
 	Shows a style, font or theme on the slide while the pointer is over it.	ಪಾಯಿಂಟರ್ ಮೇಲೆ ಇರುವಾಗ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಸ್ಟೈಲ್, ಫಾಂಟ್ ಅಥವಾ ಥೀಮ್ ತೋರಿಸುತ್ತದೆ.
 	Shows where the slide's timeline is.	ಸ್ಲೈಡ್‌ನ ಟೈಮ್‌ಲೈನ್ ಎಲ್ಲಿಗೆ ಬಂದಿದೆ ಎಂದು ತೋರಿಸುತ್ತದೆ.
@@ -4079,6 +4517,7 @@
 	Shuffle Answers	ಉತ್ತರಗಳನ್ನು ಕಲಸಿ
 	Shuffle choices	ಆಯ್ಕೆಗಳನ್ನು ಕಲಸಿ
 	Shuffled each attempt	ಪ್ರತಿ ಪ್ರಯತ್ನದಲ್ಲಿ ಕಲಸಲಾಗುತ್ತದೆ
+	Side menu at the right	ಬಲಭಾಗದಲ್ಲಿ ಬದಿ ಮೆನು
 	Side title	ಬದಿಯ ಶೀರ್ಷಿಕೆ
 	Signal	Signal
 	Simpler	ಇನ್ನಷ್ಟು ಸರಳವಾಗಿ
@@ -4097,11 +4536,13 @@
 	Skipped {n} images that changed or no longer exist.	ಬದಲಾದ ಅಥವಾ ಈಗ ಇಲ್ಲದ {n} ಚಿತ್ರಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ ({max} ಸ್ಟೇಟ್‌ಗಳ ಮಿತಿ ತಲುಪಿದೆ).
 	Slate	ಸ್ಲೇಟ್
+	Slices of the first series, to show parts of a whole.	ಒಟ್ಟಾರೆಯ ಭಾಗಗಳನ್ನು ತೋರಿಸುವ, ಮೊದಲ ಸರಣಿಯ ತುಂಡುಗಳು.
 	Slide	ಸ್ಲೈಡ್
 	Slide Base	ಸ್ಲೈಡ್ ಬೇಸ್
 	Slide Layer	ಸ್ಲೈಡ್ ಲೇಯರ್
 	Slide Layers	ಸ್ಲೈಡ್ ಲೇಯರ್‌ಗಳು
 	Slide Master	ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್
+	Slide Master: {title}	ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್: {title}
 	Slide Number	ಸ್ಲೈಡ್ ಸಂಖ್ಯೆ
 	Slide Size	ಸ್ಲೈಡ್ ಗಾತ್ರ
 	Slide View	ಸ್ಲೈಡ್ ನೋಟ
@@ -4114,6 +4555,7 @@
 	Slide duration	ಸ್ಲೈಡ್ ಅವಧಿ
 	Slide is already at the bottom of this scene	ಸ್ಲೈಡ್ ಈಗಾಗಲೇ ಈ ಸೀನ್‌ನ ಕೆಳಭಾಗದಲ್ಲಿದೆ
 	Slide is already at the top of this scene	ಸ್ಲೈಡ್ ಈಗಾಗಲೇ ಈ ಸೀನ್‌ನ ಮೇಲ್ಭಾಗದಲ್ಲಿದೆ
+	Slide is left	ಸ್ಲೈಡ್‌ನಿಂದ ಹೊರಟಾಗ
 	Slide lengthened to {time} to fit the sound	ಸೌಂಡ್‌ಗೆ ಹೊಂದುವಂತೆ ಸ್ಲೈಡ್ {time} ವರೆಗೆ ಉದ್ದ ಮಾಡಲಾಗಿದೆ
 	Slide lengthened to {time} to fit the video	ವೀಡಿಯೊಗೆ ಹೊಂದುವಂತೆ ಸ್ಲೈಡ್ {time} ವರೆಗೆ ಉದ್ದ ಮಾಡಲಾಗಿದೆ
 	Slide master from this course.	ಈ ಕೋರ್ಸ್‌ನ ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್.
@@ -4140,6 +4582,7 @@
 	Slide title	ಸ್ಲೈಡ್ ಶೀರ್ಷಿಕೆ
 	Slide transition	ಸ್ಲೈಡ್ ಟ್ರಾನ್ಸಿಷನ್
 	Slide {number}	ಸ್ಲೈಡ್ {number}
+	Slide {n}	ಸ್ಲೈಡ್ {n}
 	Slide {n} of {m}	{m} ರಲ್ಲಿ ಸ್ಲೈಡ್ {n}
 	Slide {n}: {name}	ಸ್ಲೈಡ್ {n}: {name}
 	Slide {slide} started.	{slide} ಸ್ಲೈಡ್ ಶುರುವಾಯಿತು.
@@ -4147,6 +4590,7 @@
 	Slide/	Slide/
 	Slide: {title}	ಸ್ಲೈಡ್: {title}
 	Slider	ಸ್ಲೈಡರ್
+	Slider is released	ಸ್ಲೈಡರ್ ಬಿಟ್ಟಾಗ
 	Sliders & Markers	ಸ್ಲೈಡರ್‌ಗಳು ಮತ್ತು ಮಾರ್ಕರ್‌ಗಳು
 	Slides	ಸ್ಲೈಡ್‌ಗಳು
 	Slides can't be pasted as text	ಸ್ಲೈಡ್‌ಗಳನ್ನು ಟೆಕ್ಸ್ಟ್ ಆಗಿ ಪೇಸ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ
@@ -4157,11 +4601,13 @@
 	Slides from outline…	ಔಟ್‌ಲೈನ್‌ನಿಂದ ಸ್ಲೈಡ್‌ಗಳು…
 	Slides in the menu	ಮೆನುವಿನಲ್ಲಿರುವ ಸ್ಲೈಡ್‌ಗಳು
 	Slides panel	ಸ್ಲೈಡ್‌ಗಳ ಪ್ಯಾನೆಲ್
+	Slides that are not in the menu: {n}	ಮೆನುವಿನಲ್ಲಿ ಇಲ್ಲದ ಸ್ಲೈಡ್‌ಗಳು: {n}
 	Slides viewed	ನೋಡಿದ ಸ್ಲೈಡ್‌ಗಳು
 	Small caps	ಸಣ್ಣ ದೊಡ್ಡಕ್ಷರ
 	Small changes to the course's theme.	ಕೋರ್ಸ್ ಥೀಮ್‌ಗೆ ಸಣ್ಣ ಬದಲಾವಣೆಗಳು.
 	Small download; rough word times that the helper then sharpens.	ಚಿಕ್ಕ ಡೌನ್‌ಲೋಡ್; ಅಂದಾಜು ಪದ-ಸಮಯ ನೀಡುತ್ತದೆ, ನಂತರ ಹೆಲ್ಪರ್ ಅದನ್ನು ನಿಖರಗೊಳಿಸುತ್ತದೆ.
 	Small glow	ಸಣ್ಣ ಹೊಳಪು
+	Smaller of the two (min)	ಎರಡರಲ್ಲಿ ಚಿಕ್ಕದು (min)
 	Smiley face	ನಗುಮುಖ
 	Snap moved and resized objects to guides and other objects.	ಸರಿಸಿದ ಮತ್ತು ಗಾತ್ರ ಬದಲಿಸಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಗೈಡ್‌ಗಳು ಮತ್ತು ಇತರ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ ಸ್ನ್ಯಾಪ್ ಮಾಡಿ.
 	Snap moved and resized objects to the grid.	ಸರಿಸಿದ ಮತ್ತು ಗಾತ್ರ ಬದಲಿಸಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಗ್ರಿಡ್‌ಗೆ ಸ್ನ್ಯಾಪ್ ಮಾಡಿ.
@@ -4186,10 +4632,13 @@
 	Soft edge 4 px	ಮೃದು ಅಂಚು 4 px
 	Soft edge 40 px	ಮೃದು ಅಂಚು 40 px
 	Soft edge 80 px	ಮೃದು ಅಂಚು 80 px
+	Soft light	ಮೃದು ಬೆಳಕು
 	Soft-edge rectangle	ಮೃದು ಅಂಚಿನ ಆಯತ
 	Solid	ಪೂರ್ಣ ರೇಖೆ
+	Some captions would have become too long.	ಕೆಲವು ಕ್ಯಾಪ್ಶನ್‌ಗಳು ತುಂಬಾ ಉದ್ದವಾಗುತ್ತಿದ್ದವು.
 	Some invalid items were skipped ({count}):	ಕೆಲವು ಅಮಾನ್ಯ ಐಟಂಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ ({count}):
 	Some of these comments were exported from another course. They can still be added to this course: their pins follow slide ids, so a pin whose slide is not here shows as on a deleted slide.	ಇವುಗಳಲ್ಲಿ ಕೆಲವು ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಬೇರೆ ಕೋರ್ಸ್‌ನಿಂದ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಲಾಗಿದೆ. ಆದರೂ ಅವುಗಳನ್ನು ಈ ಕೋರ್ಸ್‌ಗೆ ಸೇರಿಸಬಹುದು: ಅವುಗಳ ಪಿನ್‌ಗಳು ಸ್ಲೈಡ್ ಐಡಿಗಳನ್ನು ಅನುಸರಿಸುತ್ತವೆ, ಹಾಗಾಗಿ ಇಲ್ಲಿ ಇಲ್ಲದ ಸ್ಲೈಡ್‌ನ ಪಿನ್ ಅಳಿಸಿದ ಸ್ಲೈಡ್‌ನ ಮೇಲಿರುವಂತೆ ಕಾಣುತ್ತದೆ.
+	Some text is hard to read on its background.	ಕೆಲವು ಟೆಕ್ಸ್ಟ್ ಅದರ ಹಿನ್ನೆಲೆಯ ಮೇಲೆ ಓದಲು ಕಷ್ಟವಾಗಿದೆ.
 	Some transcript captions were shortened or left out at the 100-hour caption limit.	100 ಗಂಟೆಗಳ ಕ್ಯಾಪ್ಶನ್ ಮಿತಿಯಿಂದಾಗಿ ಕೆಲವು ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಚಿಕ್ಕದು ಮಾಡಲಾಗಿದೆ ಅಥವಾ ಬಿಡಲಾಗಿದೆ.
 	Sort	ವಿಂಗಡಣೆ
 	Sort A–Z	A–Z ವಿಂಗಡಿಸಿ
@@ -4200,6 +4649,7 @@
 	Sound action button	ಧ್ವನಿ ಕ್ರಿಯೆ ಬಟನ್
 	Sounds whose channels carry the same signal become mono	ಎರಡೂ ಚಾನೆಲ್‌ಗಳಲ್ಲಿ ಒಂದೇ ಸಿಗ್ನಲ್ ಇರುವ ಸೌಂಡ್‌ಗಳು ಮೊನೊ ಆಗುತ್ತವೆ
 	Source	ಮೂಲ
+	Source document	ಮೂಲ ದಾಖಲೆ
 	Source scenes	ಮೂಲ ಸೀನ್‌ಗಳು
 	Source variable cannot be empty	ಮೂಲ ವೇರಿಯಬಲ್ ಖಾಲಿ ಇರುವಂತಿಲ್ಲ
 	Space + Drag	Space + ಎಳೆಯಿರಿ
@@ -4207,6 +4657,7 @@
 	Space before	ಮುಂಚಿನ ಅಂತರ
 	Space between the cell edges and the text.	ಸೆಲ್ ಅಂಚು ಮತ್ತು ಟೆಕ್ಸ್ಟ್ ನಡುವಿನ ಜಾಗ.
 	Spacing	ಅಂತರ
+	Speak its words again, with the same voice or another	ಅದರ ಪದಗಳನ್ನು ಅದೇ ಅಥವಾ ಬೇರೆ ಧ್ವನಿಯಲ್ಲಿ ಮತ್ತೆ ನುಡಿಸಿ
 	Special Text	ವಿಶೇಷ ಟೆಕ್ಸ್ಟ್
 	Specific slide	ನಿರ್ದಿಷ್ಟ ಸ್ಲೈಡ್
 	Specific time (ms)	ನಿರ್ದಿಷ್ಟ ಸಮಯ (ms)
@@ -4220,10 +4671,10 @@
 	Spell check unavailable: {error}	ಸ್ಪೆಲ್ ಚೆಕ್ ಲಭ್ಯವಿಲ್ಲ: {error}
 	Spelling	ಸ್ಪೆಲ್ಲಿಂಗ್
 	Spelling check complete.	ಸ್ಪೆಲ್ಲಿಂಗ್ ಪರಿಶೀಲನೆ ಮುಗಿದಿದೆ.
-	Spelling is checked in English only. This course's language is {lang}.	ಸ್ಪೆಲ್ಲಿಂಗ್ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಈ ಕೋರ್ಸ್‌ನ ಭಾಷೆ {lang}.
 	Spin	ತಿರುಗುವುದು
 	Spin & grow	ತಿರುಗಿ ದೊಡ್ಡದಾಗುವುದು
 	Spin & shrink	ತಿರುಗಿ ಚಿಕ್ಕದಾಗುವುದು
+	Spiral	ಸುರುಳಿ
 	Split	ಸ್ಪ್ಲಿಟ್
 	Split Cells	ಸೆಲ್ ಸ್ಪ್ಲಿಟ್ ಮಾಡಿ
 	Split at playhead	ಪ್ಲೇಹೆಡ್‌ನಲ್ಲಿ ಸ್ಪ್ಲಿಟ್ ಮಾಡಿ
@@ -4239,6 +4690,7 @@
 	Square	ಚೌಕ
 	Src	Src
 	Stack	ಸ್ಟ್ಯಾಕ್
+	Stacked	ಪೇರಿಸಿದ
 	Standard	ಸ್ಟ್ಯಾಂಡರ್ಡ್
 	Standard colours	ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಬಣ್ಣಗಳು
 	Standard layer	ಸಾಮಾನ್ಯ ಲೇಯರ್
@@ -4263,8 +4715,10 @@
 	Start time for {name}	{name} ನ ಶುರು ಸಮಯ
 	Start timer	ಟೈಮರ್ ಶುರು ಮಾಡಿ
 	Start timer {timer}	{timer} ಟೈಮರ್ ಶುರು ಮಾಡಿ
+	Start with the sound off	ಧ್ವನಿ ಆಫ್ ಆಗಿ ಶುರುಮಾಡಿ
 	Starting camera preview…	ಕ್ಯಾಮೆರಾ ಪ್ರಿವ್ಯೂ ಶುರುವಾಗುತ್ತಿದೆ…
 	Starting in {secs}…	{secs} ಸೆಕೆಂಡ್‌ಗಳಲ್ಲಿ ಶುರು…
+	Starts from the scenes and slides	ಸೀನ್‌ಗಳು ಮತ್ತು ಸ್ಲೈಡ್‌ಗಳಿಂದ ಶುರುವಾಗುತ್ತದೆ
 	Starts hidden	ಮರೆಯಾಗಿ ಶುರುವಾಗುತ್ತದೆ
 	Starts with a condition you edit in the Question panel.	ಪ್ರಶ್ನೆ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ನೀವು ಎಡಿಟ್ ಮಾಡುವ ಕಂಡೀಷನ್‌ನಿಂದ ಶುರುವಾಗುತ್ತದೆ.
 	State	ಸ್ಟೇಟ್
@@ -4283,11 +4737,16 @@
 	Stay at the end	ಕೊನೆಯಲ್ಲೇ ಇರಿ
 	Stay on slide	ಸ್ಲೈಡ್‌ನಲ್ಲೇ ಇರಿ
 	Step	ಮೆಟ್ಟಿಲು
+	Step {num} never ran: an earlier step left the slide, opened a lightbox or ended the course.	ಹಂತ {num} ನಡೆಯಲೇ ಇಲ್ಲ: ಹಿಂದಿನ ಹಂತವು ಸ್ಲೈಡ್ ಬಿಟ್ಟಿತು, ಲೈಟ್‌ಬಾಕ್ಸ್ ತೆರೆಯಿತು ಅಥವಾ ಕೋರ್ಸ್ ಮುಗಿಸಿತು.
+	Step {num} ran: {action}.	ಹಂತ {num} ನಡೆಯಿತು: {action}.
+	Step {num} was skipped: {detail}.	ಹಂತ {num} ಬಿಟ್ಟುಬಿಡಲಾಯಿತು: {detail}.
 	Stepped	ಮೆಟ್ಟಿಲಾಕಾರ
 	Steps	ಹಂತಗಳು
 	Steps to reproduce	ಸಮಸ್ಯೆ ಮತ್ತೆ ತರಲು ಹಂತಗಳು
 	Sticker	ಸ್ಟಿಕರ್
+	Still right	ಇನ್ನೂ ಸರಿ
 	Stop	ನಿಲ್ಲಿಸಿ
+	Stop all media	ಎಲ್ಲಾ ಮೀಡಿಯಾ ನಿಲ್ಲಿಸಿ
 	Stop media	ಮೀಡಿಯಾ ನಿಲ್ಲಿಸಿ
 	Stop media {media}	{media} ಮೀಡಿಯಾ ನಿಲ್ಲಿಸಿ
 	Stop playback	ಪ್ಲೇಬ್ಯಾಕ್ ನಿಲ್ಲಿಸಿ
@@ -4310,6 +4769,7 @@
 	Style colour	ಸ್ಟೈಲ್ ಬಣ್ಣ
 	Style text range	ಟೆಕ್ಸ್ಟ್ ಭಾಗಕ್ಕೆ ಸ್ಟೈಲ್ ಕೊಡಿ
 	Style {n}	ಸ್ಟೈಲ್ {n}
+	Submit	ಸಲ್ಲಿಸಿ
 	Submit button	ಸಲ್ಲಿಸಿ ಬಟನ್
 	Submit button on question slides	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿ ಸಲ್ಲಿಸಿ ಬಟನ್
 	Submit question	ಪ್ರಶ್ನೆ ಸಲ್ಲಿಸಿ
@@ -4377,7 +4837,9 @@
 	Tablet (Portrait)	ಟ್ಯಾಬ್ಲೆಟ್ (ಲಂಬ)
 	Tabs	ಟ್ಯಾಬ್‌ಗಳು
 	Tabs, accordions, flip cards and more, built from layers and triggers.	ಟ್ಯಾಬ್, ಅಕಾರ್ಡಿಯನ್, ಫ್ಲಿಪ್ ಕಾರ್ಡ್ ಮುಂತಾದವು, ಲೇಯರ್ ಮತ್ತು ಟ್ರಿಗರ್‌ಗಳಿಂದ.
+	Take a colour from the theme	ಥೀಮ್‌ನಿಂದ ಬಣ್ಣ ತೆಗೆದುಕೊಳ್ಳಿ
 	Take: {time}	ಟೇಕ್: {time}
+	Taken off the quiz score for a wrong answer. The score never goes below zero.	ತಪ್ಪು ಉತ್ತರಕ್ಕೆ ಕ್ವಿಜ್ ಸ್ಕೋರ್‌ನಿಂದ ಕಳೆಯಲಾಗುತ್ತದೆ. ಸ್ಕೋರ್ ಸೊನ್ನೆಗಿಂತ ಕೆಳಗೆ ಹೋಗುವುದಿಲ್ಲ.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	ಮುಂದಿನ ಸಲ CourseCraft ಶುರುವಾದಾಗ ಅನ್ವಯವಾಗುತ್ತದೆ. ವಿಂಡೋ ಮಿಣುಕುತ್ತಿದ್ದರೆ OpenGL ಪ್ರಯತ್ನಿಸಿ.
 	Takes the place of Previous and Next until the question is answered.	ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸುವವರೆಗೆ ಹಿಂದಿನದು ಮತ್ತು ಮುಂದಿನದು ಬಟನ್‌ಗಳ ಜಾಗದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.
 	Tall reflection	ಉದ್ದ ಪ್ರತಿಬಿಂಬ
@@ -4415,30 +4877,36 @@
 	Text Styles	ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್‌ಗಳು
 	Text and background	ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಹಿನ್ನೆಲೆ
 	Text box	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್
+	Text by list level	ಪಟ್ಟಿ ಹಂತದ ಪ್ರಕಾರ ಟೆಕ್ಸ್ಟ್
 	Text colour	ಟೆಕ್ಸ್ಟ್ ಬಣ್ಣ
 	Text content	ಟೆಕ್ಸ್ಟ್ ವಿಷಯ
 	Text entry	ಟೆಕ್ಸ್ಟ್ ಎಂಟ್ರಿ
 	Text entry:	ಟೆಕ್ಸ್ಟ್ ಎಂಟ್ರಿ:
+	Text in tables, markers, checkboxes, choice buttons, text entries, timers and progress meters is not checked.	ಟೇಬಲ್‌ಗಳು, ಮಾರ್ಕರ್‌ಗಳು, ಚೆಕ್‌ಬಾಕ್ಸ್‌ಗಳು, ಆಯ್ಕೆ ಬಟನ್‌ಗಳು, ಟೆಕ್ಸ್ಟ್ ಎಂಟ್ರಿಗಳು, ಟೈಮರ್‌ಗಳು ಮತ್ತು ಪ್ರಗತಿ ಮೀಟರ್‌ಗಳ ಟೆಕ್ಸ್ಟ್ ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.
 	Text is too long (maximum 4,096 bytes). Shorten it before inserting.	ಟೆಕ್ಸ್ಟ್ ತುಂಬಾ ಉದ್ದವಿದೆ (ಗರಿಷ್ಠ 4,096 ಬೈಟ್‌ಗಳು). ಸೇರಿಸುವ ಮೊದಲು ಚಿಕ್ಕದು ಮಾಡಿ.
 	Text is too long (maximum 4,096 bytes). Shorten it before replacing.	ಟೆಕ್ಸ್ಟ್ ತುಂಬಾ ಉದ್ದವಿದೆ (ಗರಿಷ್ಠ 4,096 ಬೈಟ್‌ಗಳು). ರಿಪ್ಲೇಸ್ ಮಾಡುವ ಮೊದಲು ಚಿಕ್ಕದು ಮಾಡಿ.
 	Text is too long ({count} characters, 4096 bytes maximum). Shorten the text, then click away to save it.	ಟೆಕ್ಸ್ಟ್ ತುಂಬಾ ಉದ್ದವಿದೆ ({count} ಅಕ್ಷರಗಳು, ಗರಿಷ್ಠ 4096 ಬೈಟ್‌ಗಳು). ಟೆಕ್ಸ್ಟ್ ಚಿಕ್ಕದು ಮಾಡಿ, ನಂತರ ಉಳಿಸಲು ಹೊರಗೆ ಕ್ಲಿಕ್ ಮಾಡಿ.
 	Text labels	ಟೆಕ್ಸ್ಟ್ ಲೇಬಲ್‌ಗಳು
+	Text on the button	ಬಟನ್ ಮೇಲಿನ ಟೆಕ್ಸ್ಟ್
+	Text over a picture, a gradient or a control, and text that starts hidden, is not listed and never changes: check it by eye.	ಚಿತ್ರ, ಗ್ರೇಡಿಯಂಟ್ ಅಥವಾ ಕಂಟ್ರೋಲ್ ಮೇಲಿನ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ಮರೆಯಾಗಿ ಶುರುವಾಗುವ ಟೆಕ್ಸ್ಟ್ ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲ, ಎಂದಿಗೂ ಬದಲಾಗುವುದಿಲ್ಲ: ಕಣ್ಣಿನಿಂದ ಪರಿಶೀಲಿಸಿ.
 	Text panel	ಟೆಕ್ಸ್ಟ್ ಪ್ಯಾನೆಲ್
 	Text placeholder	ಟೆಕ್ಸ್ಟ್ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್
 	Text shadow	ಟೆಕ್ಸ್ಟ್ ನೆರಳು
+	Text size	ಟೆಕ್ಸ್ಟ್ ಗಾತ್ರ
 	Text size unit	ಟೆಕ್ಸ್ಟ್ ಗಾತ್ರದ ಯೂನಿಟ್
 	Text starts at	ಟೆಕ್ಸ್ಟ್ ಶುರುವಾಗುವ ಸ್ಥಳ
 	Text style	ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್
 	Text style options	ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್ ಆಯ್ಕೆಗಳು
 	Text styles	ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್‌ಗಳು
 	Text styles apply to text boxes	ಟೆಕ್ಸ್ಟ್ ಸ್ಟೈಲ್‌ಗಳು ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತವೆ
-	Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info.	ಇಂಗ್ಲಿಷ್ ತರಹ ಕಾಣದ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: ಸ್ಪೆಲ್ಲಿಂಗ್ ಅನ್ನು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಅದು ಇಂಗ್ಲಿಷ್ ಆಗಿದ್ದರೆ, ಕೋರ್ಸ್ ಮಾಹಿತಿಯಲ್ಲಿ ಕೋರ್ಸ್ ಭಾಷೆ ಸೆಟ್ ಮಾಡಿ.
+	Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language.	ಇಂಗ್ಲಿಷ್‌ನಂತೆ ಕಾಣದ ಟೆಕ್ಸ್ಟ್ ಬಿಡಲಾಗಿದೆ: ಕೋರ್ಸ್ ಭಾಷೆ ಇಲ್ಲದಿದ್ದರೆ ಕಾಗುಣಿತ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಪರಿಶೀಲನೆಯಾಗುತ್ತದೆ. ಬೇರೆ ಭಾಷೆ ಪರಿಶೀಲಿಸಲು ಕೋರ್ಸ್ ಮಾಹಿತಿಯಲ್ಲಿ ಕೋರ್ಸ್ ಭಾಷೆ ಸೆಟ್ ಮಾಡಿ.
 	Text to find	ಹುಡುಕಬೇಕಾದ ಟೆಕ್ಸ್ಟ್
 	Text to link: {text}	ಲಿಂಕ್ ಮಾಡುವ ಟೆಕ್ಸ್ಟ್: {text}
 	Text value	ಟೆಕ್ಸ್ಟ್ ಮೌಲ್ಯ
 	Text-to-Speech…	ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ಧ್ವನಿ…
 	Text-to-speech	ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ಧ್ವನಿ
 	Text-to-speech model	ಟೆಕ್ಸ್ಟ್‌ನಿಂದ ಧ್ವನಿ ಮಾಡೆಲ್
+	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	ತಮ್ಮದೇ ಕ್ಲಿಕ್ ಟ್ರಿಗರ್ ಇಲ್ಲದ ಟೆಕ್ಸ್ಟ್‌ಗಳು, ಬಟನ್‌ಗಳು, ಚಿತ್ರಗಳು, ಐಕಾನ್‌ಗಳು ಮತ್ತು ಆಕಾರಗಳು ಉತ್ತರಗಳಾಗಬಹುದು.
 	That clip cannot hold a transcript.	ಆ ಕ್ಲಿಪ್‌ನಲ್ಲಿ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಇಡಲು ಆಗುವುದಿಲ್ಲ.
 	That clipboard payload can't be pasted	ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನ ಆ ಡೇಟಾವನ್ನು ಪೇಸ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ
 	That clipboard payload has no slide	ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನ ಆ ಡೇಟಾದಲ್ಲಿ ಸ್ಲೈಡ್ ಇಲ್ಲ
@@ -4451,34 +4919,46 @@
 	That theme pack is not in the folder any more.	ಆ ಥೀಮ್ ಪ್ಯಾಕ್ ಈಗ ಫೋಲ್ಡರ್‌ನಲ್ಲಿಲ್ಲ.
 	That version no longer exists.	ಆ ವರ್ಷನ್ ಈಗ ಇಲ್ಲ.
 	That's too much text for this model ({characters} of {limit} characters).	ಈ ಮಾಡೆಲ್‌ಗೆ ಇಷ್ಟು ಟೆಕ್ಸ್ಟ್ ಹೆಚ್ಚಾಯಿತು ({characters} ಅಕ್ಷರಗಳು, ಮಿತಿ {limit}).
+	The .srt file is written beside the video. You are asked before one already there is replaced.	.srt ಫೈಲ್ ವೀಡಿಯೊ ಪಕ್ಕದಲ್ಲಿ ಬರೆಯಲಾಗುತ್ತದೆ. ಈಗಾಗಲೇ ಇರುವುದನ್ನು ಬದಲಿಸುವ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳಲಾಗುತ್ತದೆ.
 	The AI reply did not contain a valid question.	AI ಉತ್ತರದಲ್ಲಿ ಸರಿಯಾದ ರೂಪದ ಪ್ರಶ್ನೆ ಇರಲಿಲ್ಲ.
 	The AI returned an empty reply.	AI ಖಾಲಿ ಉತ್ತರ ಕೊಟ್ಟಿದೆ.
 	The AI returned no summary bullet points.	AI ಯಾವುದೇ ಸಾರಾಂಶದ ಬುಲೆಟ್ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ನೀಡಲಿಲ್ಲ.
 	The CC button and the caption text size.	CC ಬಟನ್ ಮತ್ತು ಕ್ಯಾಪ್ಶನ್ ಟೆಕ್ಸ್ಟ್ ಗಾತ್ರ.
 	The CLI and the MCP connection run the same commands. If one fails, an agent can use the other. Both need this app open to change the open course.	CLI ಮತ್ತು MCP ಕನೆಕ್ಷನ್ ಎರಡೂ ಒಂದೇ ಕಮಾಂಡ್‌ಗಳನ್ನು ರನ್ ಮಾಡುತ್ತವೆ. ಒಂದು ಕೆಲಸ ಮಾಡದಿದ್ದರೆ ಏಜೆಂಟ್ ಇನ್ನೊಂದನ್ನು ಬಳಸಬಹುದು. ತೆರೆದಿರುವ ಕೋರ್ಸ್ ಬದಲಿಸಲು ಎರಡಕ್ಕೂ ಈ ಆ್ಯಪ್ ತೆರೆದಿರಬೇಕು.
+	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS ಸೀನ್‌ಗಳನ್ನು ಮಾಡ್ಯೂಲ್‌ಗಳಾಗಿ, ಸ್ಲೈಡ್‌ಗಳನ್ನು ಪುಟಗಳಾಗಿ, ಪ್ರಶ್ನೆಗಳನ್ನು ತನ್ನದೇ ಕ್ವಿಜ್‌ಗಳಾಗಿ ಮಾಡುತ್ತದೆ. ಕೋರ್ಸ್ ಸ್ಲೈಡ್‌ಗಳಾಗಿ ಪ್ಲೇ ಆಗುವುದಿಲ್ಲ.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS ಕೀ ಮತ್ತು ಸೀಕ್ರೆಟ್ ಪಬ್ಲಿಷ್ ಮಾಡಿದ ಪ್ಯಾಕೇಜ್‌ನೊಳಗೆ ಇರುತ್ತವೆ, ಅದನ್ನು ಪಡೆಯಬಲ್ಲ ಯಾರಾದರೂ ಓದಬಹುದು. ಈ ಕೋರ್ಸ್‌ನ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಕಳುಹಿಸಲು ಮಾತ್ರ ಸೀಮಿತವಾದ, ಬರೆಯಲು ಮಾತ್ರ ಇರುವ ಕೀ ಬಳಸಿ; ನಿಮ್ಮ ಅಕೌಂಟ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಕೀ ಎಂದಿಗೂ ಬೇಡ.
 	The address must start with http://, https:// or mailto:	ವಿಳಾಸ http://, https:// ಅಥವಾ mailto: ನಿಂದ ಶುರುವಾಗಬೇಕು
 	The answers of this kind are edited on the slide. Switch to Slide View.	ಈ ರೀತಿಯ ಉತ್ತರಗಳನ್ನು ಸ್ಲೈಡ್ ಮೇಲೆ ಎಡಿಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಸ್ಲೈಡ್ ನೋಟಕ್ಕೆ ಬದಲಿಸಿ.
+	The bar and the menu take the theme's background and text, and change with the theme.	ಬಾರ್ ಮತ್ತು ಮೆನು ಥೀಮ್‌ನ ಹಿನ್ನೆಲೆ ಮತ್ತು ಟೆಕ್ಸ್ಟ್ ಪಡೆಯುತ್ತವೆ, ಥೀಮ್ ಜೊತೆ ಬದಲಾಗುತ್ತವೆ.
+	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	ಬಾರ್ ಸ್ಲೈಡ್ ಮೇಲೆ ಸಾಗುತ್ತದೆ, ಮೆನು ಮತ್ತು ಪ್ರತಿ ಪಟ್ಟಿಗೆ ಒಂದು ಟ್ಯಾಬ್ ಇರುತ್ತದೆ. ಫೋನ್‌ಗಳಲ್ಲಿ ಮೆನು ಬಟನ್ ಕಾಣುತ್ತದೆ.
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	ಜೊತೆಗಿರುವ ಪ್ಲೇಯರ್‌ನಲ್ಲಿ index.html ಇಲ್ಲ. `cargo xtask build-player` ರನ್ ಮಾಡಿ ಎಡಿಟರ್ ಅನ್ನು ಮತ್ತೆ ಬಿಲ್ಡ್ ಮಾಡಿ.
+	The button	ಬಟನ್
 	The button has no border	ಬಟನ್‌ಗೆ ಬಾರ್ಡರ್ ಇಲ್ಲ
 	The caption file for this clip is missing.	ಈ ಕ್ಲಿಪ್‌ನ ಕ್ಯಾಪ್ಶನ್ ಫೈಲ್ ಸಿಗುತ್ತಿಲ್ಲ.
+	The clip's first captions are in this language, the course's own.	ಕ್ಲಿಪ್‌ನ ಮೊದಲ ಕ್ಯಾಪ್ಶನ್‌ಗಳು ಈ ಭಾಷೆಯಲ್ಲಿವೆ, ಇದು ಕೋರ್ಸ್‌ನ ಸ್ವಂತ ಭಾಷೆ.
 	The clipboard has nothing of this kind	ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಈ ರೀತಿಯದ್ದು ಏನೂ ಇಲ್ಲ
 	The clipboard holds text only, so it has no formatting	ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಮಾತ್ರ ಇದೆ, ಹಾಗಾಗಿ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ ಇಲ್ಲ
+	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	ಪ್ರಶ್ನೆ ತೆರೆಯಲ್ಲಿರುವಾಗ ಗಡಿಯಾರ ಓಡುತ್ತದೆ. ಅದು ಮುಗಿದಾಗ, ಉತ್ತರ ಇರುವಂತೆಯೇ ಸಲ್ಲಿಕೆಯಾಗಿ ಪ್ರಶ್ನೆ ಮುಚ್ಚುತ್ತದೆ.
+	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	ಗಡಿಯಾರ ಮೊದಲ ಪ್ರಶ್ನೆಯಲ್ಲಿ ಶುರುವಾಗುತ್ತದೆ. ಅದು ಮುಗಿದಾಗ, ಅಲ್ಲಿಯವರೆಗೆ ಕೊಟ್ಟ ಉತ್ತರಗಳೊಂದಿಗೆ ಕ್ವಿಜ್ ಸಲ್ಲಿಕೆಯಾಗುತ್ತದೆ.
 	The comment exceeds {n} bytes	ಕಾಮೆಂಟ್ {n} ಬೈಟ್‌ಗಳಿಗಿಂತ ದೊಡ್ಡದಿದೆ
 	The copied objects have no text to paste	ಕಾಪಿ ಮಾಡಿದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಲು ಟೆಕ್ಸ್ಟ್ ಇಲ್ಲ
+	The course already has this language	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಈ ಭಾಷೆ ಈಗಾಗಲೇ ಇದೆ
 	The course already has {n} comments	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ {n} ಕಾಮೆಂಟ್‌ಗಳಿವೆ
 	The course as a video.	ಕೋರ್ಸ್ ವೀಡಿಯೊ ರೂಪದಲ್ಲಿ.
 	The course changed. Translate again.	ಕೋರ್ಸ್ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಅನುವಾದಿಸಿ.
 	The course changed: a setting that no longer applies was left out.	ಕೋರ್ಸ್ ಬದಲಾಗಿದೆ: ಇನ್ನು ಮುಂದೆ ಅನ್ವಯವಾಗದ ಒಂದು ಸೆಟ್ಟಿಂಗ್ ಅನ್ನು ಕೈಬಿಡಲಾಗಿದೆ.
 	The course changed; translate again first	ಕೋರ್ಸ್ ಬದಲಾಗಿದೆ; ಮೊದಲು ಮತ್ತೆ ಅನುವಾದಿಸಿ
 	The course has already started.	ಕೋರ್ಸ್ ಈಗಾಗಲೇ ಶುರುವಾಗಿದೆ.
+	The course has as many languages as it can hold	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಹಿಡಿಸುವಷ್ಟು ಭಾಷೆಗಳಿವೆ
 	The course has ended.	ಕೋರ್ಸ್ ಮುಗಿದಿದೆ.
+	The course has no pictures, sound, video or files.	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಚಿತ್ರಗಳು, ಧ್ವನಿ, ವೀಡಿಯೊ ಅಥವಾ ಫೈಲ್‌ಗಳಿಲ್ಲ.
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	ಕೋರ್ಸ್‌ಗೆ ತನ್ನದೇ ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಪ್ಯಾಕ್‌ಗೆ ಕೋರ್ಸ್‌ನ ಬಣ್ಣಗಳಲ್ಲಿ ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಸ್ಲೈಡ್ ಡಿಸೈನ್‌ಗಳು ಸಿಗುತ್ತವೆ.
 	The course has not started yet.	ಕೋರ್ಸ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.
 	The course identifier, as reported to the LMS or LRS.	LMS ಅಥವಾ LRS ಗೆ ವರದಿ ಮಾಡಲಾಗುವ ಕೋರ್ಸ್ ಐಡೆಂಟಿಫೈಯರ್.
 	The course itself is not changed.	ಕೋರ್ಸ್ ಬದಲಾಗುವುದಿಲ್ಲ.
 	The course language code, such as en or it-IT.	ಕೋರ್ಸ್ ಭಾಷೆಯ ಕೋಡ್, ಉದಾಹರಣೆಗೆ en ಅಥವಾ it-IT.
-	The course text as XLIFF for a translator.	ಅನುವಾದಕರಿಗಾಗಿ ಕೋರ್ಸ್ ಟೆಕ್ಸ್ಟ್ XLIFF ರೂಪದಲ್ಲಿ.
+	The course opens on the slide they were on.	ಅವರು ಇದ್ದ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಕೋರ್ಸ್ ತೆರೆಯುತ್ತದೆ.
+	The course text as XLIFF or CSV for a translator.	ಅನುವಾದಕರಿಗಾಗಿ XLIFF ಅಥವಾ CSV ಆಗಿ ಕೋರ್ಸ್ ಟೆಕ್ಸ್ಟ್.
 	The course title.	ಕೋರ್ಸ್ ಶೀರ್ಷಿಕೆ.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	ಕೋರ್ಸ್‌ನ ಬಣ್ಣಗಳೇ ಪ್ಯಾಕ್‌ನ ಸ್ವಂತ ಬಣ್ಣಗಳು. ರೂಪಾಂತರ ನೀವು ಸೇರಿಸುವಾಗ ಕೋರ್ಸ್‌ನಲ್ಲಿರುವ ಬಣ್ಣಗಳನ್ನು ಇರಿಸುತ್ತದೆ.
 	The course's embedded fonts.	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಸೇರಿಸಿರುವ ಫಾಂಟ್‌ಗಳು.
@@ -4491,9 +4971,13 @@
 	The current slide's scene and slide number, such as 2.3.	ಈಗಿನ ಸ್ಲೈಡ್‌ನ ಸೀನ್ ಮತ್ತು ಸ್ಲೈಡ್ ಸಂಖ್ಯೆ, ಉದಾಹರಣೆಗೆ 2.3.
 	The current slide's timeline position in milliseconds.	ಮಿಲಿಸೆಕೆಂಡುಗಳಲ್ಲಿ ಈಗಿನ ಸ್ಲೈಡ್‌ನ ಟೈಮ್‌ಲೈನ್ ಸ್ಥಾನ.
 	The current slide's title.	ಈಗಿನ ಸ್ಲೈಡ್‌ನ ಶೀರ್ಷಿಕೆ.
-	The document follows the linear path. Questions are shown unanswered.	ಡಾಕ್ಯುಮೆಂಟ್ ನೇರ ದಾರಿಯನ್ನು ಅನುಸರಿಸುತ್ತದೆ. ಪ್ರಶ್ನೆಗಳನ್ನು ಉತ್ತರಿಸದೆ ತೋರಿಸಲಾಗುತ್ತದೆ.
+	The document follows the linear path. Questions are pictured unanswered.	ದಾಖಲೆ ಸರಳ ಮಾರ್ಗ ಅನುಸರಿಸುತ್ತದೆ. ಪ್ರಶ್ನೆಗಳು ಉತ್ತರಿಸದಂತೆ ತೋರಿಸಲ್ಪಡುತ್ತವೆ.
+	The document is long: the questions come from {read} of its {total} parts. Ask for more questions to cover more of it.	ದಾಖಲೆ ಉದ್ದವಾಗಿದೆ: ಪ್ರಶ್ನೆಗಳು ಅದರ {total} ಭಾಗಗಳಲ್ಲಿ {read} ರಿಂದ ಬಂದಿವೆ. ಹೆಚ್ಚು ಭಾಗ ಒಳಗೊಳ್ಳಲು ಹೆಚ್ಚು ಪ್ರಶ್ನೆ ಕೇಳಿ.
+	The duration was limited to 60 s, so the path is faster now.	ಅವಧಿಯನ್ನು 60 ಸೆ ಗೆ ಮಿತಿಗೊಳಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಪಾಥ್ ಈಗ ವೇಗವಾಗಿದೆ.
+	The end	ಅಂತ್ಯ
 	The endpoint returned no usable description.	ಎಂಡ್‌ಪಾಯಿಂಟ್‌ನಿಂದ ಬಳಸಬಹುದಾದ ವಿವರಣೆ ಬರಲಿಲ್ಲ.
 	The endpoint returned the wrong kind of answer.	ಎಂಡ್‌ಪಾಯಿಂಟ್‌ನಿಂದ ತಪ್ಪು ರೀತಿಯ ಉತ್ತರ ಬಂದಿದೆ.
+	The entry above must be at the same level or deeper	ಮೇಲಿನ ನಮೂದು ಅದೇ ಹಂತದಲ್ಲಿ ಅಥವಾ ಆಳವಾಗಿರಬೇಕು
 	The export follows the linear path. Questions are shown unanswered.	ಎಕ್ಸ್‌ಪೋರ್ಟ್ ನೇರ ದಾರಿಯನ್ನು ಅನುಸರಿಸುತ್ತದೆ. ಪ್ರಶ್ನೆಗಳನ್ನು ಉತ್ತರಿಸದೆ ತೋರಿಸಲಾಗುತ್ತದೆ.
 	The fewest points that pass.	ಪಾಸ್ ಆಗಲು ಬೇಕಾದ ಕನಿಷ್ಠ ಪಾಯಿಂಟ್‌ಗಳು.
 	The file could not be read.	ಫೈಲ್ ಓದಲು ಆಗಲಿಲ್ಲ.
@@ -4508,17 +4992,35 @@
 	The image couldn't be prepared.	ಚಿತ್ರ ಸಿದ್ಧಪಡಿಸಲು ಆಗಲಿಲ್ಲ.
 	The image couldn't be read.	ಚಿತ್ರ ಓದಲು ಆಗಲಿಲ್ಲ.
 	The image file is missing.	ಚಿತ್ರದ ಫೈಲ್ ಸಿಗುತ್ತಿಲ್ಲ.
+	The language the canvas and Preview show	ಕ್ಯಾನ್ವಾಸ್ ಮತ್ತು ಪ್ರಿವ್ಯೂ ತೋರಿಸುವ ಭಾಷೆ
+	The learner gives a whole number from 0, typed or changed with plus and minus buttons	ಕಲಿಯುವವರು 0 ರಿಂದ ಒಂದು ಪೂರ್ಣ ಸಂಖ್ಯೆ ಕೊಡುತ್ತಾರೆ, ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಪ್ಲಸ್, ಮೈನಸ್ ಬಟನ್‌ಗಳಿಂದ ಬದಲಿಸಿ
+	The learner passes with this many points. The passing score in percent is then not used.	ಇಷ್ಟು ಅಂಕಗಳಿಂದ ಕಲಿಯುವವರು ಪಾಸ್ ಆಗುತ್ತಾರೆ. ಆಗ ಶೇಕಡಾವಾರು ಪಾಸ್ ಸ್ಕೋರ್ ಬಳಸುವುದಿಲ್ಲ.
+	The learner picks objects on the slide	ಕಲಿಯುವವರು ಸ್ಲೈಡ್‌ನ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಆರಿಸುತ್ತಾರೆ
+	The learner picks the place of each item from a list beside it, instead of moving the items	ಕಲಿಯುವವರು ಐಟಂಗಳನ್ನು ಸರಿಸುವ ಬದಲು, ಪ್ರತಿಯೊಂದರ ಪಕ್ಕದ ಪಟ್ಟಿಯಿಂದ ಅದರ ಸ್ಥಳ ಆರಿಸುತ್ತಾರೆ
+	The learner scrolls text that is taller than its box. Text in columns, turned text and a turned or draggable box do not scroll.	ಬಾಕ್ಸ್‌ಗಿಂತ ಎತ್ತರದ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಕಲಿಯುವವರು ಸ್ಕ್ರಾಲ್ ಮಾಡುತ್ತಾರೆ. ಕಾಲಮ್‌ಗಳ ಟೆಕ್ಸ್ಟ್, ತಿರುಗಿಸಿದ ಟೆಕ್ಸ್ಟ್ ಮತ್ತು ತಿರುಗಿಸಿದ ಅಥವಾ ಎಳೆಯಬಹುದಾದ ಬಾಕ್ಸ್ ಸ್ಕ್ರಾಲ್ ಆಗುವುದಿಲ್ಲ.
+	The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address.	ಕಲಿಯುವವರ ಬ್ರೌಸರ್ ಮೀಡಿಯಾ ಸಹಿತ ಇಡೀ ಪ್ಯಾಕೇಜ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ಕೋರ್ಸ್ https ವಿಳಾಸದಲ್ಲಿರಬೇಕು.
 	The learner's name from the LMS (empty when unknown).	LMS ನಿಂದ ಬಂದ ಕಲಿಯುವವರ ಹೆಸರು (ತಿಳಿಯದಿದ್ದರೆ ಖಾಲಿ).
 	The learner's score as a percentage (0 to 100).	ಕಲಿಯುವವರ ಸ್ಕೋರ್ ಶೇಕಡಾದಲ್ಲಿ (0 ರಿಂದ 100).
 	The learner's score in points.	ಪಾಯಿಂಟ್‌ಗಳಲ್ಲಿ ಕಲಿಯುವವರ ಸ್ಕೋರ್.
+	The learner's score in the quiz as a percentage (0 to 100).	ಕ್ವಿಜ್‌ನಲ್ಲಿ ಕಲಿಯುವವರ ಸ್ಕೋರ್ ಶೇಕಡಾವಾರು (0 ರಿಂದ 100).
 	The licence for {family} requires the full font.	{family} ಲೈಸೆನ್ಸ್‌ಗೆ ಪೂರ್ತಿ ಫಾಂಟ್ ಬೇಕು.
 	The list of slides, with Resources and Glossary beside it.	ಸ್ಲೈಡ್‌ಗಳ ಪಟ್ಟಿ, ಅದರ ಪಕ್ಕದಲ್ಲಿ ರಿಸೋರ್ಸ್‌ಗಳು ಮತ್ತು ಗ್ಲಾಸರಿ.
+	The main file changed	ಮುಖ್ಯ ಫೈಲ್ ಬದಲಾಗಿದೆ
+	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	ಮುಖ್ಯ ಭಾಷೆ {language}. ಕಲಿಯುವವರು ಕೋರ್ಸ್‌ನ ಭಾಷೆಗಳಿಂದ ಆರಿಸುತ್ತಾರೆ. ಅನುವಾದವಿಲ್ಲದ ಟೆಕ್ಸ್ಟ್ ಮುಖ್ಯ ಭಾಷೆಯಲ್ಲಿ ಕಾಣುತ್ತದೆ.
 	The menu shows the slides, but none can be opened from it.	ಮೆನುವಿನಲ್ಲಿ ಸ್ಲೈಡ್‌ಗಳು ಕಾಣಿಸುತ್ತವೆ, ಆದರೆ ಅಲ್ಲಿಂದ ಯಾವುದನ್ನೂ ತೆರೆಯಲು ಆಗುವುದಿಲ್ಲ.
+	The menu shows these entries in this order. The slides still play in the order of the scenes.	ಮೆನು ಈ ನಮೂದುಗಳನ್ನು ಈ ಕ್ರಮದಲ್ಲಿ ತೋರಿಸುತ್ತದೆ. ಸ್ಲೈಡ್‌ಗಳು ಈಗಲೂ ಸೀನ್‌ಗಳ ಕ್ರಮದಲ್ಲೇ ಪ್ಲೇ ಆಗುತ್ತವೆ.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	ಮೆನು ಎಡಭಾಗದಲ್ಲಿ ತೆರೆದೇ ಇರುತ್ತದೆ, ಸ್ಲೈಡ್ ಅದರ ಪಕ್ಕದಲ್ಲಿರುತ್ತದೆ. ಬಾರ್‌ನಲ್ಲಿ ಮೆನು ಬಟನ್ ಇರುವುದಿಲ್ಲ. ಫೋನ್‌ಗಳು ಮತ್ತು ಸಣ್ಣ ವಿಂಡೋಗಳಲ್ಲಿ ಕ್ಲಾಸಿಕ್ ಲೇಔಟ್ ಬಳಕೆಯಾಗುತ್ತದೆ.
+	The menu stays open at the right of the slide, or at the left in a right-to-left course.	ಮೆನು ಸ್ಲೈಡ್‌ನ ಬಲಕ್ಕೆ, ಅಥವಾ ಬಲದಿಂದ ಎಡಕ್ಕೆ ಬರೆಯುವ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಎಡಕ್ಕೆ, ತೆರೆದೇ ಇರುತ್ತದೆ.
 	The most points the quiz can award.	ಕ್ವಿಜ್ ನೀಡಬಹುದಾದ ಗರಿಷ್ಠ ಪಾಯಿಂಟ್‌ಗಳು.
+	The name the learner sees in the player	ಪ್ಲೇಯರ್‌ನಲ್ಲಿ ಕಲಿಯುವವರಿಗೆ ಕಾಣುವ ಹೆಸರು
+	The narration was replaced.	ನರೇಶನ್ ಬದಲಾಗಿದೆ.
 	The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape.	ಹೊಸ ಚಿತ್ರದ ಆಕಾರ ಬೇರೆ. ಫ್ರೇಮ್ ತುಂಬುವ ಭಾಗ ಆರಿಸಲು ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ, ಅಥವಾ ಪೂರ್ತಿ ಚಿತ್ರ ಇಟ್ಟು ಫ್ರೇಮ್ ಆಕಾರ ಬದಲಿಸಿ.
+	The notes of these slides changed after their narration was made. It is made again with the same voice, in one undo step.	ಈ ಸ್ಲೈಡ್‌ಗಳ ನರೇಶನ್ ರಚಿಸಿದ ನಂತರ ಅವುಗಳ ನೋಟ್ಸ್ ಬದಲಾಗಿವೆ. ಅದೇ ಧ್ವನಿಯಲ್ಲಿ, ಒಂದೇ ಅನ್‌ಡೂ ಹಂತದಲ್ಲಿ ಮತ್ತೆ ರಚಿಸಲಾಗುತ್ತದೆ.
+	The object follows the reading order	ಆಬ್ಜೆಕ್ಟ್ ಓದುವ ಕ್ರಮ ಅನುಸರಿಸುತ್ತದೆ
+	The object is on this layer	ಆಬ್ಜೆಕ್ಟ್ ಈ ಲೇಯರ್‌ನಲ್ಲಿದೆ
 	The object stays until the end of the slide, so it has no set duration	ಆಬ್ಜೆಕ್ಟ್ ಸ್ಲೈಡ್ ಕೊನೆಯವರೆಗೆ ಇರುತ್ತದೆ, ಹಾಗಾಗಿ ಅದಕ್ಕೆ ನಿರ್ದಿಷ್ಟ ಅವಧಿ ಇಲ್ಲ
 	The object that asks the question cannot also be used as an answer.	ಪ್ರಶ್ನೆ ಕೇಳುವ ಆಬ್ಜೆಕ್ಟ್ ಅನ್ನು ಉತ್ತರವಾಗಿಯೂ ಬಳಸಲು ಆಗುವುದಿಲ್ಲ.
+	The objects stay on the slide as its first copy. Every copy follows the original, and keeps what you change in it.	ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಅದರ ಮೊದಲ ಕಾಪಿಯಾಗಿ ಸ್ಲೈಡ್‌ನಲ್ಲೇ ಉಳಿಯುತ್ತವೆ. ಪ್ರತಿ ಕಾಪಿ ಮೂಲ ಅನುಸರಿಸುತ್ತದೆ, ಅದರಲ್ಲಿ ನೀವು ಮಾಡುವ ಬದಲಾವಣೆ ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.
 	The outline has no scenes.	ಔಟ್‌ಲೈನ್‌ನಲ್ಲಿ ಯಾವುದೇ ಸೀನ್‌ಗಳಿಲ್ಲ.
 	The pack has a problem that stops it being used: {detail}	ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಅದನ್ನು ಬಳಸಲು ಬಿಡದ ಸಮಸ್ಯೆ ಇದೆ: {detail}
 	The pack's description cannot be used: {detail}	ಪ್ಯಾಕ್‌ನ ವಿವರಣೆ ಬಳಸಲು ಆಗುವುದಿಲ್ಲ: {detail}
@@ -4531,18 +5033,27 @@
 	The picture has no border	ಚಿತ್ರಕ್ಕೆ ಬಾರ್ಡರ್ ಇಲ್ಲ
 	The picture has no style	ಚಿತ್ರಕ್ಕೆ ಸ್ಟೈಲ್ ಇಲ್ಲ
 	The picture is gone; nothing was replaced	ಚಿತ್ರ ಈಗ ಇಲ್ಲ; ಏನೂ ರಿಪ್ಲೇಸ್ ಆಗಿಲ್ಲ
+	The player has no room for more buttons	ಪ್ಲೇಯರ್‌ನಲ್ಲಿ ಇನ್ನಷ್ಟು ಬಟನ್‌ಗಳಿಗೆ ಜಾಗವಿಲ್ಲ
 	The player uses the theme's Accent 1. Change it under Design › Colours.	ಪ್ಲೇಯರ್ ಥೀಮ್‌ನ ಎದ್ದುಕಾಣುವ ಬಣ್ಣ 1 ಅನ್ನು ಬಳಸುತ್ತದೆ. ಇದನ್ನು ಡಿಸೈನ್ › ಬಣ್ಣಗಳು ಅಡಿಯಲ್ಲಿ ಬದಲಿಸಿ.
 	The player's Next button	ಪ್ಲೇಯರ್‌ನ ಮುಂದಿನದು ಬಟನ್
+	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	ಪ್ಲೇಯರ್‌ನ ಸ್ವಂತ ಕೀಗಳು: ಹಿಂದಿನದು ಮತ್ತು ಮುಂದಿನದಕ್ಕೆ ಬಾಣಗಳು, Space, M ಮತ್ತು C. Tab, Enter, Esc ಮತ್ತು ಕೀ ಟ್ರಿಗರ್‌ಗಳು ಯಾವಾಗಲೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.
 	The player's own words. Change one to match your course or its language.	ಪ್ಲೇಯರ್‌ನ ಸ್ವಂತ ಪದಗಳು. ನಿಮ್ಮ ಕೋರ್ಸ್ ಅಥವಾ ಅದರ ಭಾಷೆಗೆ ಹೊಂದುವಂತೆ ಯಾವುದನ್ನಾದರೂ ಬದಲಿಸಿ.
 	The playhead is in a removed part	ಪ್ಲೇಹೆಡ್ ತೆಗೆದ ಭಾಗದಲ್ಲಿದೆ
 	The playhead is too close to another mark at {edge}	ಪ್ಲೇಹೆಡ್ {edge} ನಲ್ಲಿರುವ ಇನ್ನೊಂದು ಗುರುತಿಗೆ ತುಂಬಾ ಹತ್ತಿರವಿದೆ
 	The points awarded for the question on the current slide.	ಈಗಿನ ಸ್ಲೈಡ್‌ನಲ್ಲಿರುವ ಪ್ರಶ್ನೆಗೆ ಸಿಕ್ಕ ಪಾಯಿಂಟ್‌ಗಳು.
+	The points earned in the quiz so far.	ಕ್ವಿಜ್‌ನಲ್ಲಿ ಇದುವರೆಗೆ ಗಳಿಸಿದ ಅಂಕಗಳು.
 	The preview shows once the course has a slide it can play.	ಕೋರ್ಸ್‌ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡಲು ಒಂದು ಸ್ಲೈಡ್ ಸೇರಿಸಿದ ನಂತರ ಪ್ರಿವ್ಯೂ ಕಾಣಿಸುತ್ತದೆ.
+	The question is a player text: Home › Player › Text labels	ಪ್ರಶ್ನೆ ಒಂದು ಪ್ಲೇಯರ್ ಟೆಕ್ಸ್ಟ್: ಹೋಮ್ › ಪ್ಲೇಯರ್ › ಟೆಕ್ಸ್ಟ್ ಲೇಬಲ್‌ಗಳು
 	The question is graded by a condition. Edit it in the Question panel after converting.	ಈ ಪ್ರಶ್ನೆಗೆ ಕಂಡೀಷನ್ ಮೂಲಕ ಗ್ರೇಡ್ ಕೊಡಲಾಗುತ್ತದೆ. ಪರಿವರ್ತಿಸಿದ ನಂತರ ಪ್ರಶ್ನೆ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ಎಡಿಟ್ ಮಾಡಿ.
 	The question prompt overlaps "{name}". Move it or remove it.	ಪ್ರಶ್ನೆ ವಾಕ್ಯ "{name}" ಮೇಲೆ ಬಂದಿದೆ. ಅದನ್ನು ಸರಿಸಿ ಅಥವಾ ತೆಗೆದುಹಾಕಿ.
+	The questions and the results slide stay	ಪ್ರಶ್ನೆಗಳು ಮತ್ತು ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್ ಉಳಿಯುತ್ತವೆ
+	The quiz is paused, so its question takes no input.	ಕ್ವಿಜ್ ಪಾಸ್ ಆಗಿದೆ, ಆದ್ದರಿಂದ ಅದರ ಪ್ರಶ್ನೆ ಇನ್‌ಪುಟ್ ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ.
 	The reply was shortened to fit the maximum length.	ಗರಿಷ್ಠ ಉದ್ದಕ್ಕೆ ಹೊಂದಿಸಲು ಉತ್ತರವನ್ನು ಚಿಕ್ಕದು ಮಾಡಲಾಗಿದೆ.
 	The rotations differ. The first object's is shown.	ತಿರುಗುವಿಕೆಗಳು ಬೇರೆ ಬೇರೆ. ಮೊದಲ ಆಬ್ಜೆಕ್ಟ್‌ನದು ತೋರಿಸಲಾಗಿದೆ.
+	The same as the component.	ಕಾಂಪೊನೆಂಟ್‌ನಂತೆಯೇ.
+	The same window	ಅದೇ ವಿಂಡೋ
 	The sample course: every feature in one short module	ಮಾದರಿ ಕೋರ್ಸ್: ಒಂದೇ ಚಿಕ್ಕ ಮಾಡ್ಯೂಲ್‌ನಲ್ಲಿ ಎಲ್ಲಾ ಫೀಚರ್‌ಗಳು
+	The screenshot wasn't added: the course it was for is no longer open.	ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಸೇರಿಸಿಲ್ಲ: ಅದು ಉದ್ದೇಶಿಸಿದ ಕೋರ್ಸ್ ಈಗ ತೆರೆದಿಲ್ಲ.
 	The seekbar shows progress, but learners can't move it.	ಸೀಕ್‌ಬಾರ್ ಪ್ರಗತಿ ತೋರಿಸುತ್ತದೆ, ಆದರೆ ಕಲಿಯುವವರು ಅದನ್ನು ಸರಿಸಲು ಆಗುವುದಿಲ್ಲ.
 	The selected clip has no media file.	ಆಯ್ಕೆಮಾಡಿದ ಕ್ಲಿಪ್‌ಗೆ ಮೀಡಿಯಾ ಫೈಲ್ ಇಲ್ಲ.
 	The selected clip is no longer on this slide.	ಆಯ್ಕೆಮಾಡಿದ ಕ್ಲಿಪ್ ಈಗ ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿಲ್ಲ.
@@ -4559,9 +5070,17 @@
 	The server didn't return timed captions.	ಸರ್ವರ್‌ನಿಂದ ಸಮಯ ಸಹಿತ ಕ್ಯಾಪ್ಶನ್‌ಗಳು ಬರಲಿಲ್ಲ.
 	The side menu needs the player bar and the slide menu: turn them on.	ಸೈಡ್ ಮೆನುಗೆ ಪ್ಲೇಯರ್ ಬಾರ್ ಮತ್ತು ಸ್ಲೈಡ್ ಮೆನು ಬೇಕು: ಅವುಗಳನ್ನು ಆನ್ ಮಾಡಿ.
 	The slide fills the player. The menu opens over it from the bar's menu button.	ಸ್ಲೈಡ್ ಪ್ಲೇಯರ್ ಅನ್ನು ಪೂರ್ತಿ ತುಂಬುತ್ತದೆ. ಬಾರ್‌ನ ಮೆನು ಬಟನ್‌ನಿಂದ ಮೆನು ಅದರ ಮೇಲೆ ತೆರೆಯುತ್ತದೆ.
-	The strip under the slide. Off, the slide has the whole window.	ಸ್ಲೈಡ್ ಕೆಳಗಿನ ಪಟ್ಟಿ. ಆಫ್ ಆಗಿದ್ದರೆ, ಸ್ಲೈಡ್ ಪೂರ್ತಿ ವಿಂಡೋದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.
+	The slide fits the window, and its background goes on to the edges.	ಸ್ಲೈಡ್ ವಿಂಡೋಗೆ ಹೊಂದುತ್ತದೆ, ಅದರ ಹಿನ್ನೆಲೆ ಅಂಚುಗಳವರೆಗೆ ಹರಡುತ್ತದೆ.
+	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	ಸ್ಲೈಡ್‌ಗೆ ಇಡೀ ವಿಂಡೋ ಸಿಗುತ್ತದೆ. ಪ್ರತಿ ಸ್ಲೈಡ್‌ಗೆ ಮುಂದೆ ಹೋಗಲು ತನ್ನದೇ ದಾರಿ ಬೇಕು: ಬಟನ್, ಟ್ರಿಗರ್ ಅಥವಾ ತಾನಾಗಿ ಮುಂದುವರಿಯುವುದು.
+	The slide is as large as the window lets it.	ವಿಂಡೋ ಅನುಮತಿಸುವಷ್ಟು ದೊಡ್ಡದಾಗಿ ಸ್ಲೈಡ್ ಇರುತ್ತದೆ.
+	The slide never grows past its own size. It shrinks in a small window.	ಸ್ಲೈಡ್ ತನ್ನ ಸ್ವಂತ ಗಾತ್ರ ಮೀರಿ ಎಂದಿಗೂ ಬೆಳೆಯುವುದಿಲ್ಲ. ಚಿಕ್ಕ ವಿಂಡೋದಲ್ಲಿ ಕುಗ್ಗುತ್ತದೆ.
+	The speed was limited to 1–10000 px/s, so the path takes a different time now.	ವೇಗವನ್ನು 1–10000 px/s ಗೆ ಮಿತಿಗೊಳಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಪಾಥ್ ಈಗ ಬೇರೆ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.
+	The start screen offers Resume and Start over.	ಆರಂಭ ತೆರೆಯು ಮುಂದುವರಿಸಿ ಮತ್ತು ಮತ್ತೆ ಶುರುಮಾಡಿ ಆಯ್ಕೆ ನೀಡುತ್ತದೆ.
+	The strip with the controls. Off, the slide has the whole window.	ಕಂಟ್ರೋಲ್‌ಗಳಿರುವ ಪಟ್ಟಿ. ಆಫ್ ಆದರೆ, ಸ್ಲೈಡ್‌ಗೆ ಇಡೀ ವಿಂಡೋ ಸಿಗುತ್ತದೆ.
 	The template “{name}”, which cannot work outside this course	“{name}” ಟೆಂಪ್ಲೇಟ್, ಈ ಕೋರ್ಸ್ ಹೊರಗೆ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ
 	The text has no highlight.	ಟೆಕ್ಸ್ಟ್‌ಗೆ ಹೈಲೈಟ್ ಇಲ್ಲ.
+	The text places of slides follow it until their text is changed.	ಸ್ಲೈಡ್‌ಗಳ ಟೆಕ್ಸ್ಟ್ ಸ್ಥಳಗಳು, ಅವುಗಳ ಟೆಕ್ಸ್ಟ್ ಬದಲಿಸುವವರೆಗೆ ಇದನ್ನು ಅನುಸರಿಸುತ್ತವೆ.
+	The texts went into {language}. The main language stays as it was.	ಟೆಕ್ಸ್ಟ್‌ಗಳು {language} ಗೆ ಸೇರಿವೆ. ಮುಖ್ಯ ಭಾಷೆ ಮೊದಲಿನಂತೆಯೇ ಇದೆ.
 	The transcript has too many words to save. The previous transcript was kept.	ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್‌ನಲ್ಲಿ ಉಳಿಸಲು ತುಂಬಾ ಹೆಚ್ಚು ಪದಗಳಿವೆ. ಹಿಂದಿನ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಅನ್ನು ಹಾಗೇ ಉಳಿಸಿಕೊಳ್ಳಲಾಗಿದೆ.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಉಳಿಸಲು ತುಂಬಾ ದೊಡ್ಡದಿದೆ (4 MB ಗಿಂತ ಹೆಚ್ಚು). ಹಿಂದಿನ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಅನ್ನು ಹಾಗೇ ಉಳಿಸಿಕೊಳ್ಳಲಾಗಿದೆ.
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	ಎಡಿಟರ್ ತೆರೆದಿದ್ದಾಗ ಟ್ರಿಗರ್ ಬದಲಾಗಿದೆ ಅಥವಾ ತೆಗೆಯಲಾಗಿದೆ, ಹಾಗಾಗಿ ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಎಡಿಟ್ ಮಾಡಲು ಮತ್ತೆ ತೆರೆಯಿರಿ.
@@ -4590,6 +5109,7 @@
 	These feedback files are too large to import at {file}	{file} ನಲ್ಲಿ ಈ ಫೀಡ್‌ಬ್ಯಾಕ್ ಫೈಲ್‌ಗಳು ಇಂಪೋರ್ಟ್ ಮಾಡಲು ತುಂಬಾ ದೊಡ್ಡವಾಗುತ್ತವೆ
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} ನಲ್ಲಿರುವ ಈ ಫೈಲ್‌ಗಳನ್ನು ಬೇರೆ ಆ್ಯಪ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್ ಬದಲಿಸಿದೆ: {list} ಮತ್ತು {more}. ಇಲ್ಲಿರುವ ನಿಮ್ಮ ಫೈಲ್‌ಗಳಿಂದ ಅವುಗಳನ್ನು ಓವರ್‌ರೈಟ್ ಮಾಡಿ, ಅಥವಾ ಕಾಪಿಯಾಗಿ ಉಳಿಸಿ ಎರಡನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳಿ.
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name} ನ ಈ ಫೈಲ್‌ಗಳನ್ನು ಇನ್ನೊಂದು ಆ್ಯಪ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್ ಬದಲಿಸಿದೆ: {list}. ಇಲ್ಲಿರುವುದರಿಂದ ಅವುಗಳನ್ನು ಓವರ್‌ರೈಟ್ ಮಾಡಿ, ಅಥವಾ ಕಾಪಿ ಉಳಿಸಿ ಎರಡನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳಿ.
+	These rows are in the comments already	ಈ ಸಾಲುಗಳು ಈಗಾಗಲೇ ಕಾಮೆಂಟ್‌ಗಳಲ್ಲಿವೆ
 	These slides use their own setting: {slides}	ಈ ಸ್ಲೈಡ್‌ಗಳು ತಮ್ಮದೇ ಸೆಟ್ಟಿಂಗ್ ಬಳಸುತ್ತವೆ: {slides}
 	These tools can work on the open course while this app is running.	ಈ ಆ್ಯಪ್ ರನ್ ಆಗುತ್ತಿರುವಾಗ ಈ ಟೂಲ್‌ಗಳು ತೆರೆದಿರುವ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡಬಲ್ಲವು.
 	Thick	ದಪ್ಪ
@@ -4599,11 +5119,13 @@
 	Third item	ಮೂರನೇ ಐಟಂ
 	This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.	ಈ SVG ಯಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಇದೆ, CourseCraft ಅದನ್ನು ಆಕಾರಗಳಾಗಿ ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ. ನಿಮ್ಮ ಡ್ರಾಯಿಂಗ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಔಟ್‌ಲೈನ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ.
 	This action has no settings.	ಈ ಆಕ್ಷನ್‌ಗೆ ಯಾವುದೇ ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಲ್ಲ.
+	This browser couldn't autosave: {error}. Save to download a copy.	ಈ ಬ್ರೌಸರ್‌ಗೆ ಆಟೋಸೇವ್ ಮಾಡಲಾಗಲಿಲ್ಲ: {error}. ಕಾಪಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಉಳಿಸಿ.
 	This build can't find its own location, so see docs/cli.md to connect.	ಈ ಬಿಲ್ಡ್‌ಗೆ ತಾನು ಎಲ್ಲಿದೆ ಎಂದು ತಿಳಿಯುವುದಿಲ್ಲ, ಕನೆಕ್ಟ್ ಮಾಡಲು docs/cli.md ನೋಡಿ.
 	This build doesn't include the player. Run cargo xtask build-player and rebuild.	ಈ ಬಿಲ್ಡ್‌ನಲ್ಲಿ ಪ್ಲೇಯರ್ ಇಲ್ಲ. cargo xtask build-player ರನ್ ಮಾಡಿ ಮತ್ತೆ ಬಿಲ್ಡ್ ಮಾಡಿ.
 	This build has no translations yet, so the interface is in English.	ಈ ಬಿಲ್ಡ್‌ನಲ್ಲಿ ಇನ್ನೂ ಅನುವಾದಗಳಿಲ್ಲ, ಹಾಗಾಗಿ ಇಂಟರ್‌ಫೇಸ್ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿದೆ.
 	This built-in style already has its default look	ಈ ಬಿಲ್ಟ್-ಇನ್ ಸ್ಟೈಲ್ ಈಗಾಗಲೇ ಡೀಫಾಲ್ಟ್ ರೂಪದಲ್ಲಿದೆ
 	This clip already has as many split points as allowed	ಈ ಕ್ಲಿಪ್‌ಗೆ ಈಗಾಗಲೇ ಅನುಮತಿಯಿರುವಷ್ಟು ಸ್ಪ್ಲಿಟ್ ಪಾಯಿಂಟ್‌ಗಳಿವೆ
+	This clip already has captions in that language.	ಈ ಕ್ಲಿಪ್‌ಗೆ ಆ ಭಾಷೆಯಲ್ಲಿ ಈಗಾಗಲೇ ಕ್ಯಾಪ್ಶನ್‌ಗಳಿವೆ.
 	This clip changed since the editor opened. Your edits are kept here; close the editor and reopen it to save them.	ಎಡಿಟರ್ ತೆರೆದ ನಂತರ ಈ ಕ್ಲಿಪ್ ಬದಲಾಗಿದೆ. ನಿಮ್ಮ ಎಡಿಟ್‌ಗಳು ಇಲ್ಲೇ ಇವೆ; ಅವುಗಳನ್ನು ಉಳಿಸಲು ಎಡಿಟರ್ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.
 	This clip has removed parts. Applying edits makes those cuts permanent in the new file; the result matches what the timeline showed.	ಈ ಕ್ಲಿಪ್‌ನಿಂದ ಕೆಲವು ಭಾಗಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ. ಎಡಿಟ್‌ಗಳನ್ನು ಅನ್ವಯಿಸಿದರೆ ಹೊಸ ಫೈಲ್‌ನಲ್ಲಿ ಆ ಕಟ್‌ಗಳು ಶಾಶ್ವತವಾಗುತ್ತವೆ; ಫಲಿತಾಂಶ ಟೈಮ್‌ಲೈನ್‌ನಲ್ಲಿ ಕಂಡಂತೆಯೇ ಇರುತ್ತದೆ.
 	This comment is on a deleted slide	ಈ ಕಾಮೆಂಟ್ ಅಳಿಸಿದ ಸ್ಲೈಡ್‌ನ ಮೇಲಿದೆ
@@ -4613,8 +5135,12 @@
 	This course has no masters	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಮಾಸ್ಟರ್‌ಗಳಿಲ್ಲ
 	This course has no text to translate	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಅನುವಾದಿಸಲು ಟೆಕ್ಸ್ಟ್ ಇಲ್ಲ
 	This course has no text to translate.	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಅನುವಾದಿಸಲು ಟೆಕ್ಸ್ಟ್ ಇಲ್ಲ.
+	This course has no triggers yet.	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಇನ್ನೂ ಟ್ರಿಗರ್‌ಗಳಿಲ್ಲ.
+	This course has no true/false variable.	ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಟ್ರೂ/ಫಾಲ್ಸ್ ವೇರಿಯಬಲ್ ಇಲ್ಲ.
 	This course has {n} problem to fix before publishing.	ಪಬ್ಲಿಷ್ ಮಾಡುವ ಮೊದಲು ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ {n} ಸಮಸ್ಯೆ ಇದೆ.
 	This course has {n} problems to fix before publishing.	ಪಬ್ಲಿಷ್ ಮಾಡುವ ಮೊದಲು ಈ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಸರಿಪಡಿಸಬೇಕಾದ {n} ಸಮಸ್ಯೆಗಳಿವೆ.
+	This course is too large to autosave in the browser. Save to download a copy.	ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಆಟೋಸೇವ್ ಮಾಡಲು ಈ ಕೋರ್ಸ್ ತುಂಬಾ ದೊಡ್ಡದು. ಕಾಪಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಉಳಿಸಿ.
+	This deletes every unsaved course kept in this browser, also those of other open tabs. Another open tab stores its course again only after its next change. This can't be undone.	ಇದು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿರುವ ಉಳಿಸದ ಪ್ರತಿ ಕೋರ್ಸ್ ಅನ್ನೂ, ತೆರೆದಿರುವ ಇತರ ಟ್ಯಾಬ್‌ಗಳದ್ದೂ ಸೇರಿ, ಅಳಿಸುತ್ತದೆ. ತೆರೆದಿರುವ ಮತ್ತೊಂದು ಟ್ಯಾಬ್ ಮುಂದಿನ ಬದಲಾವಣೆಯ ನಂತರವೇ ತನ್ನ ಕೋರ್ಸ್ ಮತ್ತೆ ಸಂಗ್ರಹಿಸುತ್ತದೆ. ಇದನ್ನು ಅನ್‌ಡೂ ಮಾಡಲಾಗದು.
 	This design has no place for some of the content	ಕೆಲವು ವಿಷಯಕ್ಕೆ ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ ಜಾಗವಿಲ್ಲ
 	This effect can't come from this side	ಈ ಎಫೆಕ್ಟ್ ಈ ಬದಿಯಿಂದ ಬರಲು ಆಗುವುದಿಲ್ಲ
 	This effect happens at once, so it has no duration	ಈ ಎಫೆಕ್ಟ್ ತಕ್ಷಣವೇ ಆಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಇದಕ್ಕೆ ಅವಧಿ ಇಲ್ಲ
@@ -4645,6 +5171,7 @@
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	ಈ ಪ್ರಾಜೆಕ್ಟ್ ಒಂದು ಫೋಲ್ಡರ್ ಆಗಿರುವುದರಿಂದ git ಇದರ ಹಿಸ್ಟರಿ ಆಗಿರುತ್ತದೆ. CourseCraft ಇದರ ವರ್ಷನ್‌ಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ. ಹಿಂದಿನ ವರ್ಷನ್‌ಗಳನ್ನು ನೋಡಲು ಅಥವಾ ಮರಳಿ ಪಡೆಯಲು git ಬಳಸಿ.
 	This question is not graded	ಈ ಪ್ರಶ್ನೆಗೆ ಗ್ರೇಡ್ ಇಲ್ಲ
 	This question is not scored	ಈ ಪ್ರಶ್ನೆಗೆ ಸ್ಕೋರ್ ಇಲ್ಲ
+	This quiz sends its score to the LMS	ಈ ಕ್ವಿಜ್ ತನ್ನ ಸ್ಕೋರ್ ಅನ್ನು LMS ಗೆ ಕಳುಹಿಸುತ್ತದೆ
 	This scene	ಈ ಸೀನ್
 	This section is not available here yet	ಈ ವಿಭಾಗ ಇಲ್ಲಿ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ
 	This sends images and nearby slide text to the AI endpoint.	ಇದು ಚಿತ್ರಗಳು ಮತ್ತು ಹತ್ತಿರದ ಸ್ಲೈಡ್ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು AI ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
@@ -4670,6 +5197,7 @@
 	This slide has no text entry to use.	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಬಳಸಲು ಟೆಕ್ಸ್ಟ್ ಎಂಟ್ರಿ ಇಲ್ಲ.
 	This slide has no text to generate a question from.	ಪ್ರಶ್ನೆ ರಚಿಸಲು ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಇಲ್ಲ.
 	This slide is already the start slide of its scene	ಈ ಸ್ಲೈಡ್ ಈಗಾಗಲೇ ತನ್ನ ಸೀನ್‌ನ ಶುರು ಸ್ಲೈಡ್
+	This slide only	ಈ ಸ್ಲೈಡ್ ಮಾತ್ರ
 	This slide's master does not exist	ಈ ಸ್ಲೈಡ್‌ನ ಮಾಸ್ಟರ್ ಇಲ್ಲ
 	This slot already uses its automatic colour	ಈ ಸ್ಲಾಟ್ ಈಗಾಗಲೇ ತನ್ನ ಆಟೋಮ್ಯಾಟಿಕ್ ಬಣ್ಣ ಬಳಸುತ್ತಿದೆ
 	This slot requires a colour	ಈ ಸ್ಲಾಟ್‌ಗೆ ಬಣ್ಣ ಬೇಕು
@@ -4682,7 +5210,10 @@
 	This timeline has no cue points	ಈ ಟೈಮ್‌ಲೈನ್‌ನಲ್ಲಿ ಕ್ಯೂ ಪಾಯಿಂಟ್‌ಗಳಿಲ್ಲ
 	This version of the app does not carry the pack's fonts, so its text shows in Inter.	ಆ್ಯಪ್‌ನ ಈ ವರ್ಷನ್‌ನಲ್ಲಿ ಪ್ಯಾಕ್‌ನ ಫಾಂಟ್‌ಗಳಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದರ ಟೆಕ್ಸ್ಟ್ Inter ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.
 	This video has no audio track.	ಈ ವೀಡಿಯೊದಲ್ಲಿ ಆಡಿಯೊ ಟ್ರ್ಯಾಕ್ ಇಲ್ಲ.
+	Those unsaved changes are no longer kept in this browser.	ಆ ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಇನ್ನು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿಲ್ಲ.
+	Those unsaved changes are open in another tab, so they were left there.	ಆ ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಮತ್ತೊಂದು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆದಿವೆ, ಆದ್ದರಿಂದ ಅಲ್ಲೇ ಬಿಡಲಾಗಿದೆ.
 	Thought bubble	ಯೋಚನೆಯ ಬಬಲ್
+	Thousands separator (1,234.5)	ಸಾವಿರ ವಿಭಜಕ (1,234.5)
 	Three cards	ಮೂರು ಕಾರ್ಡ್‌ಗಳು
 	Three cards that turn over when clicked.	ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ ಮಗುಚುವ ಮೂರು ಕಾರ್ಡ್‌ಗಳು.
 	Three choices show feedback.	ಮೂರು ಆಯ್ಕೆಗಳು ಫೀಡ್‌ಬ್ಯಾಕ್ ತೋರಿಸುತ್ತವೆ.
@@ -4703,6 +5234,8 @@
 	Tick the objects that are answers, then mark the correct one.	ಉತ್ತರಗಳಾಗಿರುವ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಿಗೆ ಟಿಕ್ ಮಾಡಿ, ನಂತರ ಸರಿಯಾದದ್ದನ್ನು ಗುರುತಿಸಿ.
 	Tile	ಟೈಲ್
 	Time (ms)	ಸಮಯ (ms)
+	Time limit	ಸಮಯ ಮಿತಿ
+	Timed by	ಸಮಯ ನಿರ್ಧರಿಸುವುದು
 	Timeline	ಟೈಮ್‌ಲೈನ್
 	Timeline ends	ಟೈಮ್‌ಲೈನ್ ಮುಗಿದಾಗ
 	Timeline reaches	ಟೈಮ್‌ಲೈನ್ ಇಲ್ಲಿಗೆ ತಲುಪಿದಾಗ
@@ -4739,6 +5272,7 @@
 	Tools	ಟೂಲ್‌ಗಳು
 	Top	ಮೇಲೆ
 	Top Border	ಮೇಲಿನ ಬಾರ್ಡರ್
+	Top bar with tabs	ಟ್ಯಾಬ್‌ಗಳಿರುವ ಮೇಲಿನ ಬಾರ್
 	Top left	ಮೇಲೆ ಎಡ
 	Top left corner	ಮೇಲಿನ ಎಡ ಮೂಲೆ
 	Top right	ಮೇಲೆ ಬಲ
@@ -4767,14 +5301,17 @@
 	Transition to This Slide	ಈ ಸ್ಲೈಡ್‌ಗೆ ಟ್ರಾನ್ಸಿಷನ್
 	Transitions	ಟ್ರಾನ್ಸಿಷನ್‌ಗಳು
 	Translate	ಅನುವಾದಿಸಿ
+	Translate text	ಟೆಕ್ಸ್ಟ್ ಅನುವಾದಿಸಿ
 	Translate to	ಈ ಭಾಷೆಗೆ ಅನುವಾದಿಸಿ
 	Translate with AI	AI ನಿಂದ ಅನುವಾದಿಸಿ
 	Translate with AI…	AI ನಿಂದ ಅನುವಾದಿಸಿ…
 	Translation	ಅನುವಾದ
 	Translation (XLIFF)…	ಅನುವಾದ (XLIFF)…
+	Translation CSV (*.csv)	ಅನುವಾದ CSV (*.csv)
 	Translation file saved	ಅನುವಾದ ಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ
+	Translation files (*.xlf, *.xliff, *.csv)	ಅನುವಾದ ಫೈಲ್‌ಗಳು (*.xlf, *.xliff, *.csv)
 	Translation import report	ಅನುವಾದ ಇಂಪೋರ್ಟ್ ರಿಪೋರ್ಟ್
-	Translation is not valid UTF-8: {error}	ಅನುವಾದವು ಸರಿಯಾದ UTF-8 ಅಲ್ಲ: {error}
+	Translations inside the course, for learners to choose from.	ಕಲಿಯುವವರು ಆರಿಸಲು, ಕೋರ್ಸ್ ಒಳಗಿನ ಅನುವಾದಗಳು.
 	Transparency	ಪಾರದರ್ಶಕತೆ
 	Trapezoid	ಟ್ರೆಪೆಜಾಯ್ಡ್
 	Triangle	ತ್ರಿಕೋನ
@@ -4790,6 +5327,7 @@
 	Trigger {n}	ಟ್ರಿಗರ್ {n}
 	Triggers	ಟ್ರಿಗರ್‌ಗಳು
 	Triggers can't be pasted as text	ಟ್ರಿಗರ್‌ಗಳನ್ನು ಟೆಕ್ಸ್ಟ್ ಆಗಿ ಪೇಸ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ
+	Triggers of the component were changed or deleted in this copy	ಕಾಂಪೊನೆಂಟ್‌ನ ಟ್ರಿಗರ್‌ಗಳು ಈ ಕಾಪಿಯಲ್ಲಿ ಬದಲಾಗಿವೆ ಅಥವಾ ಅಳಿದಿವೆ
 	Triggers of the template “{name}” that reach outside its slide	“{name}” ಟೆಂಪ್ಲೇಟ್‌ನ ಸ್ಲೈಡ್ ಹೊರಗೆ ಹೋಗುವ ಟ್ರಿಗರ್‌ಗಳು
 	Triggers on this object ({n})	ಈ ಆಬ್ಜೆಕ್ಟ್‌ನಲ್ಲಿರುವ ಟ್ರಿಗರ್‌ಗಳು ({n})
 	Triggers on “{name}”	“{name}” ನಲ್ಲಿರುವ ಟ್ರಿಗರ್‌ಗಳು
@@ -4817,8 +5355,10 @@
 	Try Again layer	ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಲೇಯರ್
 	Try again	ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ
 	Turn	ತಿರುವು
+	Turn off	ಆಫ್ ಮಾಡಿ
 	Turn on	ಆನ್ ಮಾಡಿ
 	Turn on Docked Panels first	ಮೊದಲು ಡಾಕ್ ಮಾಡಿದ ಪ್ಯಾನೆಲ್‌ಗಳನ್ನು ಆನ್ ಮಾಡಿ
+	Turn on Phone layout in the Player window first	ಮೊದಲು ಪ್ಲೇಯರ್ ವಿಂಡೋದಲ್ಲಿ ಫೋನ್ ಲೇಔಟ್ ಆನ್ ಮಾಡಿ
 	Turn on Show the player bar first	ಮೊದಲು "ಪ್ಲೇಯರ್ ಬಾರ್ ತೋರಿಸಿ" ಆನ್ ಮಾಡಿ
 	Turn on Slide menu first	ಮೊದಲು "ಸ್ಲೈಡ್ ಮೆನು" ಆನ್ ಮಾಡಿ
 	Turn the player bar on to use this	ಇದನ್ನು ಬಳಸಲು ಪ್ಲೇಯರ್ ಬಾರ್ ಆನ್ ಮಾಡಿ
@@ -4827,12 +5367,14 @@
 	Turquoise	ಟರ್ಕಾಯ್ಸ್
 	Two cards	ಎರಡು ಕಾರ್ಡ್‌ಗಳು
 	Two columns	ಎರಡು ಕಾಲಮ್‌ಗಳು
+	Two decimals (3.50)	ಎರಡು ದಶಮಾಂಶ (3.50)
 	Two or more items use {target}, but only one item can stay on a target. Turn off One per target or give each item its own target.	ಎರಡು ಅಥವಾ ಹೆಚ್ಚು ಐಟಂಗಳು {target} ಬಳಸುತ್ತವೆ, ಆದರೆ ಗುರಿ ಮೇಲೆ ಒಂದೇ ಐಟಂ ಉಳಿಯಬಹುದು. “ಗುರಿಗೆ ಒಂದು” ಆಫ್ ಮಾಡಿ ಅಥವಾ ಪ್ರತಿ ಐಟಂಗೆ ತನ್ನದೇ ಗುರಿ ಕೊಡಿ.
 	Two quick beats, for a call to action	ಗಮನ ಸೆಳೆಯಲು ಎರಡು ವೇಗದ ಬಡಿತಗಳು
 	Two-option statement evaluated as true or false.	ಸರಿ ಅಥವಾ ತಪ್ಪು ಎಂದು ನಿರ್ಧರಿಸುವ ಎರಡು ಆಯ್ಕೆಯ ಹೇಳಿಕೆ.
 	Type	ಪ್ರಕಾರ
 	Type %Name% in master text, such as %Slide.Reference% in a footer; each slide shows its own value.	ಮಾಸ್ಟರ್ ಟೆಕ್ಸ್ಟ್‌ನಲ್ಲಿ %Name% ಎಂದು ಟೈಪ್ ಮಾಡಿ, ಉದಾಹರಣೆಗೆ ಫೂಟರ್‌ನಲ್ಲಿ %Slide.Reference%; ಪ್ರತಿ ಸ್ಲೈಡ್ ತನ್ನದೇ ಮೌಲ್ಯ ತೋರಿಸುತ್ತದೆ.
 	Type a message first	ಮೊದಲು ಒಂದು ಸಂದೇಶ ಟೈಪ್ ಮಾಡಿ
+	Type a name first	ಮೊದಲು ಒಂದು ಹೆಸರು ಟೈಪ್ ಮಾಡಿ
 	Type a name for the group	ಗುಂಪಿಗೆ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ
 	Type a number of seconds in each field	ಪ್ರತಿ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಸೆಕೆಂಡುಗಳ ಸಂಖ್ಯೆ ಟೈಪ್ ಮಾಡಿ
 	Type a replacement	ಬದಲಿ ಪದ ಟೈಪ್ ಮಾಡಿ
@@ -4840,6 +5382,7 @@
 	Type at most 50 accepted answers.	ಗರಿಷ್ಠ 50 ಒಪ್ಪುವ ಉತ್ತರಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ.
 	Type cover	ಅಕ್ಷರ ಕವರ್
 	Type here	ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ
+	Type or paste the chart's names and numbers in Properties.	ಚಾರ್ಟ್‌ನ ಹೆಸರುಗಳು ಮತ್ತು ಸಂಖ್ಯೆಗಳನ್ನು ಪ್ರಾಪರ್ಟೀಸ್‌ನಲ್ಲಿ ಟೈಪ್ ಅಥವಾ ಪೇಸ್ಟ್ ಮಾಡಿ.
 	Type some text first.	ಮೊದಲು ಸ್ವಲ್ಪ ಟೆಕ್ಸ್ಟ್ ಟೈಪ್ ಮಾಡಿ.
 	Type the words to speak	ಮಾತನಾಡಬೇಕಾದ ಪದಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ
 	Type the words to speak first	ಮೊದಲು ಮಾತನಾಡಬೇಕಾದ ಪದಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ
@@ -4878,6 +5421,7 @@
 	Unlock the object first	ಮೊದಲು ಆಬ್ಜೆಕ್ಟ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ
 	Unlock the object to delete it	ಅಳಿಸಲು ಆಬ್ಜೆಕ್ಟ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ
 	Unreachable: nothing leads to this slide	ತಲುಪಲಾಗದು: ಈ ಸ್ಲೈಡ್‌ಗೆ ಯಾವುದೂ ಕರೆದೊಯ್ಯುವುದಿಲ್ಲ
+	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	ಉಳಿಸದ ಕೋರ್ಸ್‌ಗಳನ್ನು ನೀವು ಉಳಿಸುವ ಅಥವಾ ಇಲ್ಲಿ ಅಳಿಸುವವರೆಗೆ ಈ ಕಂಪ್ಯೂಟರ್‌ನ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇಡಲಾಗುತ್ತದೆ.
 	Until end of slide	ಸ್ಲೈಡ್ ಕೊನೆಯವರೆಗೆ
 	Until slide end	ಸ್ಲೈಡ್ ಮುಗಿಯುವವರೆಗೆ
 	Untitled slide	ಶೀರ್ಷಿಕೆಯಿಲ್ಲದ ಸ್ಲೈಡ್
@@ -4909,6 +5453,7 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	ಫೋಲ್ಡರ್ ಅನ್ನು ಯಾವುದೇ ವೆಬ್ ಸರ್ವರ್‌ಗೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫಲಿತಾಂಶಗಳು LMS ಗೆ ವರದಿಯಾಗುವುದಿಲ್ಲ.
 	Upload this zip to your LMS as a new course.	ಈ zip ಅನ್ನು ನಿಮ್ಮ LMS ಗೆ ಹೊಸ ಕೋರ್ಸ್ ಆಗಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	ಈ zip ಅನ್ನು ನಿಮ್ಮ LMS ಗೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಅಥವಾ ಹೋಸ್ಟ್ ಮಾಡಿ ನಿಮ್ಮ LRS ವಿವರಗಳೊಂದಿಗೆ ಶುರು ಮಾಡಿ.
+	Upright bars, to compare amounts.	ಪ್ರಮಾಣಗಳನ್ನು ಹೋಲಿಸಲು ನೇರ ಬಾರ್‌ಗಳು.
 	Use	ಬಳಸಿ
 	Use #RRGGBB	#RRGGBB ಬಳಸಿ
 	Use CPU for speech models	ಸ್ಪೀಚ್ ಮಾಡೆಲ್‌ಗಳಿಗೆ CPU ಬಳಸಿ
@@ -4937,11 +5482,13 @@
 	Use the light editor appearance.	ಎಡಿಟರ್‌ನ ಲೈಟ್ ನೋಟ ಬಳಸಿ.
 	Use the outlined style for the selected icon.	ಆಯ್ಕೆಮಾಡಿದ ಐಕಾನ್‌ಗೆ ಔಟ್‌ಲೈನ್ ಸ್ಟೈಲ್ ಬಳಸಿ.
 	Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them.	ಮೇಲಿನ ರಿಬ್ಬನ್ ಟ್ಯಾಬ್‌ಗಳನ್ನು ಬಳಸಿ: ಟೆಕ್ಸ್ಟ್, ಆಕಾರಗಳು, ಮೀಡಿಯಾ, ಬಟನ್‌ಗಳು ಮತ್ತು ಪ್ರಶ್ನೆಗಳನ್ನು ಸೇರಿಸಲು “ಸೇರಿಸಿ”, ಅವುಗಳಿಗೆ ಸ್ಟೈಲ್ ಕೊಡಲು “ಹೋಮ್”.
+	Use the theme's font	ಥೀಮ್‌ನ ಫಾಂಟ್ ಬಳಸಿ
 	Use the title on the slide	ಸ್ಲೈಡ್‌ನ ಶೀರ್ಷಿಕೆ ಬಳಸಿ
 	Use theme	ಥೀಮ್ ಬಳಸಿ
 	Use theme accent	ಥೀಮ್‌ನ ಎದ್ದುಕಾಣುವ ಬಣ್ಣ ಬಳಸಿ
 	Use theme background	ಥೀಮ್ ಹಿನ್ನೆಲೆ ಬಳಸಿ
 	Use these captions	ಈ ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಬಳಸಿ
+	Use usual corners	ಸಾಮಾನ್ಯ ಮೂಲೆಗಳನ್ನು ಬಳಸಿ
 	Used as your name on replies in the Comments panel.	ಕಾಮೆಂಟ್‌ಗಳ ಪ್ಯಾನೆಲ್‌ನ ರಿಪ್ಲೈಗಳಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರಾಗಿ ಬಳಸಲಾಗುತ್ತದೆ.
 	Used by	ಬಳಸುತ್ತಿರುವುದು
 	Used by screen readers. For example en, fr or pt-BR.	ಸ್ಕ್ರೀನ್ ರೀಡರ್‌ಗಳು ಇದನ್ನು ಬಳಸುತ್ತವೆ. ಉದಾಹರಣೆಗೆ en, fr ಅಥವಾ pt-BR.
@@ -4952,6 +5499,7 @@
 	User clicks outside of	ಬಳಕೆದಾರರು ಇದರ ಹೊರಗೆ ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	User double-clicks	ಬಳಕೆದಾರರು ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	User hovers over	ಬಳಕೆದಾರರು ಮೇಲೆ ಮೌಸ್ ತಂದಾಗ
+	User right-clicks	ಬಳಕೆದಾರರು ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	User selects a choice	ಬಳಕೆದಾರರು ಆಯ್ಕೆ ಮಾಡಿದಾಗ
 	User stops hovering	ಬಳಕೆದಾರರು ಮೌಸ್ ತೆಗೆದಾಗ
 	User submits	ಬಳಕೆದಾರರು ಸಲ್ಲಿಸಿದಾಗ
@@ -4960,6 +5508,7 @@
 	VAlign	ಲಂಬ ಅಲೈನ್
 	VP9 (WebM)	VP9 (WebM)
 	Value	ಮೌಲ್ಯ
+	Value of category {category}, series {series}	ವರ್ಗ {category}, ಸರಣಿ {series} ರ ಮೌಲ್ಯ
 	Variable	ವೇರಿಯಬಲ್
 	Variable changes	ವೇರಿಯಬಲ್ ಬದಲಾದಾಗ
 	Variable name cannot be empty	ವೇರಿಯಬಲ್ ಹೆಸರು ಖಾಲಿ ಇರುವಂತಿಲ್ಲ
@@ -5063,13 +5612,17 @@
 	Welcome screen	ಸ್ವಾಗತ ಸ್ಕ್ರೀನ್
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	ಕಲಿಯುವವರು ಮುಗಿಸಿದಾಗ CourseCraft LMS ಗೆ ಏನು ಕಳುಹಿಸುತ್ತದೆ. ನಿಮ್ಮ LMS ನಿರೀಕ್ಷಿಸುವುದಕ್ಕೆ ಹೊಂದಿಸಿ.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	ಸ್ಕ್ರೀನ್ ರೀಡರ್ ಬಳಸುವವರು ಈ ಪ್ರದೇಶಕ್ಕೆ ಏನು ಕೇಳುತ್ತಾರೆ. ಕೆಲವು ತಪ್ಪು ಜಾಗಗಳಿಗೂ ಲೇಬಲ್ ಕೊಡಿ.
+	What changes in a cartridge	ಕಾರ್ಟ್ರಿಜ್‌ನಲ್ಲಿ ಏನು ಬದಲಾಗುತ್ತದೆ
 	What happened?	ಏನಾಯಿತು?
 	What should the summary cover?	ಸಾರಾಂಶದಲ್ಲಿ ಏನೇನು ಇರಬೇಕು?
 	What should this text say?	ಈ ಟೆಕ್ಸ್ಟ್ ಏನು ಹೇಳಬೇಕು?
+	What the last import left out or changed.	ಕೊನೆಯ ಇಂಪೋರ್ಟ್ ಬಿಟ್ಟದ್ದು ಅಥವಾ ಬದಲಿಸಿದ್ದು.
+	What was changed in the Audio Editor, such as the volume of a part, goes.	ಒಂದು ಭಾಗದ ವಾಲ್ಯೂಮ್‌ನಂತಹ, ಆಡಿಯೋ ಎಡಿಟರ್‌ನಲ್ಲಿ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಹೋಗುತ್ತವೆ.
 	What will be graded	ಯಾವುದಕ್ಕೆ ಗ್ರೇಡ್ ಕೊಡಲಾಗುತ್ತದೆ
 	What will happen	ಏನಾಗುತ್ತದೆ
 	Wheel	ಚಕ್ರ
 	When	ಯಾವಾಗ
+	When a learner comes back	ಕಲಿಯುವವರು ಮರಳಿ ಬಂದಾಗ
 	When a variable is true	ವೇರಿಯಬಲ್ true ಆದಾಗ
 	When clicked or triggered	ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ ಅಥವಾ ಟ್ರಿಗರ್ ಆದಾಗ
 	When its timeline ends	ಅದರ ಟೈಮ್‌ಲೈನ್ ಮುಗಿದಾಗ
@@ -5078,7 +5631,9 @@
 	When shown again	ಮತ್ತೆ ತೋರಿಸಿದಾಗ
 	When started again	ಮತ್ತೆ ಶುರುವಾದಾಗ
 	When the course counts as complete is set where you publish it.	ಕೋರ್ಸ್ ಯಾವಾಗ ಪೂರ್ಣವೆಂದು ಪರಿಗಣಿಸಬೇಕು ಎಂಬುದನ್ನು ಪಬ್ಲಿಷ್ ಮಾಡುವಲ್ಲಿ ಸೆಟ್ ಮಾಡಲಾಗುತ್ತದೆ.
+	When the preview opens	ಪ್ರಿವ್ಯೂ ತೆರೆದಾಗ
 	When the timeline ends	ಟೈಮ್‌ಲೈನ್ ಮುಗಿದಾಗ
+	When the videos have played	ವೀಡಿಯೊಗಳು ಪ್ಲೇ ಆದ ನಂತರ
 	When {event}	{event}
 	When {event}.	{event}.
 	Where the course goes when this feedback has finished	ಈ ಫೀಡ್‌ಬ್ಯಾಕ್ ಮುಗಿದ ನಂತರ ಕೋರ್ಸ್ ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು
@@ -5092,8 +5647,12 @@
 	Whisper models need the word-timing helper (wav2vec2). Download it in Preferences › Transcription to use them.	Whisper ಮಾಡೆಲ್‌ಗಳಿಗೆ ಪದ-ಸಮಯದ ಹೆಲ್ಪರ್ (wav2vec2) ಬೇಕು. ಅವುಗಳನ್ನು ಬಳಸಲು ಪ್ರಿಫರೆನ್ಸ್‌ಗಳು › ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್‌ನಲ್ಲಿ ಅದನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.
 	White	ಬಿಳಿ
 	White border	ಬಿಳಿ ಬಾರ್ಡರ್
+	Who can open this slide from the menu	ಮೆನುವಿನಿಂದ ಈ ಸ್ಲೈಡ್ ಯಾರು ತೆರೆಯಬಹುದು
 	Whole course	ಇಡೀ ಕೋರ್ಸ್
+	Whole number (3)	ಪೂರ್ಣ ಸಂಖ್ಯೆ (3)
+	Whole seconds left in the quiz (0 without a time limit).	ಕ್ವಿಜ್‌ನಲ್ಲಿ ಉಳಿದ ಪೂರ್ಣ ಸೆಕೆಂಡ್‌ಗಳು (ಸಮಯ ಮಿತಿ ಇಲ್ಲದಿದ್ದರೆ 0).
 	Whole seconds left on this slide's timer	ಈ ಸ್ಲೈಡ್‌ನ ಟೈಮರ್‌ನಲ್ಲಿ ಉಳಿದಿರುವ ಪೂರ್ಣ ಸೆಕೆಂಡುಗಳು
+	Whole slide	ಇಡೀ ಸ್ಲೈಡ್
 	Whole table: click an edge to add or remove it	ಇಡೀ ಟೇಬಲ್: ಸೇರಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಅಂಚು ಕ್ಲಿಕ್ ಮಾಡಿ
 	Whole word	ಪೂರ್ತಿ ಪದ
 	Why?	ಯಾಕೆ?
@@ -5104,11 +5663,14 @@
 	Width must be 100 to 7680 px and height 100 to 4320 px.	ಅಗಲ 100 ರಿಂದ 7680 px, ಎತ್ತರ 100 ರಿಂದ 4320 px ಇರಬೇಕು.
 	Will be sent in {count} parts.	{count} ಭಾಗಗಳಲ್ಲಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.
 	Window layout	ವಿಂಡೋ ಲೇಔಟ್
+	Window size	ವಿಂಡೋ ಗಾತ್ರ
 	Wipe	ವೈಪ್
 	Wipe in	ವೈಪ್ ಒಳಗೆ
 	Wipe out	ವೈಪ್ ಹೊರಗೆ
 	With Test course results	“ಕೋರ್ಸ್ ಟೆಸ್ಟ್ ಮಾಡಿ” ಫಲಿತಾಂಶಗಳೊಂದಿಗೆ
 	Without Test course results	“ಕೋರ್ಸ್ ಟೆಸ್ಟ್ ಮಾಡಿ” ಫಲಿತಾಂಶಗಳಿಲ್ಲದೆ
+	Without a menu panel, the button goes on the player bar	ಮೆನು ಪ್ಯಾನೆಲ್ ಇಲ್ಲದಿದ್ದರೆ, ಬಟನ್ ಪ್ಲೇಯರ್ ಬಾರ್‌ಗೆ ಹೋಗುತ್ತದೆ
+	Without one, the colour Around the slide shows (Colours).	ಅದು ಇಲ್ಲದಿದ್ದರೆ, ಸ್ಲೈಡ್ ಸುತ್ತಲಿನ ಬಣ್ಣ ಕಾಣುತ್ತದೆ (ಬಣ್ಣಗಳು).
 	Won't fix	ಸರಿಪಡಿಸುವುದಿಲ್ಲ
 	Word	ಪದ
 	Word (.docx)	Word (.docx)
@@ -5123,6 +5685,7 @@
 	Working…	ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ…
 	Workplace Safety Basics	ಕೆಲಸದ ಸ್ಥಳದ ಸುರಕ್ಷತೆ ಮೂಲಪಾಠ
 	Works in almost every LMS. Choose this if you're not sure.	ಹೆಚ್ಚುಕಡಿಮೆ ಎಲ್ಲಾ LMS ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ಇದನ್ನೇ ಆರಿಸಿ.
+	Works offline	ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ
 	Workspace	ವರ್ಕ್‌ಸ್ಪೇಸ್
 	Worth checking	ಪರಿಶೀಲಿಸುವುದು ಒಳ್ಳೆಯದು
 	Worth {n} points	{n} ಪಾಯಿಂಟ್‌ಗಳು
@@ -5142,7 +5705,6 @@
 	X / Y	X / Y
 	XLIFF	XLIFF
 	XLIFF Translation (*.xlf)	XLIFF ಅನುವಾದ (*.xlf)
-	XLIFF Translation (*.xlf, *.xliff)	XLIFF ಅನುವಾದ (*.xlf, *.xliff)
 	Y	Y
 	Y 	Y 
 	Yellow	ಹಳದಿ
@@ -5151,6 +5713,7 @@
 	You	ನೀವು
 	You already have a pack named “{name}”	“{name}” ಹೆಸರಿನ ಪ್ಯಾಕ್ ಈಗಾಗಲೇ ಇದೆ
 	You can't edit while the file saves.	ಫೈಲ್ ಉಳಿಯುವಾಗ ಎಡಿಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.
+	You clicked Menu.	ನೀವು ಮೆನು ಕ್ಲಿಕ್ ಮಾಡಿದ್ದೀರಿ.
 	You clicked Next.	ನೀವು ಮುಂದೆ ಕ್ಲಿಕ್ ಮಾಡಿದಿರಿ.
 	You clicked Previous.	ನೀವು ಹಿಂದೆ ಕ್ಲಿಕ್ ಮಾಡಿದಿರಿ.
 	You clicked Submit.	ನೀವು “ಸಲ್ಲಿಸಿ” ಕ್ಲಿಕ್ ಮಾಡಿದಿರಿ.
@@ -5166,14 +5729,19 @@
 	You pressed {key}.	ನೀವು {key} ಒತ್ತಿದಿರಿ.
 	You pressed {key}: the focused control handled the key.	ನೀವು {key} ಒತ್ತಿದಿರಿ: ಫೋಕಸ್‌ನಲ್ಲಿದ್ದ ಕಂಟ್ರೋಲ್ ಆ ಕೀಯನ್ನು ತೆಗೆದುಕೊಂಡಿತು.
 	You pressed {key}: {name} handled the key.	ನೀವು {key} ಒತ್ತಿದಿರಿ: {name} ಆ ಕೀಯನ್ನು ತೆಗೆದುಕೊಂಡಿತು.
+	You right-clicked {name}	ನೀವು {name} ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿದ್ದೀರಿ
+	You right-clicked {name}.	ನೀವು {name} ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿದ್ದೀರಿ.
 	You stopped hovering over {name}	ನೀವು {name} ಮೇಲಿನಿಂದ ಮೌಸ್ ತೆಗೆದಿರಿ
 	You stopped hovering over {name}.	ನೀವು {name} ಮೇಲಿನಿಂದ ಮೌಸ್ ತೆಗೆದಿರಿ.
 	You swiped to Next.	ನೀವು ಮುಂದಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿದಿರಿ.
 	You swiped to Previous.	ನೀವು ಹಿಂದಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿದಿರಿ.
 	Your changes will be lost if you don't save them.	ಉಳಿಸದಿದ್ದರೆ ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಹೋಗುತ್ತವೆ.
 	Your name	ನಿಮ್ಮ ಹೆಸರು
+	Your own buttons	ನಿಮ್ಮದೇ ಬಟನ್‌ಗಳು
+	Your own menu	ನಿಮ್ಮದೇ ಮೆನು
 	Your slides live here. Right-click a slide for more options.	ನಿಮ್ಮ ಸ್ಲೈಡ್‌ಗಳು ಇಲ್ಲಿರುತ್ತವೆ. ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳಿಗೆ ಸ್ಲೈಡ್ ಮೇಲೆ ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿ.
 	Your templates	ನಿಮ್ಮ ಟೆಂಪ್ಲೇಟ್‌ಗಳು
+	Your {count} player buttons were replaced	ನಿಮ್ಮ {count} ಪ್ಲೇಯರ್ ಬಟನ್‌ಗಳು ಬದಲಾಗಿವೆ
 	Zip archive (*.zip)	Zip ಆರ್ಕೈವ್ (*.zip)
 	Zoom	ಝೂಮ್
 	Zoom 100%	ಝೂಮ್ 100%
@@ -5203,6 +5771,7 @@
 	any()	any()
 	at most	ಗರಿಷ್ಠ
 	background audio	ಹಿನ್ನೆಲೆ ಆಡಿಯೊ
+	basic:	basic:
 	belongs on	ಇದರ ಮೇಲೆ ಸೇರುತ್ತದೆ
 	built in	ಬಿಲ್ಟ್-ಇನ್
 	builtin:	builtin:
@@ -5229,6 +5798,8 @@
 	effect `{id}` does not allow this `{field}`	`{id}` ಎಫೆಕ್ಟ್ ಈ `{field}` ಗೆ ಅನುಮತಿ ನೀಡುವುದಿಲ್ಲ
 	effect `{id}` takes no `{field}`	`{id}` ಎಫೆಕ್ಟ್ `{field}` ಅನ್ನು ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ
 	end	ಕೊನೆ
+	ends with	ಇದರಿಂದ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ
+	ends with (ignore case)	ಇದರಿಂದ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ (ಅಕ್ಷರ ಪ್ರಕಾರ ನಿರ್ಲಕ್ಷಿಸಿ)
 	equals (ignore case)	ಸಮವಾಗಿದೆ (ದೊಡ್ಡ/ಸಣ್ಣ ಅಕ್ಷರ ಪರಿಗಣಿಸದೆ)
 	exceeds limit	ಮಿತಿ ಮೀರಿದೆ
 	f-{launch_seq}	f-{launch_seq}
@@ -5238,6 +5809,9 @@
 	from the table style	ಟೇಬಲ್ ಸ್ಟೈಲ್‌ನಿಂದ
 	from the table's inner border	ಟೇಬಲ್‌ನ ಒಳಗಿನ ಬಾರ್ಡರ್‌ನಿಂದ
 	from the table's outer border	ಟೇಬಲ್‌ನ ಹೊರಗಿನ ಬಾರ್ಡರ್‌ನಿಂದ
+	give or take	ಹೆಚ್ಚು-ಕಡಿಮೆ
+	has been visited	ಭೇಟಿ ನೀಡಲಾಗಿದೆ
+	has not been visited	ಭೇಟಿ ನೀಡಿಲ್ಲ
 	hidden	ಮರೆಮಾಡಲಾಗಿದೆ
 	hover	ಹೋವರ್
 	https://lrs.example.com/xapi/	https://lrs.example.com/xapi/
@@ -5247,15 +5821,20 @@
 	in progress	ಪ್ರಗತಿಯಲ್ಲಿದೆ
 	in use	ಬಳಕೆಯಲ್ಲಿದೆ
 	is	ಇದಕ್ಕೆ ಸಮ
+	is empty	ಖಾಲಿಯಾಗಿದೆ
 	is not	ಇದಕ್ಕೆ ಸಮವಲ್ಲ
 	it uses a slide master of its own	ಅದು ತನ್ನದೇ ಸ್ಲೈಡ್ ಮಾಸ್ಟರ್ ಬಳಸುತ್ತದೆ
 	large text	ದೊಡ್ಡ ಟೆಕ್ಸ್ಟ್
 	last visited slide	ಕೊನೆಯದಾಗಿ ನೋಡಿದ ಸ್ಲೈಡ್
+	layer {layer} is hidden	{layer} ಲೇಯರ್ ಮರೆಯಾಗಿದೆ
+	layer {layer} is shown	{layer} ಲೇಯರ್ ತೋರಿಸಲಾಗಿದೆ
 	layout:{slug}	layout:{slug}
 	master:	master:
 	master:{layout_id}	master:{layout_id}
 	master:{master_id}	master:{master_id}
 	media ends on {media}	{media} ಮೀಡಿಯಾ ಮುಗಿದಾಗ
+	media pauses on {media}	{media} ನಲ್ಲಿ ಮೀಡಿಯಾ ಪಾಸ್ ಆದಾಗ
+	media starts on {media}	{media} ನಲ್ಲಿ ಮೀಡಿಯಾ ಶುರುವಾದಾಗ
 	mm:ss	mm:ss
 	motion path {n}	ಚಲನೆಯ ದಾರಿ {n}
 	narration-{counter}.{extension}	narration-{counter}.{extension}
@@ -5293,6 +5872,8 @@
 	solid	ಪೂರ್ಣ ರೇಖೆ
 	special:certificate	special:certificate
 	special:results	special:results
+	starts with	ಇದರಿಂದ ಶುರುವಾಗುತ್ತದೆ
+	starts with (ignore case)	ಇದರಿಂದ ಶುರುವಾಗುತ್ತದೆ (ಅಕ್ಷರ ಪ್ರಕಾರ ನಿರ್ಲಕ್ಷಿಸಿ)
 	state_card_rename_{state_name}	state_card_rename_{state_name}
 	state_tab_fill_{active_name}	state_tab_fill_{active_name}
 	state_tab_text_{active_name}	state_tab_text_{active_name}
@@ -5301,15 +5882,23 @@
 	text box	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್
 	text boxes	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ಗಳು
 	text is hard to read on the background	ಹಿನ್ನೆಲೆಯ ಮೇಲೆ ಟೆಕ್ಸ್ಟ್ ಓದಲು ಕಷ್ಟವಾಗಿದೆ
+	the dictionary stopped responding	ನಿಘಂಟು ಸ್ಪಂದಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿತು
+	the focus arrives on {object}	ಫೋಕಸ್ {object} ಗೆ ಬಂದಾಗ
+	the focus leaves {object}	ಫೋಕಸ್ {object} ನಿಂದ ಹೊರಟಾಗ
 	the following	ಕೆಳಗಿನವು
+	the learner leaves the slide	ಕಲಿಯುವವರು ಸ್ಲೈಡ್‌ನಿಂದ ಹೊರಟಾಗ
+	the learner presses {button} in the player	ಕಲಿಯುವವರು ಪ್ಲೇಯರ್‌ನಲ್ಲಿ {button} ಒತ್ತಿದಾಗ
+	the learner presses {button} in the player (in place of what the button does)	ಕಲಿಯುವವರು ಪ್ಲೇಯರ್‌ನಲ್ಲಿ {button} ಒತ್ತಿದಾಗ (ಬಟನ್ ಮಾಡುವ ಕೆಲಸದ ಬದಲಿಗೆ)
 	the pack has no design with the same name or places	ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಅದೇ ಹೆಸರು ಅಥವಾ ಜಾಗಗಳ ಡಿಸೈನ್ ಇಲ್ಲ
 	the user clicks outside of {object}	ಬಳಕೆದಾರರು {object} ಹೊರಗೆ ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	the user clicks {object}	ಬಳಕೆದಾರರು {object} ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	the user double-clicks {object}	ಬಳಕೆದಾರರು {object} ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	the user hovers over {object}	ಬಳಕೆದಾರರು {object} ಮೇಲೆ ಮೌಸ್ ತಂದಾಗ
 	the user hovers over {object} (restore when the mouse leaves)	ಬಳಕೆದಾರರು {object} ಮೇಲೆ ಮೌಸ್ ತಂದಾಗ (ಮೌಸ್ ತೆಗೆದಾಗ ಮೊದಲಿನಂತೆ)
+	the user lets go of {object}	ಬಳಕೆದಾರರು {object} ಬಿಟ್ಟಾಗ
 	the user presses key '{key}'	ಬಳಕೆದಾರರು '{key}' ಕೀ ಒತ್ತಿದಾಗ
 	the user presses key '{key}' on {object}	ಬಳಕೆದಾರರು {object} ನಲ್ಲಿ '{key}' ಕೀ ಒತ್ತಿದಾಗ
+	the user right-clicks {object}	ಬಳಕೆದಾರರು {object} ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ
 	the user selects a choice	ಬಳಕೆದಾರರು ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿದಾಗ
 	the user selects the choice "{choice}"	ಬಳಕೆದಾರರು "{choice}" ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿದಾಗ
 	the user stops hovering over {object}	ಬಳಕೆದಾರರು {object} ಮೇಲಿನಿಂದ ಮೌಸ್ ತೆಗೆದಾಗ
@@ -5325,6 +5914,7 @@
 	timeline starts on layer {layer}	{layer} ಲೇಯರ್‌ನಲ್ಲಿ ಟೈಮ್‌ಲೈನ್ ಶುರುವಾದಾಗ
 	timeline target	ಟೈಮ್‌ಲೈನ್ ಗುರಿ
 	timer {timer} ends	{timer} ಟೈಮರ್ ಮುಗಿದಾಗ
+	to	ರಿಂದ
 	true	true
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	ಭೇಟಿ ಕೊಟ್ಟ
@@ -5332,10 +5922,12 @@
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
 	x²	x²
+	{BASIC}{slug}	{BASIC}{slug}
 	{action} when {when}	{when}, {action}
 	{action} when {when} if {condition}	{when}, {action} (ಕಂಡೀಷನ್: {condition})
 	{action}: {name}	{action}: {name}
 	{audit_errors} accessibility findings. You can still publish.	{audit_errors} ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಸೂಚನೆಗಳು. ನೀವು ಆದರೂ ಪಬ್ಲಿಷ್ ಮಾಡಬಹುದು.
+	{bank}: {title}	{bank}: {title}
 	{base} ({formatted})	{base} ({formatted})
 	{base}-item	{base}-item
 	{base}-{n}	{base}-{n}
@@ -5351,6 +5943,7 @@
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{total} ರಲ್ಲಿ {done}
 	{done} of {total} MB	{total} MB ರಲ್ಲಿ {done}
+	{done} of {total} texts translated	{total} ಟೆಕ್ಸ್ಟ್‌ಗಳಲ್ಲಿ {done} ಅನುವಾದಗೊಂಡಿವೆ
 	{edge}: none	{edge}: ಇಲ್ಲ
 	{edge}: {width} px {color}, {dash}	{edge}: {width} px {color}, {dash}
 	{element} — {message}	{element} — {message}
@@ -5401,6 +5994,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} ({slides})
 	{mb} MB	{mb} MB
+	{media} reaches {ms}ms	{media} {ms}ms ತಲುಪಿದಾಗ
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (ಬಟನ್ ಗುಂಪು)
@@ -5422,15 +6016,20 @@
 	{name} was changed by another app or computer. Overwrite it with what you have here, or keep both by saving a copy.	{name} ಅನ್ನು ಇನ್ನೊಂದು ಆ್ಯಪ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್ ಬದಲಿಸಿದೆ. ಇಲ್ಲಿರುವುದರಿಂದ ಅದನ್ನು ಓವರ್‌ರೈಟ್ ಮಾಡಿ, ಅಥವಾ ಕಾಪಿ ಉಳಿಸಿ ಎರಡನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳಿ.
 	{name} · {category}	{name} · {category}
 	{name} — bullet {number}	{name} — ಬುಲೆಟ್ {number}
+	{name}*	{name}*
 	{name}: correct	{name}: ಸರಿ
 	{name}: wrong	{name}: ತಪ್ಪು
 	{name}\n{help_line}	{name}\n{help_line}
 	{name}\n{reason}	{name}\n{reason}
-	{name}{dirty_marker}	{name}{dirty_marker}
 	{number}.	{number}.
+	{number}. {title}	{number}. {title}
 	{n}	{n}
+	{n} character	{n} ಅಕ್ಷರ
+	{n} characters	{n} ಅಕ್ಷರಗಳು
 	{n} clipped ({n} objects will extend past an edge)	{n} ಕಟ್ ಆಗುತ್ತವೆ ({n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಅಂಚನ್ನು ಮೀರುತ್ತವೆ)
 	{n} comments. Activate to cycle through them.	{n} ಕಾಮೆಂಟ್‌ಗಳು. ಒಂದೊಂದಾಗಿ ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ.
+	{n} connector end no longer follows its object, which is on another layer.	{n} ಕನೆಕ್ಟರ್ ತುದಿ ಇನ್ನು ತನ್ನ ಆಬ್ಜೆಕ್ಟ್ ಅನುಸರಿಸುವುದಿಲ್ಲ, ಅದು ಬೇರೆ ಲೇಯರ್‌ನಲ್ಲಿದೆ.
+	{n} connector ends no longer follow their objects, which are on another layer.	{n} ಕನೆಕ್ಟರ್ ತುದಿಗಳು ಇನ್ನು ತಮ್ಮ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಅನುಸರಿಸುವುದಿಲ್ಲ, ಅವು ಬೇರೆ ಲೇಯರ್‌ನಲ್ಲಿವೆ.
 	{n} design is added.	{n} ಡಿಸೈನ್ ಸೇರಿಸಲಾಗುತ್ತದೆ.
 	{n} design is updated.	{n} ಡಿಸೈನ್ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ.
 	{n} design nothing uses is removed.	ಬಳಕೆಯಲ್ಲಿಲ್ಲದ {n} ಡಿಸೈನ್ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.
@@ -5449,6 +6048,7 @@
 	{n} media file the look does not use	ಈ ಶೈಲಿ ಬಳಸದ {n} ಮೀಡಿಯಾ ಫೈಲ್
 	{n} media files the look does not use	ಈ ಶೈಲಿ ಬಳಸದ {n} ಮೀಡಿಯಾ ಫೈಲ್‌ಗಳು
 	{n} min	{n} ನಿಮಿಷ
+	{n} narrations were made again.	{n} ನರೇಶನ್‌ಗಳನ್ನು ಮತ್ತೆ ರಚಿಸಲಾಗಿದೆ.
 	{n} need attention	{n}ಕ್ಕೆ ಗಮನ ಬೇಕು
 	{n} object selected	{n} ಆಬ್ಜೆಕ್ಟ್ ಆಯ್ಕೆಯಾಗಿದೆ
 	{n} objects selected	{n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಆಯ್ಕೆಯಾಗಿವೆ
@@ -5459,10 +6059,13 @@
 	{n} pictures, this design has room for {room}	{n} ಚಿತ್ರಗಳು, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ
 	{n} px	{n} px
 	{n} question	{n} ಪ್ರಶ್ನೆ
+	{n} question more than asked for was left out.	ಕೇಳಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚಾದ {n} ಪ್ರಶ್ನೆಯನ್ನು ಬಿಡಲಾಗಿದೆ.
 	{n} questions	{n} ಪ್ರಶ್ನೆಗಳು
+	{n} questions more than asked for were left out.	ಕೇಳಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚಾದ {n} ಪ್ರಶ್ನೆಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.
 	{n} s	{n} s
 	{n} scene	{n} ಸೀನ್
 	{n} scenes	{n} ಸೀನ್‌ಗಳು
+	{n} selected	{n} ಆಯ್ಕೆಯಾಗಿವೆ
 	{n} slide	{n} ಸ್ಲೈಡ್
 	{n} slide keeps its layout:	{n} ಸ್ಲೈಡ್ ತನ್ನ ಲೇಔಟ್ ಅನ್ನು ಹಾಗೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ:
 	{n} slide moves to a design of the pack.	{n} ಸ್ಲೈಡ್ ಈ ಪ್ಯಾಕ್‌ನ ಡಿಸೈನ್‌ಗೆ ಬದಲಾಗುತ್ತದೆ.
@@ -5481,6 +6084,10 @@
 	{n} text boxes, this design has room for {room}	{n} ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ಗಳು, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ
 	{n} text changes colour so it stays readable.	ಓದಲು ಸುಲಭವಾಗುವಂತೆ {n} ಟೆಕ್ಸ್ಟ್ ಬಣ್ಣ ಬದಲಾಗುತ್ತದೆ.
 	{n} texts change colour so they stay readable.	ಓದಲು ಸುಲಭವಾಗುವಂತೆ {n} ಟೆಕ್ಸ್ಟ್‌ಗಳ ಬಣ್ಣ ಬದಲಾಗುತ್ತದೆ.
+	{n} thing to check	ಪರಿಶೀಲಿಸಲು {n} ವಿಷಯ
+	{n} things to check	ಪರಿಶೀಲಿಸಲು {n} ವಿಷಯಗಳು
+	{n} trigger	{n} ಟ್ರಿಗರ್
+	{n} triggers	{n} ಟ್ರಿಗರ್‌ಗಳು
 	{n} triggers on this layer need attention	ಈ ಲೇಯರ್‌ನಲ್ಲಿರುವ {n} ಟ್ರಿಗರ್‌ಗಳಿಗೆ ಗಮನ ಬೇಕು
 	{n} triggers on this slide need attention	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿರುವ {n} ಟ್ರಿಗರ್‌ಗಳಿಗೆ ಗಮನ ಬೇಕು
 	{n} triggers point at objects not on this slide	{n} ಟ್ರಿಗರ್‌ಗಳು ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿಲ್ಲದ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಸೂಚಿಸುತ್ತಿವೆ
@@ -5494,6 +6101,8 @@
 	{n}× slide	{n}× ಸ್ಲೈಡ್
 	{object} closes	{object} ಮುಚ್ಚಿದಾಗ
 	{object} finishes moving along {path}	{path} ಮೂಲಕ {object} ಚಲನೆ ಮುಗಿಸಿದಾಗ
+	{object} has been visited	{object} ಗೆ ಭೇಟಿ ನೀಡಲಾಗಿದೆ
+	{object} has not been visited	{object} ಗೆ ಭೇಟಿ ನೀಡಿಲ್ಲ
 	{object} is dropped on {target}	{object} ಅನ್ನು {target} ಮೇಲೆ ಡ್ರಾಪ್ ಮಾಡಿದಾಗ
 	{object} is not {state}	{object} ಸ್ಟೇಟ್ “{state}” ಅಲ್ಲ
 	{object} is {state}	{object} ಸ್ಟೇಟ್ “{state}” ಆಗಿದೆ
@@ -5504,10 +6113,15 @@
 	{para_text}\n	{para_text}\n
 	{path} — {message}	{path} — {message}
 	{path}/	{path}/
+	{path}/layers/{i}	{path}/layers/{i}
+	{path}/triggers/{index}	{path}/triggers/{index}
 	{percent} %	{percent} %
 	{percent}%	{percent}%
+	{place} › Captions at {time}	{place} › {time} ನಲ್ಲಿ ಕ್ಯಾಪ್ಶನ್‌ಗಳು
 	{place} › {label}	{place} › {label}
 	{place} › {layer} › {label}	{place} › {layer} › {label}
+	{place}\n{sentence}	{place}\n{sentence}
+	{points} points	{points} ಅಂಕಗಳು
 	{prefix} {command}	{prefix} {command}
 	{prefix}/{idx}	{prefix}/{idx}
 	{prefix}{n}	{prefix}{n}
@@ -5523,11 +6137,14 @@
 	{size} MB	{size} MB
 	{slide_path}/layers/{lyi}/triggers	{slide_path}/layers/{lyi}/triggers
 	{slide_path}/triggers	{slide_path}/triggers
+	{slide} › {layer}	{slide} › {layer}
 	{start} – {end} (drag to move the whole group)	{start} – {end} (ಪೂರ್ತಿ ಗುಂಪನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ)
 	{step} of 3	3 ರಲ್ಲಿ {step}
+	{summary}. {line}	{summary}. {line}
 	{s}	{s}
 	{tag} · {n} used	{tag} · {n} ಬಳಕೆಯಾಗಿದೆ
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} ಇಂಟರಾಕ್ಟಿವ್ ಗುಂಪಿನಲ್ಲಿದೆ, ಆದ್ದರಿಂದ ಅದರ ಮೇಲೆ ಬಿಟ್ಟ ಐಟಂಗಳನ್ನು ಎಣಿಸುವುದಿಲ್ಲ. ಅದನ್ನು ಗುಂಪಿನಿಂದ ತೆಗೆಯಿರಿ ಅಥವಾ ಗುಂಪಿನ ಇಂಟರಾಕ್ಟಿವಿಟಿ ಆಫ್ ಮಾಡಿ.
+	{text} on {background}	{background} ಮೇಲೆ {text}
 	{timeline} reaches {cue}	{timeline} {cue} ತಲುಪಿದಾಗ
 	{timeline} reaches {ms}ms	{timeline} {ms} ms ತಲುಪಿದಾಗ
 	{title} ({id})	{title} ({id})
@@ -5545,8 +6162,13 @@
 	{variable} contains (ignore case) {value}	{variable} ನಲ್ಲಿ {value} ಇದೆ (ದೊಡ್ಡ/ಸಣ್ಣ ಅಕ್ಷರ ಪರಿಗಣಿಸದೆ)
 	{variable} contains {value}	{variable} ನಲ್ಲಿ {value} ಇದೆ
 	{variable} does not equal {value}	{variable} ಮೌಲ್ಯ {value} ಗೆ ಸಮವಲ್ಲ
+	{variable} ends with (ignore case) {value}	{variable} {value} ಇಂದ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ (ಅಕ್ಷರ ಪ್ರಕಾರ ನಿರ್ಲಕ್ಷಿಸಿ)
+	{variable} ends with {value}	{variable} {value} ಇಂದ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ
 	{variable} equals (ignore case) {value}	{variable} ಮೌಲ್ಯ {value} ಗೆ ಸಮ (ದೊಡ್ಡ/ಸಣ್ಣ ಅಕ್ಷರ ಪರಿಗಣಿಸದೆ)
 	{variable} equals {value}	{variable} ಮೌಲ್ಯ {value} ಗೆ ಸಮ
+	{variable} is empty	{variable} ಖಾಲಿಯಾಗಿದೆ
+	{variable} starts with (ignore case) {value}	{variable} {value} ಇಂದ ಶುರುವಾಗುತ್ತದೆ (ಅಕ್ಷರ ಪ್ರಕಾರ ನಿರ್ಲಕ್ಷಿಸಿ)
+	{variable} starts with {value}	{variable} {value} ಇಂದ ಶುರುವಾಗುತ್ತದೆ
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; ಕ್ಲಿಪ್ ಉದ್ದ ಗೊತ್ತಿಲ್ಲ
 	{what}; clip length {length}	{what}; ಕ್ಲಿಪ್ ಉದ್ದ {length}
@@ -5555,11 +6177,13 @@
 	{w} px	{w} px
 	{zoom_pct}%	{zoom_pct}%
 	{{{t}}}	{{{t}}}
+	“{name}” has unsaved changes from {time}, kept in this browser.	“{name}” ನಲ್ಲಿ {time} ರ ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿವೆ.
 	“{name}” was {from_w}×{from_h} px, more than CourseCraft shows; scaled it to {to_w}×{to_h} px	“{name}” {from_w}×{from_h} px ಇತ್ತು, CourseCraft ತೋರಿಸುವುದಕ್ಕಿಂತ ದೊಡ್ಡದು; {to_w}×{to_h} px ಗೆ ಚಿಕ್ಕದು ಮಾಡಲಾಗಿದೆ
 	“{src}” has no file to save	“{src}” ನಲ್ಲಿ ಉಳಿಸಲು ಫೈಲ್ ಇಲ್ಲ
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್ ಇಲ್ಲ: {tokens}
 @id	animation.effects	ಅನಿಮೇಷನ್ ಎಫೆಕ್ಟ್‌ಗಳ ಪಟ್ಟಿ ತೋರಿಸಿ
@@ -5573,6 +6197,10 @@
 @id	button.set_icon	ಬಟನ್ ಐಕಾನ್ ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 @id	button.set_outline	ಬಟನ್ ಬಾರ್ಡರ್ ಸೆಟ್ ಮಾಡಿ
 @id	certificate.insert	ಸರ್ಟಿಫಿಕೇಟ್ ಸ್ಲೈಡ್
+@id	chart.paste	ಚಾರ್ಟ್ ಡೇಟಾ ಪೇಸ್ಟ್ ಮಾಡಿ
+@id	chart.set_data	ಚಾರ್ಟ್ ಡೇಟಾ ಸೆಟ್ ಮಾಡಿ
+@id	chart.set_options	ಚಾರ್ಟ್ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
+@id	chart.set_series	ಚಾರ್ಟ್ ಸರಣಿ ಸೆಟ್ ಮಾಡಿ
 @id	comment.add	ಕಾಮೆಂಟ್ ಸೇರಿಸಿ
 @id	comment.delete	ಕಾಮೆಂಟ್ ಅಳಿಸಿ
 @id	comment.reply	ಕಾಮೆಂಟ್‌ಗೆ ರಿಪ್ಲೈ ಮಾಡಿ
@@ -5580,6 +6208,12 @@
 @id	comment.update	ಕಾಮೆಂಟ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
 @id	comments.export_csv	ರಿವ್ಯೂ ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
 @id	comments.import_csv	ರಿವ್ಯೂ ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ
+@id	component.create	ಕಾಂಪೊನೆಂಟ್ ರಚಿಸಿ
+@id	component.delete	ಕಾಂಪೊನೆಂಟ್ ಅಳಿಸಿ
+@id	component.detach	ಕಾಂಪೊನೆಂಟ್‌ನಿಂದ ಬೇರ್ಪಡಿಸಿ
+@id	component.insert	ಕಾಂಪೊನೆಂಟ್ ಸೇರಿಸಿ
+@id	component.rename	ಕಾಂಪೊನೆಂಟ್ ಮರುಹೆಸರಿಸಿ
+@id	component.reset	ಕಾಂಪೊನೆಂಟ್‌ನಂತೆ ಮಾಡಿ
 @id	course.add_finish_button	ಮುಗಿಸಿ ಬಟನ್ ಸೇರಿಸಿ
 @id	course.add_font	ಫಾಂಟ್ ಸೇರಿಸಿ
 @id	course.audit	ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಪರಿಶೀಲನೆ
@@ -5587,6 +6221,7 @@
 @id	course.export_player	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
 @id	course.export_xliff	ಅನುವಾದ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ
 @id	course.find	ಹುಡುಕಿ ರಿಪ್ಲೇಸ್ ಮಾಡಿ
+@id	course.fix_contrast	ಓದಲು ಕಷ್ಟವಾದ ಬಣ್ಣಗಳನ್ನು ಸರಿಪಡಿಸಿ
 @id	course.import_outline	ಔಟ್‌ಲೈನ್‌ನಿಂದ ಸ್ಲೈಡ್‌ಗಳು
 @id	course.import_player	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ
 @id	course.import_xliff	ಅನುವಾದ ಇಂಪೋರ್ಟ್ ಮಾಡಿ
@@ -5599,6 +6234,7 @@
 @id	course.set_default_shape	ಡೀಫಾಲ್ಟ್ ಆಕಾರ ಸೆಟ್ ಮಾಡಿ
 @id	course.set_player	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 @id	course.set_publish_settings	ಪಬ್ಲಿಷ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
+@id	course.set_question_defaults	ಹೊಸ ಪ್ರಶ್ನೆಗಳ ಡೀಫಾಲ್ಟ್‌ಗಳು
 @id	course.set_quiz	ಕ್ವಿಜ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 @id	course.set_slide_size	ಸ್ಲೈಡ್ ಗಾತ್ರ
 @id	course.set_strings	ಪ್ಲೇಯರ್ ಟೆಕ್ಸ್ಟ್ ಲೇಬಲ್‌ಗಳು
@@ -5628,7 +6264,14 @@
 @id	icon.set	ಐಕಾನ್ ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 @id	image.set_style	ಚಿತ್ರದ ಸ್ಟೈಲ್ ಸೆಟ್ ಮಾಡಿ
 @id	interaction.insert	ಇಂಟರಾಕ್ಷನ್
+@id	language.add	ಭಾಷೆ ಸೇರಿಸಿ
 @id	language.name	ಕನ್ನಡ
+@id	language.remove	ಭಾಷೆ ತೆಗೆದುಹಾಕಿ
+@id	language.remove_unused	ಬಳಸದ ಅನುವಾದಗಳನ್ನು ತೆಗೆದುಹಾಕಿ
+@id	language.report	ಭಾಷೆಗಳು
+@id	language.set_file	ಭಾಷೆಗಾಗಿ ಫೈಲ್ ಸೆಟ್ ಮಾಡಿ
+@id	language.set_text	ಟೆಕ್ಸ್ಟ್ ಅನುವಾದಿಸಿ
+@id	language.update	ಭಾಷೆ ಬದಲಿಸಿ
 @id	layer.add	ಹೊಸ ಲೇಯರ್
 @id	layer.delete	ಲೇಯರ್ ಅಳಿಸಿ
 @id	layer.duplicate	ಲೇಯರ್ ಡೂಪ್ಲಿಕೇಟ್ ಮಾಡಿ
@@ -5642,6 +6285,7 @@
 @id	master.delete	ಮಾಸ್ಟರ್ ಅಳಿಸಿ
 @id	master.delete_unused	ಬಳಕೆಯಾಗದ ಮಾಸ್ಟರ್‌ಗಳನ್ನು ಅಳಿಸಿ
 @id	master.duplicate_layout	ಸ್ಲೈಡ್ ಲೇಔಟ್ ಡೂಪ್ಲಿಕೇಟ್ ಮಾಡಿ
+@id	master.set_text_levels	ಪಟ್ಟಿ ಹಂತದ ಪ್ರಕಾರ ಟೆಕ್ಸ್ಟ್ ಸೆಟ್ ಮಾಡಿ
 @id	master.set_title_placeholder	ಮಾಸ್ಟರ್ ಶೀರ್ಷಿಕೆ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್
 @id	master.update	ಮಾಸ್ಟರ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
 @id	media.apply_edits	ಮೀಡಿಯಾ ಎಡಿಟ್‌ಗಳನ್ನು ಅನ್ವಯಿಸಿ
@@ -5653,6 +6297,15 @@
 @id	media.set_cut	ತೆಗೆದ ಭಾಗ ಬದಲಿಸಿ
 @id	media.set_trim	ಟ್ರಿಮ್ ಸೆಟ್ ಮಾಡಿ
 @id	media.split	ಪ್ಲೇಹೆಡ್‌ನಲ್ಲಿ ಸ್ಪ್ಲಿಟ್ ಮಾಡಿ
+@id	menu.add_missing	ಇಲ್ಲದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಮೆನುಗೆ ಸೇರಿಸಿ
+@id	menu.create	ನಿಮ್ಮದೇ ಮೆನು ರಚಿಸಿ
+@id	menu.entry_add	ಮೆನು ನಮೂದು ಸೇರಿಸಿ
+@id	menu.entry_indent	ಮೆನು ನಮೂದನ್ನು ಒಳಸರಿಸಿ
+@id	menu.entry_move	ಮೆನು ನಮೂದು ಸರಿಸಿ
+@id	menu.entry_remove	ಮೆನು ನಮೂದು ತೆಗೆದುಹಾಕಿ
+@id	menu.entry_update	ಮೆನು ನಮೂದು ಎಡಿಟ್ ಮಾಡಿ
+@id	menu.remove	ನಿಮ್ಮ ಮೆನು ತೆಗೆದುಹಾಕಿ
+@id	menu.set	ಮೆನು ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 @id	object.add	ಆಬ್ಜೆಕ್ಟ್ ಸೇರಿಸಿ
 @id	object.add_emphasis	ಎಂಪಸಿಸ್ ಸೇರಿಸಿ
 @id	object.add_motion_path	ಚಲನೆಯ ದಾರಿ ಸೇರಿಸಿ
@@ -5670,6 +6323,7 @@
 @id	object.hide_in_editor	ಎಡಿಟರ್‌ನಲ್ಲಿ ಆಬ್ಜೆಕ್ಟ್ ಮರೆಮಾಡಿ
 @id	object.lock	ಆಬ್ಜೆಕ್ಟ್ ಲಾಕ್ ಮಾಡಿ
 @id	object.match_size	ಗಾತ್ರ ಸಮ ಮಾಡಿ
+@id	object.move_to_layer	ಲೇಯರ್‌ಗೆ ಸರಿಸಿ
 @id	object.paste	ಪೇಸ್ಟ್ ಮಾಡಿ
 @id	object.patch_state	ಸ್ಟೇಟ್ ಎಡಿಟ್ ಮಾಡಿ
 @id	object.regroup	ಮತ್ತೆ ಗುಂಪು ಮಾಡಿ
@@ -5681,6 +6335,7 @@
 @id	object.replace_with_picture	ಚಿತ್ರದಿಂದ ರಿಪ್ಲೇಸ್ ಮಾಡಿ
 @id	object.set_animation	ಅನಿಮೇಷನ್ ಸೆಟ್ ಮಾಡಿ
 @id	object.set_autofit	ಆಟೋಫಿಟ್ ಸೆಟ್ ಮಾಡಿ
+@id	object.set_backdrop	ಬ್ಲೆಂಡ್ ಮೋಡ್ ಮತ್ತು ಹಿಂಬದಿ ಬ್ಲರ್ ಸೆಟ್ ಮಾಡಿ
 @id	object.set_button_set	ಆಯ್ಕೆ ಗುಂಪು ಸೆಟ್ ಮಾಡಿ
 @id	object.set_captions	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 @id	object.set_crop	ಚಿತ್ರ ಕ್ರಾಪ್ ಮಾಡಿ
@@ -5716,6 +6371,23 @@
 @id	object.update	ಆಬ್ಜೆಕ್ಟ್ ಪ್ರಾಪರ್ಟೀಸ್
 @id	object.update_motion_path	ಚಲನೆಯ ದಾರಿ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
 @id	object.update_state	ಸ್ಟೇಟ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
+@id	panel.Ai	AI
+@id	panel.Canvas	ಕ್ಯಾನ್ವಾಸ್
+@id	panel.Comments	ಕಾಮೆಂಟ್‌ಗಳು
+@id	panel.GridGuides	ಗ್ರಿಡ್ ಮತ್ತು ಗೈಡ್‌ಗಳು
+@id	panel.Layers	ಸ್ಲೈಡ್ ಲೇಯರ್‌ಗಳು
+@id	panel.Notes	ನೋಟ್ಸ್
+@id	panel.Properties	ಪ್ರಾಪರ್ಟೀಸ್
+@id	panel.Question	ಪ್ರಶ್ನೆ
+@id	panel.Slides	ಸ್ಲೈಡ್‌ಗಳು
+@id	panel.States	ಸ್ಟೇಟ್‌ಗಳು
+@id	panel.Timeline	ಟೈಮ್‌ಲೈನ್
+@id	panel.Triggers	ಟ್ರಿಗರ್‌ಗಳು
+@id	panel.Variables	ವೇರಿಯಬಲ್‌ಗಳು
+@id	player.button_add	ಪ್ಲೇಯರ್ ಬಟನ್ ಸೇರಿಸಿ
+@id	player.button_move	ಪ್ಲೇಯರ್ ಬಟನ್ ಸರಿಸಿ
+@id	player.button_remove	ಪ್ಲೇಯರ್ ಬಟನ್ ತೆಗೆದುಹಾಕಿ
+@id	player.button_update	ಪ್ಲೇಯರ್ ಬಟನ್ ಎಡಿಟ್ ಮಾಡಿ
 @id	question.add_accepted	ಒಪ್ಪುವ ಉತ್ತರ ಸೇರಿಸಿ
 @id	question.add_drag_item	ಡ್ರ್ಯಾಗ್ ಐಟಂ ಸೇರಿಸಿ
 @id	question.add_feedback_layers	ಫೀಡ್‌ಬ್ಯಾಕ್ ಲೇಯರ್‌ಗಳನ್ನು ಸೇರಿಸಿ
@@ -5750,6 +6422,7 @@
 @id	question.set_hotspot_image	ಹಾಟ್‌ಸ್ಪಾಟ್ ಚಿತ್ರ ಸೆಟ್ ಮಾಡಿ
 @id	question.set_kind	ಪ್ರಶ್ನೆಯ ಪ್ರಕಾರ ಸೆಟ್ ಮಾಡಿ
 @id	question.set_markers	ಹಾಟ್‌ಸ್ಪಾಟ್ ಮಾರ್ಕರ್‌ಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
+@id	question.set_options	ಪ್ರಶ್ನೆ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 @id	question.set_prompt_frame	ಪ್ರಶ್ನೆಯ ವಾಕ್ಯ ಇರಿಸಿ
 @id	question.set_word_bank_reuse	ಪದಪಟ್ಟಿ ಮರುಬಳಕೆ ಸೆಟ್ ಮಾಡಿ
 @id	question.set_word_bank_text	ಪದಪಟ್ಟಿ ವಾಕ್ಯ ಸೆಟ್ ಮಾಡಿ
@@ -5760,6 +6433,9 @@
 @id	question.update_region	ಹಾಟ್‌ಸ್ಪಾಟ್ ಪ್ರದೇಶ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
 @id	question.update_word_bank_blank	ಪದಪಟ್ಟಿಯ ಖಾಲಿ ಜಾಗ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
 @id	question.update_word_bank_distractor	ಪದಪಟ್ಟಿಯ ಪದ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
+@id	quiz.delete	ಕ್ವಿಜ್ ಅಳಿಸಿ
+@id	quiz.insert	ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್‌ಗಾಗಿ ಹೊಸ ಕ್ವಿಜ್
+@id	quiz.update	ರಿಸಲ್ಟ್ ಸ್ಲೈಡ್‌ನ ಕ್ವಿಜ್
 @id	resource.add	ರಿಸೋರ್ಸ್ ಸೇರಿಸಿ
 @id	resource.move	ರಿಸೋರ್ಸ್ ಸರಿಸಿ
 @id	resource.remove	ರಿಸೋರ್ಸ್ ತೆಗೆದುಹಾಕಿ
@@ -5834,6 +6510,7 @@
 @id	transcript.to_webvtt	ನರೇಶನ್ ಕ್ಯಾಪ್ಶನ್‌ಗಳು
 @id	trigger.add	ಹೊಸ ಟ್ರಿಗರ್
 @id	trigger.delete	ಟ್ರಿಗರ್ ಅಳಿಸಿ
+@id	trigger.edit_many	ಟ್ರಿಗರ್‌ಗಳನ್ನು ಎಡಿಟ್ ಮಾಡಿ
 @id	trigger.move	ಟ್ರಿಗರ್ ಸರಿಸಿ
 @id	trigger.update	ಟ್ರಿಗರ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
 @id	variable.add	ಹೊಸ ವೇರಿಯಬಲ್
@@ -5841,6 +6518,7 @@
 @id	variable.delete	ವೇರಿಯಬಲ್ ಅಳಿಸಿ
 @id	variable.duplicate	ವೇರಿಯಬಲ್ ಡೂಪ್ಲಿಕೇಟ್ ಮಾಡಿ
 @id	variable.rename	ವೇರಿಯಬಲ್ ಹೆಸರು ಬದಲಿಸಿ
+@id	variable.set_options	ವೇರಿಯಬಲ್ ಆರಂಭ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 @id	variable.set_value	ವೇರಿಯಬಲ್ ಮೌಲ್ಯ ಸೆಟ್ ಮಾಡಿ
 @id	video.add_cue	ಕ್ಯೂ ಪಾಯಿಂಟ್ ಸೇರಿಸಿ
 @id	video.add_question_cue	ಕ್ಯೂನಲ್ಲಿ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ
@@ -5926,6 +6604,7 @@
 @plural	+ {n} more warning|+ {n} more warnings	+ ಇನ್ನೂ {n} ಎಚ್ಚರಿಕೆ|+ ಇನ್ನೂ {n} ಎಚ್ಚರಿಕೆಗಳು
 @plural	Add its {n} slide template|Add its {n} slide templates	ಇದರ {n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಿ|ಇದರ {n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ
 @plural	Applied {n} unit.|Applied {n} units.	{n} ಯೂನಿಟ್ ಅನ್ವಯಿಸಲಾಗಿದೆ.|{n} ಯೂನಿಟ್‌ಗಳನ್ನು ಅನ್ವಯಿಸಲಾಗಿದೆ.
+@plural	Changed the colour of {n} text.|Changed the colour of {n} texts.	{n} ಟೆಕ್ಸ್ಟ್‌ನ ಬಣ್ಣ ಬದಲಿಸಲಾಗಿದೆ.|{n} ಟೆಕ್ಸ್ಟ್‌ಗಳ ಬಣ್ಣ ಬದಲಿಸಲಾಗಿದೆ.
 @plural	Copied {n} object|Copied {n} objects	{n} ಆಬ್ಜೆಕ್ಟ್ ಕಾಪಿ ಆಗಿದೆ|{n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಕಾಪಿ ಆಗಿವೆ
 @plural	Copied {n} slide|Copied {n} slides	{n} ಸ್ಲೈಡ್ ಕಾಪಿ ಆಗಿದೆ|{n} ಸ್ಲೈಡ್‌ಗಳು ಕಾಪಿ ಆಗಿವೆ
 @plural	Cut {n} object|Cut {n} objects	{n} ಆಬ್ಜೆಕ್ಟ್ ಕಟ್ ಆಗಿದೆ|{n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಕಟ್ ಆಗಿವೆ
@@ -5942,9 +6621,11 @@
 @plural	Pasted {slides} slides; skipped {n} trigger|Pasted {slides} slides; skipped {n} triggers	{slides} ಸ್ಲೈಡ್‌ಗಳು ಪೇಸ್ಟ್ ಆಗಿವೆ; {n} ಟ್ರಿಗರ್ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ|{slides} ಸ್ಲೈಡ್‌ಗಳು ಪೇಸ್ಟ್ ಆಗಿವೆ; {n} ಟ್ರಿಗರ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ
 @plural	Pasted, but {n} media file could not be copied from the other project|Pasted, but {n} media files could not be copied from the other project	ಪೇಸ್ಟ್ ಆಗಿದೆ, ಆದರೆ ಬೇರೆ ಪ್ರಾಜೆಕ್ಟ್‌ನಿಂದ {n} ಮೀಡಿಯಾ ಫೈಲ್ ಕಾಪಿ ಮಾಡಲು ಆಗಲಿಲ್ಲ|ಪೇಸ್ಟ್ ಆಗಿದೆ, ಆದರೆ ಬೇರೆ ಪ್ರಾಜೆಕ್ಟ್‌ನಿಂದ {n} ಮೀಡಿಯಾ ಫೈಲ್‌ಗಳನ್ನು ಕಾಪಿ ಮಾಡಲು ಆಗಲಿಲ್ಲ
 @plural	Pasted; skipped {n} trigger|Pasted; skipped {n} triggers	ಪೇಸ್ಟ್ ಆಗಿದೆ; {n} ಟ್ರಿಗರ್ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ|ಪೇಸ್ಟ್ ಆಗಿದೆ; {n} ಟ್ರಿಗರ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ
+@plural	Pasted; {n} copy of a component became ordinary objects|Pasted; {n} copies of components became ordinary objects	ಪೇಸ್ಟ್ ಆಗಿದೆ; {n} ಕಾಂಪೊನೆಂಟ್ ಕಾಪಿ ಸಾಮಾನ್ಯ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಾಗಿದೆ|ಪೇಸ್ಟ್ ಆಗಿದೆ; {n} ಕಾಂಪೊನೆಂಟ್ ಕಾಪಿಗಳು ಸಾಮಾನ್ಯ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಾಗಿವೆ
 @plural	Previewing this slide only|Previewing {n} slides only	ಕೇವಲ {n} ಸ್ಲೈಡ್ ಪ್ರಿವ್ಯೂ ಆಗುತ್ತಿದೆ|ಕೇವಲ {n} ಸ್ಲೈಡ್‌ಗಳು ಪ್ರಿವ್ಯೂ ಆಗುತ್ತಿವೆ
 @plural	Replaced {n}.|Replaced {n}.	{n} ರಿಪ್ಲೇಸ್ ಆಗಿದೆ.|{n} ರಿಪ್ಲೇಸ್ ಆಗಿವೆ.
 @plural	Replay slide|Replay slides	ಸ್ಲೈಡ್ ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿ|ಸ್ಲೈಡ್‌ಗಳನ್ನು ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿ
+@plural	Skipped {n} caption match cut by formatting or in a speaker's name.|Skipped {n} caption matches cut by formatting or in a speaker's name.	ಫಾರ್ಮ್ಯಾಟಿಂಗ್‌ನಿಂದ ಅಥವಾ ಮಾತನಾಡುವವರ ಹೆಸರಿನಲ್ಲಿ ತುಂಡಾದ {n} ಕ್ಯಾಪ್ಶನ್ ಹೊಂದಿಕೆ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.|ಫಾರ್ಮ್ಯಾಟಿಂಗ್‌ನಿಂದ ಅಥವಾ ಮಾತನಾಡುವವರ ಹೆಸರಿನಲ್ಲಿ ತುಂಡಾದ {n} ಕ್ಯಾಪ್ಶನ್ ಹೊಂದಿಕೆಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.
 @plural	Skipped {n} image that changed or no longer exists.|Skipped {n} images that changed or no longer exist.	ಬದಲಾದ ಅಥವಾ ಈಗ ಇಲ್ಲದ {n} ಚಿತ್ರವನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.|ಬದಲಾದ ಅಥವಾ ಈಗ ಇಲ್ಲದ {n} ಚಿತ್ರಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.
 @plural	Skipped {n} inside a variable reference.|Skipped {n} inside variable references.	ವೇರಿಯಬಲ್ ರೆಫರೆನ್ಸ್ ಒಳಗಿರುವ {n} ಹೊಂದಿಕೆಯನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.|ವೇರಿಯಬಲ್ ರೆಫರೆನ್ಸ್‌ಗಳ ಒಳಗಿರುವ {n} ಹೊಂದಿಕೆಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.
 @plural	Skipped {n} text that would be left empty, such as a glossary term or a title.|Skipped {n} texts that would be left empty, such as a glossary term or a title.	ಖಾಲಿ ಉಳಿಯುತ್ತಿದ್ದ {n} ಟೆಕ್ಸ್ಟ್ (ಉದಾಹರಣೆಗೆ ಗ್ಲಾಸರಿ ಪದ ಅಥವಾ ಶೀರ್ಷಿಕೆ) ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.|ಖಾಲಿ ಉಳಿಯುತ್ತಿದ್ದ {n} ಟೆಕ್ಸ್ಟ್‌ಗಳನ್ನು (ಉದಾಹರಣೆಗೆ ಗ್ಲಾಸರಿ ಪದ ಅಥವಾ ಶೀರ್ಷಿಕೆ) ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.
@@ -5954,14 +6635,19 @@
 @plural	and {n} more|and {n} more	ಮತ್ತು ಇನ್ನೂ {n}|ಮತ್ತು ಇನ್ನೂ {n}
 @plural	{n} character|{n} characters	{n} ಅಕ್ಷರ|{n} ಅಕ್ಷರಗಳು
 @plural	{n} clipped ({n} objects will extend past an edge)|{n} clipped ({n} objects will extend past an edge)	{n} ಕಟ್ ಆಗುತ್ತದೆ ({n} ಆಬ್ಜೆಕ್ಟ್ ಅಂಚನ್ನು ಮೀರುತ್ತದೆ)|{n} ಕಟ್ ಆಗುತ್ತವೆ ({n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಅಂಚನ್ನು ಮೀರುತ್ತವೆ)
+@plural	{n} connector end no longer follows its object, which is on another layer.|{n} connector ends no longer follow their objects, which are on another layer.	{n} ಕನೆಕ್ಟರ್ ತುದಿ ಇನ್ನು ತನ್ನ ಆಬ್ಜೆಕ್ಟ್ ಅನುಸರಿಸುವುದಿಲ್ಲ, ಅದು ಬೇರೆ ಲೇಯರ್‌ನಲ್ಲಿದೆ.|{n} ಕನೆಕ್ಟರ್ ತುದಿಗಳು ಇನ್ನು ತಮ್ಮ ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಅನುಸರಿಸುವುದಿಲ್ಲ, ಅವು ಬೇರೆ ಲೇಯರ್‌ನಲ್ಲಿವೆ.
+@plural	{n} copy|{n} copies	{n} ಕಾಪಿ|{n} ಕಾಪಿಗಳು
 @plural	{n} cue|{n} cues	{n} ಕ್ಯೂ|{n} ಕ್ಯೂಗಳು
 @plural	{n} design is added.|{n} designs are added.	{n} ಡಿಸೈನ್ ಸೇರಿಸಲಾಗುತ್ತದೆ.|{n} ಡಿಸೈನ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತದೆ.
 @plural	{n} design is updated.|{n} designs are updated.	{n} ಡಿಸೈನ್ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ.|{n} ಡಿಸೈನ್‌ಗಳು ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತವೆ.
 @plural	{n} design nothing uses is removed.|{n} designs nothing uses are removed.	ಬಳಕೆಯಲ್ಲಿಲ್ಲದ {n} ಡಿಸೈನ್ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.|ಬಳಕೆಯಲ್ಲಿಲ್ಲದ {n} ಡಿಸೈನ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.
 @plural	{n} existing {kind} layer|{n} existing {kind} layers	ಈಗಿರುವ {n} {kind} ಲೇಯರ್ ಅನ್ನು|ಈಗಿರುವ {n} {kind} ಲೇಯರ್‌ಗಳನ್ನು
 @plural	{n} file|{n} files	{n} ಫೈಲ್|{n} ಫೈಲ್‌ಗಳು
+@plural	{n} has a background that cannot be measured: check it by eye.|{n} have a background that cannot be measured: check them by eye.	{n} ಅಂಶದ ಹಿನ್ನೆಲೆ ಅಳೆಯಲಾಗದು: ಕಣ್ಣಿನಿಂದ ಪರಿಶೀಲಿಸಿ.|{n} ಅಂಶಗಳ ಹಿನ್ನೆಲೆ ಅಳೆಯಲಾಗದು: ಕಣ್ಣಿನಿಂದ ಪರಿಶೀಲಿಸಿ.
 @plural	{n} image has no file yet.|{n} images have no file yet.	{n} ಚಿತ್ರಕ್ಕೆ ಇನ್ನೂ ಫೈಲ್ ಇಲ್ಲ.|{n} ಚಿತ್ರಗಳಿಗೆ ಇನ್ನೂ ಫೈಲ್ ಇಲ್ಲ.
 @plural	{n} image|{n} images	{n} ಚಿತ್ರ|{n} ಚಿತ್ರಗಳು
+@plural	{n} is still hard to read.|{n} are still hard to read.	{n} ಇನ್ನೂ ಓದಲು ಕಷ್ಟವಾಗಿದೆ.|{n} ಇನ್ನೂ ಓದಲು ಕಷ್ಟವಾಗಿವೆ.
+@plural	{n} kept its colour, because the new one is hard to read in another state or on another slide.|{n} kept their colour, because the new one is hard to read in another state or on another slide.	{n} ತನ್ನ ಬಣ್ಣ ಉಳಿಸಿಕೊಂಡಿದೆ, ಏಕೆಂದರೆ ಹೊಸ ಬಣ್ಣ ಮತ್ತೊಂದು ಸ್ಟೇಟ್ ಅಥವಾ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಓದಲು ಕಷ್ಟ.|{n} ತಮ್ಮ ಬಣ್ಣ ಉಳಿಸಿಕೊಂಡಿವೆ, ಏಕೆಂದರೆ ಹೊಸ ಬಣ್ಣ ಮತ್ತೊಂದು ಸ್ಟೇಟ್ ಅಥವಾ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಓದಲು ಕಷ್ಟ.
 @plural	{n} match|{n} matches	{n} ಹೊಂದಿಕೆ|{n} ಹೊಂದಿಕೆಗಳು
 @plural	{n} media file the look does not use|{n} media files the look does not use	ಈ ಶೈಲಿ ಬಳಸದ {n} ಮೀಡಿಯಾ ಫೈಲ್|ಈ ಶೈಲಿ ಬಳಸದ {n} ಮೀಡಿಯಾ ಫೈಲ್‌ಗಳು
 @plural	{n} more|{n} more	ಇನ್ನೂ {n}|ಇನ್ನೂ {n}
@@ -5971,8 +6657,11 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	ಆಯ್ಕೆಮಾಡಿದ {total} ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿ {n} ಸ್ಲೈಡ್ ಹೊಂದಿಕೊಳ್ಳುತ್ತಿಲ್ಲ: {reason}|ಆಯ್ಕೆಮಾಡಿದ {total} ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿ {n} ಸ್ಲೈಡ್‌ಗಳು ಹೊಂದಿಕೊಳ್ಳುತ್ತಿಲ್ಲ: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} ಹೊರಗೆ ({n} ಆಬ್ಜೆಕ್ಟ್ ಸ್ಲೈಡ್‌ನಿಂದ ಹೊರಗೆ ಇರುತ್ತದೆ)|{n} ಹೊರಗೆ ({n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಸ್ಲೈಡ್‌ನಿಂದ ಹೊರಗೆ ಇರುತ್ತವೆ)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} ಚಿತ್ರ, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ|{n} ಚಿತ್ರಗಳು, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ
+@plural	{n} place|{n} places	{n} ಸ್ಥಳ|{n} ಸ್ಥಳಗಳು
+@plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	ಕೇಳಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚಾದ {n} ಪ್ರಶ್ನೆಯನ್ನು ಬಿಡಲಾಗಿದೆ.|ಕೇಳಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚಾದ {n} ಪ್ರಶ್ನೆಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.
 @plural	{n} question|{n} questions	{n} ಪ್ರಶ್ನೆ|{n} ಪ್ರಶ್ನೆಗಳು
 @plural	{n} scene|{n} scenes	{n} ಸೀನ್|{n} ಸೀನ್‌ಗಳು
+@plural	{n} selected|{n} selected	{n} ಆಯ್ಕೆಯಾಗಿದೆ|{n} ಆಯ್ಕೆಯಾಗಿವೆ
 @plural	{n} slide keeps its layout:|{n} slides keep their layout:	{n} ಸ್ಲೈಡ್ ತನ್ನ ಲೇಔಟ್ ಅನ್ನು ಹಾಗೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ:|{n} ಸ್ಲೈಡ್‌ಗಳು ತಮ್ಮ ಲೇಔಟ್ ಅನ್ನು ಹಾಗೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತವೆ:
 @plural	{n} slide moves to a design of the pack.|{n} slides move to a design of the pack.	{n} ಸ್ಲೈಡ್ ಈ ಪ್ಯಾಕ್‌ನ ಡಿಸೈನ್‌ಗೆ ಬದಲಾಗುತ್ತದೆ.|{n} ಸ್ಲೈಡ್‌ಗಳು ಈ ಪ್ಯಾಕ್‌ನ ಡಿಸೈನ್‌ಗೆ ಬದಲಾಗುತ್ತವೆ.
 @plural	{n} slide template is added.|{n} slide templates are added.	{n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಲಾಗುತ್ತದೆ.|{n} ಸ್ಲೈಡ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತದೆ.
@@ -5985,6 +6674,7 @@
 @plural	{n} trigger|{n} triggers	{n} ಟ್ರಿಗರ್|{n} ಟ್ರಿಗರ್‌ಗಳು
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} ವೀಡಿಯೊ, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ|{n} ವೀಡಿಯೊಗಳು, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} ಎಚ್ಚರಿಕೆ. ನೀವು ಆದರೂ ಪಬ್ಲಿಷ್ ಮಾಡಬಹುದು.|{n} ಎಚ್ಚರಿಕೆಗಳು. ನೀವು ಆದರೂ ಪಬ್ಲಿಷ್ ಮಾಡಬಹುದು.
+@plural	{status}; {n} copy of a component became ordinary objects|{status}; {n} copies of components became ordinary objects	{status}; {n} ಕಾಂಪೊನೆಂಟ್ ಕಾಪಿ ಸಾಮಾನ್ಯ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಾಗಿದೆ|{status}; {n} ಕಾಂಪೊನೆಂಟ್ ಕಾಪಿಗಳು ಸಾಮಾನ್ಯ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಾಗಿವೆ
 colour	Black	ಕಪ್ಪು
 colour	Blue	ನೀಲಿ
 colour	Green	ಹಸಿರು
@@ -6027,9 +6717,10 @@ sentence separator	 	 ‌
 spacing	Normal	ಸಾಮಾನ್ಯ
 theme	Light	ತಿಳಿ
 timeline	Cue	ಕ್ಯೂ
+timeline target	its end	ಅದರ ಅಂತ್ಯ
 timeline target	slide timeline	ಸ್ಲೈಡ್ ಟೈಮ್‌ಲೈನ್
 timeline target	this layer	ಈ ಲೇಯರ್ ಟೈಮ್‌ಲೈನ್
 timeline target	timeline	ಟೈಮ್‌ಲೈನ್
 verb	Format	ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 verb	Open…	ತೆರೆಯಿರಿ…
-# end-of-catalog 6017
+# end-of-catalog 6712

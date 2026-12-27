@@ -11,8 +11,8 @@
 # computing vocabulary. No other product's localisation, string table or translated UI was
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
-
 	 and 	 dan 
+	 min	 mnt
 	 ms	 ms
 	 or 	 atau 
 	 pt	 pt
@@ -29,6 +29,7 @@
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	Referensi %name% dibacakan apa adanya karena audio dibuat satu kali.
 	%{name}%	%{name}%
+	%{name}:{format}%	%{name}:{format}%
 	'normal' is a built-in state name	'normal' adalah nama state bawaan
 	(A) (B) (C)	(A) (B) (C)
 	(I) (II) (III)	(I) (II) (III)
@@ -115,6 +116,7 @@
 	75%	75%
 	8-point star	Bintang 8 sudut
 	9:16 Portrait (1080 × 1920)	9:16 Potret (1080 × 1920)
+	A %reference% in text shows nothing while the value is 0	%referensi% dalam teks tidak menampilkan apa pun selama nilainya 0
 	A PNG or SVG picture, drawn at most 64×64 over the slide. Over a clickable object the hand cursor still shows, unless this slide's cursor is Hidden.	Gambar PNG atau SVG, ditampilkan maksimal 64×64 di atas slide. Di atas objek yang dapat diklik, kursor tangan tetap muncul kecuali kursor slide ini Tersembunyi.
 	A SCORM import is already running.	Impor SCORM sudah berjalan.
 	A balanced Whisper size; rough word times that the helper then sharpens.	Ukuran Whisper yang seimbang; perkiraan waktu kata awal yang kemudian disempurnakan oleh modul waktu kata.
@@ -124,7 +126,16 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	Tampilan korporat yang tenang: hijau kebiruan pekat, bilah samping ramping, dan panel yang rapi.
 	A calm look for long courses. 	Tampilan tenang untuk kursus panjang. 
 	A calm look for short courses.	Tampilan tenang untuk kursus singkat.
+	A caption file with this name is already beside the video. Exporting replaces it.	File keterangan dengan nama ini sudah ada di samping video. Mengekspor akan menggantikannya.
+	A chart can have at most 100 categories	Bagan dapat memiliki maksimal 100 kategori
+	A chart can have at most 12 series	Bagan dapat memiliki maksimal 12 seri
+	A chart draws no glow.	Bagan tidak menggambar pendar.
+	A chart draws no shadow or glow	Bagan tidak menggambar bayangan atau pendar
+	A chart draws no shadow.	Bagan tidak menggambar bayangan.
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Trigger klik pada video mematikan fitur klik-untuk-jeda bawaannya. Gunakan Putar/jeda media untuk mempertahankannya.
+	A colour, gradient or picture over the background and under every object	Warna, gradien, atau gambar di atas latar belakang dan di bawah semua objek
+	A component cannot be placed in itself	Komponen tidak dapat ditempatkan di dalam dirinya sendiri
+	A component has no slide settings. Select an object to change it in every copy.	Komponen tidak memiliki pengaturan slide. Pilih objek untuk mengubahnya di setiap salinan.
 	A countdown that fires triggers.	Hitung mundur yang menjalankan trigger.
 	A course from a SCORM 1.2 or 2004 .zip package.	Kursus dari paket .zip SCORM 1.2 atau 2004.
 	A course holds at most 50 styles	Kursus maksimal menyimpan 50 gaya
@@ -133,6 +144,7 @@
 	A course needs at least one slide	Kursus memerlukan minimal satu slide
 	A description of the image	Deskripsi gambar
 	A design name used twice is saved as “{name}”	Nama desain yang dipakai dua kali disimpan sebagai “{name}”
+	A dialog lost its title or description: choose another in the layer properties.	Sebuah dialog kehilangan judul atau deskripsinya: pilih yang lain di properti layer.
 	A drag item cannot also be a drop target.	Item seret tidak boleh sekaligus menjadi target lepas.
 	A drag-and-drop question needs at least one item; choose a different object for it instead	Pertanyaan seret dan lepas memerlukan minimal satu item; pilih objek lain untuknya
 	A draw slide has no question of its own	Slide ambil soal tidak memiliki pertanyaan sendiri
@@ -146,6 +158,9 @@
 	A linked spotlight's holes follow its objects	Lubang lampu sorot tertaut mengikuti objeknya
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	Objek terkunci tidak dapat dipindah, diubah ukurannya, diputar, dibalik, diedit teksnya, atau dihapus sampai Anda membuka kuncinya.
 	A modern standard using xAPI. Your LMS must support cmi5.	Standar modern yang menggunakan xAPI. LMS Anda harus mendukung cmi5.
+	A new number is picked for each attempt	Angka baru dipilih untuk setiap percobaan
+	A new tab	Tab baru
+	A number	Angka
 	A pack holds at most six variants	Satu paket menampung maksimal enam varian
 	A pack holds at most {n} slide masters and designs.	Satu paket menampung maksimal {n} slide master dan desain.
 	A pack holds at most {n} slide templates.	Satu paket menampung maksimal {n} templat slide.
@@ -153,8 +168,12 @@
 	A panel for long content.	Panel untuk konten panjang.
 	A picture area paired with a text column.	Area gambar dipasangkan dengan kolom teks.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	Gambar tidak ditampilkan untuk jawaban yang ditampilkan oleh objek di slide. Atur ulang tata letak untuk menambahkannya.
+	A picture with a frame has no shadow inside	Gambar berbingkai tidak memiliki bayangan dalam
+	A pie shows the first series. Its slices take theme colours.	Bagan lingkaran menampilkan seri pertama. Irisannya memakai warna tema.
 	A playful look: triangles and slanted fields in three bright colours on white.	Tampilan ceria: bentuk segitiga dan bidang miring dalam tiga warna cerah di atas putih.
 	A pre-styled multiple-choice question slide.	Slide pertanyaan pilihan ganda yang sudah ditata.
+	A quiz	Kuis
+	A quiz needs at least one question	Kuis memerlukan minimal satu pertanyaan
 	A random number	Angka acak
 	A share of the slide's height.	Bagian dari tinggi slide.
 	A short course with tabs, a hotspot and a quiz	Kursus singkat dengan tab, hotspot, dan kuis
@@ -165,12 +184,15 @@
 	A standalone spotlight uses Change Shape	Lampu sorot mandiri menggunakan Ganti Bentuk
 	A table must have at least one column	Tabel harus memiliki minimal satu kolom
 	A table must have at least one row	Tabel harus memiliki minimal satu baris
+	A time past the end goes to the end	Waktu yang melewati akhir akan menuju ke akhir
 	A title bar above a single content area.	Bilah judul di atas satu area konten.
 	A title bar above two side-by-side content areas.	Bilah judul di atas dua area konten berdampingan.
 	A tour of media, layers, motion and six question types	Tur media, layer, gerakan, dan enam jenis pertanyaan
 	A value	Suatu nilai
+	A variable is true	Variabel bernilai benar
 	A vector graphic is moved and resized by its frame	Grafis vektor dipindah dan diubah ukurannya melalui bingkainya
 	A whole number, both ends included, picked each time the trigger runs	Bilangan bulat, termasuk kedua batasnya, dipilih setiap kali trigger berjalan
+	A window with a size	Jendela dengan ukuran tertentu
 	A wrong answer: it is right only when it stays off every target	Jawaban salah: hanya benar jika tetap di luar semua target
 	A) B) C)	A) B) C)
 	A. B. C.	A. B. C.
@@ -213,6 +235,7 @@
 	Accepted answers, one per line:	Jawaban yang diterima, satu per baris:
 	Accessibility	Aksesibilitas
 	Accessibility check	Pemeriksaan aksesibilitas
+	Accessibility settings	Pengaturan aksesibilitas
 	Accessibility…	Aksesibilitas…
 	Accessible description	Deskripsi aksesibel
 	Accessible name	Nama aksesibel
@@ -222,6 +245,7 @@
 	Action Buttons	Tombol Tindakan
 	Actions	Tindakan
 	Activity ID base	Basis ID aktivitas
+	Actual size	Ukuran sebenarnya
 	Add	Tambah
 	Add (+)	Tambah (+)
 	Add Captions	Tambah Subtitel
@@ -230,37 +254,59 @@
 	Add Emphasis Animation	Tambah Animasi Penekanan
 	Add Finish button	Tambah tombol Selesai
 	Add Font…	Tambah Font…
+	Add Layer	Tambah Layer
 	Add Motion Path	Tambah Jalur Gerak
+	Add Shadow	Tambah Bayangan
 	Add Submit button	Tambah tombol Kirim
 	Add Try Again layer	Tambah layer Coba Lagi
+	Add a button	Tambah tombol
 	Add a button to the last slide that completes the course	Tambahkan tombol di slide terakhir untuk menyelesaikan kursus
+	Add a chart with horizontal bars, for long category names.	Tambahkan bagan dengan batang horizontal, untuk nama kategori yang panjang.
+	Add a chart with upright bars to compare categories.	Tambahkan bagan dengan batang tegak untuk membandingkan kategori.
 	Add a clickable link to open a web address or jump to a slide.	Tambahkan tautan yang dapat diklik untuk membuka alamat web atau melompat ke slide.
+	Add a column, bar, line or pie chart. Its numbers are in Properties.	Tambahkan bagan kolom, batang, garis, atau lingkaran. Angkanya ada di Properti.
 	Add a cue at the playhead that doesn't pause (for triggers)	Tambah cue di playhead tanpa jeda (untuk trigger)
 	Add a cue at the playhead that pauses the video there	Tambah cue di playhead yang menjeda video di titik tersebut
 	Add a fill or outline to see the glow.	Tambahkan isian atau garis luar untuk melihat pendar.
 	Add a fill or outline to see the shadow.	Tambahkan isian atau garis luar untuk melihat bayangan.
+	Add a fill to see a shadow inside	Tambahkan isian untuk melihat bayangan dalam
 	Add a fill to see the glow.	Tambahkan isian untuk melihat pendar.
 	Add a fill to see the shadow.	Tambahkan isian untuk melihat bayangan.
+	Add a heading	Tambah judul
+	Add a language first	Tambahkan bahasa terlebih dahulu
 	Add a layer to the current slide.	Tambahkan layer ke slide saat ini.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	Tambahkan tata letak di bawah master yang dipilih: tata letak ditampilkan di atas master dan memiliki placeholder sendiri.
+	Add a line chart to show how values change.	Tambahkan bagan garis untuk menunjukkan perubahan nilai.
+	Add a link	Tambah tautan
+	Add a menu entry	Tambah entri menu
+	Add a motion path on the Animations tab.	Tambahkan jalur gerak di tab Animasi.
 	Add a new, empty slide master.	Tambahkan slide master baru yang kosong.
 	Add a picture or a video to the question slide	Tambahkan gambar atau video ke slide pertanyaan
 	Add a picture or an audio clip to this feedback layer	Tambahkan gambar atau klip audio ke layer umpan balik ini
+	Add a picture to the course first	Tambahkan gambar ke kursus terlebih dahulu
+	Add a pie chart to show the parts of a whole.	Tambahkan bagan lingkaran untuk menunjukkan bagian dari keseluruhan.
+	Add a player button	Tambah tombol player
 	Add a question	Tambah pertanyaan
 	Add a question bank, or draw questions from one.	Tambahkan bank soal, atau ambil soal dari bank soal.
+	Add a question first	Tambahkan pertanyaan terlebih dahulu
 	Add a question slide	Tambah slide pertanyaan
 	Add a question slide.	Tambahkan slide pertanyaan.
 	Add a question slide: pick the kind.	Tambahkan slide pertanyaan: pilih jenisnya.
+	Add a quiz for a results slide…	Tambahkan kuis untuk slide hasil…
 	Add a results slide after this slide	Tambahkan slide hasil setelah slide ini
+	Add a results slide first	Tambahkan slide hasil terlebih dahulu
 	Add a scene that starts with one slide.	Tambahkan scene yang diawali satu slide.
 	Add a scene with one slide.	Tambahkan scene berisi satu slide.
+	Add a slide	Tambah slide
 	Add a slide after the current one.	Tambahkan slide setelah slide saat ini.
 	Add a slide first	Tambahkan slide terlebih dahulu
 	Add a slide first.	Tambahkan slide terlebih dahulu.
 	Add a text box or button to the slide first. An answer can then take its text and look from it (it must have no click trigger)	Tambahkan kotak teks atau tombol ke slide terlebih dahulu. Jawaban lalu dapat mengambil teks dan tampilannya dari situ (tidak boleh memiliki trigger klik)
 	Add a trigger that runs when this button is clicked.	Tambahkan trigger yang berjalan saat tombol ini diklik.
 	Add a trigger to the selected object or the slide.	Tambahkan trigger ke objek yang dipilih atau ke slide.
+	Add a variable first	Tambahkan variabel terlebih dahulu
 	Add accepted answer	Tambah jawaban diterima
+	Add an action	Tambah tindakan
 	Add an audio clip that plays when the question slide shows	Tambahkan klip audio yang diputar saat slide pertanyaan tampil
 	Add an emphasis to the selected objects, at the playhead.	Tambahkan efek penekanan ke objek yang dipilih pada posisi playhead.
 	Add an object of this kind to the slide first	Tambahkan objek jenis ini ke slide terlebih dahulu
@@ -269,6 +315,7 @@
 	Add at least one slide to the outline	Tambahkan minimal satu slide ke kerangka
 	Add at least two terms to sort	Tambahkan minimal dua istilah untuk mengurutkan
 	Add captions from a WebVTT or SRT file.	Tambahkan subtitel dari file WebVTT atau SRT.
+	Add category	Tambah kategori
 	Add colour	Tambah warna
 	Add comment	Tambah komentar
 	Add cue	Tambah cue
@@ -288,6 +335,8 @@
 	Add hotspot region	Tambah area hotspot
 	Add its {n} slide template	Tambahkan {n} templat slide-nya
 	Add its {n} slide templates	Tambahkan {n} templat slide-nya
+	Add language	Tambah bahasa
+	Add language…	Tambah bahasa…
 	Add layer	Tambah layer
 	Add match pair	Tambah pasangan cocok
 	Add motion path	Tambah jalur gerak
@@ -300,6 +349,7 @@
 	Add question at cue	Tambah pertanyaan di cue
 	Add question here	Tambah pertanyaan di sini
 	Add resource	Tambah sumber daya
+	Add series	Tambah seri
 	Add slides	Tambah slide
 	Add something to this layer	Tambahkan sesuatu ke layer ini
 	Add something to this slide	Tambahkan sesuatu ke slide ini
@@ -310,6 +360,10 @@
 	Add submit button	Tambah tombol kirim
 	Add term	Tambah istilah
 	Add text	Tambahkan teks
+	Add the file first: Home › Player › Resources	Tambahkan file terlebih dahulu: Beranda › Player › Sumber daya
+	Add the missing slides	Tambahkan slide yang belum ada
+	Add the missing slides to the menu	Tambahkan slide yang belum ada ke menu
+	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Tambahkan baris yang ditampilkan filter ke komentar, masing-masing pada slide-nya. Baris tanpa slide masuk ke slide pertama.
 	Add timeline cue point	Tambah cue point timeline
 	Add to	Tambah ke
 	Add to Quick Access Toolbar	Tambahkan ke Bilah Alat Akses Cepat
@@ -343,6 +397,7 @@
 	After	Sesudah
 	After a correct answer	Setelah jawaban benar
 	After an incorrect answer	Setelah jawaban salah
+	After the first visit, the course can also be opened without a connection.	Setelah kunjungan pertama, kursus juga dapat dibuka tanpa koneksi.
 	Agent	Agen
 	Agents	Agen
 	Alert	Peringatan
@@ -389,10 +444,14 @@
 	All or nothing	Semua atau nol
 	All reviewers	Semua peninjau
 	All rounds	Semua putaran
+	All selected options are met	Semua opsi yang dipilih terpenuhi
 	All shapes	Semua bentuk
 	All slides ({total})	Semua slide ({total})
 	All statuses	Semua status
+	All triggers	Semua trigger
+	All triggers in the course	Semua trigger dalam kursus
 	All {gallery}	Semua {gallery}
+	All, learners choose	Semua, peserta memilih
 	Allow Automation	Izinkan Otomasi
 	Allow automation	Izinkan otomasi
 	Allow clicks on base slide	Izinkan klik di slide dasar
@@ -407,6 +466,7 @@
 	Already at minimum zoom	Sudah pada zoom minimum
 	Already at the back	Sudah paling belakang
 	Already at the bottom	Sudah paling bawah
+	Already at the first level	Sudah di tingkat pertama
 	Already at the front	Sudah paling depan
 	Already at the top	Sudah paling atas
 	Already automatic	Sudah otomatis
@@ -419,8 +479,10 @@
 	Already last colour	Sudah warna terakhir
 	Already last custom state	Sudah state kustom terakhir
 	Already last option	Sudah menjadi opsi terakhir
+	Already the bottom layer	Sudah di layer paling bawah
 	Already the default for new courses	Sudah menjadi bawaan untuk kursus baru
 	Already the initial state	Sudah menjadi state awal
+	Already the top layer	Sudah di layer paling atas
 	Already using the default text	Sudah menggunakan teks bawaan
 	Also download word-timing helper (about {size}) for Sync to narration with a script	Unduh juga modul waktu kata (sekitar {size}) untuk Sinkronkan ke narasi dengan naskah
 	Also send xAPI statements to an LRS	Kirim juga pernyataan xAPI ke LRS
@@ -428,36 +490,47 @@
 	Alt + Drag	Alt + Seret
 	Alt text	Teks alt
 	Alternate process	Proses alternatif
+	Alternative text	Teks alternatif
 	Always	Selalu
+	Always include	Selalu sertakan
 	Always on for a dialog layer	Selalu aktif untuk layer dialog
+	Always or never include	Selalu atau jangan pernah sertakan
 	Always shows the object for the whole slide	Selalu menampilkan objek sepanjang slide
+	Always start from the beginning	Selalu mulai dari awal
 	Amber	Amber
 	An API endpoint	Endpoint API
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Tampilan editorial: judul serif, latar kertas hangat, garis tipis, dan margin lebar.
 	An empty slide with no placeholders.	Slide kosong tanpa placeholder.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Alamat https://, tautan YouTube, Vimeo, atau Google Drive, atau kode semat <iframe>. Hanya diputar di kursus yang diterbitkan (tidak di kanvas editor atau Pratinjau).
 	An object inside a scrolling panel cannot be linked	Objek di dalam panel gulir tidak dapat ditautkan
+	An object with a 3-D look has no shadow inside	Objek dengan tampilan 3-D tidak memiliki bayangan dalam
 	Angle	Sudut
 	Animation	Animasi
 	Animation Painter	Kuas Animasi
 	Animation completes	Animasi selesai
 	Animation properties	Properti animasi
 	Animations	Animasi
+	Animations and transitions	Animasi dan transisi
 	Animations…	Animasi…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	Klip lain (“{src}”) sedang ditranskripsikan. Tunggu sampai selesai atau batalkan terlebih dahulu.
+	Another colour	Warna lain
 	Another variable	Variabel lain
 	Answered and given feedback as usual, but adds nothing to the quiz score	Dijawab dan diberi umpan balik seperti biasa, tetapi tidak menambah skor kuis
 	Answers	Jawaban
+	Answers and feedback	Jawaban dan umpan balik
 	Answers from text boxes	Jawaban dari kotak teks
 	Answers from text boxes ({n})	Jawaban dari kotak teks ({n})
 	Any	Bebas
 	Any choice	Pilihan mana pun
 	Any of	Salah satu dari
+	Any selected option is met	Salah satu opsi yang dipilih terpenuhi
 	Any state	State apa pun
 	Any state change	Perubahan state apa pun
 	Anywhere on slide	Di mana saja di slide
 	Appear	Muncul
 	Appearance	Tampilan
+	Append text	Tambahkan teks di akhir
+	Append {value} to {variable}	Tambahkan {value} ke akhir {variable}
 	Applies to the selected object.	Berlaku untuk objek yang dipilih.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	Berlaku untuk model transkripsi di bawah dan suara Kokoro. Mulai berlaku saat model dimuat berikutnya.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	Berlaku untuk {count} objek yang dipilih. Kolom yang dibiarkan kosong mempertahankan nilai masing-masing objek.
@@ -492,6 +565,7 @@
 	Apply {count}	Terapkan {count}
 	Arc	Busur
 	Around	Sekeliling
+	Around the slide	Di sekitar slide
 	Arrange	Susun
 	Arrange and Align	Susun dan Sejajarkan
 	Arrange items into the correct order.	Susun item ke dalam urutan yang benar.
@@ -500,8 +574,12 @@
 	Arrows	Panah
 	Artwork part {n}, drawn for this pack	Bagian ilustrasi {n}, digambar untuk paket ini
 	As one object	Sebagai satu objek
+	As the course	Sama seperti kursus
+	As the layer is set	Sesuai pengaturan layer
 	Ask a question or draft ideas for your slide.	Ajukan pertanyaan atau susun ide untuk slide Anda.
 	Ask about your course…	Tanyakan tentang kursus Anda…
+	Ask the learner	Tanyakan kepada peserta
+	Ask whether to restart the course	Tanyakan apakah akan memulai ulang kursus
 	Aspect	Aspek
 	Aspect ratio	Rasio aspek
 	Assess	Penilaian
@@ -518,7 +596,9 @@
 	At least two choices are required	Minimal dua pilihan diperlukan
 	At least two options are required	Minimal dua opsi diperlukan
 	At least two pairs are required	Minimal dua pasangan diperlukan
+	At least {minimum} is needed	Diperlukan minimal {minimum}
 	At most {max} bytes	Maksimal {max} byte
+	At random	Secara acak
 	Atlas	Atlas
 	Attempts	Percobaan
 	Attempts (0 = unlimited)	Percobaan (0 = tak terbatas)
@@ -559,6 +639,7 @@
 	Autoplay	Putar otomatis
 	Autosave	Simpan otomatis
 	Autosave every	Simpan otomatis setiap
+	Autosaved copies	Salinan simpanan otomatis
 	Autostart	Mulai otomatis
 	Available in the desktop app	Tersedia di aplikasi desktop
 	Awards a printable completion certificate.	Memberikan sertifikat kelulusan yang dapat dicetak.
@@ -570,6 +651,7 @@
 	Back to course	Kembali ke kursus
 	Back to the slide canvas	Kembali ke kanvas slide
 	Back to the slide canvas.	Kembali ke kanvas slide.
+	Backdrop blur	Buramkan latar
 	Background	Latar Belakang
 	Background Border	Batas Latar Belakang
 	Background Colour	Warna Latar Belakang
@@ -582,6 +664,9 @@
 	Bank	Bank soal
 	Bank slides	Slide bank soal
 	Bar	Batang
+	Bar fill	Isian batang
+	Bar text	Teks batang
+	Bars from left to right, with room for long names.	Batang dari kiri ke kanan, dengan ruang untuk nama panjang.
 	Base	Dasar
 	Base URL	URL dasar
 	Base layer	Layer dasar
@@ -612,6 +697,7 @@
 	Blank	Kosong
 	Blank action button	Tombol tindakan kosong
 	Blank {n}: {word}	Isian {n}: {word}
+	Blend mode	Mode campuran
 	Blinds	Tirai
 	Blink	Kedip
 	Block Arrows	Panah Blok
@@ -677,7 +763,9 @@
 	Button Tools	Alat Tombol
 	Button set	Set tombol
 	Button text style is shared by all states	Gaya teks tombol dipakai bersama semua state
+	Buttons	Tombol
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	Tombol dengan nama set yang sama bekerja seperti tombol radio: memilih satu akan membatalkan pilihan lain.
+	Buttons you add to the player, the same on every slide. A press runs their actions in order.	Tombol yang Anda tambahkan ke player, sama di setiap slide. Saat ditekan, tindakannya dijalankan berurutan.
 	By choice	Per pilihan
 	By event	Per peristiwa
 	By letter	Per huruf
@@ -704,6 +792,7 @@
 	Cancel tool / close dialog / clear selection	Batalkan alat / tutup dialog / bersihkan pilihan
 	Cancelled	Dibatalkan
 	Cancelling…	Membatalkan…
+	Cannot delete '{name}': it decides whether Next or Previous is locked	Tidak dapat menghapus '{name}': ia menentukan apakah Berikutnya atau Sebelumnya terkunci
 	Cannot delete '{name}': it is the button group's initial state	Tidak dapat menghapus '{name}': merupakan state awal grup tombol
 	Cannot delete '{name}': it is the object's initial state	Tidak dapat menghapus '{name}': merupakan state awal objek
 	Cannot delete '{name}': referenced by a trigger	Tidak dapat menghapus '{name}': dipakai oleh trigger
@@ -722,16 +811,18 @@
 	Captions exceed the 2 MiB size limit.	Subtitel melebihi batas ukuran 2 MiB.
 	Captions from Transcript…	Subtitel dari Transkrip…
 	Captions from transcript…	Subtitel dari transkrip…
+	Captions in another language	Subtitel dalam bahasa lain
 	Captions need an API endpoint	Subtitel memerlukan endpoint API
 	Captions removed	Subtitel dihapus
 	Captions saved	Subtitel disimpan
 	Captions…	Subtitel…
-	Capture a screenshot and insert it onto the slide.	Ambil tangkapan layar lalu sisipkan ke dalam slide.
 	Card	Kartu
 	Case sensitive	Peka huruf besar-kecil
+	Category {number}	Kategori {number}
 	Cell	Sel
 	Cell Margins	Margin Sel
 	Cell Size	Ukuran sel
+	Cells past 100 categories or 12 series were left out.	Sel di luar 100 kategori atau 12 seri tidak disertakan.
 	Cent	Sen
 	Center	Tengah
 	Center Vertically	Tengahkan Secara Vertikal
@@ -750,9 +841,11 @@
 	Change Shape	Ganti Bentuk
 	Change all	Ubah semua
 	Change icon	Ganti ikon
+	Change language	Ubah bahasa
 	Change palette colour	Ubah warna palet
 	Change removed part	Ubah bagian dihapus
 	Change shape	Ganti bentuk
+	Change shape…	Ubah bentuk…
 	Change slide design	Ubah desain slide
 	Change stacking order, alignment, grouping, or rotation of objects.	Ubah urutan tumpukan, perataan, pengelompokan, atau rotasi objek.
 	Change state	Ubah state
@@ -777,6 +870,9 @@
 	Character Spacing	Spasi Karakter
 	Character code (hex)	Kode karakter (hex)
 	Characters	Karakter
+	Chart	Bagan
+	Chart Tools	Alat Bagan
+	Chart Type	Jenis Bagan
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Hanya obrolan — panel ini tidak pernah mengedit kursus Anda. Gunakan Hubungkan Agen AI… untuk pengeditan otomatis.
 	Check "Include technical details" above to preview or share them	Centang "Sertakan detail teknis" di atas untuk melihat pratinjau atau membagikannya
 	Check Course	Periksa Kursus
@@ -799,8 +895,11 @@
 	Check that the reading order makes sense when the slide is read aloud.	Pastikan urutan baca masuk akal saat slide dibacakan.
 	Check that timed content can be paused or extended.	Pastikan konten berwaktu dapat dijeda atau diperpanjang.
 	Check the CLI	Periksa CLI
+	Check the animation on the Animations tab.	Periksa animasi di tab Animasi.
+	Check the correct answer before you publish.	Periksa jawaban yang benar sebelum menerbitkan.
 	Check the correct answer: this question type is experimental.	Periksa jawaban yang benar: jenis pertanyaan ini masih eksperimental.
 	Check the spelling of the whole course.	Periksa ejaan seluruh kursus.
+	Check the trigger in the Triggers panel, or make it again with its conditions.	Periksa trigger di panel Trigger, atau buat ulang beserta kondisinya.
 	Check whether a newer version of CourseCraft is available.	Periksa apakah versi CourseCraft yang lebih baru sudah tersedia.
 	Check which designs fit a slide	Periksa desain mana yang cocok dengan slide
 	Check word timing	Periksa waktu kata
@@ -821,26 +920,33 @@
 	Choose PDF file…	Pilih file PDF…
 	Choose a .ccraft or course.json file to open.	Pilih file .ccraft atau course.json untuk dibuka.
 	Choose a drop target	Pilih target lepas
+	Choose a file	Pilih file
 	Choose a file…	Pilih file…
 	Choose a font family for the selected text.	Pilih jenis font untuk teks yang dipilih.
 	Choose a hotspot image.	Pilih gambar hotspot.
+	Choose a layer	Pilih layer
 	Choose a marker	Pilih penanda
 	Choose a model.	Pilih model.
 	Choose a picture file and add it to the project	Pilih file gambar lalu tambahkan ke proyek
+	Choose a screen, a window or an area, and insert a still picture of it onto the slide.	Pilih layar, jendela, atau area, lalu sisipkan gambar diamnya ke slide.
 	Choose a shape	Pilih bentuk
 	Choose a slide first	Pilih slide terlebih dahulu
+	Choose a slider or a dial	Pilih slider atau dial
 	Choose a slide…	Pilih slide…
 	Choose a specific clipboard format before pasting.	Pilih format papan klip tertentu sebelum menempel.
 	Choose a timer	Pilih timer
 	Choose a transcription model first.	Pilih model transkripsi terlebih dahulu.
+	Choose a transition on the Transitions tab.	Pilih transisi di tab Transisi.
 	Choose a video with cues	Pilih video yang memiliki cue
 	Choose a voice.	Pilih suara.
+	Choose among the files of the project. Add new ones in the media library.	Pilih di antara file proyek. Tambahkan yang baru di pustaka media.
 	Choose an audio or video	Pilih audio atau video
 	Choose an icon to display inside the selected button.	Pilih ikon untuk ditampilkan di dalam tombol yang dipilih.
 	Choose an image	Pilih gambar
 	Choose an object	Pilih objek
 	Choose at least one slide master or design.	Pilih minimal satu slide master atau desain.
 	Choose at most 20 drop targets.	Pilih maksimal 20 target lepas.
+	Choose each place from a list	Pilih setiap tempat dari daftar
 	Choose file…	Pilih file…
 	Choose folder…	Pilih folder…
 	Choose image…	Pilih gambar…
@@ -859,6 +965,7 @@
 	Choose the exit effect for the spotlight.	Pilih efek keluar untuk lampu sorot.
 	Choose the image learners will click on.	Pilih gambar yang akan diklik peserta.
 	Choose the mouse cursor for this slide: a built-in cursor or a picture.	Pilih kursor mouse untuk slide ini: kursor bawaan atau gambar.
+	Choose the object of each answer below. It is picked where it stands, with no radio button or check mark	Pilih objek untuk setiap jawaban di bawah. Objek dipilih di tempatnya, tanpa tombol radio atau tanda centang
 	Choose the object to drag	Pilih objek yang diseret
 	Choose when the learner sees playback controls on this video.	Pilih kapan peserta melihat kontrol pemutaran pada video ini.
 	Choose where each drag item belongs.	Pilih lokasi tujuan untuk setiap item seret.
@@ -903,8 +1010,10 @@
 	Click to remove this line	Klik untuk menghapus garis ini
 	Click to select referenced slide/object	Klik untuk memilih slide/objek yang dirujuk
 	Click to select the referenced slide and object	Klik untuk memilih slide dan objek yang dirujuk
+	Click to show it, double-click to edit it	Klik untuk menampilkan, klik ganda untuk mengedit
 	Click to view error history	Klik untuk melihat riwayat error
 	Clicked Next: Next is locked.	Mengklik Berikutnya: tombol Berikutnya terkunci.
+	Clicked Previous: Previous is locked.	Sebelumnya diklik: Sebelumnya terkunci.
 	Clip	Klip
 	Clipboard	Papan klip
 	Clipboard is too large to paste	Isi papan klip terlalu besar untuk ditempel
@@ -915,6 +1024,7 @@
 	Close Feedback Layouts	Tutup Tata Letak Umpan Balik
 	Close Master View	Tutup Tampilan Master
 	Close and reopen	Tutup dan buka lagi
+	Close component	Tutup komponen
 	Close feedback layouts	Tutup tata letak umpan balik
 	Close in	Menutup ke dalam
 	Close is desktop-only, and needs an open course	Tutup hanya tersedia di aplikasi desktop dan memerlukan kursus terbuka
@@ -932,6 +1042,7 @@
 	Closed Captions	Subtitel (CC)
 	Closed captions	Subtitel (CC)
 	Closing	Penutup
+	Closing this window stops it. Narration that is finished is kept.	Menutup jendela ini akan menghentikannya. Narasi yang sudah selesai tetap disimpan.
 	Cloud	Awan
 	Cloud callout	Callout awan
 	Cmd	Cmd
@@ -985,6 +1096,8 @@
 	Commercial use: No — Apple allows system voices for personal, non-commercial use only	Penggunaan komersial: Tidak — Apple hanya mengizinkan suara sistem untuk penggunaan pribadi, nonkomersial
 	Commercial use: Yes	Penggunaan komersial: Ya
 	Common	Umum
+	Common Cartridge (*.imscc)	Common Cartridge (*.imscc)
+	Common Cartridge (pages and quizzes)	Common Cartridge (halaman dan kuis)
 	Common languages	Bahasa umum
 	Communication	Komunikasi
 	Community	Komunitas
@@ -996,12 +1109,18 @@
 	Complete course and Submit results triggers always report to the LMS.	Trigger Selesaikan kursus dan Kirim hasil selalu melapor ke LMS.
 	Complete course with status {status}	Selesaikan kursus dengan status {status}
 	Complete it when all slides are viewed	Tandai selesai saat semua slide sudah dilihat
+	Complete the course when	Selesaikan kursus saat
 	Completed	Selesai
 	Completed / Failed	Selesai / Gagal
 	Completed / Incomplete	Selesai / Belum Selesai
 	CompletedOrPassed	CompletedOrPassed
 	Completion	Penyelesaian
 	Completion triggers are always active	Trigger penyelesaian selalu aktif
+	Component	Komponen
+	Component saved	Komponen disimpan
+	Components	Komponen
+	Components of this course	Komponen kursus ini
+	Components…	Komponen…
 	Compression	Kompresi
 	Condition	Kondisi
 	Conditional	Bersyarat
@@ -1020,7 +1139,7 @@
 	Content	Konten
 	Content height	Tinggi konten
 	Content placeholder	Placeholder konten
-	Continue from here (legacy)	Lanjutkan dari sini (lama)
+	Continue	Lanjutkan
 	Contract	Ciutkan
 	Contrast	Kontras
 	Convert	Konversi
@@ -1046,6 +1165,8 @@
 	Copy a local HTML file, folder, or PDF file into this project. Plays only in the published course.	Salin file HTML lokal, folder, atau file PDF ke dalam proyek ini. Hanya diputar di kursus yang diterbitkan.
 	Copy animation	Salin animasi
 	Copy animations from the selected object to another object.	Salin animasi dari objek yang dipilih ke objek lain.
+	Copy as text	Salin sebagai teks
+	Copy data	Salin data
 	Copy reference	Salin referensi
 	Copy report	Salin laporan
 	Copy something first	Salin sesuatu terlebih dahulu
@@ -1053,6 +1174,7 @@
 	Copy summary	Salin ringkasan
 	Copy system and graphics driver details for bug reports.	Salin rincian sistem dan driver grafis untuk laporan bug.
 	Copy the report as Markdown	Salin laporan sebagai Markdown
+	Copy the report, with the rows the filter shows	Salin laporan, dengan baris yang ditampilkan filter
 	Copy the selected object's format. Double-click to keep it on.	Salin format objek yang dipilih. Klik ganda agar tetap aktif.
 	Copy the selected objects or text to the clipboard.	Salin objek atau teks yang dipilih ke papan klip.
 	Copy the selected slides to the clipboard.	Salin slide yang dipilih ke papan klip.
@@ -1062,6 +1184,7 @@
 	Corner Left	Sudut Kiri
 	Corner Right	Sudut Kanan
 	Corner brackets	Siku sudut
+	Corner radius	Radius sudut
 	Corners	Sudut
 	Correct	Benar
 	Correct feedback:	Umpan balik benar:
@@ -1099,6 +1222,7 @@
 	Couldn't add the audio. Nothing was changed.	Tidak dapat menambahkan audio. Tidak ada yang diubah.
 	Couldn't build the package: {other}	Tidak dapat membuat paket: {other}
 	Couldn't create the zip file: {e}	Tidak dapat membuat file zip: {e}
+	Couldn't delete the copies: {error}	Tidak dapat menghapus salinan: {error}
 	Couldn't download {file_name}: {err}	Tidak dapat mengunduh {file_name}: {err}
 	Couldn't download {name}: {error}	Tidak dapat mengunduh {name}: {error}
 	Couldn't find the media file '{src}' used by object {object}. It may have been moved or deleted.	File media '{src}' yang digunakan objek {object} tidak ditemukan. File mungkin telah dipindah atau dihapus.
@@ -1115,12 +1239,15 @@
 	Couldn't read {name}: {error}. Skipped 1 file (reached the {max} state limit).	Tidak dapat membaca {name}: {error}. Melewati 1 file (batas {max} state tercapai).
 	Couldn't read {name}: {error}. Skipped {skipped} files (reached the {max} state limit).	Tidak dapat membaca {name}: {error}. Melewati {skipped} file (batas {max} state tercapai).
 	Couldn't remove the cut parts from '{src}' on {slide}: {reason}. Remove the cuts from that clip or replace its file, then publish again.	Tidak dapat menghapus bagian terpotong dari '{src}' di {slide}: {reason}. Hapus potongan pada klip tersebut atau ganti file-nya, lalu terbitkan lagi.
+	Couldn't restore the unsaved changes: {error}	Tidak dapat memulihkan perubahan yang belum disimpan: {error}
 	Couldn't save project: {err}	Tidak dapat menyimpan proyek: {err}
 	Couldn't save the captions. Nothing was changed.	Tidak dapat menyimpan subtitel. Tidak ada yang diubah.
+	Couldn't take a screenshot: {error}	Tidak dapat mengambil tangkapan layar: {error}
 	Couldn't update the images. Nothing was changed.	Tidak dapat memperbarui gambar. Tidak ada yang diubah.
 	Couldn't write player settings: {error}	Tidak dapat menulis pengaturan player: {error}
 	Couldn't write the report: {error}	Tidak dapat menulis laporan: {error}
 	Count	Jumlah
+	Count in slide numbers	Hitung dalam nomor slide
 	Course	Kursus
 	Course ({n})	Kursus ({n})
 	Course ID	ID kursus
@@ -1183,6 +1310,7 @@
 	Create a duplicate of the selected objects or slides.	Buat duplikat dari objek atau slide yang dipilih.
 	Create a master	Buat master
 	Create a new blank course	Buat kursus kosong baru
+	Create component	Buat komponen
 	Create feedback layouts	Buat tata letak umpan balik
 	Create new	Buat baru
 	Create scenes and slides from a structured outline.	Buat scene dan slide dari kerangka terstruktur.
@@ -1259,8 +1387,10 @@
 	Dashed	Putus-putus
 	Dashed border	Batas putus-putus
 	Dashes	Garis putus-putus
+	Data	Data
 	Decagon	Segi sepuluh
 	Decimal	Desimal
+	Decimals to keep; 0 gives a whole number	Jumlah desimal yang disimpan; 0 menghasilkan bilangan bulat
 	Decision	Keputusan
 	Decision point, two outcomes and debrief	Titik keputusan, dua hasil, dan ulasan
 	Decorative	Dekoratif
@@ -1274,6 +1404,7 @@
 	DeepSeek	DeepSeek
 	Default	Bawaan
 	Default (arrow)	Bawaan (panah)
+	Defaults for new questions	Bawaan untuk pertanyaan baru
 	Definition	Definisi
 	Degree	Derajat
 	Del	Del
@@ -1284,6 +1415,8 @@
 	Delete Row	Hapus Baris
 	Delete column	Hapus kolom
 	Delete comment	Hapus komentar
+	Delete component	Hapus komponen
+	Delete copies…	Hapus salinan…
 	Delete cue	Hapus cue
 	Delete cue point	Hapus cue point
 	Delete cue?	Hapus cue?
@@ -1297,6 +1430,7 @@
 	Delete object	Hapus objek
 	Delete question	Hapus pertanyaan
 	Delete question bank	Hapus bank soal
+	Delete quiz	Hapus kuis
 	Delete row	Hapus baris
 	Delete scene	Hapus scene
 	Delete selected objects or the selected part of a clip	Hapus objek terpilih atau bagian klip yang dipilih
@@ -1309,6 +1443,8 @@
 	Delete template	Hapus templat
 	Delete text style	Hapus gaya teks
 	Delete the Kokoro voice files (about 330 MB)?	Hapus file suara Kokoro (sekitar 330 MB)?
+	Delete the autosaved copies?	Hapus salinan simpanan otomatis?
+	Delete the copies too	Hapus juga salinannya
 	Delete the downloaded model files?	Hapus file model yang telah diunduh?
 	Delete the master "{title}"? {slides} use it and will draw with no master.	Hapus master "{title}"? {slides} menggunakannya dan akan ditampilkan tanpa master.
 	Delete the scene "{title}"?	Hapus scene "{title}"?
@@ -1330,9 +1466,14 @@
 	Delete {n} file? This cannot be undone.	Hapus {n} file? Tindakan ini tidak dapat diurungkan.
 	Delete {n} files? This cannot be undone.	Hapus {n} file? Tindakan ini tidak dapat diurungkan.
 	Delete “{name}” from your theme packs? The file is removed. Courses that use this look keep it.	Hapus “{name}” dari paket tema Anda? File-nya akan dihapus. Kursus yang memakai tampilan ini tetap mempertahankannya.
+	Delete “{name}”? No slide uses it. You can undo this.	Hapus “{name}”? Tidak ada slide yang memakainya. Tindakan ini dapat diurungkan.
+	Delete “{name}”? The course holds {copies}. Keep them as ordinary objects, or delete them too. You can undo this.	Hapus “{name}”? Kursus ini memuat {copies}. Pertahankan sebagai objek biasa, atau hapus juga. Tindakan ini dapat diurungkan.
+	Delete, keep the copies	Hapus, pertahankan salinan
 	Deleted template from My library.	Templat dihapus dari Pustaka saya.
+	Deleted the copies kept in this browser	Salinan yang disimpan di browser ini telah dihapus
 	Deleted {n} file. File operations are not undoable.	{n} file dihapus. Operasi file tidak dapat diurungkan.
 	Deleted {n} files. File operations are not undoable.	{n} file dihapus. Operasi file tidak dapat diurungkan.
+	Delete…	Hapus…
 	Depth	Kedalaman
 	Describe how to rewrite the text…	Jelaskan cara menulis ulang teksnya…
 	Describe the course's pictures for screen readers.	Deskripsikan gambar kursus untuk pembaca layar.
@@ -1343,6 +1484,8 @@
 	Designs	Desain
 	Designs in this course	Desain dalam kursus ini
 	Desktop	Desktop
+	Detach	Lepaskan
+	Detach from component	Lepaskan dari komponen
 	Device	Perangkat
 	Diagonal line down	Garis diagonal turun
 	Diagonal line up	Garis diagonal naik
@@ -1352,6 +1495,8 @@
 	Dialog description	Deskripsi dialog
 	Dialog title	Judul dialog
 	Diamond	Wajik
+	Dictionary folder	Folder kamus
+	Difference	Selisih
 	Dim	Redupkan
 	Dim other objects	Redupkan objek lain
 	Dim the slide around the selected objects, or draw a spotlight shape.	Redupkan slide di sekitar objek yang dipilih, atau gambar bentuk lampu sorot.
@@ -1391,6 +1536,8 @@
 	Documents	Dokumen
 	Documents (*.docx, *.txt, *.md)	Dokumen (*.docx, *.txt, *.md)
 	Dodecagon	Segi dua belas
+	Does its own job after the trigger	Menjalankan tugasnya sendiri setelah trigger
+	Does only what the trigger says	Hanya melakukan apa yang ditentukan trigger
 	Don't Save	Jangan Simpan
 	Don't ask again	Jangan tanya lagi
 	Done	Selesai
@@ -1416,6 +1563,7 @@
 	Download a transcription model first (Preferences › Transcription)	Unduh model transkripsi terlebih dahulu (Preferensi › Transkripsi)
 	Download cancelled.	Unduhan dibatalkan.
 	Download file	Unduh file
+	Download file {file}	Unduh file {file}
 	Download the Kokoro voice first.	Unduh suara Kokoro terlebih dahulu.
 	Download the word-timing helper (wav2vec2) below to use this model.	Unduh modul waktu kata (wav2vec2) di bawah untuk menggunakan model ini.
 	Download the word-timing helper first (Preferences › Transcription)	Unduh modul waktu kata terlebih dahulu (Preferensi › Transkripsi)
@@ -1434,6 +1582,7 @@
 	Drag and drop allows at most 20 items	Seret dan lepas mengizinkan maksimal 20 item
 	Drag items & targets	Item seret & target
 	Drag items onto matching drop targets.	Seret item ke target lepas yang cocok.
+	Drag on the slide to draw the way the object goes. The line is smoothed into a few curves.	Seret pada slide untuk menggambar lintasan objek. Garisnya dihaluskan menjadi beberapa kurva.
 	Drag on the slide to place a button.	Seret di slide untuk meletakkan tombol.
 	Drag over	Diseret di atas
 	Drag the crop handles on the canvas; Enter applies.	Seret pegangan pangkas di kanvas; tekan Enter untuk menerapkan.
@@ -1441,6 +1590,7 @@
 	Draggable	Dapat diseret
 	Draggable object	Objek yang diseret
 	Draw	Ambil soal
+	Draw Path	Gambar Jalur
 	Draw a custom polygon invisible clickable hotspot.	Gambar area hotspot poligon kustom tak terlihat yang dapat diklik.
 	Draw a rectangular invisible clickable hotspot.	Gambar area hotspot persegi panjang tak terlihat yang dapat diklik.
 	Draw a shape on the slide.	Gambar bentuk di slide.
@@ -1449,6 +1599,7 @@
 	Draw borders	Gambar batas
 	Draw edges on the selected cell, or on the whole table, with the pen.	Gambar tepi pada sel yang dipilih, atau seluruh tabel, menggunakan pena.
 	Draw from this bank	Ambil dari bank soal ini
+	Draw group	Grup acak
 	Draw properties	Properti pengambilan soal
 	Drawing	Menggambar
 	Drawing Tools	Alat Menggambar
@@ -1479,15 +1630,19 @@
 	Duplicates skipped: {n}	Duplikat dilewati: {n}
 	Duration	Durasi
 	Each accepted answer can be at most 500 characters.	Setiap jawaban yang diterima maksimal 500 karakter.
+	Each one scores its own questions and has its own passing score.	Masing-masing menilai pertanyaannya sendiri dan memiliki skor lulusnya sendiri.
 	Each save keeps the file it replaced. 0 turns versions off.	Setiap kali menyimpan, file sebelumnya tetap dipertahankan. 0 untuk mematikan riwayat versi.
 	Each save keeps the file it replaced. Open as copy never changes your project.	Setiap kali menyimpan, file sebelumnya tetap dipertahankan. Buka sebagai salinan tidak pernah mengubah proyek Anda.
 	Each variant needs its own name	Setiap varian perlu nama sendiri
+	Each video on the slide must play its whole length. Skipping ahead does not count.	Setiap video pada slide harus diputar sampai habis. Melompat ke depan tidak dihitung.
+	Earlier progress is not used. A result the LMS already has is not lowered.	Progres sebelumnya tidak dipakai. Hasil yang sudah ada di LMS tidak diturunkan.
 	Earlier versions	Versi sebelumnya
 	Ease in	Halus masuk
 	Ease in and out	Halus masuk dan keluar
 	Ease out	Halus keluar
 	Easing	Easing
 	Edit	Edit
+	Edit Data	Edit Data
 	Edit Layout	Edit Tata Letak
 	Edit Master	Edit Master
 	Edit Points	Edit Titik
@@ -1496,10 +1651,13 @@
 	Edit Text	Edit teks
 	Edit Text with AI	Edit Teks dengan AI
 	Edit Theme	Edit tema
+	Edit a menu entry	Edit entri menu
+	Edit a player button	Edit tombol player
 	Edit audio…	Edit audio…
 	Edit cue point	Edit cue point
 	Edit glossary entry	Edit entri glosarium
 	Edit hotspot	Edit hotspot
+	Edit original	Edit aslinya
 	Edit parent	Edit induk
 	Edit path points	Edit titik jalur
 	Edit points	Edit titik
@@ -1514,6 +1672,7 @@
 	Edit the slide instead	Edit slide sebagai gantinya
 	Edit timeline cue point	Edit cue point timeline
 	Edit trigger	Edit trigger
+	Edit triggers	Edit trigger
 	Edit video…	Edit video…
 	Edit/	Edit/
 	Editing	Pengeditan
@@ -1544,6 +1703,7 @@
 	Emphasis Animations	Animasi Penekanan
 	Emphasize	Tekankan
 	Emphasize {object} with {effect}	Tekankan {object} dengan efek {effect}
+	Empty text when zero	Teks kosong saat nol
 	En dash	Tanda pisah en
 	Enable	Aktifkan
 	Enable condition	Aktifkan kondisi
@@ -1566,6 +1726,7 @@
 	Enter a valid https:// address, link, or <iframe> embed code	Masukkan alamat https://, tautan, atau kode sematan <iframe> yang valid
 	Enter a valid number	Masukkan angka yang valid
 	Enter a valid start time for every included item.	Masukkan waktu mulai yang valid untuk setiap item yang disertakan.
+	Enter a whole number of decimals from 0 to 10	Masukkan jumlah desimal berupa bilangan bulat dari 0 hingga 10
 	Enter an API URL and model	Masukkan URL API dan model
 	Enter an editing instruction first	Masukkan instruksi pengeditan terlebih dahulu
 	Enter an https:// address with a host.	Masukkan alamat https:// yang memiliki host.
@@ -1581,6 +1742,7 @@
 	Entrance	Masuk
 	Entrance Animations	Animasi Masuk
 	Entrance animation	Animasi masuk
+	Entries	Entri
 	Entry	Masuk
 	Equal	Sama dengan
 	Equal to	Sama dengan
@@ -1593,8 +1755,12 @@
 	Essay	Esai
 	Euro	Euro
 	Event	Peristiwa
+	Every colour is kept: there is nothing to apply	Semua warna dipertahankan: tidak ada yang perlu diterapkan
+	Every copy follows what you change here, and keeps its own differences.	Setiap salinan mengikuti perubahan Anda di sini, dan mempertahankan perbedaannya sendiri.
 	Every file is used	Semua file dipakai
 	Every file is used.	Semua file dipakai.
+	Every kind	Semua jenis
+	Every narration made from the slide notes says what the notes say.	Setiap narasi yang dibuat dari catatan slide sesuai dengan isi catatan.
 	Every object on the slide is already a drag item or a drop target	Semua objek di slide sudah menjadi item seret atau target lepas
 	Every panel, grouped by kind. Tick one to show it, untick to hide it.	Semua panel, dikelompokkan menurut jenisnya. Centang untuk menampilkan, hapus centang untuk menyembunyikan.
 	Every question must have a non-empty prompt.	Setiap pertanyaan harus memiliki teks soal yang tidak kosong.
@@ -1603,7 +1769,11 @@
 	Every scene and slide, and how they connect	Setiap scene dan slide, serta cara keduanya terhubung
 	Every scene and slide, with how they link.	Setiap scene dan slide, lengkap dengan tautannya.
 	Every slide with its notes.	Setiap slide beserta catatannya.
+	Every text is translated.	Semua teks sudah diterjemahkan.
+	Every text on a known background is readable.	Semua teks pada latar yang diketahui dapat dibaca.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	Semua pengaturan teks: font, paragraf, kotak teks, ada di Properti › Objek › Teks. Terbuka otomatis saat Anda mengedit teks.
+	Every trigger of the course in one list: find, open, turn off or delete many at once.	Semua trigger kursus dalam satu daftar: cari, buka, matikan, atau hapus banyak sekaligus.
+	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	Semua yang ada di slide dapat dipertahankan. Warna, font, posisi, dan player diserahkan kepada LMS.
 	Exactly	Tepat
 	Exceeds course slide count ({total}); completes when all slides are viewed.	Melebihi jumlah slide kursus ({total}); selesai saat semua slide dilihat.
 	Exciting	Dinamis
@@ -1644,6 +1814,7 @@
 	Export player settings	Ekspor pengaturan player
 	Export review comments	Ekspor komentar tinjauan
 	Export translation	Ekspor terjemahan
+	Export translation…	Ekspor terjemahan…
 	Export video	Ekspor video
 	Exporting video: slide {current} of {total}	Mengekspor video: slide {current} dari {total}
 	Export…	Ekspor…
@@ -1695,6 +1866,7 @@
 	Feedback text	Teks umpan balik
 	Feminine ordinal	Ordinal feminin
 	Field notes	Catatan lapangan
+	Figure eight	Angka delapan
 	File	File
 	File name	Nama file
 	File not found: {path}	File tidak ditemukan: {path}
@@ -1719,11 +1891,13 @@
 	Fill the selected cell, or every cell when none is selected.	Isi sel yang dipilih, atau semua sel jika tidak ada yang dipilih.
 	Fill the text box behind its text	Isi kotak teks di belakang teksnya
 	Fill the whole text box behind its text with a colour, or remove the fill.	Isi seluruh kotak teks di belakang teksnya dengan warna, atau hapus isiannya.
+	Fill the window	Isi jendela
 	Fill type	Jenis isian
 	Filled	Berisi
 	Fills the new size edge to edge; edges may extend past the slide if the aspect ratio changes.	Mengisi ukuran baru dari tepi ke tepi; tepi konten mungkin melebihi slide jika rasio aspek berubah.
 	Film strip	Strip film
 	Filter	Filter
+	Filter the report…	Filter laporan…
 	Filter triggers…	Filter trigger…
 	Filter variables	Filter variabel
 	Filter voices	Filter suara
@@ -1732,8 +1906,11 @@
 	Find and replace	Temukan dan ganti
 	Find and replace…	Temukan dan ganti…
 	Find text in the course and replace it.	Temukan teks di kursus lalu ganti.
+	Find the narration whose slide notes changed and make it again with the same voice.	Cari narasi yang catatan slide-nya berubah lalu buat ulang dengan suara yang sama.
+	Finish editing the trigger first	Selesaikan pengeditan trigger terlebih dahulu
 	Finish the inline suggestion first	Selesaikan saran langsung terlebih dahulu
 	Finishing video…	Menyelesaikan video…
+	First	Terlebih dahulu
 	First column	Kolom pertama
 	First item	Item pertama
 	Fit	Pas
@@ -1741,12 +1918,16 @@
 	Fit in Window	Muat di jendela
 	Fit removed parts to file	Sesuaikan bagian dihapus dengan file
 	Fit slide to view	Paskan slide ke tampilan
+	Fit the window	Paskan jendela
 	Fit to Longest	Paskan ke Terpanjang
 	Fit to content	Sesuaikan dengan konten
 	Fits every slide inside the new size, adding margins if the aspect ratio changes.	Menyesuaikan setiap slide agar muat di ukuran baru, dengan menambah margin jika rasio aspek berubah.
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	Menyesuaikan lebar dengan teks. Aktifkan bungkus teks atau seret pegangan sisi untuk lebar tetap.
 	Five dated points open details.	Lima titik bertanggal membuka rincian.
 	Fix Spelling and Grammar	Perbaiki Ejaan dan Tata Bahasa
+	Fix colours…	Perbaiki warna…
+	Fix hard-to-read colours	Perbaiki warna yang sulit dibaca
+	Fix hard-to-read colours…	Perbaiki warna yang sulit dibaca…
 	Fix the first one	Perbaiki yang pertama
 	Fix the problems above first	Perbaiki masalah di atas terlebih dahulu
 	Fix the problems listed above first	Perbaiki masalah yang tercantum di atas terlebih dahulu
@@ -1757,6 +1938,7 @@
 	Fixed side menu	Menu samping tetap
 	Flag	Bendera
 	Flashes off and on	Berkedip mati dan nyala
+	Flat	Datar
 	Flip	Balik
 	Flip H	Balik H
 	Flip V	Balik V
@@ -1780,9 +1962,12 @@
 	Focus Order	Urutan Fokus
 	Focus Order closed because the slide changed	Urutan Fokus ditutup karena slide berubah
 	Focus a bullet row first	Fokuskan baris poin terlebih dahulu
+	Focus arrives on	Fokus tiba di
+	Focus leaves	Fokus meninggalkan
 	Focus order	Urutan fokus
 	Folded corner	Sudut terlipat
 	Folder	Folder
+	Folders of this computer	Folder di komputer ini
 	Follow label colour	Ikuti warna label
 	Font	Font
 	Font Colour	Warna Font
@@ -1824,6 +2009,7 @@
 	From an older version: {n}	Dari versi lebih lama: {n}
 	From another course: {n}	Dari kursus lain: {n}
 	From project…	Dari proyek…
+	From the theme	Dari tema
 	From variable	Dari variabel
 	From your ElevenLabs voice library	Dari pustaka suara ElevenLabs Anda
 	From “{from}” to “{to}”	Dari "{from}" ke "{to}"
@@ -1851,6 +2037,9 @@
 	Generate question with AI	Buat pertanyaan dengan AI
 	Generate quiz with AI	Buat kuis dengan AI
 	Generate rewritten text first	Buat teks hasil tulis ulang terlebih dahulu
+	Generate sends the document to the AI endpoint.	“Buat” mengirim dokumen ke endpoint AI.
+	Generate sends the document to {host}, on this computer.	“Buat” mengirim dokumen ke {host}, di komputer ini.
+	Generate sends the document to {host}.	“Buat” mengirim dokumen ke {host}.
 	Generate spoken narration audio from text.	Buat audio narasi suara dari teks.
 	Generate spoken narration audio from written text.	Buat audio narasi suara dari teks tertulis.
 	Generate spoken narration, sound effects, or music with AI.	Buat narasi suara, efek suara, atau musik dengan AI.
@@ -1870,10 +2059,15 @@
 	Glossary	Glosarium
 	Glossary is already sorted A–Z	Glosarium sudah urut A–Z
 	Glow	Pendar
+	Go back to the scenes and slides	Kembali ke scene dan slide
 	Go back to the slides.	Kembali ke daftar slide.
+	Go on when the timeline ends	Lanjut saat timeline berakhir
 	Go to	Pergi ke
+	Go to a time on the timeline	Pergi ke suatu waktu di timeline
 	Go to comment by {reviewer}	Buka komentar dari {reviewer}
 	Go to slide "{title}" — {reason}	Buka slide "{title}" — {reason}
+	Go to the object	Ke objek
+	Go to the slide	Ke slide
 	Go to this comment	Buka komentar ini
 	Good text accuracy; sharpened word times land near 45 ms median error on test narrations.	Akurasi teks baik; setelah disempurnakan, median selisih waktu kata mencapai sekitar 45 ms pada narasi uji.
 	Got it	Mengerti
@@ -1917,6 +2111,7 @@
 	Handle size	Ukuran pegangan
 	Harbour	Harbour
 	Hard	Keras
+	Hard-to-read colours	Warna sulit dibaca
 	Hardware	Perangkat Keras
 	Header Row	Baris Header
 	Header row	Baris header
@@ -1952,8 +2147,10 @@
 	Hide object in editor	Sembunyikan objek di editor
 	Hide objects inherited from the slide master on this slide.	Sembunyikan objek bawaan dari slide master pada slide ini.
 	Hide objects on the base layer	Sembunyikan objek pada layer dasar
+	Hide on phones	Sembunyikan di ponsel
 	Hide other layers	Sembunyikan layer lain
 	Hide placeholder	Sembunyikan placeholder
+	Hide them	Sembunyikan
 	Hide this layer	Sembunyikan layer ini
 	Hide while this layer shows	Sembunyikan saat layer ini tampil
 	Hide {layer}	Sembunyikan {layer}
@@ -1974,7 +2171,9 @@
 	Hotspot image	Gambar hotspot
 	Hotspot reveal	Hotspot terbuka
 	Hover	Hover
+	How	Cara
 	How captions look by default. Learners can still make them larger from the Aa button in the player.	Tampilan bawaan subtitel. Peserta tetap dapat memperbesarnya lewat tombol Aa di player.
+	How far from the number an answer may be and still be right. 0 takes only the number itself.	Seberapa jauh jawaban boleh berbeda dari angka itu dan tetap benar. 0 hanya menerima angka itu sendiri.
 	How many of the course's slides the learner has viewed.	Jumlah slide kursus yang sudah dilihat peserta.
 	How many of the current scene's slides the learner has viewed.	Jumlah slide di scene saat ini yang sudah dilihat peserta.
 	How many of the menu's slides the learner has viewed.	Jumlah slide di menu yang sudah dilihat peserta.
@@ -1985,7 +2184,9 @@
 	How many slides the menu lists.	Jumlah slide yang tercantum di menu.
 	How many times the learner has submitted the quiz this session.	Berapa kali peserta mengirim kuis pada sesi ini.
 	How many times the question on the current slide has been submitted.	Berapa kali pertanyaan di slide saat ini telah dikirim.
+	How many times the quiz can be taken. 0 = unlimited.	Berapa kali kuis dapat dikerjakan. 0 = tanpa batas.
 	How many triggers, conditions, objects and %references% in text use it	Berapa banyak trigger, kondisi, objek, dan %referensi% di teks yang memakainya
+	How many: the answer is a count	Berapa banyak: jawabannya berupa jumlah
 	How the selected objects come in.	Cara objek yang dipilih masuk.
 	How the selected objects go out.	Cara objek yang dipilih keluar.
 	How this slide comes in.	Cara slide ini masuk.
@@ -2033,10 +2234,14 @@
 	Import questions from CSV	Impor pertanyaan dari CSV
 	Import quiz questions from a CSV spreadsheet.	Impor pertanyaan kuis dari spreadsheet CSV.
 	Import report	Laporan impor
+	Import report copied	Laporan impor disalin
+	Import report…	Laporan impor…
 	Import review comments	Impor komentar tinjauan
 	Import slides from a PowerPoint presentation.	Impor slide dari presentasi PowerPoint.
 	Import slides, questions, or packages from another source.	Impor slide, pertanyaan, atau paket dari sumber lain.
+	Import this file into a course in your LMS, as a Common Cartridge.	Impor file ini ke sebuah kursus di LMS Anda, sebagai Common Cartridge.
 	Import translation	Impor terjemahan
+	Import translation…	Impor terjemahan…
 	Import/	Impor/
 	Imported player settings (player, theme, labels)	Pengaturan player diimpor (player, tema, label)
 	Imported player settings; skipped: {items}	Pengaturan player diimpor; dilewati: {items}
@@ -2045,9 +2250,12 @@
 	Improve this translation	Perbaiki terjemahan ini
 	Improve this translation, opens on GitHub	Perbaiki terjemahan ini, dibuka di GitHub
 	In	Masuk
+	In Lite performance mode this object draws plain.	Dalam mode kinerja Ringan, objek ini digambar polos.
 	In my theme packs	Di paket tema saya
 	In new window	Di jendela baru
 	In or out	Masuk atau keluar
+	In the menu panel	Di panel menu
+	In the picture	Di dalam gambar
 	In the player bar when there is room.	Di bilah player bila masih ada ruang.
 	In this course	Di kursus ini
 	In use	Sedang dipakai
@@ -2068,6 +2276,7 @@
 	Increase the font size of the selected text by one step.	Perbesar ukuran font teks yang dipilih satu tingkat.
 	Increase the indentation level of the selected paragraphs.	Tambah tingkat indentasi paragraf yang dipilih.
 	Indent	Indentasi
+	Indent a menu entry	Menjorokkan entri menu
 	Info	Info
 	Info circle	Lingkaran info
 	Information action button	Tombol tindakan informasi
@@ -2116,6 +2325,7 @@
 	Insert a scrollable container for tall content.	Sisipkan wadah yang dapat digulir untuk konten yang tinggi.
 	Insert a slider, dial, marker, spotlight or scrolling panel, or open the variables.	Sisipkan slider, tombol putar, penanda, lampu sorot, atau panel gulir, atau buka variabel.
 	Insert a symbol such as a copyright sign, an arrow or a Greek letter.	Sisipkan simbol seperti tanda hak cipta, panah, atau huruf Yunani.
+	Insert a table from the Insert tab.	Sisipkan tabel dari tab Sisipkan.
 	Insert a table with rows and columns onto the slide.	Sisipkan tabel dengan baris dan kolom ke dalam slide.
 	Insert a text box onto the slide.	Sisipkan kotak teks ke dalam slide.
 	Insert a text entry field where learners can type an answer.	Sisipkan kolom isian teks tempat peserta dapat mengetik jawaban.
@@ -2142,6 +2352,8 @@
 	Insert below	Sisipkan di bawah
 	Insert blank	Sisipkan isian kosong
 	Insert button	Sisipkan tombol
+	Insert component	Sisipkan komponen
+	Insert copy	Sisipkan salinan
 	Insert dynamic tokens showing the current slide and total count.	Sisipkan token dinamis yang menampilkan nomor slide saat ini dan jumlah total.
 	Insert icon	Sisipkan ikon
 	Insert image	Sisipkan gambar
@@ -2163,6 +2375,7 @@
 	Insert table row	Sisipkan baris tabel
 	Insert text box	Sisipkan kotak teks
 	Insert text box / picture	Sisipkan kotak teks / gambar
+	Insert the file again from the Insert tab.	Sisipkan lagi file dari tab Sisipkan.
 	Insert the slide number and the number of slides, such as 3 / 12.	Sisipkan nomor slide dan jumlah total slide, seperti 3 / 12.
 	Insert the slide number. It shows the number in the preview and the player.	Sisipkan nomor slide. Nomornya ditampilkan di pratinjau dan player.
 	Insert trigger	Sisipkan trigger
@@ -2172,12 +2385,15 @@
 	Inserted “{src}”.	“{src}” disisipkan.
 	Insets	Margin dalam
 	Inside	Di Dalam
+	Inside Around	Dalam, sekeliling
 	Inside Borders	Batas Dalam
 	Inside Horizontal Border	Batas Horizontal Dalam
+	Inside Top	Dalam, atas
 	Inside Vertical Border	Batas Vertikal Dalam
 	Inside horizontal	Horizontal dalam
 	Inside panel	Di dalam panel
 	Inside vertical	Vertikal dalam
+	Install a Hunspell dictionary, or pick a folder that holds one in Preferences.	Pasang kamus Hunspell, atau pilih folder yang berisi kamus di Preferensi.
 	Install and connect the agent first	Pasang dan hubungkan agen terlebih dahulu
 	Install ffmpeg to record from a webcam.	Pasang ffmpeg untuk merekam dari webcam.
 	Installed	Terpasang
@@ -2205,10 +2421,14 @@
 	Invisible to learners; shows a focus ring for keyboard users.	Tidak terlihat oleh peserta; menampilkan cincin fokus bagi pengguna keyboard.
 	Isometric Left	Isometrik kiri
 	Isometric Right	Isometrik kanan
+	It does not show while the slide fills the window.	Tidak tampil saat slide mengisi jendela.
 	Italic	Miring
 	Item	Item
 	Items (correct order)	Item (urutan benar)
 	Items in this state	Item dalam state ini
+	Its buttons open: {items}	Tombolnya membuka: {items}
+	Its captions stay as they are and may no longer match the new sound.	Subtitelnya tetap seperti semula dan mungkin tidak lagi cocok dengan suara baru.
+	Its trim, removed parts and split points go: the new sound plays whole.	Pangkasan, bagian yang dibuang, dan titik pisahnya hilang: suara baru diputar utuh.
 	JPEG	JPEG
 	JSON (*.json)	JSON (*.json)
 	JavaScript cannot be empty	JavaScript tidak boleh kosong
@@ -2224,6 +2444,7 @@
 	Keep Source Formatting	Pertahankan Format Asal
 	Keep Text Only	Pertahankan Teks Saja
 	Keep as is	Biarkan apa adanya
+	Keep as notes	Simpan sebagai catatan
 	Keep at least one question type selected	Sisakan minimal satu jenis pertanyaan yang dipilih
 	Keep both	Simpan keduanya
 	Keep each credit line under 200 characters	Setiap baris kredit maksimal 200 karakter
@@ -2231,7 +2452,10 @@
 	Keep other layers visible	Biarkan layer lain tetap terlihat
 	Keep picture's shape	Pertahankan bentuk gambar
 	Keep proportions while resizing	Pertahankan proporsi saat mengubah ukuran
+	Keep them open	Biarkan terbuka
 	Keep this master from being removed when unused.	Cegah master ini dihapus saat tidak digunakan.
+	Keep this translation for the main text as it is now	Pertahankan terjemahan ini untuk teks utama seperti sekarang
+	Keep with the next	Gabungkan dengan berikutnya
 	Keeps current object positions and sizes.	Mempertahankan posisi dan ukuran objek saat ini.
 	Kept as they are, because you edited them:	Dipertahankan apa adanya karena sudah Anda edit:
 	Kept for this session only.	Hanya disimpan untuk sesi ini.
@@ -2260,13 +2484,18 @@
 	Label	Label
 	Label position	Posisi label
 	Label width	Lebar label
+	Labels	Label
 	Lagoon	Laguna
 	Language	Bahasa
+	Languages	Bahasa
+	Languages…	Bahasa…
 	Laptop	Laptop
 	Large download and slower; rough word times that the helper then sharpens.	Unduhan besar dan lebih lambat; perkiraan waktu kata awal yang kemudian disempurnakan oleh modul waktu kata.
 	Large download; fast for its size, with rough word times the helper sharpens.	Unduhan besar; cepat untuk ukurannya, dengan perkiraan waktu kata awal yang disempurnakan modul waktu kata.
 	Large glow	Pendar besar
 	Large media library detected. Consider saving as a project folder or switching Preferences to Lite mode.	Pustaka media berukuran besar terdeteksi. Pertimbangkan menyimpan sebagai folder proyek atau beralih ke mode Ringan di Preferensi.
+	Larger of the two (max)	Yang lebih besar (maks)
+	Larger text, high contrast, less motion and the list of keys.	Teks lebih besar, kontras tinggi, gerakan lebih sedikit, dan daftar tombol pintas.
 	Largest download and heaviest memory use; 16 GB of RAM or more is recommended.	Unduhan terbesar dan penggunaan memori terberat; disarankan RAM 16 GB atau lebih.
 	Last column	Kolom terakhir
 	Last visited	Terakhir dikunjungi
@@ -2274,6 +2503,8 @@
 	Latest answers	Jawaban terbaru
 	Launch from an LTI 1.3 platform through your own CourseCraft LTI server.	Jalankan dari platform LTI 1.3 melalui server LTI CourseCraft Anda sendiri.
 	Layer	Layer
+	Layer is hidden	Layer disembunyikan
+	Layer is shown	Layer ditampilkan
 	Layer lengthened to {time} to fit the sound	Layer diperpanjang menjadi {time} agar sesuai suara
 	Layer lengthened to {time} to fit the video	Layer diperpanjang menjadi {time} agar sesuai video
 	Layer not found	Layer tidak ditemukan
@@ -2285,6 +2516,7 @@
 	Layer to show cannot be empty	Layer yang ditampilkan tidak boleh kosong
 	Layer {layer} started.	Layer {layer} dimulai.
 	Layer {name}	Layer {name}
+	Layer {n}	Layer {n}
 	Layer: {name}	Layer: {name}
 	Layers	Layer
 	Layers show extra content on top of the slide, like popups and feedback.	Layer menampilkan konten tambahan di atas slide, seperti pop-up dan umpan balik.
@@ -2293,6 +2525,7 @@
 	Layout {title}	Tata letak {title}
 	Layouts	Tata Letak
 	Layouts in this course	Tata letak di kursus ini
+	Leading zeros (007)	Nol di depan (007)
 	Leads to {target}	Mengarah ke {target}
 	Lean Back	Sandar ke Belakang
 	Lean Forward	Condong ke Depan
@@ -2313,6 +2546,7 @@
 	Learning record store	Learning Record Store (LRS)
 	Least accurate Whisper on test narrations; about 150 ms median word-onset error before sharpening.	Whisper dengan akurasi terendah pada narasi uji; median selisih awal kata sekitar 150 ms sebelum disempurnakan.
 	Leave empty for a local server	Kosongkan untuk server lokal
+	Leave one empty and the player picks it: from Dark or Light, or the theme's Accent 1.	Kosongkan salah satu dan player yang memilihnya: dari Gelap atau Terang, atau Aksen 1 tema.
 	Leaves the master's objects off this slide; its background still applies	Menyembunyikan objek master di slide ini; latar belakangnya tetap berlaku
 	Leaves the slide out of the player's slide menu; it still plays in order	Mengeluarkan slide ini dari menu slide player; tetap diputar sesuai urutan
 	Ledger	Ledger
@@ -2327,6 +2561,7 @@
 	Left line arrow	Garis panah kiri
 	Left of label	Di kiri label
 	Left out of the pack	Tidak disertakan dalam paket
+	Left out, because the same question came back: {stem}	Tidak disertakan, karena pertanyaan yang sama muncul lagi: {stem}
 	Left single angle quote	Tanda kutip sudut tunggal kiri
 	Left single quote	Tanda kutip tunggal kiri
 	Left to right	Kiri ke kanan
@@ -2334,11 +2569,12 @@
 	Left-right arrow callout	Callout panah kiri-kanan
 	Left-right-up arrow	Panah kiri-kanan-atas
 	Left-up arrow	Panah kiri-atas
-	Legacy course setting; choose Stay at the end or Start over to replace it.	Pengaturan kursus lama; pilih Tetap di akhir atau Mulai dari awal untuk menggantinya.
+	Legend	Legenda
 	Less	Lebih sedikit
 	Less than	Kurang dari
 	Less than or equal to	Kurang dari atau sama dengan
 	Letters	Huruf
+	Level {n}	Tingkat {n}
 	Library	Pustaka
 	Licence	Lisensi
 	Licence: {licence}	Lisensi: {licence}
@@ -2356,13 +2592,18 @@
 	Lightens and back	Mencerah lalu kembali
 	Lightning bolt	Petir
 	Likert scale	Skala Likert
+	Limit the time for this question	Batasi waktu untuk pertanyaan ini
+	Limit the time to answer	Batasi waktu untuk menjawab
 	Line	Garis
 	Line Spacing	Spasi Baris
 	Line callout	Callout garis
+	Line ends	Ujung garis
+	Line fill	Isian garis
 	Linear	Linear
 	Linear Lesson	Pelajaran Linear
 	Linear gradient	Gradien linear
 	Lines	Garis
+	Lines, to show change over time.	Garis, untuk menunjukkan perubahan dari waktu ke waktu.
 	Link	Tautan
 	Link Selected	Tautkan Terpilih
 	Link in “{name}”	Tautan di "{name}"
@@ -2384,10 +2625,13 @@
 	Load the image file first	Muat file gambar terlebih dahulu
 	Loading fonts…	Memuat font…
 	Loading preview…	Memuat pratinjau…
+	Loading the spelling dictionary…	Memuat kamus ejaan…
 	Local HTML, folder, or PDF	HTML lokal, folder, atau PDF
 	Location	Lokasi
 	Location pin	Pin lokasi
 	Lock	Kunci
+	Lock Next until a condition is true	Kunci Berikutnya sampai kondisi benar
+	Lock Previous until a condition is true	Kunci Sebelumnya sampai kondisi benar
 	Lock aspect ratio	Kunci rasio aspek
 	Lock group	Kunci grup
 	Lock object	Kunci objek
@@ -2397,6 +2641,7 @@
 	Locked until timeline ends	Terkunci sampai timeline berakhir
 	Logo	Logo
 	Longest side	Sisi terpanjang
+	Look	Tampilan
 	Looking for the Kokoro voice…	Mencari suara Kokoro…
 	Looking for the voices on this computer…	Mencari daftar suara di komputer ini…
 	Loop	Loop
@@ -2405,20 +2650,35 @@
 	Lottie animation	Animasi Lottie
 	Lottie…	Lottie…
 	Low	Rendah
+	Lower it while a sound or video plays	Kecilkan saat suara atau video diputar
+	Lowered volume	Volume yang diturunkan
 	MP3	MP3
 	MP4	MP4
 	MP4 video (*.mp4)	Video MP4 (*.mp4)
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	Disk magnetik
 	Magnifier	Kaca pembesar
+	Make	Buat
+	Make Narration Again…	Buat Ulang Narasi…
+	Make a menu of your own	Buat menu Anda sendiri
+	Make again…	Buat ulang…
+	Make all again	Buat ulang semua
+	Make all again…	Buat ulang semua…
 	Make an edit first	Lakukan pengeditan terlebih dahulu
 	Make button from group	Jadikan tombol dari grup
+	Make everything the same as the component again: the objects deleted from this copy come back, and so do the component's triggers	Samakan semuanya dengan komponen lagi: objek yang dihapus dari salinan ini kembali, begitu juga trigger komponen
+	Make it again from the objects on the Insert tab.	Buat ulang dari objek di tab Sisipkan.
+	Make narration again	Buat ulang narasi
 	Make text and bullets appear when the narration says them.	Munculkan teks dan poin tepat saat narasi menyebutkannya.
+	Make the bank again with Question Banks on the Slides tab.	Buat ulang bank dengan Bank Soal di tab Slide.
 	Make the clip's captions from its transcript, ready to correct and save.	Buat subtitel klip dari transkripnya, siap dikoreksi dan disimpan.
 	Make the light and dark parts of the picture more or less different.	Buat perbedaan bagian terang dan gelap gambar lebih tajam atau lebih lembut.
 	Make the picture lighter or darker; Options… has an exact value.	Buat gambar lebih terang atau gelap; Opsi… menyediakan nilai tepat.
+	Make the question again with Question on the Slides tab.	Buat ulang pertanyaan dengan Pertanyaan di tab Slide.
 	Make the selected buttons a group where choosing one deselects the others.	Jadikan tombol yang dipilih sebagai grup tempat memilih satu akan membatalkan pilihan lain.
 	Make the slide longer if a bar passes its end	Perpanjang slide jika ada bilah yang melewati akhirnya
+	Make the trigger again in the Triggers panel.	Buat ulang trigger di panel Trigger.
+	Make this copy ordinary objects that no longer follow the component	Jadikan salinan ini objek biasa yang tidak lagi mengikuti komponen
 	Making audio… part {done} of {total}	Membuat audio… bagian {done} dari {total}
 	Manage Fonts…	Kelola Font…
 	Manage Styles…	Kelola Gaya…
@@ -2492,7 +2752,10 @@
 	Media files…	File media…
 	Media library	Pustaka media
 	Media object	Objek media
+	Media pauses	Media dijeda
 	Media placeholder	Placeholder media
+	Media reaches	Media mencapai
+	Media starts	Media dimulai
 	Medium	Sedang
 	Medium 1	Sedang 1
 	Medium 2	Sedang 2
@@ -2501,6 +2764,7 @@
 	Menu	Menu
 	Menu access	Akses menu
 	Menu navigation is disabled on this slide.	Navigasi menu dinonaktifkan pada slide ini.
+	Menu text	Teks menu
 	Merge	Gabungkan
 	Merge Cells	Gabungkan Sel
 	Merge down	Gabung ke bawah
@@ -2520,6 +2784,7 @@
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Waktu (dalam milidetik) yang dihabiskan peserta di slide saat ini pada sesi ini, dari semua kunjungan.
 	Min	Min
 	Minus	Minus
+	Minutes and seconds, from milliseconds (01:15)	Menit dan detik, dari milidetik (01:15)
 	Missing column: {column}	Kolom hilang: {column}
 	Missing fonts, not replaced by others: {fonts}	Font hilang, tidak diganti oleh font lain: {fonts}
 	Missing media: {src}	Media hilang: {src}
@@ -2558,6 +2823,8 @@
 	Mouse cursor	Kursor mouse
 	Move Down	Turunkan
 	Move Up	Naikkan
+	Move a menu entry	Pindahkan entri menu
+	Move a player button	Pindahkan tombol player
 	Move back to start	Kembali ke awal
 	Move backward	Mundurkan
 	Move before the jump	Pindahkan sebelum lompatan
@@ -2567,9 +2834,14 @@
 	Move forward	Majukan
 	Move glossary entry	Pindah entri glosarium
 	Move guide	Pindah garis bantu
+	Move in a level	Turunkan satu tingkat ke dalam
 	Move layer	Pindah layer
+	Move layer down	Pindahkan layer ke bawah
+	Move layer up	Pindahkan layer ke atas
 	Move left	Geser kiri
+	Move on from there	Lanjutkan dari sana
 	Move on path	Gerakkan di jalur
+	Move out a level	Naikkan satu tingkat ke luar
 	Move resource	Pindah sumber daya
 	Move right	Geser kanan
 	Move slide	Pindah slide
@@ -2578,15 +2850,20 @@
 	Move the playhead inside the clip, not at its start	Pindahkan playhead ke dalam klip, bukan di awalnya
 	Move the playhead over the selected clip first	Pindahkan playhead ke atas klip yang dipilih terlebih dahulu
 	Move the points of the selected freeform.	Pindahkan titik-titik pada bentuk bebas yang dipilih.
-	Move the selected object along a path.	Gerakkan objek yang dipilih sepanjang jalur.
+	Move the selected object along a path. The arrow lists shapes and Draw Path.	Gerakkan objek terpilih di sepanjang jalur. Panah menampilkan bentuk dan Gambar Jalur.
+	Move the timeline of layer {layer} to {ms}ms	Pindahkan timeline layer {layer} ke {ms}ms
+	Move the timeline of layer {layer} to {point}	Pindahkan timeline layer {layer} ke {point}
 	Move to Scene	Pindah ke Scene
 	Move to bank	Pindahkan ke bank soal
+	Move to layer	Pindahkan ke layer
 	Move trigger	Pindah trigger
 	Move trigger down	Turunkan trigger
 	Move trigger up	Naikkan trigger
 	Move up	Pindahkan ke atas
 	Move {object} along {path}	Gerakkan {object} di sepanjang {path}
 	Move {object} back to start	Kembalikan {object} ke awal
+	Move {timeline} to {ms}ms	Pindahkan {timeline} ke {ms}ms
+	Move {timeline} to {point}	Pindahkan {timeline} ke {point}
 	Move, tab, float and close the panels. Off keeps them fixed.	Pindahkan, buat tab, apungkan, dan tutup panel. Jika mati, panel tetap di tempatnya.
 	Move/resize object	Pindah/ubah ukuran objek
 	Moved and resized objects line up with guides and other objects.	Objek yang dipindah dan diubah ukurannya akan sejajar dengan garis bantu dan objek lain.
@@ -2608,6 +2885,9 @@
 	My templates	Templat saya
 	Name	Nama
 	Name (A–Z)	Nama (A–Z)
+	Name learners see	Nama yang dilihat peserta
+	Name of category {number}	Nama kategori {number}
+	Name of series {number}	Nama seri {number}
 	Narrate…	Narasikan…
 	Narration	Narasi
 	Narration added	Narasi ditambahkan
@@ -2616,6 +2896,7 @@
 	Narration from text	Narasi dari teks
 	Narration from text…	Narasi dari teks…
 	Narration needs an API endpoint or ElevenLabs	Narasi memerlukan endpoint API atau ElevenLabs
+	Narration {n} of {total}	Narasi {n} dari {total}
 	Narrow	Sempit
 	Native word times near 16-19 ms median error on test narrations, like Nano.	Median selisih waktu kata bawaan sekitar 16–19 ms pada narasi uji, mirip Nano.
 	Native word times near 35-75 ms median error on test narrations.	Median selisih waktu kata bawaan sekitar 35–75 ms pada narasi uji.
@@ -2624,7 +2905,9 @@
 	Navigation is blocked while a lightbox is open.	Navigasi diblokir saat lightbox terbuka.
 	Navigation is disabled on this slide.	Navigasi dinonaktifkan pada slide ini.
 	Navigation rules tied to variables on “{name}”	Aturan navigasi yang terkait dengan variabel pada “{name}”
+	Nearest readable shade	Nuansa terdekat yang terbaca
 	Neon	Neon
+	Never include	Jangan pernah sertakan
 	New	Baru
 	New / Open	Baru / Buka
 	New Question Bank	Bank Soal Baru
@@ -2633,16 +2916,22 @@
 	New Style from Selection	Gaya Baru dari Pilihan
 	New bank question	Pertanyaan bank soal baru
 	New blank course	Kursus kosong baru
+	New button	Tombol baru
 	New comments: {n}	Komentar baru: {n}
 	New course with this pack	Kursus baru dengan paket ini
 	New courses	Kursus baru
 	New draw	Pengambilan soal baru
 	New feedback layers start from these. Existing questions change only when you apply a layout.	Layer umpan balik baru dimulai dari sini. Pertanyaan yang sudah ada hanya berubah saat Anda menerapkan tata letak.
+	New guides on this slide only	Garis bantu baru hanya di slide ini
+	New heading	Judul baru
 	New layer	Layer baru
 	New length unknown until the file is loaded	Durasi baru belum diketahui sampai file dimuat
 	New length {time}	Durasi baru {time}
+	New link	Tautan baru
 	New master	Master baru
 	New question bank	Bank soal baru
+	New questions start with	Pertanyaan baru dimulai dengan
+	New quiz for a results slide	Kuis baru untuk slide hasil
 	New scene	Scene baru
 	New slide	Slide baru
 	New slide after	Slide baru sesudahnya
@@ -2660,8 +2949,10 @@
 	New variable…	Variabel baru…
 	New, open, save, import, export and publish	Baru, buka, simpan, impor, ekspor, dan terbitkan
 	Next	Berikutnya
+	Next and a swipe forward work only while the condition is true.	Berikutnya dan geser ke depan hanya berfungsi selama kondisi benar.
 	Next slide	Slide berikutnya
 	Next unlocks	Tombol Berikutnya terbuka
+	Next, choose how many questions and which types. Nothing is sent yet.	Berikutnya, pilih jumlah dan jenis pertanyaan. Belum ada yang dikirim.
 	Night	Malam
 	No	Tidak
 	No 3-D Rotation	Tanpa Rotasi 3-D
@@ -2686,6 +2977,7 @@
 	No audio loaded.	Tidak ada audio yang dimuat.
 	No audio output device	Tidak ada perangkat keluaran audio
 	No automated accessibility findings.	Tidak ada temuan aksesibilitas otomatis.
+	No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels.	Tidak ada font yang tersedia untuk menggambar semua label player dalam bahasa kursus ini ({language}), jadi label player diterbitkan dalam bahasa Inggris. Tambahkan font untuk bahasa itu ke kursus, atau ketik labelnya di Player › Label teks.
 	No built-in variable matches the search.	Tidak ada variabel bawaan yang cocok dengan pencarian.
 	No bullets to align	Tidak ada poin untuk disejajarkan
 	No bundled font can draw U+{code} ({ch}); it shows as an empty box unless the font is embedded	Tidak ada font bawaan yang dapat menampilkan U+{code} ({ch}); karakter akan tampil sebagai kotak kosong kecuali font disematkan
@@ -2700,6 +2992,7 @@
 	No comments match these filters.	Tidak ada komentar yang cocok dengan filter ini.
 	No comments to export	Tidak ada komentar untuk diekspor
 	No comments yet. Import feedback from reviewers, or publish for review.	Belum ada komentar. Impor umpan balik dari peninjau, atau terbitkan untuk ditinjau.
+	No components yet.	Belum ada komponen.
 	No condition set.	Belum ada kondisi yang diatur.
 	No control on this slide submits the question: add a Submit button	Tidak ada kontrol di slide ini yang mengirim jawaban: tambahkan tombol Kirim
 	No crop set	Pangkas belum diatur
@@ -2746,18 +3039,21 @@
 	No palette colours yet	Belum ada warna palet
 	No passing score is set in Course Info, Quiz.	Skor lulus belum diatur di Info Kursus, Kuis.
 	No picture is selected	Belum ada gambar yang dipilih
+	No player bar	Tanpa bilah player
 	No problems	Tidak ada masalah
 	No recent courses yet	Belum ada kursus terbaru
 	No recent courses yet.	Belum ada kursus terbaru.
 	No recent files	Tidak ada file terbaru
 	No recolour	Tanpa pewarnaan ulang
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Tidak ada bagian dihapus. Gunakan Belah di playhead pada timeline, lalu Hapus, untuk memotong klip ini.
+	No row matches the filter.	Tidak ada baris yang cocok dengan filter.
 	No saved templates yet.	Belum ada templat tersimpan.
 	No scenes yet.	Belum ada scene.
 	No selection groups on this layer yet	Belum ada grup pilihan di layer ini
 	No shapes match	Tidak ada bentuk yang cocok
 	No slide selected	Tidak ada slide dipilih
 	No slides yet	Belum ada slide
+	No spelling dictionary was found for {lang}, so nothing is marked.	Kamus ejaan untuk {lang} tidak ditemukan, jadi tidak ada yang ditandai.
 	No style	Tanpa gaya
 	No styles yet	Belum ada gaya
 	No suggestions	Tidak ada saran
@@ -2790,6 +3086,7 @@
 	Normal arrow	Panah normal
 	Not	Bukan
 	Not a mistake?	Bukan kesalahan ejaan?
+	Not a number	Bukan angka
 	Not allowed	Tidak diizinkan
 	Not available here	Tidak tersedia di sini
 	Not available in Feedback Layouts	Tidak tersedia di Tata Letak Umpan Balik
@@ -2810,6 +3107,7 @@
 	Not now	Jangan sekarang
 	Not planned: {reason}	Belum direncanakan: {reason}
 	Not playing	Tidak diputar
+	Not restored, because you went on working. You will be asked again once this course is saved.	Tidak dipulihkan, karena Anda terus bekerja. Anda akan ditanya lagi setelah kursus ini disimpan.
 	Not scored yet	Belum dinilai
 	Not set	Belum diatur
 	Not shown: an object on the slide draws this answer	Tidak ditampilkan: objek di slide yang menampilkan jawaban ini
@@ -2817,6 +3115,7 @@
 	Not supported: {detail}	Tidak didukung: {detail}
 	Notched right arrow	Panah kanan berlekuk
 	Notes	Catatan
+	Notes added to View › Comments: {n}	Catatan yang ditambahkan ke Tampilan › Komentar: {n}
 	Nothing copied yet	Belum ada yang disalin
 	Nothing has been moved	Belum ada yang dipindahkan
 	Nothing marks this course complete, so an LMS will never show it as finished.	Belum ada yang menandai kursus ini selesai, jadi LMS tidak akan pernah menampilkannya selesai.
@@ -2832,7 +3131,10 @@
 	Now	Sekarang
 	Nudge / move clip parts (Shift: larger)	Geser halus / pindahkan bagian klip (Shift: lebih besar)
 	Number	Angka
+	Number format	Format angka
 	Number of questions	Jumlah pertanyaan
+	Number options	Opsi angka
+	Number the entries	Nomori entri
 	Number value	Nilai angka
 	Numbered	Bernomor
 	Numbered comment pins on the slide and marks on the timeline ruler. On by default when the course has open comments.	Pin komentar bernomor di slide dan penanda di penggaris timeline. Aktif secara bawaan jika kursus memiliki komentar terbuka.
@@ -2852,7 +3154,9 @@
 	Object properties	Properti objek
 	Object state	State objek
 	Object that asks the question:	Objek yang mengajukan pertanyaan:
+	Object visited	Objek dikunjungi
 	Objectives, tabbed steps and summary	Tujuan, langkah dalam tab, dan ringkasan
+	Objects	Objek
 	Objects intersect	Objek bersinggungan
 	Objects stop intersecting	Objek berhenti bersinggungan
 	Objects you add appear here on the timeline.	Objek yang Anda tambahkan muncul di sini pada timeline.
@@ -2862,6 +3166,9 @@
 	Off, learners move only with your own buttons and triggers.	Jika mati, peserta hanya berpindah memakai tombol dan trigger buatan Anda.
 	Off, the map shows the jumps of the selected slide and of the slide under the pointer	Jika mati, peta hanya menampilkan lompatan dari slide yang dipilih dan slide di bawah kursor
 	Off-page connector	Konektor antarhalaman
+	Off: a guide you add here or drag out of a ruler shows on every slide.	Mati: garis bantu yang Anda tambahkan di sini atau seret dari penggaris tampil di semua slide.
+	Off: the learner does not see this question when reviewing the quiz.	Mati: peserta tidak melihat pertanyaan ini saat meninjau kuis.
+	Off: the slide has no number and is left out of totals and progress.	Mati: slide tidak bernomor dan tidak dihitung dalam total dan progres.
 	Offline transcription models	Model transkripsi offline
 	Offset X	Offset X
 	Offset Y	Offset Y
@@ -2871,26 +3178,38 @@
 	Ollama (on this computer)	Ollama (di komputer ini)
 	On	Aktif
 	On Click	Saat Klik
+	On a phone	Di ponsel
+	On a phone held upright, each slide is one column that scrolls, with text large enough to read.	Di ponsel yang dipegang tegak, setiap slide menjadi satu kolom yang dapat digulir, dengan teks cukup besar untuk dibaca.
+	On a phone this object and the one after it stay together.	Di ponsel, objek ini dan objek setelahnya tetap bersama.
 	On deleted slides: {n}	Pada slide yang dihapus: {n}
 	On hover	Saat kursor di atas
 	On layer {name}	Di layer {name}
 	On slide	Di slide
+	On the player bar	Di bilah player
 	On the slide	Di slide
 	On this computer	Di komputer ini
 	On this slide	Di slide ini
 	On timeline	Di timeline
 	On touch screens, swipe left for Next and right for Previous.	Di layar sentuh, geser ke kiri untuk Berikutnya dan ke kanan untuk Sebelumnya.
 	Once completed, the course stays completed; a failed quiz still records its score.	Setelah selesai, kursus tetap berstatus selesai; kuis yang gagal tetap mencatat skornya.
+	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	Setelah dibuka, kursus terus berjalan tanpa koneksi. Kursus tidak dapat dibuka dari LMS tanpa koneksi.
 	One clean slide ready to author	Satu slide bersih siap disusun
 	One colour	Satu warna
+	One column	Satu kolom
 	One full turn	Satu putaran penuh
 	One half	Setengah
 	One per target	Satu per target
 	One quarter	Seperempat
+	One way takes {seconds} s	Satu arah memakan waktu {seconds} dtk
+	Only a relative path can move on: turn Relative on	Hanya jalur relatif yang dapat melanjutkan: aktifkan Relatif
 	Only available for Tablet or Phone	Hanya tersedia untuk Tablet atau Ponsel
+	Only if a condition is true	Hanya jika kondisi benar
 	Only multiple choice and true/false questions have feedback by choice	Hanya pertanyaan pilihan ganda dan benar/salah yang memiliki umpan balik per pilihan
-	Only text and button objects without their own click trigger can be answers.	Hanya objek teks dan tombol tanpa trigger klik sendiri yang dapat menjadi jawaban.
+	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	Hanya bentuk, tombol, gambar, tabel, dan gambar tertutup yang memiliki bayangan dalam
+	Only texts and buttons can hold one. The learner picks the objects themselves	Hanya teks dan tombol yang dapat menampungnya. Peserta memilih objeknya sendiri
 	Only the beginning is shown. Editing this feedback replaces the original with up to 4096 bytes.	Hanya bagian awal yang ditampilkan. Mengedit umpan balik ini akan mengganti teks aslinya hingga maksimal 4096 byte.
+	Only the first {n} objects with a blend mode or a backdrop blur on a slide draw it. This one draws plain.	Hanya {n} objek pertama dengan mode campuran atau latar buram pada slide yang menggambarnya. Objek ini digambar polos.
+	Only with a problem	Hanya yang bermasalah
 	Opacity	Opasitas
 	Open	Terbuka
 	Open AI provider and model settings.	Buka pengaturan penyedia dan model AI.
@@ -2906,6 +3225,8 @@
 	Open States tab ({n})	Buka tab State ({n})
 	Open URL	Buka URL
 	Open URL {url}	Buka URL {url}
+	Open URL {url} in a window of {width} by {height} pixels	Buka URL {url} di jendela berukuran {width} x {height} piksel
+	Open URL {url} in the same window	Buka URL {url} di jendela yang sama
 	Open a project folder, such as one kept in git	Buka folder proyek, seperti yang disimpan di git
 	Open a slide first	Buka slide terlebih dahulu
 	Open a slide to draft a question.	Buka slide untuk menyusun draf pertanyaan.
@@ -2915,9 +3236,13 @@
 	Open and manage question banks for randomised quizzes.	Buka dan kelola bank soal untuk kuis acak.
 	Open arrow	Panah terbuka
 	Open as copy	Buka sebagai salinan
+	Open file	Buka file
+	Open file {file}	Buka file {file}
 	Open folder…	Buka folder…
+	Open in a new tab	Buka di tab baru
 	Open in browser	Buka di browser
 	Open in browser (preview, no LMS)	Buka di browser (pratinjau, tanpa LMS)
+	Open in full screen	Buka dalam layar penuh
 	Open in window	Buka di jendela terpisah
 	Open latest version	Buka versi terbaru
 	Open on GitHub	Buka di GitHub
@@ -2928,6 +3253,7 @@
 	Open the CourseCraft repository on GitHub.	Buka repositori CourseCraft di GitHub.
 	Open the CourseCraft user guide.	Buka panduan pengguna CourseCraft.
 	Open the question's choices, feedback and scoring.	Buka pilihan, umpan balik, dan penilaian pertanyaan.
+	Open the side panels used last time	Buka panel samping yang terakhir dipakai
 	Open the slide's notes in the Notes panel	Buka catatan slide di panel Catatan
 	Open the start screen and recent projects.	Buka layar awal dan proyek terbaru.
 	Open the translation guide on GitHub	Buka panduan terjemahan di GitHub
@@ -2942,6 +3268,8 @@
 	Opened {name}	{name} dibuka
 	Opening and saving files is desktop-only in this version	Membuka dan menyimpan file hanya tersedia di aplikasi desktop pada versi ini
 	Opening slide	Slide pembuka
+	Opens in	Dibuka di
+	Opens the next slide by itself. An open question or dialog is waited for.	Membuka slide berikutnya secara otomatis. Pertanyaan atau dialog yang terbuka ditunggu.
 	Open…	Buka…
 	Operator	Operator
 	Opt	Opt
@@ -2972,8 +3300,11 @@
 	Original video file is missing.	File video asli tidak ditemukan.
 	Other	Lainnya
 	Other colour	Warna lain
+	Other layers	Layer lain
+	Other player colours	Warna player lainnya
 	Our own master	Master kami sendiri
 	Out	Keluar
+	Out of date: the notes of the slide changed.	Kedaluwarsa: catatan slide berubah.
 	Outer	Luar
 	Outer width	Lebar luar
 	Outline	Garis luar
@@ -2988,9 +3319,19 @@
 	Oval border	Batas oval
 	Oval callout	Callout oval
 	Oval with soft edge	Oval tepi lembut
+	Over a video that plays or has played, this object draws plain.	Di atas video yang sedang atau sudah diputar, objek ini digambar polos.
+	Over a web object this object draws plain.	Di atas objek web, objek ini digambar polos.
+	Overlay	Overlay
 	Overridden in “{state}”	Ditentukan khusus di “{state}”
 	Overshoot	Melampaui
 	Overwrite	Timpa
+	Own colours	Warna sendiri
+	Own fill	Isian sendiri
+	Own look or place	Tampilan atau posisi sendiri
+	Own picture	Gambar sendiri
+	Own text	Teks sendiri
+	Own triggers	Trigger sendiri
+	Own visibility	Visibilitas sendiri
 	PDF	PDF
 	PDF (*.pdf)	PDF (*.pdf)
 	PDF for review…	PDF untuk tinjauan…
@@ -3015,20 +3356,27 @@
 	Part restored	Bagian dipulihkan
 	Part {done} of {total}	Bagian {done} dari {total}
 	Part {index} of {total}, {start} to {end}	Bagian {index} dari {total}, {start} sampai {end}
+	Part {part}: {note}	Bagian {part}: {note}
 	Partial credit	Nilai sebagian
 	Partially downloaded	Terunduh sebagian
 	Pass	Lulus
+	Pass by points	Lulus berdasarkan poin
+	Pass mark	Nilai lulus
 	Passed	Lulus
 	Passed / Failed	Lulus / Gagal
 	Passed / Incomplete	Lulus / Belum Selesai
 	Passing score	Skor lulus
 	Passing score is {percent}% in Course Info, Quiz.	Skor lulus adalah {percent}% di Info Kursus, Kuis.
+	Passing score is {points} points in Course Info, Quiz.	Skor lulus adalah {points} poin di Info Kursus, Kuis.
 	Paste	Tempel
 	Paste Special	Tempel Khusus
 	Paste Special…	Tempel Khusus…
 	Paste a document first	Tempel dokumen terlebih dahulu
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Tempel kerangka: `#` memulai scene, `##` memulai slide, `-` baris isi, `>` catatan pembicara, `?` pertanyaan, dan `[x]` / `[ ]` pilihannya.
 	Paste as	Tempel sebagai
+	Paste cells	Tempel sel
+	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	Tempel sel dari spreadsheet ke kolom mana pun. Di sudut kosong, sel menggantikan semua data.
+	Paste chart data	Tempel data bagan
 	Paste clipboard items using the destination theme formatting.	Tempel item papan klip menggunakan format tema tujuan.
 	Paste clipboard items while keeping their original formatting.	Tempel item papan klip dengan tetap mempertahankan format aslinya.
 	Paste copied slides into the selected scene.	Tempel slide yang disalin ke scene yang dipilih.
@@ -3047,6 +3395,7 @@
 	Pasted 1 trigger onto {objects} objects	1 trigger ditempel ke {objects} objek
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	1 trigger ditempel ke {objects} objek; {skipped} dilewati karena tidak cocok di sini
 	Pasted as a text box	Ditempel sebagai kotak teks
+	Pasted cells that are not numbers, now empty: {count}	Sel tempelan yang bukan angka, kini kosong: {count}
 	Pasted layer	Layer ditempel
 	Pasted {n} layers	{n} layer ditempel
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} trigger ditempel; {skipped} dilewati karena tidak cocok di sini
@@ -3089,6 +3438,7 @@
 	Phone	Ponsel
 	Phone (Landscape)	Ponsel (Lanskap)
 	Phone (Portrait)	Ponsel (Potret)
+	Phone layout	Tata letak ponsel
 	Photo stack	Tumpukan foto
 	Photos	Foto
 	Pick a background from the theme colours.	Pilih latar belakang dari warna tema.
@@ -3124,6 +3474,7 @@
 	Picture Styles	Gaya Gambar
 	Picture Tools	Alat Gambar
 	Picture and text	Gambar dan teks
+	Picture around the slide	Gambar di sekitar slide
 	Picture edge	Gambar tepi
 	Picture fit	Paskan gambar
 	Picture from File…	Gambar dari File…
@@ -3135,6 +3486,7 @@
 	Pictures	Gambar
 	Pictures or media on “{name}” whose file is missing	Gambar atau media pada “{name}” yang file-nya hilang
 	Pictures with transparency never become JPEG	Gambar dengan transparansi tidak pernah diubah ke JPEG
+	Pictures, sound and video	Gambar, suara, dan video
 	Picture…	Gambar…
 	Pie	Pai
 	Pin	Pin
@@ -3142,6 +3494,7 @@
 	Pixels	Piksel
 	Place a question answer	Letakkan jawaban pertanyaan
 	Place a question prompt	Letakkan teks pertanyaan
+	Place on phones	Penempatan di ponsel
 	Place the button icon to the left or right of its label.	Letakkan ikon tombol di sebelah kiri atau kanan labelnya.
 	Place the selected icon inside a circular badge.	Letakkan ikon yang dipilih di dalam lencana lingkaran.
 	Place the selected icon inside a rounded square badge.	Letakkan ikon yang dipilih di dalam lencana persegi membulat.
@@ -3149,6 +3502,7 @@
 	Placeholder	Placeholder
 	Places	Tempat
 	Places using this file	Tempat yang memakai file ini
+	Plain	Tanpa format
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	File JSON biasa tidak dapat menyimpan media impor; simpan sebagai proyek .ccraft sebagai gantinya.
 	Plain header	Header polos
 	Plan narration sync	Rencanakan sinkronisasi narasi
@@ -3172,8 +3526,11 @@
 	Play/pause media {media}	Putar/jeda media {media}
 	Playback speed	Kecepatan putar
 	Player	Player
+	Player accent	Aksen player
 	Player bar	Bilah player
 	Player bundle is not available in this build	Bundel player tidak tersedia di build ini
+	Player button is pressed	Tombol player ditekan
+	Player colours	Warna player
 	Player controls	Kontrol player
 	Player font	Font player
 	Player on this slide	Player di slide ini
@@ -3183,7 +3540,6 @@
 	Player settings	Pengaturan player
 	Player settings…	Pengaturan player…
 	Player text labels	Label teks player
-	Playing in the editor is desktop-only	Pemutaran di editor hanya tersedia di desktop
 	Plays under every slide.	Diputar di latar setiap slide.
 	Plum	Plum
 	Plus	Plus
@@ -3191,6 +3547,7 @@
 	Pointer	Penunjuk
 	Points	Poin
 	Points for this answer	Poin untuk jawaban ini
+	Points off when wrong	Pengurangan poin jika salah
 	Points per answer	Poin per jawaban
 	Pop in	Muncul cepat
 	Pop out	Hilang cepat
@@ -3218,6 +3575,7 @@
 	Preview course	Pratinjau kursus
 	Preview from here	Pratinjau dari sini
 	Preview selected slides	Pratinjau slide terpilih
+	Preview settings	Pengaturan pratinjau
 	Preview slide	Pratinjau slide
 	Preview slide / from here / course	Pratinjau slide / dari sini / kursus
 	Preview the course, a scene or the selected slides.	Pratinjau seluruh kursus, satu scene, atau slide yang dipilih.
@@ -3231,7 +3589,9 @@
 	Preview whole course	Pratinjau seluruh kursus
 	Previous	Sebelumnya
 	Previous and Next buttons	Tombol Sebelumnya dan Berikutnya
+	Previous and a swipe back work only while the condition is true.	Sebelumnya dan geser ke belakang hanya berfungsi selama kondisi benar.
 	Previous slide	Slide sebelumnya
+	Print results	Cetak hasil
 	Print slide	Cetak slide
 	Problem	Bermasalah
 	Problems	Masalah
@@ -3260,7 +3620,7 @@
 	Pulse	Denyut
 	Punched tape	Pita berlubang
 	Push	Dorong
-	Put a translated XLIFF file back.	Masukkan kembali file XLIFF yang sudah diterjemahkan.
+	Put a translated XLIFF or CSV file back.	Masukkan kembali file XLIFF atau CSV yang sudah diterjemahkan.
 	Put every panel back where it starts.	Kembalikan semua panel ke posisi awalnya.
 	Put the question text and the answers back in their places	Kembalikan teks pertanyaan dan jawaban ke tempat semula
 	Put the selected layout back to the built-in design.	Kembalikan tata letak yang dipilih ke desain bawaan.
@@ -3286,8 +3646,10 @@
 	Question:	Pertanyaan:
 	Questions	Pertanyaan
 	Questions (*.csv)	Pertanyaan (*.csv)
+	Questions and banks	Pertanyaan dan bank soal
 	Questions from CSV…	Pertanyaan dari CSV…
 	Questions from spreadsheet (CSV)…	Pertanyaan dari spreadsheet (CSV)…
+	Questions of the bank with the same group name are drawn together or not at all	Pertanyaan bank dengan nama grup yang sama diambil bersama atau tidak sama sekali
 	Quick Access Toolbar is already set to defaults	Bilah Alat Akses Cepat sudah kembali ke bawaan
 	Quick Access Toolbar is full	Bilah Alat Akses Cepat penuh
 	Quick Knowledge Check	Cek Pengetahuan Cepat
@@ -3296,9 +3658,11 @@
 	Quit	Keluar
 	Quit is desktop-only — close the browser tab to quit	Keluar hanya tersedia di aplikasi desktop — tutup tab browser untuk keluar
 	Quiz	Kuis
+	Quiz of a results slide	Kuis pada slide hasil
 	Quiz result	Hasil kuis
 	Quiz settings	Pengaturan kuis
 	Quiz settings…	Pengaturan kuis…
+	Quizzes with their own results slide	Kuis dengan slide hasilnya sendiri
 	Quote	Kutipan
 	Quotes and numbers	Kutipan dan angka
 	R	R
@@ -3307,6 +3671,8 @@
 	Radio buttons	Tombol radio
 	Random bars	Batang acak
 	Random range must be two finite numbers	Rentang acak harus berupa dua angka terbatas
+	Random start value	Nilai awal acak
+	Random {min} to {max}	Acak {min} hingga {max}
 	Range, {start} to {end}	Rentang, {start} sampai {end}
 	Ratio	Rasio
 	Raw calls	Panggilan mentah
@@ -3360,9 +3726,13 @@
 	Rejected rows: {n}	Baris ditolak: {n}
 	Relative	Relatif
 	Relative, orient, reverse and play back for the object's motion path.	Opsi relatif, ikuti arah jalur, balik, dan putar kembali untuk jalur gerak objek.
+	Remainder (modulo)	Sisa bagi (modulo)
 	Remove	Hapus
 	Remove All Cue Points	Hapus Semua Cue Point
 	Remove Icon	Hapus Ikon
+	Remove Shadow	Hapus Bayangan
+	Remove a menu entry	Hapus entri menu
+	Remove a player button	Hapus tombol player
 	Remove accepted answer	Hapus jawaban diterima
 	Remove all	Hapus semua
 	Remove all cue points?	Hapus semua cue point?
@@ -3371,6 +3741,7 @@
 	Remove answer	Hapus jawaban
 	Remove bank slide	Hapus slide bank soal
 	Remove button behaviour	Hapus perilaku tombol
+	Remove category	Hapus kategori
 	Remove character formatting from the selected text while keeping links.	Hapus format karakter dari teks yang dipilih sambil mempertahankan tautan.
 	Remove choice	Hapus pilihan
 	Remove closed captions from this clip.	Hapus subtitel (CC) dari klip ini.
@@ -3387,6 +3758,8 @@
 	Remove hotspot region	Hapus area hotspot
 	Remove icon	Hapus ikon
 	Remove item	Hapus item
+	Remove language	Hapus bahasa
+	Remove layer	Hapus layer
 	Remove link	Hapus tautan
 	Remove match pair	Hapus pasangan cocok
 	Remove motion path	Hapus jalur gerak
@@ -3397,6 +3770,7 @@
 	Remove question	Hapus pertanyaan
 	Remove region	Hapus area
 	Remove resource	Hapus sumber daya
+	Remove series	Hapus seri
 	Remove split point	Hapus titik belah
 	Remove style	Hapus gaya
 	Remove tab stop	Hapus hentian tab
@@ -3406,14 +3780,19 @@
 	Remove the exit animation	Hapus animasi keluar
 	Remove the icon from the selected button.	Hapus ikon dari tombol yang dipilih.
 	Remove the selected part of the clip	Hapus bagian klip yang dipilih
+	Remove the sign (absolute)	Hilangkan tanda (absolut)
+	Remove the sign of {variable}	Hilangkan tanda {variable}
 	Remove the slides' own setting so this course setting applies everywhere	Hapus pengaturan milik masing-masing slide agar pengaturan kursus ini berlaku di semua tempat
 	Remove this colour	Hapus warna ini
 	Remove this emphasis	Hapus penekanan ini
 	Remove this guide	Hapus garis bantu ini
+	Remove this language and its translations?	Hapus bahasa ini beserta terjemahannya?
+	Remove unused translations	Hapus terjemahan yang tidak terpakai
 	Remove voice files	Hapus file suara
 	Remove word	Hapus kata
 	Remove word bank blank	Hapus isian kosong bank kata
 	Remove word bank word	Hapus kata di bank kata
+	Remove your menu	Hapus menu Anda
 	Remove {family} ({style})	Hapus {family} ({style})
 	Removed part	Bagian dihapus
 	Removed part end, {time}	Akhir bagian dihapus, {time}
@@ -3421,8 +3800,11 @@
 	Removed part, {time}	Bagian dihapus, {time}
 	Removed parts	Bagian dihapus
 	Removed parts, trim and split points that no longer fit the new file were cleared or shortened.	Bagian yang dihapus, titik trim, dan titik belah yang tidak lagi muat di file baru telah dibersihkan atau dipersingkat.
+	Removes your menu and its entries	Menghapus menu Anda beserta entrinya
+	Remove…	Hapus…
 	Rename	Ganti Nama
 	Rename built-in state?	Ganti nama state bawaan?
+	Rename component	Ganti nama komponen
 	Rename cue	Ganti nama cue
 	Rename everywhere it is used	Ganti nama di semua tempat pemakaiannya
 	Rename slide or state	Ganti nama slide atau state
@@ -3430,6 +3812,7 @@
 	Rename the selected master or layout.	Ganti nama master atau tata letak yang dipilih.
 	Rename timeline cue	Ganti nama cue timeline
 	Rename variable	Ganti nama variabel
+	Rename, reorder, group and hide entries, and add headings and links, without changing the scenes.	Ganti nama, urutkan ulang, kelompokkan, dan sembunyikan entri, serta tambahkan judul dan tautan, tanpa mengubah scene.
 	Renames this slide when you edit its question text.	Mengganti nama slide ini saat Anda mengedit teks pertanyaannya.
 	Renames this slide when you edit its title box.	Mengganti nama slide ini saat Anda mengedit kotak judulnya.
 	Rename…	Ganti Nama…
@@ -3453,6 +3836,7 @@
 	Replace it	Ganti saja
 	Replace layers	Ganti layer
 	Replace my copy	Ganti salinan saya
+	Replace narration	Ganti narasi
 	Replace picture	Ganti gambar
 	Replace picture cancelled	Penggantian gambar dibatalkan
 	Replace the same feedback layer of every question with this layout.	Ganti layer umpan balik yang sama di setiap pertanyaan dengan tata letak ini.
@@ -3460,6 +3844,7 @@
 	Replace with Picture…	Ganti dengan Gambar…
 	Replace with picture	Ganti dengan gambar
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	Ganti {layers} dengan tata letak ini? Kontennya saat ini akan diganti. Anda dapat mengurungkannya.
+	Replace {name}?	Ganti {name}?
 	Replaced with picture; custom state text or fill formatting could not be kept.	Diganti dengan gambar; format teks atau isian state kustom tidak dapat dipertahankan.
 	Replaced with picture; text and custom state formatting could not be kept.	Diganti dengan gambar; teks dan format state kustom tidak dapat dipertahankan.
 	Replaced with picture; the object's text could not be kept.	Diganti dengan gambar; teks objek tidak dapat dipertahankan.
@@ -3484,6 +3869,7 @@
 	Report a bug or problem with CourseCraft.	Laporkan bug atau masalah di CourseCraft.
 	Report a problem	Laporkan masalah
 	Report a problem…	Laporkan masalah…
+	Report completion to the LMS when all selected options are met.	Laporkan penyelesaian ke LMS saat semua opsi yang dipilih terpenuhi.
 	Report completion to the LMS when any selected option is met.	Laporkan penyelesaian ke LMS saat salah satu opsi terpilih terpenuhi.
 	Report status as	Laporkan status sebagai
 	Reporting to an LMS	Pelaporan ke LMS
@@ -3504,6 +3890,7 @@
 	Reset crop	Atur ulang pangkas
 	Reset feedback layout	Atur ulang tata letak umpan balik
 	Reset layout	Atur ulang tata letak
+	Reset object states	Atur ulang state objek
 	Reset overrides	Atur ulang penyesuaian
 	Reset question layout	Atur ulang tata letak pertanyaan
 	Reset shape	Atur ulang bentuk
@@ -3513,6 +3900,7 @@
 	Reset the default shape.	Atur ulang bentuk bawaan.
 	Reset the slide canvas zoom to 100%.	Atur ulang zoom kanvas slide ke 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	Atur ulang warna tema, font, dan bilah player ke bawaan?
+	Reset the whole copy	Atur ulang seluruh salinan
 	Reset theme	Atur ulang tema
 	Reset this layout first	Atur ulang tata letak ini terlebih dahulu
 	Reset timer	Atur ulang timer
@@ -3553,6 +3941,7 @@
 	Resume timeline	Lanjutkan timeline
 	Resume timeline of layer {layer}	Lanjutkan timeline layer {layer}
 	Resume where it left off	Lanjutkan dari posisi terakhir
+	Resume where they left off	Lanjutkan dari posisi terakhir
 	Resume {timeline}	Lanjutkan {timeline}
 	Resumed on slide {restored_slide} with matching variables and answers.	Dilanjutkan di slide {restored_slide} dengan variabel dan jawaban yang cocok.
 	Resumed on the same slide with answers and variables restored.	Dilanjutkan pada slide yang sama dengan jawaban dan variabel dipulihkan.
@@ -3566,6 +3955,7 @@
 	Reveal Effects	Efek Muncul
 	Reveal grid	Kisi terbuka
 	Reverse	Balik
+	Review	Tinjau
 	Review before inserting	Tinjau sebelum menyisipkan
 	Review bullet points (one per line)	Tinjau daftar poin (satu per baris)
 	Review comments from one or more CSV files.	Komentar tinjauan dari satu atau beberapa file CSV.
@@ -3606,7 +3996,10 @@
 	Round diagonal	Bulatkan sudut diagonal
 	Round same side	Bulatkan sudut satu sisi
 	Round single corner	Bulatkan satu sudut
+	Round to decimals	Bulatkan ke desimal
 	Round {round}	Putaran {round}
+	Round {variable} to a whole number	Bulatkan {variable} ke bilangan bulat
+	Round {variable} to {value} decimals	Bulatkan {variable} ke {value} desimal
 	Rounded	Membulat
 	Rounded Rectangle	Persegi Panjang Membulat
 	Rounded Square	Persegi Membulat
@@ -3639,6 +4032,8 @@
 	SVG files on “{name}” with scripts or outside links	File SVG pada “{name}” dengan skrip atau tautan luar
 	Same as normal	Sama dengan normal
 	Same as text	Sama dengan teks
+	Same as the component	Sama seperti komponen
+	Same as the main language	Sama seperti bahasa utama
 	Same size	Ukuran sama
 	Sample author	Contoh penulis
 	Sample closed caption text	Contoh teks subtitel (CC)
@@ -3662,12 +4057,17 @@
 	Save as…	Simpan sebagai…
 	Save captions as a WebVTT or SRT file.	Simpan subtitel sebagai file WebVTT atau SRT.
 	Save changes to {name}?	Simpan perubahan ke {name}?
+	Save component	Simpan komponen
 	Save embedded fonts to project	Simpan font tertanam ke proyek
 	Save failed: the save stopped unexpectedly.	Gagal menyimpan: penyimpanan berhenti secara tak terduga.
+	Save it as a picture in the source file, then insert the picture.	Simpan sebagai gambar di file sumber, lalu sisipkan gambarnya.
 	Save report…	Simpan laporan…
 	Save the audio file to your computer.	Simpan file audio ke komputer Anda.
 	Save the course first to start its history.	Simpan kursus terlebih dahulu untuk memulai riwayatnya.
+	Save the picture as PNG or JPEG, then insert it.	Simpan gambar sebagai PNG atau JPEG, lalu sisipkan.
 	Save the picture file to your computer.	Simpan file gambar ke komputer Anda.
+	Save the selected objects to use again, and place copies that follow the original.	Simpan objek terpilih untuk dipakai lagi, dan tempatkan salinan yang mengikuti aslinya.
+	Save the selection as a component	Simpan pilihan sebagai komponen
 	Save the video file to your computer.	Simpan file video ke komputer Anda.
 	Save theme as pack	Simpan tema sebagai paket
 	Save theme as pack…	Simpan tema sebagai paket…
@@ -3685,6 +4085,7 @@
 	Saved template from your shared library.	Templat tersimpan dari pustaka bersama Anda.
 	Saved {path}	Berhasil menyimpan {path}
 	Saved “{title}” to My library.	“{title}” disimpan ke Pustaka saya.
+	Saves the progress, then the page replaces the course. In an LMS it opens in the frame of the course; some sites refuse that.	Menyimpan progres, lalu halaman menggantikan kursus. Di LMS, halaman dibuka dalam bingkai kursus; sebagian situs menolaknya.
 	Saving and versions	Penyimpanan dan versi
 	Saving files is desktop-only in this version	Menyimpan file hanya tersedia di aplikasi desktop pada versi ini
 	Saving video…	Menyimpan video…
@@ -3708,12 +4109,15 @@
 	Score	Skor
 	Scoring	Penilaian
 	Scoring and attempts	Skor dan percobaan
+	Screen	Layar
+	Screen readers do not read hover and pressed looks.	Pembaca layar tidak membacakan tampilan hover dan ditekan.
 	Screen-reader label	Label pembaca layar
 	Screenshot	Tangkapan Layar
 	Scribble	Coretan
 	Script alignment	Penyelarasan naskah
 	Scroll tabs left	Gulir tab ke kiri
 	Scroll tabs right	Gulir tab ke kanan
+	Scroll text on overflow	Gulir teks jika meluap
 	Scrollbar	Bilah gulir
 	Scrolling Panel	Panel Gulir
 	Scrolling panel	Panel gulir
@@ -3722,6 +4126,7 @@
 	Search commands, slides, objects…	Cari perintah, slide, objek…
 	Search comments	Cari komentar
 	Search effects	Cari efek
+	Search field	Kolom pencarian
 	Search fonts	Cari font
 	Search icons	Cari ikon
 	Search icons by name	Cari ikon berdasarkan nama
@@ -3746,8 +4151,10 @@
 	Select a button to give it a border	Pilih tombol untuk memberinya batas
 	Select a cell in a table with at least two columns	Pilih sel di tabel yang memiliki minimal dua kolom
 	Select a cell in a table with at least two rows	Pilih sel di tabel yang memiliki minimal dua baris
+	Select a chart to change its data and look	Pilih bagan untuk mengubah data dan tampilannya
 	Select a clip first	Pilih klip terlebih dahulu
 	Select a clip on this timeline first	Pilih klip di timeline ini terlebih dahulu
+	Select a copy of a component to see what it follows	Pilih salinan komponen untuk melihat apa yang diikutinya
 	Select a draw slide to change its bank and count	Pilih slide ambil soal untuk mengubah bank soal dan jumlahnya
 	Select a file to replace	Pilih file untuk diganti
 	Select a file to save	Pilih file untuk disimpan
@@ -3829,10 +4236,12 @@
 	Select at least one slide or question to insert	Pilih minimal satu slide atau pertanyaan untuk disisipkan
 	Select at least three objects	Pilih minimal tiga objek
 	Select at least two objects	Pilih minimal dua objek
+	Select every trigger in the list	Pilih semua trigger dalam daftar
 	Select media {name}	Pilih media {name}
 	Select one audio clip that has its file	Pilih satu klip audio yang memiliki file
 	Select one button	Pilih satu tombol
 	Select one button with an icon	Pilih satu tombol yang memiliki ikon
+	Select one chart	Pilih satu bagan
 	Select one clip	Pilih satu klip
 	Select one freeform shape	Pilih satu bentuk bebas
 	Select one icon	Pilih satu ikon
@@ -3857,7 +4266,10 @@
 	Select path	Pilih jalur
 	Select something first	Pilih sesuatu terlebih dahulu
 	Select text or a text object first	Pilih teks atau objek teks terlebih dahulu
+	Select the objects on the slide first	Pilih objek pada slide terlebih dahulu
 	Select the objects to light up first	Pilih objek yang ingin disorot terlebih dahulu
+	Select this trigger	Pilih trigger ini
+	Select triggers first	Pilih trigger terlebih dahulu
 	Select two or more cells first	Pilih dua sel atau lebih terlebih dahulu
 	Select two or more slides to preview them	Pilih dua slide atau lebih untuk pratinjau
 	Selected	Dipilih
@@ -3875,9 +4287,11 @@
 	Sends results to a Learning Record Store.	Mengirim hasil ke Learning Record Store.
 	Sentence	Kalimat
 	Sentence case	Huruf besar di awal kalimat
+	Separate file (.srt)	File terpisah (.srt)
 	Sepia	Sepia
 	Sequence	Urutan
 	Sequential access	Akses berurutan
+	Series {number}	Seri {number}
 	Set Lottie playback	Atur pemutaran Lottie
 	Set Markers to at least {n}, or the learner can never mark every correct area.	Atur Penanda minimal {n}, atau peserta tidak akan pernah bisa menandai semua area benar.
 	Set an answer picture	Atur gambar jawaban
@@ -3887,9 +4301,13 @@
 	Set as start slide	Jadikan slide awal
 	Set autofit	Atur paskan otomatis
 	Set background audio	Atur audio latar
+	Set blend mode and backdrop blur	Atur mode campuran dan latar buram
 	Set button border	Atur batas tombol
 	Set captions	Atur subtitel
 	Set case sensitive	Atur peka huruf besar-kecil
+	Set chart data	Atur data bagan
+	Set chart options	Atur opsi bagan
+	Set chart series	Atur seri bagan
 	Set comment status	Atur status komentar
 	Set default shape	Atur bentuk bawaan
 	Set drag	Atur seret
@@ -3897,7 +4315,9 @@
 	Set drop targets	Atur target lepas
 	Set emphasis	Atur penekanan
 	Set feedback mode	Atur mode umpan balik
+	Set file for language	Atur file untuk bahasa
 	Set fill style	Atur gaya isian
+	Set focus	Atur fokus
 	Set glow	Atur pendar
 	Set header row	Atur baris header
 	Set hotspot image	Atur gambar hotspot
@@ -3910,6 +4330,7 @@
 	Set link	Atur tautan
 	Set marker	Atur penanda
 	Set media options	Atur opsi media
+	Set menu options	Atur opsi menu
 	Set object panel	Atur panel objek
 	Set opacity	Atur opasitas
 	Set outline corners	Atur sudut garis luar
@@ -3920,6 +4341,7 @@
 	Set progress meter	Atur pengukur progres
 	Set question	Atur pertanyaan
 	Set question kind	Atur jenis pertanyaan
+	Set question options	Atur opsi pertanyaan
 	Set scrolling panel	Atur panel gulir
 	Set selection group	Atur grup pilihan
 	Set shadow	Atur bayangan
@@ -3931,6 +4353,7 @@
 	Set table style options	Atur opsi gaya tabel
 	Set text	Atur teks
 	Set text box fill	Atur isian kotak teks
+	Set text by list level	Atur teks menurut tingkat daftar
 	Set the background audio that plays across the course.	Atur audio latar yang diputar di seluruh kursus.
 	Set the background fill colour of the selected button.	Atur warna isian latar belakang tombol yang dipilih.
 	Set the background highlight colour behind the selected text.	Atur warna sorotan latar belakang di belakang teks yang dipilih.
@@ -3940,6 +4363,7 @@
 	Set the duration of the entrance animation in seconds.	Atur durasi animasi masuk dalam detik.
 	Set the duration of the exit animation in seconds.	Atur durasi animasi keluar dalam detik.
 	Set the extra space around each spotlight cutout in pixels.	Atur jarak ekstra di sekitar setiap potongan lampu sorot dalam piksel.
+	Set the focus to {object}	Atur fokus ke {object}
 	Set the height of the selected icon in pixels.	Atur tinggi ikon yang dipilih dalam piksel.
 	Set the height of the selected object in pixels.	Atur tinggi objek yang dipilih dalam piksel.
 	Set the height of the selected picture in pixels.	Atur tinggi gambar yang dipilih dalam piksel.
@@ -3975,6 +4399,7 @@
 	Set up by hand	Atur secara manual
 	Set up the player around the course.	Atur tampilan player di sekitar kursus.
 	Set variable	Atur variabel
+	Set variable start options	Atur opsi nilai awal variabel
 	Set variable value	Atur nilai variabel
 	Set web source	Atur sumber web
 	Set web trust	Atur kepercayaan web
@@ -3987,6 +4412,9 @@
 	Set {variable} - {value}	Kurangi {variable} dengan {value}
 	Set {variable} / {value}	Bagi {variable} dengan {value}
 	Set {variable} = {value}	Atur {variable} = {value}
+	Set {variable} to its remainder after dividing by {value}	Atur {variable} ke sisa baginya setelah dibagi {value}
+	Set {variable} to the larger of itself and {value}	Atur {variable} ke yang lebih besar antara nilainya dan {value}
+	Set {variable} to the smaller of itself and {value}	Atur {variable} ke yang lebih kecil antara nilainya dan {value}
 	Sets the ground around the slide, the menu and matching bar colours.	Mengatur latar di sekitar slide, menu, dan warna bilah yang serasi.
 	Settings	Pengaturan
 	Settings for all of them…	Pengaturan untuk semuanya…
@@ -3996,6 +4424,7 @@
 	Shading	Warna Latar
 	Shadow	Bayangan
 	Shadow and glow around the picture.	Bayangan dan pendar di sekitar gambar.
+	Shadow {n}	Bayangan {n}
 	Shake	Guncang
 	Shakes sideways, for a wrong answer	Berguncang ke samping, untuk jawaban salah
 	Shallow	Dangkal
@@ -4027,6 +4456,7 @@
 	Show Until End	Tampilkan Sampai Akhir
 	Show Video	Tampilkan Video
 	Show a picture with this answer	Tampilkan gambar bersama jawaban ini
+	Show a radio button or check mark on each answer	Tampilkan tombol radio atau tanda centang pada setiap jawaban
 	Show all ({n})	Tampilkan semua ({n})
 	Show all hidden objects	Tampilkan semua objek tersembunyi
 	Show all hidden objects on this slide	Tampilkan semua objek tersembunyi di slide ini
@@ -4039,11 +4469,16 @@
 	Show guides	Tampilkan garis bantu
 	Show here	Tampilkan di sini
 	Show in Media Library…	Tampilkan di Pustaka Media…
+	Show in answer review	Tampilkan dalam tinjauan jawaban
 	Show in folder	Tampilkan di folder
 	Show in new window	Tampilkan di jendela baru
 	Show layer	Tampilkan layer
 	Show layer {layer}	Tampilkan layer {layer}
+	Show layer {layer} and hide the other layers	Tampilkan layer {layer} dan sembunyikan layer lain
+	Show layer {layer} and keep the other layers	Tampilkan layer {layer} dan pertahankan layer lain
 	Show objects off the slide	Tampilkan objek di luar slide
+	Show on the canvas	Tampilkan di kanvas
+	Show only the wrong answers	Tampilkan hanya jawaban yang salah
 	Show only those needing attention	Tampilkan hanya yang perlu perhatian
 	Show or hide draggable alignment guides.	Tampilkan atau sembunyikan garis bantu perataan yang dapat diseret.
 	Show or hide jump and link flow arrows in the Scenes panel.	Tampilkan atau sembunyikan panah alur lompatan dan tautan di panel Scene.
@@ -4062,13 +4497,16 @@
 	Show scrollbar	Tampilkan bilah gulir
 	Show slide {slide} in a lightbox	Tampilkan slide {slide} di lightbox
 	Show the choices in a new order each time.	Tampilkan pilihan dalam urutan baru setiap kali dibuka.
+	Show the correct answers	Tampilkan jawaban yang benar
 	Show the player bar	Tampilkan bilah player
+	Show the slide in the source file, then import it again.	Tampilkan slide di file sumber, lalu impor lagi.
 	Show value	Tampilkan nilai
 	Show warnings	Tampilkan peringatan
 	Show while this layer shows	Tampilkan saat layer ini tampil
 	Showing properties for the focused slide.	Menampilkan properti untuk slide yang sedang difokuskan.
 	Showing the first {max} matches.	Menampilkan {max} hasil pertama.
 	Showing {shown} of {total} comments	Menampilkan {shown} dari {total} komentar
+	Showing {shown} of {total} rows. Use the filter to see the others.	Menampilkan {shown} dari {total} baris. Gunakan filter untuk melihat yang lain.
 	Shown behind the Play button before the published course starts.	Ditampilkan di belakang tombol Putar sebelum kursus terbitan dimulai.
 	Shows a style, font or theme on the slide while the pointer is over it.	Menampilkan pratinjau gaya, font, atau tema pada slide saat kursor berada di atasnya.
 	Shows where the slide's timeline is.	Menunjukkan posisi timeline slide saat ini.
@@ -4079,6 +4517,7 @@
 	Shuffle Answers	Acak Jawaban
 	Shuffle choices	Acak pilihan
 	Shuffled each attempt	Diacak setiap percobaan
+	Side menu at the right	Menu samping di kanan
 	Side title	Judul samping
 	Signal	Signal
 	Simpler	Lebih sederhana
@@ -4097,11 +4536,13 @@
 	Skipped {n} images that changed or no longer exist.	Melewati {n} gambar yang berubah atau sudah tidak ada.
 	Skipped {skipped} files (reached the {max} state limit).	Melewati {skipped} file (batas {max} state tercapai).
 	Slate	Batu Tulis
+	Slices of the first series, to show parts of a whole.	Irisan seri pertama, untuk menunjukkan bagian dari keseluruhan.
 	Slide	Slide
 	Slide Base	Slide Dasar
 	Slide Layer	Layer Slide
 	Slide Layers	Layer Slide
 	Slide Master	Slide Master
+	Slide Master: {title}	Master Slide: {title}
 	Slide Number	Nomor Slide
 	Slide Size	Ukuran Slide
 	Slide View	Tampilan Slide
@@ -4114,6 +4555,7 @@
 	Slide duration	Durasi slide
 	Slide is already at the bottom of this scene	Slide sudah paling bawah di scene ini
 	Slide is already at the top of this scene	Slide sudah paling atas di scene ini
+	Slide is left	Slide ditinggalkan
 	Slide lengthened to {time} to fit the sound	Slide diperpanjang menjadi {time} agar sesuai suara
 	Slide lengthened to {time} to fit the video	Slide diperpanjang menjadi {time} agar sesuai video
 	Slide master from this course.	Slide master dari kursus ini.
@@ -4140,6 +4582,7 @@
 	Slide title	Judul slide
 	Slide transition	Transisi slide
 	Slide {number}	Slide {number}
+	Slide {n}	Slide {n}
 	Slide {n} of {m}	Slide {n} dari {m}
 	Slide {n}: {name}	Slide {n}: {name}
 	Slide {slide} started.	Slide {slide} dimulai.
@@ -4147,6 +4590,7 @@
 	Slide/	Slide/
 	Slide: {title}	Slide: {title}
 	Slider	Slider
+	Slider is released	Slider dilepas
 	Sliders & Markers	Slider & Penanda
 	Slides	Slide
 	Slides can't be pasted as text	Slide tidak dapat ditempel sebagai teks
@@ -4157,11 +4601,13 @@
 	Slides from outline…	Slide dari kerangka…
 	Slides in the menu	Slide di menu
 	Slides panel	Panel Slide
+	Slides that are not in the menu: {n}	Slide yang tidak ada di menu: {n}
 	Slides viewed	Slide yang dilihat
 	Small caps	Huruf kapital kecil
 	Small changes to the course's theme.	Perubahan kecil pada tema kursus.
 	Small download; rough word times that the helper then sharpens.	Unduhan kecil; perkiraan waktu kata awal yang kemudian disempurnakan oleh modul waktu kata.
 	Small glow	Pendar kecil
+	Smaller of the two (min)	Yang lebih kecil (min)
 	Smiley face	Wajah tersenyum
 	Snap moved and resized objects to guides and other objects.	Tempelkan objek yang dipindah dan diubah ukurannya ke garis bantu dan objek lain.
 	Snap moved and resized objects to the grid.	Tempelkan objek yang dipindah dan diubah ukurannya ke kisi.
@@ -4186,10 +4632,13 @@
 	Soft edge 4 px	Tepi lembut 4 px
 	Soft edge 40 px	Tepi lembut 40 px
 	Soft edge 80 px	Tepi lembut 80 px
+	Soft light	Cahaya lembut
 	Soft-edge rectangle	Persegi panjang tepi lembut
 	Solid	Utuh
+	Some captions would have become too long.	Sebagian subtitel akan menjadi terlalu panjang.
 	Some invalid items were skipped ({count}):	Beberapa item yang tidak valid dilewati ({count}):
 	Some of these comments were exported from another course. They can still be added to this course: their pins follow slide ids, so a pin whose slide is not here shows as on a deleted slide.	Sebagian komentar ini diekspor dari kursus lain. Komentar tersebut tetap dapat ditambahkan ke kursus ini: pin-nya mengikuti ID slide, sehingga pin yang slide-nya tidak ada di sini akan ditandai berada di slide terhapus.
+	Some text is hard to read on its background.	Sebagian teks sulit dibaca pada latarnya.
 	Some transcript captions were shortened or left out at the 100-hour caption limit.	Sebagian subtitel dari transkrip dipersingkat atau dilewati karena batas subtitel 100 jam.
 	Sort	Urutkan
 	Sort A–Z	Urutkan A–Z
@@ -4200,6 +4649,7 @@
 	Sound action button	Tombol tindakan suara
 	Sounds whose channels carry the same signal become mono	Suara yang kedua kanalnya membawa sinyal sama akan diubah ke mono
 	Source	Sumber
+	Source document	Dokumen sumber
 	Source scenes	Scene sumber
 	Source variable cannot be empty	Variabel sumber tidak boleh kosong
 	Space + Drag	Spasi + Seret
@@ -4207,6 +4657,7 @@
 	Space before	Spasi sebelum
 	Space between the cell edges and the text.	Jarak antara tepi sel dan teks.
 	Spacing	Jarak
+	Speak its words again, with the same voice or another	Ucapkan lagi kata-katanya, dengan suara yang sama atau lain
 	Special Text	Teks Khusus
 	Specific slide	Slide tertentu
 	Specific time (ms)	Waktu tertentu (ms)
@@ -4220,10 +4671,10 @@
 	Spell check unavailable: {error}	Pemeriksaan ejaan tidak tersedia: {error}
 	Spelling	Ejaan
 	Spelling check complete.	Pemeriksaan ejaan selesai.
-	Spelling is checked in English only. This course's language is {lang}.	Ejaan hanya diperiksa dalam bahasa Inggris. Bahasa kursus ini adalah {lang}.
 	Spin	Putar
 	Spin & grow	Berputar & membesar
 	Spin & shrink	Berputar & mengecil
+	Spiral	Spiral
 	Split	Belah
 	Split Cells	Pisahkan Sel
 	Split at playhead	Belah di playhead
@@ -4239,6 +4690,7 @@
 	Square	Persegi
 	Src	Sumber
 	Stack	Tumpuk
+	Stacked	Bertumpuk
 	Standard	Standar
 	Standard colours	Warna standar
 	Standard layer	Layer standar
@@ -4263,8 +4715,10 @@
 	Start time for {name}	Waktu mulai untuk {name}
 	Start timer	Mulai timer
 	Start timer {timer}	Mulai timer {timer}
+	Start with the sound off	Mulai dengan suara mati
 	Starting camera preview…	Memulai pratinjau kamera…
 	Starting in {secs}…	Mulai dalam {secs}…
+	Starts from the scenes and slides	Dimulai dari scene dan slide
 	Starts hidden	Mulai tersembunyi
 	Starts with a condition you edit in the Question panel.	Dimulai dengan kondisi yang dapat Anda edit di panel Pertanyaan.
 	State	State
@@ -4283,11 +4737,16 @@
 	Stay at the end	Tetap di akhir
 	Stay on slide	Tetap di slide
 	Step	Langkah
+	Step {num} never ran: an earlier step left the slide, opened a lightbox or ended the course.	Langkah {num} tidak pernah dijalankan: langkah sebelumnya meninggalkan slide, membuka lightbox, atau mengakhiri kursus.
+	Step {num} ran: {action}.	Langkah {num} dijalankan: {action}.
+	Step {num} was skipped: {detail}.	Langkah {num} dilewati: {detail}.
 	Stepped	Bertingkat
 	Steps	Langkah
 	Steps to reproduce	Langkah untuk mengulang masalah
 	Sticker	Stiker
+	Still right	Masih benar
 	Stop	Hentikan
+	Stop all media	Hentikan semua media
 	Stop media	Hentikan media
 	Stop media {media}	Hentikan media {media}
 	Stop playback	Hentikan pemutaran
@@ -4310,6 +4769,7 @@
 	Style colour	Warna gaya
 	Style text range	Atur gaya rentang teks
 	Style {n}	Gaya {n}
+	Submit	Kirim
 	Submit button	Tombol Kirim
 	Submit button on question slides	Tombol Kirim pada slide pertanyaan
 	Submit question	Kirim jawaban
@@ -4377,7 +4837,9 @@
 	Tablet (Portrait)	Tablet (Potret)
 	Tabs	Tab
 	Tabs, accordions, flip cards and more, built from layers and triggers.	Tab, akordeon, kartu balik, dan lainnya, dibuat dari layer dan trigger.
+	Take a colour from the theme	Ambil warna dari tema
 	Take: {time}	Rekaman: {time}
+	Taken off the quiz score for a wrong answer. The score never goes below zero.	Dikurangkan dari skor kuis untuk jawaban salah. Skor tidak pernah di bawah nol.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	Berlaku saat CourseCraft dibuka berikutnya. Coba OpenGL jika jendela berkedip.
 	Takes the place of Previous and Next until the question is answered.	Menggantikan tombol Sebelumnya dan Berikutnya sampai pertanyaan dijawab.
 	Tall reflection	Pantulan tinggi
@@ -4415,30 +4877,36 @@
 	Text Styles	Gaya Teks
 	Text and background	Teks dan latar belakang
 	Text box	Kotak teks
+	Text by list level	Teks menurut tingkat daftar
 	Text colour	Warna teks
 	Text content	Isi teks
 	Text entry	Isian teks
 	Text entry:	Isian teks:
+	Text in tables, markers, checkboxes, choice buttons, text entries, timers and progress meters is not checked.	Teks di tabel, penanda, kotak centang, tombol pilihan, isian teks, timer, dan pengukur progres tidak diperiksa.
 	Text is too long (maximum 4,096 bytes). Shorten it before inserting.	Teks terlalu panjang (maksimum 4.096 byte). Persingkat sebelum menyisipkan.
 	Text is too long (maximum 4,096 bytes). Shorten it before replacing.	Teks terlalu panjang (maksimum 4.096 byte). Persingkat sebelum mengganti.
 	Text is too long ({count} characters, 4096 bytes maximum). Shorten the text, then click away to save it.	Teks terlalu panjang ({count} karakter, maksimum 4096 byte). Persingkat teksnya, lalu klik di luar untuk menyimpannya.
 	Text labels	Label teks
+	Text on the button	Teks pada tombol
+	Text over a picture, a gradient or a control, and text that starts hidden, is not listed and never changes: check it by eye.	Teks di atas gambar, gradien, atau kontrol, dan teks yang awalnya tersembunyi, tidak dicantumkan dan tidak pernah berubah: periksa secara visual.
 	Text panel	Panel teks
 	Text placeholder	Placeholder teks
 	Text shadow	Bayangan teks
+	Text size	Ukuran teks
 	Text size unit	Satuan ukuran teks
 	Text starts at	Teks dimulai di
 	Text style	Gaya teks
 	Text style options	Opsi gaya teks
 	Text styles	Gaya teks
 	Text styles apply to text boxes	Gaya teks berlaku untuk kotak teks
-	Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info.	Teks yang tidak tampak berbahasa Inggris dilewati: pemeriksaan ejaan hanya mendukung bahasa Inggris. Jika memang berbahasa Inggris, atur bahasa kursus di Info Kursus.
+	Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language.	Teks yang tidak tampak berbahasa Inggris dilewati: tanpa bahasa kursus, ejaan diperiksa dalam bahasa Inggris. Atur bahasa kursus di Info Kursus untuk memeriksa bahasa lain.
 	Text to find	Teks yang dicari
 	Text to link: {text}	Teks yang ditautkan: {text}
 	Text value	Nilai teks
 	Text-to-Speech…	Teks-ke-Suara…
 	Text-to-speech	Teks-ke-suara
 	Text-to-speech model	Model teks-ke-suara
+	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	Teks, tombol, gambar, ikon, dan bentuk tanpa trigger klik sendiri dapat menjadi jawaban.
 	That clip cannot hold a transcript.	Klip tersebut tidak dapat menyimpan transkrip.
 	That clipboard payload can't be pasted	Data papan klip tersebut tidak dapat ditempel
 	That clipboard payload has no slide	Data papan klip tersebut tidak berisi slide
@@ -4451,34 +4919,46 @@
 	That theme pack is not in the folder any more.	Paket tema tersebut sudah tidak ada di foldernya.
 	That version no longer exists.	Versi tersebut sudah tidak ada.
 	That's too much text for this model ({characters} of {limit} characters).	Teks terlalu panjang untuk model ini ({characters} dari {limit} karakter).
+	The .srt file is written beside the video. You are asked before one already there is replaced.	File .srt ditulis di samping video. Anda akan ditanya sebelum file yang sudah ada diganti.
 	The AI reply did not contain a valid question.	Balasan AI tidak berisi pertanyaan yang valid.
 	The AI returned an empty reply.	AI memberikan balasan kosong.
 	The AI returned no summary bullet points.	AI tidak memberikan poin ringkasan apa pun.
 	The CC button and the caption text size.	Tombol CC dan ukuran teks subtitel.
 	The CLI and the MCP connection run the same commands. If one fails, an agent can use the other. Both need this app open to change the open course.	CLI dan koneksi MCP menjalankan perintah yang sama. Jika salah satunya gagal, agen dapat memakai yang lain. Keduanya memerlukan aplikasi ini tetap terbuka untuk mengubah kursus yang sedang dibuka.
+	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS mengubah scene menjadi modul, slide menjadi halaman, dan pertanyaan menjadi kuisnya sendiri. Kursus tidak diputar sebagai slide.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	Key dan secret LRS disimpan di dalam paket terbitan dan dapat dibaca oleh siapa saja yang mengaksesnya. Gunakan key terbatas khusus tulis yang hanya dapat mengirim pernyataan untuk kursus ini, jangan pernah gunakan key akun atau admin Anda.
 	The address must start with http://, https:// or mailto:	Alamat harus diawali dengan http://, https://, atau mailto:
 	The answers of this kind are edited on the slide. Switch to Slide View.	Jawaban untuk jenis ini diedit di slide. Beralih ke Tampilan Slide.
+	The bar and the menu take the theme's background and text, and change with the theme.	Bilah dan menu memakai latar dan teks tema, dan berubah mengikuti tema.
+	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	Bilah berada di atas slide, dengan tab untuk menu dan setiap daftar. Ponsel menampilkan tombol menu.
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	Player bawaan tidak memiliki file index.html. Jalankan `cargo xtask build-player` lalu build ulang editor.
+	The button	Tombol
 	The button has no border	Tombol tidak memiliki batas
 	The caption file for this clip is missing.	File subtitel untuk klip ini tidak ditemukan.
+	The clip's first captions are in this language, the course's own.	Subtitel pertama klip ini dalam bahasa ini, bahasa kursus itu sendiri.
 	The clipboard has nothing of this kind	Papan klip tidak berisi item jenis ini
 	The clipboard holds text only, so it has no formatting	Papan klip hanya berisi teks, sehingga tidak memiliki format
+	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	Waktu berjalan selama pertanyaan tampil. Saat habis, jawaban dikirim apa adanya dan pertanyaan ditutup.
+	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	Waktu mulai pada pertanyaan pertama. Saat habis, kuis dikirim dengan jawaban yang sudah diberikan.
 	The comment exceeds {n} bytes	Komentar melebihi {n} byte
 	The copied objects have no text to paste	Objek yang disalin tidak memiliki teks untuk ditempel
+	The course already has this language	Kursus sudah memiliki bahasa ini
 	The course already has {n} comments	Kursus sudah memiliki {n} komentar
 	The course as a video.	Kursus sebagai video.
 	The course changed. Translate again.	Kursus berubah. Terjemahkan lagi.
 	The course changed: a setting that no longer applies was left out.	Kursus berubah: pengaturan yang tidak lagi berlaku dilewati.
 	The course changed; translate again first	Kursus berubah; terjemahkan lagi terlebih dahulu
 	The course has already started.	Kursus sudah dimulai.
+	The course has as many languages as it can hold	Kursus sudah memiliki bahasa sebanyak yang dapat ditampung
 	The course has ended.	Kursus telah berakhir.
+	The course has no pictures, sound, video or files.	Kursus tidak memiliki gambar, suara, video, atau file.
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	Kursus tidak memiliki slide master sendiri, sehingga paket mendapatkan desain slide standar dalam warna kursus.
 	The course has not started yet.	Kursus belum dimulai.
 	The course identifier, as reported to the LMS or LRS.	ID kursus yang dilaporkan ke LMS atau LRS.
 	The course itself is not changed.	Kursus itu sendiri tidak diubah.
 	The course language code, such as en or it-IT.	Kode bahasa kursus, misalnya en atau it-IT.
-	The course text as XLIFF for a translator.	Teks kursus sebagai XLIFF untuk penerjemah.
+	The course opens on the slide they were on.	Kursus dibuka pada slide terakhir mereka.
+	The course text as XLIFF or CSV for a translator.	Teks kursus sebagai XLIFF atau CSV untuk penerjemah.
 	The course title.	Judul kursus.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	Warna kursus adalah warna milik paket. Varian menyimpan warna yang dimiliki kursus saat Anda menambahkannya.
 	The course's embedded fonts.	Font yang tertanam di kursus.
@@ -4491,9 +4971,13 @@
 	The current slide's scene and slide number, such as 2.3.	Nomor scene dan slide saat ini, misalnya 2.3.
 	The current slide's timeline position in milliseconds.	Posisi timeline slide saat ini dalam milidetik.
 	The current slide's title.	Judul slide saat ini.
-	The document follows the linear path. Questions are shown unanswered.	Dokumen mengikuti alur linear. Pertanyaan ditampilkan tanpa jawaban.
+	The document follows the linear path. Questions are pictured unanswered.	Dokumen mengikuti jalur linear. Pertanyaan digambarkan tanpa jawaban.
+	The document is long: the questions come from {read} of its {total} parts. Ask for more questions to cover more of it.	Dokumennya panjang: pertanyaan diambil dari {read} dari {total} bagiannya. Minta lebih banyak pertanyaan agar lebih banyak bagian tercakup.
+	The duration was limited to 60 s, so the path is faster now.	Durasi dibatasi 60 dtk, sehingga jalur kini lebih cepat.
+	The end	Akhir
 	The endpoint returned no usable description.	Endpoint tidak memberikan deskripsi yang dapat digunakan.
 	The endpoint returned the wrong kind of answer.	Endpoint memberikan jenis jawaban yang salah.
+	The entry above must be at the same level or deeper	Entri di atas harus berada di tingkat yang sama atau lebih dalam
 	The export follows the linear path. Questions are shown unanswered.	Ekspor mengikuti alur linear. Pertanyaan ditampilkan tanpa jawaban.
 	The fewest points that pass.	Jumlah poin minimal untuk lulus.
 	The file could not be read.	File tidak dapat dibaca.
@@ -4508,17 +4992,35 @@
 	The image couldn't be prepared.	Gambar tidak dapat disiapkan.
 	The image couldn't be read.	Gambar tidak dapat dibaca.
 	The image file is missing.	File gambar tidak ditemukan.
+	The language the canvas and Preview show	Bahasa yang ditampilkan kanvas dan Pratinjau
+	The learner gives a whole number from 0, typed or changed with plus and minus buttons	Peserta memberikan bilangan bulat mulai dari 0, diketik atau diubah dengan tombol plus dan minus
+	The learner passes with this many points. The passing score in percent is then not used.	Peserta lulus dengan poin sebanyak ini. Skor lulus dalam persen tidak digunakan.
+	The learner picks objects on the slide	Peserta memilih objek pada slide
+	The learner picks the place of each item from a list beside it, instead of moving the items	Peserta memilih tempat setiap item dari daftar di sampingnya, alih-alih memindahkan item
+	The learner scrolls text that is taller than its box. Text in columns, turned text and a turned or draggable box do not scroll.	Peserta menggulir teks yang lebih tinggi daripada kotaknya. Teks berkolom, teks yang diputar, serta kotak yang diputar atau dapat diseret tidak dapat digulir.
+	The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address.	Browser peserta mengunduh seluruh paket, termasuk media, dan menyimpannya. Kursus harus berada di alamat https.
 	The learner's name from the LMS (empty when unknown).	Nama peserta dari LMS (kosong jika tidak diketahui).
 	The learner's score as a percentage (0 to 100).	Skor peserta dalam persentase (0 hingga 100).
 	The learner's score in points.	Skor peserta dalam poin.
+	The learner's score in the quiz as a percentage (0 to 100).	Skor peserta dalam kuis sebagai persentase (0 hingga 100).
 	The licence for {family} requires the full font.	Lisensi untuk {family} mewajibkan penyertaan font utuh.
 	The list of slides, with Resources and Glossary beside it.	Daftar slide, dengan Sumber daya dan Glosarium di sebelahnya.
+	The main file changed	File utama berubah
+	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	Bahasa utama adalah {language}. Peserta memilih di antara bahasa kursus. Teks tanpa terjemahan menampilkan bahasa utama.
 	The menu shows the slides, but none can be opened from it.	Menu menampilkan daftar slide, tetapi tidak bisa dibuka dari sana.
+	The menu shows these entries in this order. The slides still play in the order of the scenes.	Menu menampilkan entri ini dalam urutan ini. Slide tetap diputar menurut urutan scene.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Menu tetap terbuka di sebelah kiri dan slide berada di sampingnya. Bilah tidak memiliki tombol menu. Ponsel dan jendela kecil menggunakan tata letak klasik.
+	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Menu tetap terbuka di kanan slide, atau di kiri pada kursus kanan-ke-kiri.
 	The most points the quiz can award.	Jumlah poin maksimal yang bisa diperoleh di kuis.
+	The name the learner sees in the player	Nama yang dilihat peserta di player
+	The narration was replaced.	Narasi telah diganti.
 	The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape.	Gambar baru memiliki bentuk berbeda. Seret kotak untuk memilih bagian yang mengisi bingkai, atau pertahankan seluruh gambar dan ubah bentuk bingkai.
+	The notes of these slides changed after their narration was made. It is made again with the same voice, in one undo step.	Catatan slide ini berubah setelah narasinya dibuat. Narasi dibuat ulang dengan suara yang sama, dalam satu langkah urungkan.
+	The object follows the reading order	Objek mengikuti urutan baca
+	The object is on this layer	Objek ada di layer ini
 	The object stays until the end of the slide, so it has no set duration	Objek tetap tampil sampai akhir slide, sehingga tidak memiliki durasi tetap
 	The object that asks the question cannot also be used as an answer.	Objek yang mengajukan pertanyaan tidak dapat digunakan sekaligus sebagai jawaban.
+	The objects stay on the slide as its first copy. Every copy follows the original, and keeps what you change in it.	Objek tetap di slide sebagai salinan pertama. Setiap salinan mengikuti aslinya, dan mempertahankan perubahan Anda di dalamnya.
 	The outline has no scenes.	Kerangka tidak memiliki scene.
 	The pack has a problem that stops it being used: {detail}	Paket memiliki masalah yang mencegahnya digunakan: {detail}
 	The pack's description cannot be used: {detail}	Deskripsi paket tidak dapat digunakan: {detail}
@@ -4531,18 +5033,27 @@
 	The picture has no border	Gambar tidak memiliki batas
 	The picture has no style	Gambar tidak memiliki gaya
 	The picture is gone; nothing was replaced	Gambar sudah tidak ada; tidak ada yang diganti
+	The player has no room for more buttons	Player tidak punya ruang untuk tombol lagi
 	The player uses the theme's Accent 1. Change it under Design › Colours.	Player menggunakan Aksen 1 dari tema. Ubah di Desain › Warna.
 	The player's Next button	Tombol Berikutnya pada player
+	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	Tombol pintas player: panah untuk Sebelumnya dan Berikutnya, Space, M, dan C. Tab, Enter, Esc, dan trigger tombol selalu berfungsi.
 	The player's own words. Change one to match your course or its language.	Teks bawaan player. Ubah agar sesuai dengan kursus atau bahasanya.
 	The playhead is in a removed part	Playhead berada di bagian yang dihapus
 	The playhead is too close to another mark at {edge}	Playhead terlalu dekat dengan penanda lain di {edge}
 	The points awarded for the question on the current slide.	Poin yang diberikan untuk pertanyaan di slide saat ini.
+	The points earned in the quiz so far.	Poin yang diperoleh dalam kuis sejauh ini.
 	The preview shows once the course has a slide it can play.	Pratinjau akan muncul setelah kursus memiliki slide yang dapat diputar.
+	The question is a player text: Home › Player › Text labels	Pertanyaan ini adalah teks player: Beranda › Player › Label teks
 	The question is graded by a condition. Edit it in the Question panel after converting.	Pertanyaan dinilai berdasarkan kondisi. Edit kondisinya di panel Pertanyaan setelah konversi.
 	The question prompt overlaps "{name}". Move it or remove it.	Teks pertanyaan tumpang tindih dengan "{name}". Pindahkan atau hapus.
+	The questions and the results slide stay	Pertanyaan dan slide hasil tetap ada
+	The quiz is paused, so its question takes no input.	Kuis dijeda, sehingga pertanyaannya tidak menerima input.
 	The reply was shortened to fit the maximum length.	Balasan dipersingkat agar sesuai panjang maksimum.
 	The rotations differ. The first object's is shown.	Rotasinya berbeda-beda. Yang ditampilkan adalah milik objek pertama.
+	The same as the component.	Sama seperti komponen.
+	The same window	Jendela yang sama
 	The sample course: every feature in one short module	Kursus contoh: semua fitur dalam satu modul singkat
+	The screenshot wasn't added: the course it was for is no longer open.	Tangkapan layar tidak ditambahkan: kursus tujuannya sudah tidak terbuka.
 	The seekbar shows progress, but learners can't move it.	Seekbar menampilkan progres, tetapi peserta tidak dapat menggesernya.
 	The selected clip has no media file.	Klip yang dipilih tidak memiliki file media.
 	The selected clip is no longer on this slide.	Klip yang dipilih sudah tidak ada di slide ini.
@@ -4559,9 +5070,17 @@
 	The server didn't return timed captions.	Server tidak mengirimkan subtitel dengan penanda waktu.
 	The side menu needs the player bar and the slide menu: turn them on.	Menu samping memerlukan bilah player dan menu slide: aktifkan keduanya.
 	The slide fills the player. The menu opens over it from the bar's menu button.	Slide memenuhi player. Menu terbuka di atasnya dari tombol menu di bilah.
-	The strip under the slide. Off, the slide has the whole window.	Bilah di bawah slide. Jika mati, slide memenuhi seluruh jendela.
+	The slide fits the window, and its background goes on to the edges.	Slide disesuaikan dengan jendela, dan latarnya berlanjut sampai tepi.
+	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	Slide memakai seluruh jendela. Setiap slide memerlukan cara sendiri untuk lanjut: tombol, trigger, atau lanjut otomatis.
+	The slide is as large as the window lets it.	Slide sebesar yang dimungkinkan jendela.
+	The slide never grows past its own size. It shrinks in a small window.	Slide tidak pernah membesar melebihi ukurannya. Slide mengecil di jendela kecil.
+	The speed was limited to 1–10000 px/s, so the path takes a different time now.	Kecepatan dibatasi 1–10000 px/dtk, sehingga waktu tempuh jalur kini berbeda.
+	The start screen offers Resume and Start over.	Layar awal menawarkan Lanjutkan dan Mulai ulang.
+	The strip with the controls. Off, the slide has the whole window.	Bilah berisi kontrol. Jika mati, slide memakai seluruh jendela.
 	The template “{name}”, which cannot work outside this course	Templat “{name}”, yang tidak dapat berfungsi di luar kursus ini
 	The text has no highlight.	Teks tidak memiliki sorotan.
+	The text places of slides follow it until their text is changed.	Tempat teks pada slide mengikutinya sampai teksnya diubah.
+	The texts went into {language}. The main language stays as it was.	Teks masuk ke {language}. Bahasa utama tetap seperti semula.
 	The transcript has too many words to save. The previous transcript was kept.	Transkrip terlalu banyak kata untuk disimpan. Transkrip sebelumnya dipertahankan.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	Transkrip terlalu besar untuk disimpan (lebih dari 4 MB). Transkrip sebelumnya dipertahankan.
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	Trigger berubah atau dihapus saat editor terbuka, sehingga tidak disimpan. Buka lagi untuk mengeditnya.
@@ -4590,6 +5109,7 @@
 	These feedback files are too large to import at {file}	File umpan balik ini terlalu besar untuk diimpor di {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	File berikut di {name} telah diubah oleh aplikasi atau komputer lain: {list} dan {more}. Timpa dengan versi Anda di sini, atau pertahankan keduanya dengan menyimpan salinan.
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	File-file ini di {name} telah diubah oleh aplikasi atau komputer lain: {list}. Timpa dengan versi Anda di sini, atau simpan keduanya dengan menyimpan salinan.
+	These rows are in the comments already	Baris ini sudah ada di komentar
 	These slides use their own setting: {slides}	Slide ini menggunakan pengaturannya sendiri: {slides}
 	These tools can work on the open course while this app is running.	Alat-alat ini dapat bekerja pada kursus yang terbuka selama aplikasi ini berjalan.
 	Thick	Tebal
@@ -4599,11 +5119,13 @@
 	Third item	Item ketiga
 	This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.	SVG ini berisi teks, yang hanya digambar CourseCraft sebagai bentuk. Ubah teks menjadi garis luar (outline) di aplikasi gambar Anda.
 	This action has no settings.	Tindakan ini tidak memiliki pengaturan.
+	This browser couldn't autosave: {error}. Save to download a copy.	Browser ini tidak dapat menyimpan otomatis: {error}. Simpan untuk mengunduh salinan.
 	This build can't find its own location, so see docs/cli.md to connect.	Build ini tidak menemukan lokasinya sendiri, jadi lihat docs/cli.md untuk menghubungkannya.
 	This build doesn't include the player. Run cargo xtask build-player and rebuild.	Build ini tidak menyertakan player. Jalankan cargo xtask build-player lalu build ulang.
 	This build has no translations yet, so the interface is in English.	Build ini belum memiliki terjemahan, sehingga antarmuka menggunakan bahasa Inggris.
 	This built-in style already has its default look	Gaya bawaan ini sudah dalam tampilan awalnya
 	This clip already has as many split points as allowed	Klip ini sudah memiliki jumlah titik belah maksimum
+	This clip already has captions in that language.	Klip ini sudah memiliki subtitel dalam bahasa itu.
 	This clip changed since the editor opened. Your edits are kept here; close the editor and reopen it to save them.	Klip ini berubah sejak editor dibuka. Editan Anda tetap tersimpan di sini; tutup editor lalu buka kembali untuk menyimpannya.
 	This clip has removed parts. Applying edits makes those cuts permanent in the new file; the result matches what the timeline showed.	Klip ini memiliki bagian yang dihapus. Menerapkan editan akan membuat potongan tersebut permanen di file baru; hasilnya sama seperti yang tampil di timeline.
 	This comment is on a deleted slide	Komentar ini ada pada slide yang sudah dihapus
@@ -4613,8 +5135,12 @@
 	This course has no masters	Kursus ini belum memiliki master
 	This course has no text to translate	Kursus ini tidak memiliki teks untuk diterjemahkan
 	This course has no text to translate.	Kursus ini tidak memiliki teks untuk diterjemahkan.
+	This course has no triggers yet.	Kursus ini belum memiliki trigger.
+	This course has no true/false variable.	Kursus ini tidak memiliki variabel benar/salah.
 	This course has {n} problem to fix before publishing.	Kursus ini memiliki {n} masalah yang harus diperbaiki sebelum diterbitkan.
 	This course has {n} problems to fix before publishing.	Kursus ini memiliki {n} masalah yang harus diperbaiki sebelum diterbitkan.
+	This course is too large to autosave in the browser. Save to download a copy.	Kursus ini terlalu besar untuk disimpan otomatis di browser. Simpan untuk mengunduh salinan.
+	This deletes every unsaved course kept in this browser, also those of other open tabs. Another open tab stores its course again only after its next change. This can't be undone.	Ini menghapus semua kursus belum tersimpan yang disimpan di browser ini, termasuk milik tab lain yang terbuka. Tab lain baru menyimpan kursusnya lagi setelah perubahan berikutnya. Tindakan ini tidak dapat diurungkan.
 	This design has no place for some of the content	Desain ini tidak memiliki tempat untuk sebagian konten
 	This effect can't come from this side	Efek ini tidak dapat datang dari sisi ini
 	This effect happens at once, so it has no duration	Efek ini terjadi seketika, jadi tidak memiliki durasi
@@ -4645,6 +5171,7 @@
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Proyek ini berupa folder, jadi git berfungsi sebagai riwayatnya. CourseCraft tidak menyimpan versi proyek ini. Gunakan git untuk melihat atau memulihkan kondisi sebelumnya.
 	This question is not graded	Pertanyaan ini tidak dinilai
 	This question is not scored	Pertanyaan ini tidak diberi skor
+	This quiz sends its score to the LMS	Kuis ini mengirim skornya ke LMS
 	This scene	Scene ini
 	This section is not available here yet	Bagian ini belum tersedia di sini
 	This sends images and nearby slide text to the AI endpoint.	Ini akan mengirim gambar dan teks slide di sekitarnya ke endpoint AI.
@@ -4670,6 +5197,7 @@
 	This slide has no text entry to use.	Slide ini tidak memiliki isian teks untuk digunakan.
 	This slide has no text to generate a question from.	Slide ini tidak memiliki teks untuk dibuatkan pertanyaan.
 	This slide is already the start slide of its scene	Slide ini sudah menjadi slide awal scene-nya
+	This slide only	Hanya slide ini
 	This slide's master does not exist	Master untuk slide ini sudah tidak ada
 	This slot already uses its automatic colour	Slot ini sudah menggunakan warna otomatisnya
 	This slot requires a colour	Slot ini memerlukan warna
@@ -4682,7 +5210,10 @@
 	This timeline has no cue points	Timeline ini tidak memiliki cue point
 	This version of the app does not carry the pack's fonts, so its text shows in Inter.	Versi aplikasi ini tidak menyertakan font paket, sehingga teksnya tampil dalam Inter.
 	This video has no audio track.	Video ini tidak memiliki trek audio.
+	Those unsaved changes are no longer kept in this browser.	Perubahan yang belum disimpan itu sudah tidak tersimpan di browser ini.
+	Those unsaved changes are open in another tab, so they were left there.	Perubahan yang belum disimpan itu terbuka di tab lain, jadi dibiarkan di sana.
 	Thought bubble	Balon pikiran
+	Thousands separator (1,234.5)	Pemisah ribuan (1,234.5)
 	Three cards	Tiga kartu
 	Three cards that turn over when clicked.	Tiga kartu yang berbalik saat diklik.
 	Three choices show feedback.	Tiga pilihan menampilkan umpan balik.
@@ -4703,6 +5234,8 @@
 	Tick the objects that are answers, then mark the correct one.	Centang objek yang menjadi jawaban, lalu tandai jawaban yang benar.
 	Tile	Ubin
 	Time (ms)	Waktu (ms)
+	Time limit	Batas waktu
+	Timed by	Diatur menurut
 	Timeline	Timeline
 	Timeline ends	Timeline berakhir
 	Timeline reaches	Timeline mencapai
@@ -4739,6 +5272,7 @@
 	Tools	Alat
 	Top	Atas
 	Top Border	Batas Atas
+	Top bar with tabs	Bilah atas dengan tab
 	Top left	Kiri atas
 	Top left corner	Sudut kiri atas
 	Top right	Kanan atas
@@ -4767,14 +5301,17 @@
 	Transition to This Slide	Transisi ke Slide Ini
 	Transitions	Transisi
 	Translate	Terjemahkan
+	Translate text	Terjemahkan teks
 	Translate to	Terjemahkan ke
 	Translate with AI	Terjemahkan dengan AI
 	Translate with AI…	Terjemahkan dengan AI…
 	Translation	Terjemahan
 	Translation (XLIFF)…	Terjemahan (XLIFF)…
+	Translation CSV (*.csv)	CSV terjemahan (*.csv)
 	Translation file saved	File terjemahan disimpan
+	Translation files (*.xlf, *.xliff, *.csv)	File terjemahan (*.xlf, *.xliff, *.csv)
 	Translation import report	Laporan impor terjemahan
-	Translation is not valid UTF-8: {error}	Terjemahan bukan UTF-8 yang valid: {error}
+	Translations inside the course, for learners to choose from.	Terjemahan di dalam kursus, untuk dipilih peserta.
 	Transparency	Transparansi
 	Trapezoid	Trapesium
 	Triangle	Segitiga
@@ -4790,6 +5327,7 @@
 	Trigger {n}	Trigger {n}
 	Triggers	Trigger
 	Triggers can't be pasted as text	Trigger tidak dapat ditempel sebagai teks
+	Triggers of the component were changed or deleted in this copy	Trigger komponen diubah atau dihapus di salinan ini
 	Triggers of the template “{name}” that reach outside its slide	Trigger dari templat “{name}” yang menjangkau keluar slide-nya
 	Triggers on this object ({n})	Trigger pada objek ini ({n})
 	Triggers on “{name}”	Trigger pada “{name}”
@@ -4817,8 +5355,10 @@
 	Try Again layer	Layer Coba Lagi
 	Try again	Coba lagi
 	Turn	Putaran
+	Turn off	Matikan
 	Turn on	Aktifkan
 	Turn on Docked Panels first	Aktifkan Panel Tertambat terlebih dahulu
+	Turn on Phone layout in the Player window first	Aktifkan dulu Tata letak ponsel di jendela Player
 	Turn on Show the player bar first	Aktifkan Tampilkan bilah player terlebih dahulu
 	Turn on Slide menu first	Aktifkan Menu slide terlebih dahulu
 	Turn the player bar on to use this	Aktifkan bilah player untuk menggunakan ini
@@ -4827,12 +5367,14 @@
 	Turquoise	Pirus
 	Two cards	Dua kartu
 	Two columns	Dua kolom
+	Two decimals (3.50)	Dua desimal (3.50)
 	Two or more items use {target}, but only one item can stay on a target. Turn off One per target or give each item its own target.	Dua item atau lebih menggunakan {target}, tetapi hanya satu item yang bisa berada di satu target. Matikan Satu per target atau beri target tersendiri untuk tiap item.
 	Two quick beats, for a call to action	Dua detak cepat, untuk menarik perhatian
 	Two-option statement evaluated as true or false.	Pernyataan dua pilihan yang dinilai benar atau salah.
 	Type	Tipe
 	Type %Name% in master text, such as %Slide.Reference% in a footer; each slide shows its own value.	Ketik %Name% di teks master, seperti %Slide.Reference% di footer; setiap slide menampilkan nilainya sendiri.
 	Type a message first	Ketik pesan terlebih dahulu
+	Type a name first	Ketik nama terlebih dahulu
 	Type a name for the group	Ketik nama untuk grup
 	Type a number of seconds in each field	Ketik jumlah detik di setiap kolom
 	Type a replacement	Ketik pengganti
@@ -4840,6 +5382,7 @@
 	Type at most 50 accepted answers.	Ketik maksimal 50 jawaban yang diterima.
 	Type cover	Sampul tipografi
 	Type here	Ketik di sini
+	Type or paste the chart's names and numbers in Properties.	Ketik atau tempel nama dan angka bagan di Properti.
 	Type some text first.	Ketik teks terlebih dahulu.
 	Type the words to speak	Ketik kata-kata yang ingin diucapkan
 	Type the words to speak first	Ketik kata-kata yang ingin diucapkan terlebih dahulu
@@ -4878,6 +5421,7 @@
 	Unlock the object first	Buka kunci objek terlebih dahulu
 	Unlock the object to delete it	Buka kunci objek untuk menghapusnya
 	Unreachable: nothing leads to this slide	Tidak dapat dijangkau: tidak ada yang mengarah ke slide ini
+	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	Kursus yang belum disimpan tersimpan di browser ini, di komputer ini, sampai Anda menyimpannya atau menghapusnya di sini.
 	Until end of slide	Sampai akhir slide
 	Until slide end	Sampai akhir slide
 	Untitled slide	Slide tanpa judul
@@ -4909,6 +5453,7 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	Unggah folder ini ke server web mana pun. Hasil tidak dilaporkan ke LMS.
 	Upload this zip to your LMS as a new course.	Unggah file zip ini ke LMS Anda sebagai kursus baru.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	Unggah zip ini ke LMS Anda, atau hosting sendiri dan jalankan dengan detail LRS Anda.
+	Upright bars, to compare amounts.	Batang tegak, untuk membandingkan jumlah.
 	Use	Gunakan
 	Use #RRGGBB	Gunakan #RRGGBB
 	Use CPU for speech models	Gunakan CPU untuk model suara
@@ -4937,11 +5482,13 @@
 	Use the light editor appearance.	Gunakan tampilan editor terang.
 	Use the outlined style for the selected icon.	Gunakan gaya garis luar untuk ikon yang dipilih.
 	Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them.	Gunakan tab pita di atas: Sisipkan untuk menambah teks, bentuk, media, tombol, dan pertanyaan, serta Beranda untuk menatanya.
+	Use the theme's font	Gunakan font tema
 	Use the title on the slide	Gunakan judul yang ada di slide
 	Use theme	Gunakan tema
 	Use theme accent	Gunakan aksen tema
 	Use theme background	Gunakan latar belakang tema
 	Use these captions	Gunakan subtitel ini
+	Use usual corners	Gunakan sudut biasa
 	Used as your name on replies in the Comments panel.	Digunakan sebagai nama Anda pada balasan di panel Komentar.
 	Used by	Dipakai oleh
 	Used by screen readers. For example en, fr or pt-BR.	Digunakan oleh pembaca layar. Misalnya en, fr, atau pt-BR.
@@ -4952,6 +5499,7 @@
 	User clicks outside of	Pengguna mengklik di luar
 	User double-clicks	Pengguna mengklik ganda
 	User hovers over	Pengguna mengarahkan kursor ke
+	User right-clicks	Pengguna mengklik kanan
 	User selects a choice	Pengguna memilih pilihan
 	User stops hovering	Pengguna menjauhkan kursor
 	User submits	Pengguna mengirim
@@ -4960,6 +5508,7 @@
 	VAlign	Rata V
 	VP9 (WebM)	VP9 (WebM)
 	Value	Nilai
+	Value of category {category}, series {series}	Nilai kategori {category}, seri {series}
 	Variable	Variabel
 	Variable changes	Variabel berubah
 	Variable name cannot be empty	Nama variabel tidak boleh kosong
@@ -5063,13 +5612,17 @@
 	Welcome screen	Layar selamat datang
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	Data yang dikirim CourseCraft ke LMS saat peserta selesai. Sesuaikan dengan yang diharapkan LMS Anda.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	Yang didengar pengguna pembaca layar untuk area ini. Beri label juga pada beberapa area salah.
+	What changes in a cartridge	Yang berubah dalam cartridge
 	What happened?	Apa yang terjadi?
 	What should the summary cover?	Apa yang harus dicakup ringkasan ini?
 	What should this text say?	Apa yang harus disampaikan teks ini?
+	What the last import left out or changed.	Yang tidak disertakan atau diubah oleh impor terakhir.
+	What was changed in the Audio Editor, such as the volume of a part, goes.	Perubahan di Editor Audio, seperti volume suatu bagian, akan hilang.
 	What will be graded	Yang akan dinilai
 	What will happen	Yang akan terjadi
 	Wheel	Roda
 	When	Saat
+	When a learner comes back	Saat peserta kembali
 	When a variable is true	Saat variabel bernilai benar
 	When clicked or triggered	Saat diklik atau dipicu
 	When its timeline ends	Saat timeline-nya berakhir
@@ -5078,7 +5631,9 @@
 	When shown again	Saat ditampilkan lagi
 	When started again	Saat dimulai lagi
 	When the course counts as complete is set where you publish it.	Kapan kursus dianggap selesai diatur di halaman penerbitan.
+	When the preview opens	Saat pratinjau dibuka
 	When the timeline ends	Saat timeline berakhir
+	When the videos have played	Saat video selesai diputar
 	When {event}	Saat {event}
 	When {event}.	Saat {event}.
 	Where the course goes when this feedback has finished	Tujuan kursus setelah umpan balik ini selesai
@@ -5092,8 +5647,12 @@
 	Whisper models need the word-timing helper (wav2vec2). Download it in Preferences › Transcription to use them.	Model Whisper memerlukan modul waktu kata (wav2vec2). Unduh di Preferensi › Transkripsi untuk menggunakannya.
 	White	Putih
 	White border	Batas putih
+	Who can open this slide from the menu	Siapa yang dapat membuka slide ini dari menu
 	Whole course	Seluruh kursus
+	Whole number (3)	Bilangan bulat (3)
+	Whole seconds left in the quiz (0 without a time limit).	Sisa detik penuh dalam kuis (0 jika tanpa batas waktu).
 	Whole seconds left on this slide's timer	Sisa detik penuh pada timer slide ini
+	Whole slide	Seluruh slide
 	Whole table: click an edge to add or remove it	Seluruh tabel: klik tepi untuk menambah atau menghapusnya
 	Whole word	Kata utuh
 	Why?	Mengapa?
@@ -5104,11 +5663,14 @@
 	Width must be 100 to 7680 px and height 100 to 4320 px.	Lebar harus antara 100 sampai 7680 px dan tinggi 100 sampai 4320 px.
 	Will be sent in {count} parts.	Akan dikirim dalam {count} bagian.
 	Window layout	Tata letak jendela
+	Window size	Ukuran jendela
 	Wipe	Usap
 	Wipe in	Usap masuk
 	Wipe out	Usap keluar
 	With Test course results	Dengan hasil Uji kursus
 	Without Test course results	Tanpa hasil Uji kursus
+	Without a menu panel, the button goes on the player bar	Tanpa panel menu, tombol ditempatkan di bilah player
+	Without one, the colour Around the slide shows (Colours).	Tanpa gambar, warna Di sekitar slide yang tampil (Warna).
 	Won't fix	Tidak diperbaiki
 	Word	Kata
 	Word (.docx)	Word (.docx)
@@ -5123,6 +5685,7 @@
 	Working…	Memproses…
 	Workplace Safety Basics	Dasar Keselamatan Kerja
 	Works in almost every LMS. Choose this if you're not sure.	Berfungsi di hampir semua LMS. Pilih ini jika Anda tidak yakin.
+	Works offline	Bekerja luring
 	Workspace	Ruang kerja
 	Worth checking	Perlu diperiksa
 	Worth {n} points	Bernilai {n} poin
@@ -5142,7 +5705,6 @@
 	X / Y	X / Y
 	XLIFF	XLIFF
 	XLIFF Translation (*.xlf)	Terjemahan XLIFF (*.xlf)
-	XLIFF Translation (*.xlf, *.xliff)	Terjemahan XLIFF (*.xlf, *.xliff)
 	Y	Y
 	Y 	Y 
 	Yellow	Kuning
@@ -5151,6 +5713,7 @@
 	You	Anda
 	You already have a pack named “{name}”	Anda sudah memiliki paket bernama “{name}”
 	You can't edit while the file saves.	Anda tidak dapat mengedit saat file sedang disimpan.
+	You clicked Menu.	Anda mengklik Menu.
 	You clicked Next.	Anda mengklik Berikutnya.
 	You clicked Previous.	Anda mengklik Sebelumnya.
 	You clicked Submit.	Anda mengklik Kirim.
@@ -5166,14 +5729,19 @@
 	You pressed {key}.	Anda menekan {key}.
 	You pressed {key}: the focused control handled the key.	Anda menekan {key}: kontrol yang difokuskan menangani tombol tersebut.
 	You pressed {key}: {name} handled the key.	Anda menekan {key}: {name} menangani tombol tersebut.
+	You right-clicked {name}	Anda mengklik kanan {name}
+	You right-clicked {name}.	Anda mengklik kanan {name}.
 	You stopped hovering over {name}	Anda menjauhkan kursor dari {name}
 	You stopped hovering over {name}.	Anda menjauhkan kursor dari {name}.
 	You swiped to Next.	Anda menggeser ke Berikutnya.
 	You swiped to Previous.	Anda menggeser ke Sebelumnya.
 	Your changes will be lost if you don't save them.	Perubahan Anda akan hilang jika tidak disimpan.
 	Your name	Nama Anda
+	Your own buttons	Tombol Anda sendiri
+	Your own menu	Menu Anda sendiri
 	Your slides live here. Right-click a slide for more options.	Slide Anda ada di sini. Klik kanan pada slide untuk opsi lainnya.
 	Your templates	Templat Anda
+	Your {count} player buttons were replaced	{count} tombol player Anda telah diganti
 	Zip archive (*.zip)	Arsip Zip (*.zip)
 	Zoom	Zoom
 	Zoom 100%	Zoom 100%
@@ -5203,6 +5771,7 @@
 	any()	salah satu()
 	at most	maksimal
 	background audio	audio latar
+	basic:	basic:
 	belongs on	cocok dengan
 	built in	bawaan
 	builtin:	builtin:
@@ -5229,6 +5798,8 @@
 	effect `{id}` does not allow this `{field}`	efek `{id}` tidak mengizinkan `{field}` ini
 	effect `{id}` takes no `{field}`	efek `{id}` tidak menerima `{field}`
 	end	akhir
+	ends with	diakhiri dengan
+	ends with (ignore case)	diakhiri dengan (abaikan huruf besar-kecil)
 	equals (ignore case)	sama dengan (abaikan huruf besar/kecil)
 	exceeds limit	melebihi batas
 	f-{launch_seq}	f-{launch_seq}
@@ -5238,6 +5809,9 @@
 	from the table style	dari gaya tabel
 	from the table's inner border	dari batas dalam tabel
 	from the table's outer border	dari batas luar tabel
+	give or take	kurang lebih
+	has been visited	sudah dikunjungi
+	has not been visited	belum dikunjungi
 	hidden	tersembunyi
 	hover	hover
 	https://lrs.example.com/xapi/	https://lrs.example.com/xapi/
@@ -5247,15 +5821,20 @@
 	in progress	sedang berlangsung
 	in use	sedang dipakai
 	is	adalah
+	is empty	kosong
 	is not	bukan
 	it uses a slide master of its own	memakai slide master miliknya sendiri
 	large text	teks besar
 	last visited slide	slide terakhir dikunjungi
+	layer {layer} is hidden	layer {layer} disembunyikan
+	layer {layer} is shown	layer {layer} ditampilkan
 	layout:{slug}	layout:{slug}
 	master:	master:
 	master:{layout_id}	master:{layout_id}
 	master:{master_id}	master:{master_id}
 	media ends on {media}	media {media} selesai diputar
+	media pauses on {media}	media dijeda pada {media}
+	media starts on {media}	media dimulai pada {media}
 	mm:ss	mm:ss
 	motion path {n}	jalur gerak {n}
 	narration-{counter}.{extension}	narration-{counter}.{extension}
@@ -5293,6 +5872,8 @@
 	solid	utuh
 	special:certificate	special:certificate
 	special:results	special:results
+	starts with	diawali dengan
+	starts with (ignore case)	diawali dengan (abaikan huruf besar-kecil)
 	state_card_rename_{state_name}	state_card_rename_{state_name}
 	state_tab_fill_{active_name}	state_tab_fill_{active_name}
 	state_tab_text_{active_name}	state_tab_text_{active_name}
@@ -5301,15 +5882,23 @@
 	text box	kotak teks
 	text boxes	kotak teks
 	text is hard to read on the background	teks sulit dibaca di atas latar belakang
+	the dictionary stopped responding	kamus berhenti merespons
+	the focus arrives on {object}	fokus tiba di {object}
+	the focus leaves {object}	fokus meninggalkan {object}
 	the following	berikut ini
+	the learner leaves the slide	peserta meninggalkan slide
+	the learner presses {button} in the player	peserta menekan {button} di player
+	the learner presses {button} in the player (in place of what the button does)	peserta menekan {button} di player (menggantikan fungsi tombol)
 	the pack has no design with the same name or places	paket tidak memiliki desain dengan nama atau tempat yang sama
 	the user clicks outside of {object}	pengguna mengklik di luar {object}
 	the user clicks {object}	pengguna mengklik {object}
 	the user double-clicks {object}	pengguna mengklik ganda {object}
 	the user hovers over {object}	pengguna mengarahkan kursor ke {object}
 	the user hovers over {object} (restore when the mouse leaves)	pengguna mengarahkan kursor ke {object} (pulihkan saat kursor menjauh)
+	the user lets go of {object}	pengguna melepas {object}
 	the user presses key '{key}'	pengguna menekan tombol '{key}'
 	the user presses key '{key}' on {object}	pengguna menekan tombol '{key}' pada {object}
+	the user right-clicks {object}	pengguna mengklik kanan {object}
 	the user selects a choice	pengguna memilih salah satu pilihan
 	the user selects the choice "{choice}"	pengguna memilih "{choice}"
 	the user stops hovering over {object}	pengguna menjauhkan kursor dari {object}
@@ -5325,6 +5914,7 @@
 	timeline starts on layer {layer}	timeline layer {layer} dimulai
 	timeline target	target timeline
 	timer {timer} ends	timer {timer} berakhir
+	to	hingga
 	true	benar
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	dikunjungi
@@ -5332,10 +5922,12 @@
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
 	x²	x²
+	{BASIC}{slug}	{BASIC}{slug}
 	{action} when {when}	{action} saat {when}
 	{action} when {when} if {condition}	{action} saat {when}, jika {condition}
 	{action}: {name}	{action}: {name}
 	{audit_errors} accessibility findings. You can still publish.	{audit_errors} temuan aksesibilitas. Anda tetap dapat menerbitkan.
+	{bank}: {title}	{bank}: {title}
 	{base} ({formatted})	{base} ({formatted})
 	{base}-item	{base}-item
 	{base}-{n}	{base}-{n}
@@ -5351,6 +5943,7 @@
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{done} dari {total}
 	{done} of {total} MB	{done} dari {total} MB
+	{done} of {total} texts translated	{done} dari {total} teks diterjemahkan
 	{edge}: none	{edge}: tidak ada
 	{edge}: {width} px {color}, {dash}	{edge}: {width} px {color}, {dash}
 	{element} — {message}	{element} — {message}
@@ -5401,6 +5994,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} di {slides}
 	{mb} MB	{mb} MB
+	{media} reaches {ms}ms	{media} mencapai {ms}ms
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (grup tombol)
@@ -5422,15 +6016,20 @@
 	{name} was changed by another app or computer. Overwrite it with what you have here, or keep both by saving a copy.	{name} telah diubah oleh aplikasi atau komputer lain. Timpa dengan versi Anda di sini, atau simpan keduanya dengan menyimpan salinan.
 	{name} · {category}	{name} · {category}
 	{name} — bullet {number}	{name} — poin {number}
+	{name}*	{name}*
 	{name}: correct	{name}: benar
 	{name}: wrong	{name}: salah
 	{name}\n{help_line}	{name}\n{help_line}
 	{name}\n{reason}	{name}\n{reason}
-	{name}{dirty_marker}	{name}{dirty_marker}
 	{number}.	{number}.
+	{number}. {title}	{number}. {title}
 	{n}	{n}
+	{n} character	{n} karakter
+	{n} characters	{n} karakter
 	{n} clipped ({n} objects will extend past an edge)	{n} terpotong ({n} objek akan melewati tepi)
 	{n} comments. Activate to cycle through them.	{n} komentar. Aktifkan untuk berpindah antarkomentar.
+	{n} connector end no longer follows its object, which is on another layer.	{n} ujung konektor tidak lagi mengikuti objeknya, yang berada di layer lain.
+	{n} connector ends no longer follow their objects, which are on another layer.	{n} ujung konektor tidak lagi mengikuti objeknya, yang berada di layer lain.
 	{n} design is added.	{n} desain ditambahkan.
 	{n} design is updated.	{n} desain diperbarui.
 	{n} design nothing uses is removed.	{n} desain yang tidak dipakai dihapus.
@@ -5449,6 +6048,7 @@
 	{n} media file the look does not use	{n} file media yang tidak dipakai tampilan ini
 	{n} media files the look does not use	{n} file media yang tidak dipakai tampilan ini
 	{n} min	{n} mnt
+	{n} narrations were made again.	{n} narasi dibuat ulang.
 	{n} need attention	{n} perlu perhatian
 	{n} object selected	{n} objek dipilih
 	{n} objects selected	{n} objek dipilih
@@ -5459,10 +6059,13 @@
 	{n} pictures, this design has room for {room}	{n} gambar, desain ini hanya memuat {room}
 	{n} px	{n} px
 	{n} question	{n} pertanyaan
+	{n} question more than asked for was left out.	{n} pertanyaan melebihi permintaan tidak disertakan.
 	{n} questions	{n} pertanyaan
+	{n} questions more than asked for were left out.	{n} pertanyaan melebihi permintaan tidak disertakan.
 	{n} s	{n} dtk
 	{n} scene	{n} scene
 	{n} scenes	{n} scene
+	{n} selected	{n} dipilih
 	{n} slide	{n} slide
 	{n} slide keeps its layout:	{n} slide mempertahankan tata letaknya:
 	{n} slide moves to a design of the pack.	{n} slide beralih ke desain dari paket ini.
@@ -5481,6 +6084,10 @@
 	{n} text boxes, this design has room for {room}	{n} kotak teks, desain ini hanya memuat {room}
 	{n} text changes colour so it stays readable.	{n} teks berubah warna agar tetap mudah dibaca.
 	{n} texts change colour so they stay readable.	{n} teks berubah warna agar tetap mudah dibaca.
+	{n} thing to check	{n} hal perlu diperiksa
+	{n} things to check	{n} hal perlu diperiksa
+	{n} trigger	{n} trigger
+	{n} triggers	{n} trigger
 	{n} triggers on this layer need attention	{n} trigger di layer ini perlu perhatian
 	{n} triggers on this slide need attention	{n} trigger di slide ini perlu perhatian
 	{n} triggers point at objects not on this slide	{n} trigger mengarah ke objek yang tidak ada di slide ini
@@ -5494,6 +6101,8 @@
 	{n}× slide	{n}× slide
 	{object} closes	{object} ditutup
 	{object} finishes moving along {path}	{object} selesai bergerak di sepanjang {path}
+	{object} has been visited	{object} sudah dikunjungi
+	{object} has not been visited	{object} belum dikunjungi
 	{object} is dropped on {target}	{object} dilepas di atas {target}
 	{object} is not {state}	state {object} bukan {state}
 	{object} is {state}	state {object} adalah {state}
@@ -5504,10 +6113,15 @@
 	{para_text}\n	{para_text}\n
 	{path} — {message}	{path} — {message}
 	{path}/	{path}/
+	{path}/layers/{i}	{path}/layers/{i}
+	{path}/triggers/{index}	{path}/triggers/{index}
 	{percent} %	{percent} %
 	{percent}%	{percent}%
+	{place} › Captions at {time}	{place} › Subtitel pada {time}
 	{place} › {label}	{place} › {label}
 	{place} › {layer} › {label}	{place} › {layer} › {label}
+	{place}\n{sentence}	{place}\n{sentence}
+	{points} points	{points} poin
 	{prefix} {command}	{prefix} {command}
 	{prefix}/{idx}	{prefix}/{idx}
 	{prefix}{n}	{prefix}{n}
@@ -5523,11 +6137,14 @@
 	{size} MB	{size} MB
 	{slide_path}/layers/{lyi}/triggers	{slide_path}/layers/{lyi}/triggers
 	{slide_path}/triggers	{slide_path}/triggers
+	{slide} › {layer}	{slide} › {layer}
 	{start} – {end} (drag to move the whole group)	{start} – {end} (seret untuk memindahkan seluruh grup)
 	{step} of 3	{step} dari 3
+	{summary}. {line}	{summary}. {line}
 	{s}	{s}
 	{tag} · {n} used	{tag} · {n} dipakai
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} berada di dalam grup interaktif, sehingga item yang dilepas di atasnya tidak pernah dihitung. Buka grupnya atau matikan interaktivitas grup.
+	{text} on {background}	{text} pada {background}
 	{timeline} reaches {cue}	{timeline} mencapai {cue}
 	{timeline} reaches {ms}ms	{timeline} mencapai {ms} ms
 	{title} ({id})	{title} ({id})
@@ -5545,8 +6162,13 @@
 	{variable} contains (ignore case) {value}	{variable} berisi {value} (abaikan huruf besar/kecil)
 	{variable} contains {value}	{variable} berisi {value}
 	{variable} does not equal {value}	{variable} tidak sama dengan {value}
+	{variable} ends with (ignore case) {value}	{variable} diakhiri dengan (abaikan huruf besar-kecil) {value}
+	{variable} ends with {value}	{variable} diakhiri dengan {value}
 	{variable} equals (ignore case) {value}	{variable} sama dengan {value} (abaikan huruf besar/kecil)
 	{variable} equals {value}	{variable} sama dengan {value}
+	{variable} is empty	{variable} kosong
+	{variable} starts with (ignore case) {value}	{variable} diawali dengan (abaikan huruf besar-kecil) {value}
+	{variable} starts with {value}	{variable} diawali dengan {value}
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; durasi klip tidak diketahui
 	{what}; clip length {length}	{what}; durasi klip {length}
@@ -5555,11 +6177,13 @@
 	{w} px	{w} px
 	{zoom_pct}%	{zoom_pct}%
 	{{{t}}}	{{{t}}}
+	“{name}” has unsaved changes from {time}, kept in this browser.	“{name}” memiliki perubahan yang belum disimpan dari {time}, tersimpan di browser ini.
 	“{name}” was {from_w}×{from_h} px, more than CourseCraft shows; scaled it to {to_w}×{to_h} px	“{name}” berukuran {from_w}×{from_h} px, lebih besar dari yang ditampilkan CourseCraft; diskalakan ke {to_w}×{to_h} px
 	“{src}” has no file to save	“{src}” tidak memiliki file untuk disimpan
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Placeholder hilang: {tokens}
 @id	animation.effects	Daftar efek animasi
@@ -5573,6 +6197,10 @@
 @id	button.set_icon	Format ikon tombol
 @id	button.set_outline	Atur batas tombol
 @id	certificate.insert	Slide sertifikat
+@id	chart.paste	Tempel data bagan
+@id	chart.set_data	Atur data bagan
+@id	chart.set_options	Atur opsi bagan
+@id	chart.set_series	Atur seri bagan
 @id	comment.add	Tambah komentar
 @id	comment.delete	Hapus komentar
 @id	comment.reply	Balas komentar
@@ -5580,6 +6208,12 @@
 @id	comment.update	Perbarui komentar
 @id	comments.export_csv	Ekspor komentar tinjauan
 @id	comments.import_csv	Impor komentar tinjauan
+@id	component.create	Buat komponen
+@id	component.delete	Hapus komponen
+@id	component.detach	Lepaskan dari komponen
+@id	component.insert	Sisipkan komponen
+@id	component.rename	Ganti nama komponen
+@id	component.reset	Sama seperti komponen
 @id	course.add_finish_button	Tambah tombol selesai
 @id	course.add_font	Tambah font
 @id	course.audit	Pemeriksaan aksesibilitas
@@ -5587,6 +6221,7 @@
 @id	course.export_player	Ekspor pengaturan player
 @id	course.export_xliff	Ekspor terjemahan
 @id	course.find	Temukan dan ganti
+@id	course.fix_contrast	Perbaiki warna yang sulit dibaca
 @id	course.import_outline	Slide dari kerangka
 @id	course.import_player	Impor pengaturan player
 @id	course.import_xliff	Impor terjemahan
@@ -5599,6 +6234,7 @@
 @id	course.set_default_shape	Atur bentuk bawaan
 @id	course.set_player	Pengaturan player
 @id	course.set_publish_settings	Pengaturan penerbitan
+@id	course.set_question_defaults	Bawaan untuk pertanyaan baru
 @id	course.set_quiz	Pengaturan kuis
 @id	course.set_slide_size	Ukuran slide
 @id	course.set_strings	Label teks player
@@ -5628,7 +6264,14 @@
 @id	icon.set	Format ikon
 @id	image.set_style	Atur gaya gambar
 @id	interaction.insert	Interaksi
+@id	language.add	Tambah bahasa
 @id	language.name	Bahasa Indonesia
+@id	language.remove	Hapus bahasa
+@id	language.remove_unused	Hapus terjemahan yang tidak terpakai
+@id	language.report	Bahasa
+@id	language.set_file	Atur file untuk bahasa
+@id	language.set_text	Terjemahkan teks
+@id	language.update	Ubah bahasa
 @id	layer.add	Layer baru
 @id	layer.delete	Hapus layer
 @id	layer.duplicate	Duplikat layer
@@ -5642,6 +6285,7 @@
 @id	master.delete	Hapus master
 @id	master.delete_unused	Hapus master tidak terpakai
 @id	master.duplicate_layout	Duplikat tata letak slide
+@id	master.set_text_levels	Atur teks menurut tingkat daftar
 @id	master.set_title_placeholder	Placeholder judul master
 @id	master.update	Perbarui master
 @id	media.apply_edits	Terapkan editan media
@@ -5653,6 +6297,15 @@
 @id	media.set_cut	Ubah bagian dihapus
 @id	media.set_trim	Atur trim
 @id	media.split	Belah di playhead
+@id	menu.add_missing	Tambahkan slide yang belum ada ke menu
+@id	menu.create	Buat menu Anda sendiri
+@id	menu.entry_add	Tambah entri menu
+@id	menu.entry_indent	Menjorokkan entri menu
+@id	menu.entry_move	Pindahkan entri menu
+@id	menu.entry_remove	Hapus entri menu
+@id	menu.entry_update	Edit entri menu
+@id	menu.remove	Hapus menu Anda
+@id	menu.set	Atur opsi menu
 @id	object.add	Sisipkan objek
 @id	object.add_emphasis	Tambah penekanan
 @id	object.add_motion_path	Tambah jalur gerak
@@ -5670,6 +6323,7 @@
 @id	object.hide_in_editor	Sembunyikan objek di editor
 @id	object.lock	Kunci objek
 @id	object.match_size	Samakan ukuran
+@id	object.move_to_layer	Pindahkan ke layer
 @id	object.paste	Tempel
 @id	object.patch_state	Edit state
 @id	object.regroup	Grupkan ulang
@@ -5681,6 +6335,7 @@
 @id	object.replace_with_picture	Ganti dengan gambar
 @id	object.set_animation	Atur animasi
 @id	object.set_autofit	Atur paskan otomatis
+@id	object.set_backdrop	Atur mode campuran dan latar buram
 @id	object.set_button_set	Atur grup pilihan
 @id	object.set_captions	Atur subtitel
 @id	object.set_crop	Pangkas gambar
@@ -5716,6 +6371,23 @@
 @id	object.update	Properti objek
 @id	object.update_motion_path	Perbarui jalur gerak
 @id	object.update_state	Perbarui state
+@id	panel.Ai	AI
+@id	panel.Canvas	Kanvas
+@id	panel.Comments	Komentar
+@id	panel.GridGuides	Kisi dan Garis Bantu
+@id	panel.Layers	Layer Slide
+@id	panel.Notes	Catatan
+@id	panel.Properties	Properti
+@id	panel.Question	Pertanyaan
+@id	panel.Slides	Slide
+@id	panel.States	State
+@id	panel.Timeline	Timeline
+@id	panel.Triggers	Trigger
+@id	panel.Variables	Variabel
+@id	player.button_add	Tambah tombol player
+@id	player.button_move	Pindahkan tombol player
+@id	player.button_remove	Hapus tombol player
+@id	player.button_update	Edit tombol player
 @id	question.add_accepted	Tambah jawaban diterima
 @id	question.add_drag_item	Tambah item seret
 @id	question.add_feedback_layers	Tambah layer umpan balik
@@ -5750,6 +6422,7 @@
 @id	question.set_hotspot_image	Atur gambar hotspot
 @id	question.set_kind	Atur jenis pertanyaan
 @id	question.set_markers	Atur penanda hotspot
+@id	question.set_options	Atur opsi pertanyaan
 @id	question.set_prompt_frame	Letakkan teks pertanyaan
 @id	question.set_word_bank_reuse	Atur pemakaian ulang bank kata
 @id	question.set_word_bank_text	Atur kalimat bank kata
@@ -5760,6 +6433,9 @@
 @id	question.update_region	Perbarui area hotspot
 @id	question.update_word_bank_blank	Perbarui isian kosong bank kata
 @id	question.update_word_bank_distractor	Perbarui kata di bank kata
+@id	quiz.delete	Hapus kuis
+@id	quiz.insert	Kuis baru untuk slide hasil
+@id	quiz.update	Kuis pada slide hasil
 @id	resource.add	Tambah sumber daya
 @id	resource.move	Pindah sumber daya
 @id	resource.remove	Hapus sumber daya
@@ -5834,6 +6510,7 @@
 @id	transcript.to_webvtt	Subtitel narasi
 @id	trigger.add	Trigger baru
 @id	trigger.delete	Hapus trigger
+@id	trigger.edit_many	Edit trigger
 @id	trigger.move	Pindah trigger
 @id	trigger.update	Perbarui trigger
 @id	variable.add	Variabel baru
@@ -5841,6 +6518,7 @@
 @id	variable.delete	Hapus variabel
 @id	variable.duplicate	Duplikat variabel
 @id	variable.rename	Ganti nama variabel
+@id	variable.set_options	Atur opsi nilai awal variabel
 @id	variable.set_value	Atur nilai variabel
 @id	video.add_cue	Tambah cue point
 @id	video.add_question_cue	Tambah pertanyaan di cue
@@ -5926,6 +6604,7 @@
 @plural	+ {n} more warning|+ {n} more warnings	+ {n} peringatan lainnya
 @plural	Add its {n} slide template|Add its {n} slide templates	Tambahkan {n} templat slide-nya
 @plural	Applied {n} unit.|Applied {n} units.	{n} unit diterapkan.
+@plural	Changed the colour of {n} text.|Changed the colour of {n} texts.	Warna {n} teks diubah.
 @plural	Copied {n} object|Copied {n} objects	{n} objek disalin
 @plural	Copied {n} slide|Copied {n} slides	{n} slide disalin
 @plural	Cut {n} object|Cut {n} objects	{n} objek dipotong
@@ -5942,9 +6621,11 @@
 @plural	Pasted {slides} slides; skipped {n} trigger|Pasted {slides} slides; skipped {n} triggers	{slides} slide ditempel; {n} trigger dilewati
 @plural	Pasted, but {n} media file could not be copied from the other project|Pasted, but {n} media files could not be copied from the other project	Ditempel, tetapi {n} file media tidak dapat disalin dari proyek lain
 @plural	Pasted; skipped {n} trigger|Pasted; skipped {n} triggers	Ditempel; {n} trigger dilewati
+@plural	Pasted; {n} copy of a component became ordinary objects|Pasted; {n} copies of components became ordinary objects	Ditempel; {n} salinan komponen menjadi objek biasa
 @plural	Previewing this slide only|Previewing {n} slides only	Hanya mempratinjau {n} slide
 @plural	Replaced {n}.|Replaced {n}.	{n} diganti.
 @plural	Replay slide|Replay slides	Putar ulang slide
+@plural	Skipped {n} caption match cut by formatting or in a speaker's name.|Skipped {n} caption matches cut by formatting or in a speaker's name.	{n} hasil pencarian subtitel yang terpotong pemformatan atau berada di nama pembicara dilewati.
 @plural	Skipped {n} image that changed or no longer exists.|Skipped {n} images that changed or no longer exist.	{n} gambar dilewati karena telah berubah atau sudah tidak ada.
 @plural	Skipped {n} inside a variable reference.|Skipped {n} inside variable references.	{n} dilewati karena berada di dalam referensi variabel.
 @plural	Skipped {n} text that would be left empty, such as a glossary term or a title.|Skipped {n} texts that would be left empty, such as a glossary term or a title.	{n} teks dilewati karena akan menjadi kosong, seperti istilah glosarium atau judul.
@@ -5954,14 +6635,19 @@
 @plural	and {n} more|and {n} more	dan {n} lainnya
 @plural	{n} character|{n} characters	{n} karakter
 @plural	{n} clipped ({n} objects will extend past an edge)|{n} clipped ({n} objects will extend past an edge)	{n} terpotong ({n} objek akan melewati tepi)
+@plural	{n} connector end no longer follows its object, which is on another layer.|{n} connector ends no longer follow their objects, which are on another layer.	{n} ujung konektor tidak lagi mengikuti objeknya, yang berada di layer lain.
+@plural	{n} copy|{n} copies	{n} salinan
 @plural	{n} cue|{n} cues	{n} cue
 @plural	{n} design is added.|{n} designs are added.	{n} desain ditambahkan.
 @plural	{n} design is updated.|{n} designs are updated.	{n} desain diperbarui.
 @plural	{n} design nothing uses is removed.|{n} designs nothing uses are removed.	{n} desain yang tidak dipakai dihapus.
 @plural	{n} existing {kind} layer|{n} existing {kind} layers	{n} layer {kind} yang ada
 @plural	{n} file|{n} files	{n} file
+@plural	{n} has a background that cannot be measured: check it by eye.|{n} have a background that cannot be measured: check them by eye.	{n} memiliki latar yang tidak dapat diukur: periksa secara visual.
 @plural	{n} image has no file yet.|{n} images have no file yet.	{n} gambar belum memiliki file.
 @plural	{n} image|{n} images	{n} gambar
+@plural	{n} is still hard to read.|{n} are still hard to read.	{n} masih sulit dibaca.
+@plural	{n} kept its colour, because the new one is hard to read in another state or on another slide.|{n} kept their colour, because the new one is hard to read in another state or on another slide.	{n} mempertahankan warnanya, karena warna baru sulit dibaca pada state lain atau slide lain.
 @plural	{n} match|{n} matches	{n} hasil
 @plural	{n} media file the look does not use|{n} media files the look does not use	{n} file media yang tidak dipakai tampilan ini
 @plural	{n} more|{n} more	{n} lainnya
@@ -5971,8 +6657,11 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} dari {total} slide yang dipilih tidak muat: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} di luar ({n} objek akan berada di luar slide)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} gambar, desain ini hanya memuat {room}
+@plural	{n} place|{n} places	{n} tempat
+@plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	{n} pertanyaan melebihi permintaan tidak disertakan.
 @plural	{n} question|{n} questions	{n} pertanyaan
 @plural	{n} scene|{n} scenes	{n} scene
+@plural	{n} selected|{n} selected	{n} dipilih
 @plural	{n} slide keeps its layout:|{n} slides keep their layout:	{n} slide mempertahankan tata letaknya:
 @plural	{n} slide moves to a design of the pack.|{n} slides move to a design of the pack.	{n} slide beralih ke desain dari paket ini.
 @plural	{n} slide template is added.|{n} slide templates are added.	{n} templat slide ditambahkan.
@@ -5985,6 +6674,7 @@
 @plural	{n} trigger|{n} triggers	{n} trigger
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} video, desain ini hanya memuat {room}
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} peringatan. Anda tetap dapat menerbitkan.
+@plural	{status}; {n} copy of a component became ordinary objects|{status}; {n} copies of components became ordinary objects	{status}; {n} salinan komponen menjadi objek biasa
 colour	Black	Hitam
 colour	Blue	Biru
 colour	Green	Hijau
@@ -6027,9 +6717,10 @@ sentence separator	 	 ·
 spacing	Normal	Normal
 theme	Light	Terang
 timeline	Cue	Cue
+timeline target	its end	akhirnya
 timeline target	slide timeline	timeline slide
 timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6017
+# end-of-catalog 6712

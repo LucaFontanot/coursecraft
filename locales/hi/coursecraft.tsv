@@ -11,8 +11,8 @@
 # computing vocabulary. No other product's localisation, string table or translated UI was
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
-
 	 and 	 और 
+	 min	 मिनट
 	 ms	 ms
 	 or 	 या 
 	 pt	 pt
@@ -29,6 +29,7 @@
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	%name% जैसे रेफ़रेंस वैसे के वैसे पढ़े जाते हैं, क्योंकि ऑडियो एक ही बार बनता है।
 	%{name}%	%{name}%
+	%{name}:{format}%	%{name}:{format}%
 	'normal' is a built-in state name	'normal' पहले से मिले स्टेट का नाम है
 	(A) (B) (C)	(A) (B) (C)
 	(I) (II) (III)	(I) (II) (III)
@@ -115,6 +116,7 @@
 	75%	75%
 	8-point star	8-कोने वाला तारा
 	9:16 Portrait (1080 × 1920)	9:16 पोर्ट्रेट (1080 × 1920)
+	A %reference% in text shows nothing while the value is 0	वैल्यू 0 होने पर टेक्स्ट में %reference% कुछ नहीं दिखाता
 	A PNG or SVG picture, drawn at most 64×64 over the slide. Over a clickable object the hand cursor still shows, unless this slide's cursor is Hidden.	एक PNG या SVG पिक्चर, जो स्लाइड के ऊपर ज़्यादा से ज़्यादा 64×64 साइज़ में दिखती है। क्लिक होने वाले ऑब्जेक्ट पर फिर भी हाथ वाला कर्सर दिखता है, जब तक इस स्लाइड का कर्सर छिपा हुआ न हो।
 	A SCORM import is already running.	एक SCORM इम्पोर्ट पहले से चल रहा है।
 	A balanced Whisper size; rough word times that the helper then sharpens.	संतुलित साइज़ का Whisper; अनुमानित शब्द टाइमिंग देता है जिसे हेल्पर और सटीक बनाता है।
@@ -124,7 +126,16 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	शांत कॉर्पोरेट लुक: गहरा नीला-हरा रंग, पतला साइड बार और साफ़-सुथरे पैनल।
 	A calm look for long courses. 	लंबे कोर्स के लिए शांत लुक। 
 	A calm look for short courses.	छोटे कोर्स के लिए एक शांत लुक।
+	A caption file with this name is already beside the video. Exporting replaces it.	इस नाम की कैप्शन फ़ाइल वीडियो के साथ पहले से मौजूद है। एक्सपोर्ट करने पर वह बदल जाएगी।
+	A chart can have at most 100 categories	किसी चार्ट में ज़्यादा से ज़्यादा 100 श्रेणियाँ हो सकती हैं
+	A chart can have at most 12 series	किसी चार्ट में ज़्यादा से ज़्यादा 12 सीरीज़ हो सकती हैं
+	A chart draws no glow.	चार्ट पर ग्लो नहीं बनता।
+	A chart draws no shadow or glow	चार्ट पर शैडो या ग्लो नहीं बनता
+	A chart draws no shadow.	चार्ट पर शैडो नहीं बनती।
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	वीडियो पर क्लिक ट्रिगर लगाने से क्लिक से पॉज़ होना बंद हो जाता है। उसे रखने के लिए मीडिया चलाएँ/पॉज़ करें इस्तेमाल करें।
+	A colour, gradient or picture over the background and under every object	बैकग्राउंड के ऊपर और हर ऑब्जेक्ट के नीचे एक रंग, ग्रेडिएंट या पिक्चर
+	A component cannot be placed in itself	कंपोनेंट को उसी के अंदर नहीं रखा जा सकता
+	A component has no slide settings. Select an object to change it in every copy.	कंपोनेंट की कोई स्लाइड सेटिंग नहीं होती। कोई ऑब्जेक्ट चुनकर उसे हर कॉपी में बदलें।
 	A countdown that fires triggers.	उलटी गिनती, जो ट्रिगर चलाती है।
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 या 2004 के .zip पैकेज से कोर्स।
 	A course holds at most 50 styles	एक कोर्स में ज़्यादा से ज़्यादा 50 स्टाइल रह सकते हैं
@@ -133,6 +144,7 @@
 	A course needs at least one slide	कोर्स में कम से कम एक स्लाइड होनी चाहिए
 	A description of the image	इमेज के बारे में जानकारी
 	A design name used twice is saved as “{name}”	दो बार इस्तेमाल हुआ डिज़ाइन नाम “{name}” के रूप में सेव होता है
+	A dialog lost its title or description: choose another in the layer properties.	किसी डायलॉग का शीर्षक या विवरण हट गया है: लेयर की प्रॉपर्टीज़ में दूसरा चुनें।
 	A drag item cannot also be a drop target.	ड्रैग आइटम साथ में ड्रॉप टारगेट नहीं हो सकता।
 	A drag-and-drop question needs at least one item; choose a different object for it instead	ड्रैग एंड ड्रॉप सवाल में कम से कम एक आइटम चाहिए; इसके बदले कोई दूसरा ऑब्जेक्ट चुनें
 	A draw slide has no question of its own	ड्रॉ वाली स्लाइड का अपना कोई सवाल नहीं होता
@@ -146,6 +158,9 @@
 	A linked spotlight's holes follow its objects	लिंक किए गए स्पॉटलाइट के कटआउट उसके ऑब्जेक्ट के साथ चलते हैं
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	जब तक आप इसे अनलॉक न करें, लॉक किए गए ऑब्जेक्ट को खिसकाया, रीसाइज़, घुमाया, पलटा, टेक्स्ट एडिट या हटाया नहीं जा सकता।
 	A modern standard using xAPI. Your LMS must support cmi5.	xAPI वाला एक नया स्टैंडर्ड। आपके LMS में cmi5 का सपोर्ट होना चाहिए।
+	A new number is picked for each attempt	हर कोशिश के लिए नई संख्या चुनी जाती है
+	A new tab	नया टैब
+	A number	कोई संख्या
 	A pack holds at most six variants	एक पैक में ज़्यादा से ज़्यादा छह वेरिएंट रह सकते हैं
 	A pack holds at most {n} slide masters and designs.	एक पैक में ज़्यादा से ज़्यादा {n} स्लाइड मास्टर और डिज़ाइन रह सकते हैं।
 	A pack holds at most {n} slide templates.	एक पैक में ज़्यादा से ज़्यादा {n} स्लाइड टेम्पलेट रह सकते हैं।
@@ -153,8 +168,12 @@
 	A panel for long content.	लंबे कंटेंट के लिए पैनल।
 	A picture area paired with a text column.	टेक्स्ट कॉलम के साथ पिक्चर की जगह।
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	स्लाइड के ऑब्जेक्ट से बने जवाब की पिक्चर नहीं दिखती। पिक्चर जोड़ने के लिए लेआउट रीसेट करें।
+	A picture with a frame has no shadow inside	फ़्रेम वाली पिक्चर में अंदर की शैडो नहीं होती
+	A pie shows the first series. Its slices take theme colours.	पाई चार्ट पहली सीरीज़ दिखाता है। उसके टुकड़े थीम के रंग लेते हैं।
 	A playful look: triangles and slanted fields in three bright colours on white.	मज़ेदार लुक: सफ़ेद बैकग्राउंड पर तीन चमकीले रंगों के त्रिभुज और तिरछे हिस्से।
 	A pre-styled multiple-choice question slide.	पहले से सजी बहुविकल्पी सवाल वाली स्लाइड।
+	A quiz	एक क्विज़
+	A quiz needs at least one question	क्विज़ में कम से कम एक सवाल चाहिए
 	A random number	कोई रैंडम संख्या
 	A share of the slide's height.	स्लाइड की ऊँचाई का एक हिस्सा।
 	A short course with tabs, a hotspot and a quiz	टैब, हॉटस्पॉट और क्विज़ वाला छोटा कोर्स
@@ -165,12 +184,15 @@
 	A standalone spotlight uses Change Shape	अकेले स्पॉटलाइट के लिए शेप बदलें इस्तेमाल करें
 	A table must have at least one column	टेबल में कम से कम एक कॉलम होना चाहिए
 	A table must have at least one row	टेबल में कम से कम एक रो होनी चाहिए
+	A time past the end goes to the end	अंत के बाद का समय अंत पर ले जाता है
 	A title bar above a single content area.	एक कंटेंट एरिया के ऊपर टाइटल बार।
 	A title bar above two side-by-side content areas.	साथ-साथ रखे दो कंटेंट एरिया के ऊपर टाइटल बार।
 	A tour of media, layers, motion and six question types	मीडिया, लेयर, मोशन और छह तरह के सवालों की झलक
 	A value	कोई वैल्यू
+	A variable is true	कोई वेरिएबल सही है
 	A vector graphic is moved and resized by its frame	वेक्टर ग्राफ़िक अपने फ़्रेम से खिसकता और रीसाइज़ होता है
 	A whole number, both ends included, picked each time the trigger runs	एक पूर्ण संख्या (दोनों सिरे शामिल), ट्रिगर चलने पर हर बार चुनी जाती है
+	A window with a size	तय साइज़ वाली विंडो
 	A wrong answer: it is right only when it stays off every target	गलत जवाब: यह तभी सही है जब यह हर टारगेट से बाहर रहे
 	A) B) C)	A) B) C)
 	A. B. C.	A. B. C.
@@ -213,6 +235,7 @@
 	Accepted answers, one per line:	मान्य जवाब, हर लाइन में एक:
 	Accessibility	ऐक्सेसिबिलिटी
 	Accessibility check	ऐक्सेसिबिलिटी जाँच
+	Accessibility settings	ऐक्सेसिबिलिटी सेटिंग्स
 	Accessibility…	ऐक्सेसिबिलिटी…
 	Accessible description	ऐक्सेसिबल जानकारी
 	Accessible name	ऐक्सेसिबल नाम
@@ -222,6 +245,7 @@
 	Action Buttons	एक्शन बटन
 	Actions	एक्शन
 	Activity ID base	एक्टिविटी ID का बेस
+	Actual size	असली साइज़
 	Add	जोड़ें
 	Add (+)	जोड़ें (+)
 	Add Captions	कैप्शन जोड़ें
@@ -230,37 +254,59 @@
 	Add Emphasis Animation	ज़ोर वाला एनिमेशन जोड़ें
 	Add Finish button	फ़िनिश बटन जोड़ें
 	Add Font…	फ़ॉन्ट जोड़ें…
+	Add Layer	लेयर जोड़ें
 	Add Motion Path	मोशन पाथ जोड़ें
+	Add Shadow	शैडो जोड़ें
 	Add Submit button	सबमिट बटन जोड़ें
 	Add Try Again layer	दोबारा कोशिश वाली लेयर जोड़ें
+	Add a button	बटन जोड़ें
 	Add a button to the last slide that completes the course	आखिरी स्लाइड पर एक बटन जोड़ें जो कोर्स को पूरा करे
+	Add a chart with horizontal bars, for long category names.	लंबे श्रेणी नामों के लिए आड़े बार वाला चार्ट जोड़ें।
+	Add a chart with upright bars to compare categories.	श्रेणियों की तुलना के लिए खड़े बार वाला चार्ट जोड़ें।
 	Add a clickable link to open a web address or jump to a slide.	वेब पता खोलने या किसी स्लाइड पर जाने के लिए क्लिक होने वाला लिंक जोड़ें।
+	Add a column, bar, line or pie chart. Its numbers are in Properties.	कॉलम, बार, लाइन या पाई चार्ट जोड़ें। उसकी संख्याएँ प्रॉपर्टीज़ में हैं।
 	Add a cue at the playhead that doesn't pause (for triggers)	प्लेहेड पर ऐसा क्यू जोड़ें जो पॉज़ न करे (ट्रिगर के लिए)
 	Add a cue at the playhead that pauses the video there	प्लेहेड पर ऐसा क्यू जोड़ें जो वहाँ वीडियो पॉज़ कर दे
 	Add a fill or outline to see the glow.	ग्लो देखने के लिए फ़िल या आउटलाइन जोड़ें।
 	Add a fill or outline to see the shadow.	शैडो देखने के लिए फ़िल या आउटलाइन जोड़ें।
+	Add a fill to see a shadow inside	अंदर की शैडो देखने के लिए फ़िल जोड़ें
 	Add a fill to see the glow.	ग्लो देखने के लिए फ़िल जोड़ें।
 	Add a fill to see the shadow.	शैडो देखने के लिए फ़िल जोड़ें।
+	Add a heading	हेडिंग जोड़ें
+	Add a language first	पहले कोई भाषा जोड़ें
 	Add a layer to the current slide.	मौजूदा स्लाइड पर लेयर जोड़ें।
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	चुने हुए मास्टर के अंदर एक लेआउट जोड़ें: यह मास्टर के ऊपर दिखता है और इसमें अपने प्लेसहोल्डर होते हैं।
+	Add a line chart to show how values change.	वैल्यू में बदलाव दिखाने के लिए लाइन चार्ट जोड़ें।
+	Add a link	लिंक जोड़ें
+	Add a menu entry	मेनू एंट्री जोड़ें
+	Add a motion path on the Animations tab.	एनिमेशन टैब पर मोशन पाथ जोड़ें।
 	Add a new, empty slide master.	नया, खाली स्लाइड मास्टर जोड़ें।
 	Add a picture or a video to the question slide	सवाल वाली स्लाइड में पिक्चर या वीडियो जोड़ें
 	Add a picture or an audio clip to this feedback layer	इस फ़ीडबैक लेयर में पिक्चर या ऑडियो क्लिप जोड़ें
+	Add a picture to the course first	पहले कोर्स में कोई पिक्चर जोड़ें
+	Add a pie chart to show the parts of a whole.	पूरे के हिस्से दिखाने के लिए पाई चार्ट जोड़ें।
+	Add a player button	प्लेयर बटन जोड़ें
 	Add a question	सवाल जोड़ें
 	Add a question bank, or draw questions from one.	सवाल बैंक जोड़ें, या किसी बैंक से सवाल चुनें।
+	Add a question first	पहले कोई सवाल जोड़ें
 	Add a question slide	सवाल की स्लाइड जोड़ें
 	Add a question slide.	सवाल की स्लाइड जोड़ें।
 	Add a question slide: pick the kind.	सवाल वाली स्लाइड जोड़ें: प्रकार चुनें।
+	Add a quiz for a results slide…	नतीजों वाली स्लाइड के लिए क्विज़ जोड़ें…
 	Add a results slide after this slide	इस स्लाइड के बाद नतीजों वाली स्लाइड जोड़ें
+	Add a results slide first	पहले नतीजों वाली स्लाइड जोड़ें
 	Add a scene that starts with one slide.	एक स्लाइड से शुरू होने वाला सीन जोड़ें।
 	Add a scene with one slide.	एक स्लाइड वाला सीन जोड़ें।
+	Add a slide	स्लाइड जोड़ें
 	Add a slide after the current one.	मौजूदा स्लाइड के बाद स्लाइड जोड़ें।
 	Add a slide first	पहले कोई स्लाइड जोड़ें
 	Add a slide first.	पहले कोई स्लाइड जोड़ें।
 	Add a text box or button to the slide first. An answer can then take its text and look from it (it must have no click trigger)	पहले स्लाइड पर कोई टेक्स्ट बॉक्स या बटन जोड़ें। फिर जवाब अपना टेक्स्ट और रूप उससे ले सकता है (उस पर कोई क्लिक ट्रिगर नहीं होना चाहिए)
 	Add a trigger that runs when this button is clicked.	ऐसा ट्रिगर जोड़ें जो इस बटन पर क्लिक होने पर चले।
 	Add a trigger to the selected object or the slide.	चुने हुए ऑब्जेक्ट या स्लाइड पर ट्रिगर जोड़ें।
+	Add a variable first	पहले कोई वेरिएबल जोड़ें
 	Add accepted answer	मान्य जवाब जोड़ें
+	Add an action	ऐक्शन जोड़ें
 	Add an audio clip that plays when the question slide shows	ऐसी ऑडियो क्लिप जोड़ें जो सवाल वाली स्लाइड दिखते ही चले
 	Add an emphasis to the selected objects, at the playhead.	चुने हुए ऑब्जेक्ट पर प्लेहेड की जगह ज़ोर वाला इफ़ेक्ट जोड़ें।
 	Add an object of this kind to the slide first	पहले स्लाइड पर इस तरह का कोई ऑब्जेक्ट जोड़ें
@@ -269,6 +315,7 @@
 	Add at least one slide to the outline	आउटलाइन में कम से कम एक स्लाइड जोड़ें
 	Add at least two terms to sort	क्रम लगाने के लिए कम से कम दो शब्द जोड़ें
 	Add captions from a WebVTT or SRT file.	WebVTT या SRT फ़ाइल से कैप्शन जोड़ें।
+	Add category	श्रेणी जोड़ें
 	Add colour	रंग जोड़ें
 	Add comment	कमेंट जोड़ें
 	Add cue	क्यू जोड़ें
@@ -288,6 +335,8 @@
 	Add hotspot region	हॉटस्पॉट का हिस्सा जोड़ें
 	Add its {n} slide template	इसका {n} स्लाइड टेम्पलेट जोड़ें
 	Add its {n} slide templates	इसके {n} स्लाइड टेम्पलेट जोड़ें
+	Add language	भाषा जोड़ें
+	Add language…	भाषा जोड़ें…
 	Add layer	लेयर जोड़ें
 	Add match pair	मिलान की जोड़ी जोड़ें
 	Add motion path	मोशन पाथ जोड़ें
@@ -300,6 +349,7 @@
 	Add question at cue	क्यू पर सवाल जोड़ें
 	Add question here	यहाँ सवाल जोड़ें
 	Add resource	रिसोर्स जोड़ें
+	Add series	सीरीज़ जोड़ें
 	Add slides	स्लाइड जोड़ें
 	Add something to this layer	इस लेयर में कुछ जोड़ें
 	Add something to this slide	इस स्लाइड में कुछ जोड़ें
@@ -310,6 +360,10 @@
 	Add submit button	सबमिट बटन जोड़ें
 	Add term	शब्द जोड़ें
 	Add text	टेक्स्ट जोड़ें
+	Add the file first: Home › Player › Resources	पहले फ़ाइल जोड़ें: होम › प्लेयर › रिसोर्स
+	Add the missing slides	छूटी स्लाइड जोड़ें
+	Add the missing slides to the menu	छूटी स्लाइड मेनू में जोड़ें
+	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	फ़िल्टर जो रो दिखा रहा है उन्हें कमेंट में जोड़ें, हर एक को उसकी स्लाइड पर। बिना स्लाइड वाली रो पहली स्लाइड पर जाती है।
 	Add timeline cue point	टाइमलाइन में क्यू पॉइंट जोड़ें
 	Add to	इसमें जोड़ें
 	Add to Quick Access Toolbar	क्विक एक्सेस टूलबार में जोड़ें
@@ -343,6 +397,7 @@
 	After	बाद में
 	After a correct answer	सही जवाब के बाद
 	After an incorrect answer	गलत जवाब के बाद
+	After the first visit, the course can also be opened without a connection.	पहली बार खोलने के बाद कोर्स बिना इंटरनेट के भी खोला जा सकता है।
 	Agent	एजेंट
 	Agents	एजेंट
 	Alert	अलर्ट
@@ -389,10 +444,14 @@
 	All or nothing	सब सही या कुछ नहीं
 	All reviewers	सभी रिव्यूअर
 	All rounds	सभी राउंड
+	All selected options are met	सभी चुने गए विकल्प पूरे हों
 	All shapes	सभी शेप
 	All slides ({total})	सभी स्लाइड ({total})
 	All statuses	सभी स्टेटस
+	All triggers	सभी ट्रिगर
+	All triggers in the course	कोर्स के सभी ट्रिगर
 	All {gallery}	सभी {gallery}
+	All, learners choose	सभी, सीखने वाले चुनें
 	Allow Automation	ऑटोमेशन की अनुमति दें
 	Allow automation	ऑटोमेशन की अनुमति दें
 	Allow clicks on base slide	बेस स्लाइड पर क्लिक होने दें
@@ -407,6 +466,7 @@
 	Already at minimum zoom	पहले से पूरा ज़ूम आउट है
 	Already at the back	पहले से सबसे पीछे है
 	Already at the bottom	पहले से सबसे नीचे है
+	Already at the first level	पहले से पहले लेवल पर है
 	Already at the front	पहले से सबसे आगे है
 	Already at the top	पहले से सबसे ऊपर है
 	Already automatic	पहले से अपने-आप पर है
@@ -419,8 +479,10 @@
 	Already last colour	पहले से आखिरी रंग है
 	Already last custom state	पहले से आखिरी कस्टम स्टेट है
 	Already last option	यह पहले से आखिरी विकल्प है
+	Already the bottom layer	पहले से सबसे नीचे की लेयर है
 	Already the default for new courses	नए कोर्स के लिए पहले से डिफ़ॉल्ट है
 	Already the initial state	पहले से शुरुआती स्टेट है
+	Already the top layer	पहले से सबसे ऊपर की लेयर है
 	Already using the default text	पहले से डिफ़ॉल्ट टेक्स्ट इस्तेमाल हो रहा है
 	Also download word-timing helper (about {size}) for Sync to narration with a script	स्क्रिप्ट के साथ वॉइसओवर से सिंक करने के लिए शब्दों की टाइमिंग वाला हेल्पर भी डाउनलोड करें (लगभग {size})
 	Also send xAPI statements to an LRS	xAPI स्टेटमेंट LRS को भी भेजें
@@ -428,36 +490,47 @@
 	Alt + Drag	Alt + ड्रैग
 	Alt text	Alt टेक्स्ट
 	Alternate process	वैकल्पिक प्रोसेस
+	Alternative text	वैकल्पिक टेक्स्ट
 	Always	हमेशा
+	Always include	हमेशा शामिल करें
 	Always on for a dialog layer	डायलॉग लेयर के लिए हमेशा चालू
+	Always or never include	हमेशा या कभी नहीं शामिल करें
 	Always shows the object for the whole slide	ऑब्जेक्ट को पूरी स्लाइड के दौरान हमेशा दिखाता है
+	Always start from the beginning	हमेशा शुरू से शुरू करें
 	Amber	एम्बर
 	An API endpoint	API एंडपॉइंट
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	एडिटोरियल लुक: सेरिफ़ हेडिंग, हल्का गरम काग़ज़ जैसा रंग, बारीक लाइनें और खुले मार्जिन।
 	An empty slide with no placeholders.	बिना प्लेसहोल्डर वाली खाली स्लाइड।
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	कोई https:// पता, YouTube, Vimeo या Google Drive लिंक, या <iframe> एम्बेड कोड। यह सिर्फ़ पब्लिश किए गए कोर्स में चलता है (एडिटर कैनवास या प्रीव्यू में नहीं)।
 	An object inside a scrolling panel cannot be linked	स्क्रॉल होने वाले पैनल के अंदर का ऑब्जेक्ट लिंक नहीं किया जा सकता
+	An object with a 3-D look has no shadow inside	3-D रूप वाले ऑब्जेक्ट में अंदर की शैडो नहीं होती
 	Angle	कोण
 	Animation	एनिमेशन
 	Animation Painter	एनिमेशन पेंटर
 	Animation completes	एनिमेशन पूरा हो
 	Animation properties	एनिमेशन की प्रॉपर्टीज़
 	Animations	एनिमेशन
+	Animations and transitions	एनिमेशन और ट्रांज़िशन
 	Animations…	एनिमेशन…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	अभी एक दूसरी क्लिप (“{src}”) ट्रांसक्राइब हो रही है। उसके पूरा होने का इंतज़ार करें या पहले उसे रद्द करें।
+	Another colour	दूसरा रंग
 	Another variable	कोई दूसरा वेरिएबल
 	Answered and given feedback as usual, but adds nothing to the quiz score	हमेशा की तरह जवाब और फ़ीडबैक होता है, पर क्विज़ के स्कोर में कुछ नहीं जुड़ता
 	Answers	जवाब
+	Answers and feedback	जवाब और फ़ीडबैक
 	Answers from text boxes	टेक्स्ट बॉक्स से जवाब
 	Answers from text boxes ({n})	टेक्स्ट बॉक्स से जवाब ({n})
 	Any	कोई भी
 	Any choice	कोई भी विकल्प
 	Any of	इनमें से कोई
+	Any selected option is met	कोई भी चुना गया विकल्प पूरा हो
 	Any state	कोई भी स्टेट
 	Any state change	स्टेट में कोई भी बदलाव
 	Anywhere on slide	स्लाइड पर कहीं भी
 	Appear	दिखाई देना
 	Appearance	रंग-रूप
+	Append text	टेक्स्ट आगे जोड़ें
+	Append {value} to {variable}	{variable} के आगे {value} जोड़ें
 	Applies to the selected object.	चुने हुए ऑब्जेक्ट पर लागू होता है।
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	नीचे के ट्रांसक्रिप्शन मॉडल और Kokoro आवाज़ पर लागू होता है। अगली बार मॉडल लोड होने पर असर होगा।
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	{count} चुने हुए ऑब्जेक्ट पर लागू होता है। खाली छोड़ा फ़ील्ड हर ऑब्जेक्ट की अपनी वैल्यू रखता है।
@@ -492,6 +565,7 @@
 	Apply {count}	{count} लगाएँ
 	Arc	आर्क
 	Around	चारों ओर
+	Around the slide	स्लाइड के चारों ओर
 	Arrange	अरेंज करें
 	Arrange and Align	अरेंज और अलाइन
 	Arrange items into the correct order.	आइटम को सही क्रम में लगाएँ।
@@ -500,8 +574,12 @@
 	Arrows	तीर
 	Artwork part {n}, drawn for this pack	आर्टवर्क हिस्सा {n}, इस पैक के लिए बना
 	As one object	एक ही ऑब्जेक्ट की तरह
+	As the course	कोर्स के जैसा
+	As the layer is set	लेयर की सेटिंग के जैसा
 	Ask a question or draft ideas for your slide.	सवाल पूछें या अपनी स्लाइड के लिए आइडिया लिखवाएँ।
 	Ask about your course…	अपने कोर्स के बारे में पूछें…
+	Ask the learner	सीखने वाले से पूछें
+	Ask whether to restart the course	पूछें कि कोर्स दोबारा शुरू करना है या नहीं
 	Aspect	आस्पेक्ट
 	Aspect ratio	आस्पेक्ट अनुपात
 	Assess	जाँच
@@ -518,7 +596,9 @@
 	At least two choices are required	कम से कम दो विकल्प ज़रूरी हैं
 	At least two options are required	कम से कम दो विकल्प ज़रूरी हैं
 	At least two pairs are required	कम से कम दो जोड़ियाँ ज़रूरी हैं
+	At least {minimum} is needed	कम से कम {minimum} चाहिए
 	At most {max} bytes	ज़्यादा से ज़्यादा {max} बाइट
+	At random	बिना किसी क्रम के
 	Atlas	Atlas
 	Attempts	कोशिशें
 	Attempts (0 = unlimited)	कोशिशें (0 = अनलिमिटेड)
@@ -559,6 +639,7 @@
 	Autoplay	अपने-आप चलाएँ
 	Autosave	ऑटोसेव
 	Autosave every	ऑटोसेव हर
+	Autosaved copies	अपने-आप सेव हुई कॉपियाँ
 	Autostart	अपने-आप शुरू
 	Available in the desktop app	डेस्कटॉप ऐप में उपलब्ध
 	Awards a printable completion certificate.	प्रिंट होने लायक कोर्स पूरा करने का सर्टिफ़िकेट देता है।
@@ -570,6 +651,7 @@
 	Back to course	कोर्स पर वापस
 	Back to the slide canvas	स्लाइड कैनवास पर वापस
 	Back to the slide canvas.	स्लाइड कैनवास पर वापस।
+	Backdrop blur	बैकड्रॉप धुंधलापन
 	Background	बैकग्राउंड
 	Background Border	बैकग्राउंड का बॉर्डर
 	Background Colour	बैकग्राउंड का रंग
@@ -582,6 +664,9 @@
 	Bank	बैंक
 	Bank slides	बैंक की स्लाइड
 	Bar	बार
+	Bar fill	बार का फ़िल
+	Bar text	बार का टेक्स्ट
+	Bars from left to right, with room for long names.	बाएँ से दाएँ बार, लंबे नामों के लिए जगह के साथ।
 	Base	बेस
 	Base URL	बेस URL
 	Base layer	बेस लेयर
@@ -612,6 +697,7 @@
 	Blank	खाली
 	Blank action button	खाली एक्शन बटन
 	Blank {n}: {word}	खाली जगह {n}: {word}
+	Blend mode	ब्लेंड मोड
 	Blinds	ब्लाइंड्स
 	Blink	टिमटिमाना
 	Block Arrows	ब्लॉक तीर
@@ -677,7 +763,9 @@
 	Button Tools	बटन टूल्स
 	Button set	बटन सेट
 	Button text style is shared by all states	बटन का टेक्स्ट स्टाइल सभी स्टेट में साझा है
+	Buttons	बटन
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	एक जैसे सेट नाम वाले बटन रेडियो बटन की तरह चलते हैं: एक चुनने पर बाकी हट जाते हैं।
+	Buttons you add to the player, the same on every slide. A press runs their actions in order.	प्लेयर में आपके जोड़े गए बटन, हर स्लाइड पर एक जैसे। दबाने पर उनके ऐक्शन क्रम से चलते हैं।
 	By choice	विकल्प के हिसाब से
 	By event	इवेंट के हिसाब से
 	By letter	अक्षर के हिसाब से
@@ -704,6 +792,7 @@
 	Cancel tool / close dialog / clear selection	टूल रद्द / डायलॉग बंद / सिलेक्शन साफ़
 	Cancelled	रद्द किया गया
 	Cancelling…	रद्द हो रहा है…
+	Cannot delete '{name}': it decides whether Next or Previous is locked	'{name}' हटाया नहीं जा सकता: इसी से तय होता है कि अगला या पिछला लॉक रहे
 	Cannot delete '{name}': it is the button group's initial state	'{name}' हटाया नहीं जा सकता: यह बटन ग्रुप का शुरुआती स्टेट है
 	Cannot delete '{name}': it is the object's initial state	'{name}' हटाया नहीं जा सकता: यह ऑब्जेक्ट का शुरुआती स्टेट है
 	Cannot delete '{name}': referenced by a trigger	'{name}' हटाया नहीं जा सकता: कोई ट्रिगर इसे इस्तेमाल करता है
@@ -722,16 +811,18 @@
 	Captions exceed the 2 MiB size limit.	कैप्शन 2 MiB की साइज़ सीमा से बड़े हैं।
 	Captions from Transcript…	ट्रांसक्रिप्ट से कैप्शन…
 	Captions from transcript…	ट्रांसक्रिप्ट से कैप्शन…
+	Captions in another language	दूसरी भाषा में कैप्शन
 	Captions need an API endpoint	कैप्शन के लिए API एंडपॉइंट चाहिए
 	Captions removed	कैप्शन हटा दिए गए
 	Captions saved	कैप्शन सेव हो गए
 	Captions…	कैप्शन…
-	Capture a screenshot and insert it onto the slide.	स्क्रीनशॉट लें और उसे स्लाइड पर डालें।
 	Card	कार्ड
 	Case sensitive	बड़े-छोटे अक्षर का ध्यान रखें
+	Category {number}	श्रेणी {number}
 	Cell	सेल
 	Cell Margins	सेल मार्जिन
 	Cell Size	सेल साइज़
+	Cells past 100 categories or 12 series were left out.	100 श्रेणियों या 12 सीरीज़ से आगे के सेल छोड़ दिए गए।
 	Cent	सेंट
 	Center	सेंटर
 	Center Vertically	ऊपर-नीचे के बीच में
@@ -750,9 +841,11 @@
 	Change Shape	शेप बदलें
 	Change all	सब बदलें
 	Change icon	आइकन बदलें
+	Change language	भाषा बदलें
 	Change palette colour	पैलेट का रंग बदलें
 	Change removed part	हटाया हुआ हिस्सा बदलें
 	Change shape	शेप बदलें
+	Change shape…	शेप बदलें…
 	Change slide design	स्लाइड डिज़ाइन बदलें
 	Change stacking order, alignment, grouping, or rotation of objects.	ऑब्जेक्ट का आगे-पीछे का क्रम, अलाइनमेंट, ग्रुप या घुमाव बदलें।
 	Change state	स्टेट बदलें
@@ -777,6 +870,9 @@
 	Character Spacing	अक्षरों की दूरी
 	Character code (hex)	कैरेक्टर कोड (hex)
 	Characters	कैरेक्टर
+	Chart	चार्ट
+	Chart Tools	चार्ट टूल
+	Chart Type	चार्ट का प्रकार
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	सिर्फ़ चैट — यह पैनल आपके कोर्स में कभी कोई बदलाव नहीं करता। अपने-आप बदलाव करवाने के लिए AI एजेंट कनेक्ट करें… इस्तेमाल करें।
 	Check "Include technical details" above to preview or share them	इन्हें देखने या भेजने के लिए ऊपर "तकनीकी जानकारी भी भेजें" पर टिक करें
 	Check Course	कोर्स जाँचें
@@ -799,8 +895,11 @@
 	Check that the reading order makes sense when the slide is read aloud.	जाँच लें कि स्लाइड ज़ोर से पढ़ी जाए, तो क्रम सही लगे।
 	Check that timed content can be paused or extended.	जाँच लें कि समय-सीमा वाले कंटेंट को पॉज़ किया जा सके या उसका समय बढ़ाया जा सके।
 	Check the CLI	CLI जाँचें
+	Check the animation on the Animations tab.	एनिमेशन टैब पर एनिमेशन जाँचें।
+	Check the correct answer before you publish.	पब्लिश करने से पहले सही जवाब जाँच लें।
 	Check the correct answer: this question type is experimental.	सही जवाब जाँच लें: इस तरह का सवाल अभी एक्सपेरिमेंटल है।
 	Check the spelling of the whole course.	पूरे कोर्स की स्पेलिंग जाँचें।
+	Check the trigger in the Triggers panel, or make it again with its conditions.	ट्रिगर पैनल में ट्रिगर जाँचें, या उसे उसकी शर्तों के साथ फिर से बनाएँ।
 	Check whether a newer version of CourseCraft is available.	देखें कि CourseCraft का कोई नया वर्शन आया है या नहीं।
 	Check which designs fit a slide	देखें कि स्लाइड पर कौन से डिज़ाइन फ़िट होते हैं
 	Check word timing	शब्दों की टाइमिंग जाँचें
@@ -821,26 +920,33 @@
 	Choose PDF file…	PDF फ़ाइल चुनें…
 	Choose a .ccraft or course.json file to open.	खोलने के लिए कोई .ccraft या course.json फ़ाइल चुनें।
 	Choose a drop target	कोई ड्रॉप टारगेट चुनें
+	Choose a file	फ़ाइल चुनें
 	Choose a file…	फ़ाइल चुनें…
 	Choose a font family for the selected text.	चुने हुए टेक्स्ट के लिए फ़ॉन्ट चुनें।
 	Choose a hotspot image.	कोई हॉटस्पॉट इमेज चुनें।
+	Choose a layer	लेयर चुनें
 	Choose a marker	कोई मार्कर चुनें
 	Choose a model.	कोई मॉडल चुनें।
 	Choose a picture file and add it to the project	कोई पिक्चर फ़ाइल चुनें और उसे प्रोजेक्ट में जोड़ें
+	Choose a screen, a window or an area, and insert a still picture of it onto the slide.	कोई स्क्रीन, विंडो या हिस्सा चुनें और उसकी स्थिर पिक्चर स्लाइड पर डालें।
 	Choose a shape	कोई शेप चुनें
 	Choose a slide first	पहले कोई स्लाइड चुनें
+	Choose a slider or a dial	कोई स्लाइडर या डायल चुनें
 	Choose a slide…	कोई स्लाइड चुनें…
 	Choose a specific clipboard format before pasting.	पेस्ट करने से पहले क्लिपबोर्ड का कोई खास फ़ॉर्मैट चुनें।
 	Choose a timer	कोई टाइमर चुनें
 	Choose a transcription model first.	पहले कोई ट्रांसक्रिप्शन मॉडल चुनें।
+	Choose a transition on the Transitions tab.	ट्रांज़िशन टैब पर कोई ट्रांज़िशन चुनें।
 	Choose a video with cues	क्यू वाला कोई वीडियो चुनें
 	Choose a voice.	कोई आवाज़ चुनें।
+	Choose among the files of the project. Add new ones in the media library.	प्रोजेक्ट की फ़ाइलों में से चुनें। नई फ़ाइलें मीडिया लाइब्रेरी में जोड़ें।
 	Choose an audio or video	कोई ऑडियो या वीडियो चुनें
 	Choose an icon to display inside the selected button.	चुने हुए बटन के अंदर दिखाने के लिए आइकन चुनें।
 	Choose an image	कोई इमेज चुनें
 	Choose an object	कोई ऑब्जेक्ट चुनें
 	Choose at least one slide master or design.	कम से कम एक स्लाइड मास्टर या डिज़ाइन चुनें।
 	Choose at most 20 drop targets.	ज़्यादा से ज़्यादा 20 ड्रॉप टारगेट चुनें।
+	Choose each place from a list	हर जगह सूची से चुनें
 	Choose file…	फ़ाइल चुनें…
 	Choose folder…	फ़ोल्डर चुनें…
 	Choose image…	इमेज चुनें…
@@ -859,6 +965,7 @@
 	Choose the exit effect for the spotlight.	स्पॉटलाइट के बाहर जाने का इफ़ेक्ट चुनें।
 	Choose the image learners will click on.	वह इमेज चुनें जिस पर सीखने वाले क्लिक करेंगे।
 	Choose the mouse cursor for this slide: a built-in cursor or a picture.	इस स्लाइड का माउस कर्सर चुनें: पहले से मिला कर्सर या कोई पिक्चर।
+	Choose the object of each answer below. It is picked where it stands, with no radio button or check mark	नीचे हर जवाब का ऑब्जेक्ट चुनें। उसे वहीं चुना जाता है जहाँ वह है, बिना रेडियो बटन या टिक के निशान के
 	Choose the object to drag	खींचने वाला ऑब्जेक्ट चुनें
 	Choose when the learner sees playback controls on this video.	चुनें कि सीखने वाले को इस वीडियो के प्लेबैक कंट्रोल कब दिखें।
 	Choose where each drag item belongs.	चुनें कि हर ड्रैग आइटम कहाँ आना चाहिए।
@@ -903,8 +1010,10 @@
 	Click to remove this line	यह लाइन हटाने के लिए क्लिक करें
 	Click to select referenced slide/object	जिस स्लाइड/ऑब्जेक्ट की बात है, उसे चुनने के लिए क्लिक करें
 	Click to select the referenced slide and object	जिस स्लाइड और ऑब्जेक्ट की बात है, उसे चुनने के लिए क्लिक करें
+	Click to show it, double-click to edit it	दिखाने के लिए क्लिक करें, एडिट करने के लिए डबल-क्लिक करें
 	Click to view error history	एरर की हिस्ट्री देखने के लिए क्लिक करें
 	Clicked Next: Next is locked.	अगला पर क्लिक किया: अगला लॉक है।
+	Clicked Previous: Previous is locked.	आपने पिछला पर क्लिक किया: पिछला लॉक है।
 	Clip	क्लिप
 	Clipboard	क्लिपबोर्ड
 	Clipboard is too large to paste	क्लिपबोर्ड का डेटा पेस्ट करने के लिए बहुत बड़ा है
@@ -915,6 +1024,7 @@
 	Close Feedback Layouts	फ़ीडबैक लेआउट बंद करें
 	Close Master View	मास्टर व्यू बंद करें
 	Close and reopen	बंद करके दोबारा खोलें
+	Close component	कंपोनेंट बंद करें
 	Close feedback layouts	फ़ीडबैक लेआउट बंद करें
 	Close in	अंदर सिमटना
 	Close is desktop-only, and needs an open course	बंद करें सिर्फ़ डेस्कटॉप पर है, और इसके लिए कोई कोर्स खुला होना चाहिए
@@ -932,6 +1042,7 @@
 	Closed Captions	क्लोज़्ड कैप्शन
 	Closed captions	क्लोज़्ड कैप्शन
 	Closing	आखिरी स्लाइड
+	Closing this window stops it. Narration that is finished is kept.	यह विंडो बंद करने से काम रुक जाएगा। पूरा हो चुका वॉइसओवर रखा जाएगा।
 	Cloud	बादल
 	Cloud callout	बादल कॉलआउट
 	Cmd	Cmd
@@ -985,6 +1096,8 @@
 	Commercial use: No — Apple allows system voices for personal, non-commercial use only	कमर्शियल इस्तेमाल: नहीं — Apple सिस्टम आवाज़ों की अनुमति सिर्फ़ निजी, गैर-कमर्शियल इस्तेमाल के लिए देता है
 	Commercial use: Yes	कमर्शियल इस्तेमाल: हाँ
 	Common	आम
+	Common Cartridge (*.imscc)	Common Cartridge (*.imscc)
+	Common Cartridge (pages and quizzes)	Common Cartridge (पेज और क्विज़)
 	Common languages	आम भाषाएँ
 	Communication	कम्युनिकेशन
 	Community	कम्युनिटी
@@ -996,12 +1109,18 @@
 	Complete course and Submit results triggers always report to the LMS.	"कोर्स पूरा करें" और "नतीजे सबमिट करें" ट्रिगर हमेशा LMS को रिपोर्ट करते हैं।
 	Complete course with status {status}	{status} स्टेटस के साथ कोर्स पूरा करें
 	Complete it when all slides are viewed	सभी स्लाइड देखने पर इसे पूरा मानें
+	Complete the course when	कोर्स कब पूरा माना जाए
 	Completed	पूरा हुआ
 	Completed / Failed	पूरा / फ़ेल
 	Completed / Incomplete	पूरा / अधूरा
 	CompletedOrPassed	CompletedOrPassed
 	Completion	पूरा होने का स्टेटस
 	Completion triggers are always active	कोर्स पूरा करने वाले ट्रिगर हमेशा चालू रहते हैं
+	Component	कंपोनेंट
+	Component saved	कंपोनेंट सेव हुआ
+	Components	कंपोनेंट
+	Components of this course	इस कोर्स के कंपोनेंट
+	Components…	कंपोनेंट…
 	Compression	कंप्रेशन
 	Condition	शर्त
 	Conditional	शर्त वाला
@@ -1020,7 +1139,7 @@
 	Content	कंटेंट
 	Content height	कंटेंट की ऊँचाई
 	Content placeholder	कंटेंट प्लेसहोल्डर
-	Continue from here (legacy)	यहाँ से जारी रखें (पुराना)
+	Continue	जारी रखें
 	Contract	सिमटना
 	Contrast	कंट्रास्ट
 	Convert	बदलें
@@ -1046,6 +1165,8 @@
 	Copy a local HTML file, folder, or PDF file into this project. Plays only in the published course.	कोई लोकल HTML फ़ाइल, फ़ोल्डर या PDF फ़ाइल इस प्रोजेक्ट में कॉपी करें। यह सिर्फ़ पब्लिश किए कोर्स में चलेगा।
 	Copy animation	एनिमेशन कॉपी करें
 	Copy animations from the selected object to another object.	चुने हुए ऑब्जेक्ट के एनिमेशन किसी दूसरे ऑब्जेक्ट पर कॉपी करें।
+	Copy as text	टेक्स्ट के रूप में कॉपी करें
+	Copy data	डेटा कॉपी करें
 	Copy reference	रेफ़रेंस कॉपी करें
 	Copy report	रिपोर्ट कॉपी करें
 	Copy something first	पहले कुछ कॉपी करें
@@ -1053,6 +1174,7 @@
 	Copy summary	सारांश कॉपी करें
 	Copy system and graphics driver details for bug reports.	बग रिपोर्ट के लिए सिस्टम और ग्राफ़िक्स ड्राइवर की जानकारी कॉपी करें।
 	Copy the report as Markdown	रिपोर्ट को Markdown के रूप में कॉपी करें
+	Copy the report, with the rows the filter shows	रिपोर्ट कॉपी करें, फ़िल्टर में दिख रही रो के साथ
 	Copy the selected object's format. Double-click to keep it on.	चुने हुए ऑब्जेक्ट का फ़ॉर्मैट कॉपी करें। चालू रखने के लिए डबल-क्लिक करें।
 	Copy the selected objects or text to the clipboard.	चुने हुए ऑब्जेक्ट या टेक्स्ट को क्लिपबोर्ड पर कॉपी करें।
 	Copy the selected slides to the clipboard.	चुनी हुई स्लाइड क्लिपबोर्ड पर कॉपी करें।
@@ -1062,6 +1184,7 @@
 	Corner Left	बायाँ कोना
 	Corner Right	दायाँ कोना
 	Corner brackets	कोने के ब्रैकेट
+	Corner radius	कोने की गोलाई
 	Corners	कोने
 	Correct	सही
 	Correct feedback:	सही जवाब पर फ़ीडबैक:
@@ -1099,6 +1222,7 @@
 	Couldn't add the audio. Nothing was changed.	ऑडियो नहीं जोड़ा जा सका। कुछ भी नहीं बदला गया।
 	Couldn't build the package: {other}	पैकेज नहीं बन सका: {other}
 	Couldn't create the zip file: {e}	zip फ़ाइल नहीं बन सकी: {e}
+	Couldn't delete the copies: {error}	कॉपियाँ हटाई नहीं जा सकीं: {error}
 	Couldn't download {file_name}: {err}	{file_name} डाउनलोड नहीं हो सकी: {err}
 	Couldn't download {name}: {error}	{name} डाउनलोड नहीं हो सका: {error}
 	Couldn't find the media file '{src}' used by object {object}. It may have been moved or deleted.	ऑब्जेक्ट {object} की मीडिया फ़ाइल '{src}' नहीं मिली। शायद उसे खिसका या हटा दिया गया है।
@@ -1115,12 +1239,15 @@
 	Couldn't read {name}: {error}. Skipped 1 file (reached the {max} state limit).	{name} पढ़ी नहीं जा सकी: {error}। 1 फ़ाइल छोड़ी गई ({max} स्टेट की सीमा पूरी हो गई)।
 	Couldn't read {name}: {error}. Skipped {skipped} files (reached the {max} state limit).	{name} पढ़ी नहीं जा सकी: {error}। {skipped} फ़ाइलें छोड़ी गईं ({max} स्टेट की सीमा पूरी हो गई)।
 	Couldn't remove the cut parts from '{src}' on {slide}: {reason}. Remove the cuts from that clip or replace its file, then publish again.	{slide} पर '{src}' से कटे हुए हिस्से नहीं हटाए जा सके: {reason}। उस क्लिप से कट हटाएँ या उसकी फ़ाइल बदलें, फिर दोबारा पब्लिश करें।
+	Couldn't restore the unsaved changes: {error}	बिना सेव किए बदलाव वापस नहीं लाए जा सके: {error}
 	Couldn't save project: {err}	प्रोजेक्ट सेव नहीं हो सका: {err}
 	Couldn't save the captions. Nothing was changed.	कैप्शन सेव नहीं हो सके। कुछ भी नहीं बदला गया।
+	Couldn't take a screenshot: {error}	स्क्रीनशॉट नहीं लिया जा सका: {error}
 	Couldn't update the images. Nothing was changed.	इमेज अपडेट नहीं हो सकीं। कुछ भी नहीं बदला गया।
 	Couldn't write player settings: {error}	प्लेयर सेटिंग्स लिखी नहीं जा सकीं: {error}
 	Couldn't write the report: {error}	रिपोर्ट लिखी नहीं जा सकी: {error}
 	Count	गिनती
+	Count in slide numbers	स्लाइड संख्या में गिनें
 	Course	कोर्स
 	Course ({n})	कोर्स ({n})
 	Course ID	कोर्स ID
@@ -1183,6 +1310,7 @@
 	Create a duplicate of the selected objects or slides.	चुने हुए ऑब्जेक्ट या स्लाइड का डुप्लीकेट बनाएँ।
 	Create a master	मास्टर बनाएँ
 	Create a new blank course	नया खाली कोर्स बनाएँ
+	Create component	कंपोनेंट बनाएँ
 	Create feedback layouts	फ़ीडबैक लेआउट बनाएँ
 	Create new	नया बनाएँ
 	Create scenes and slides from a structured outline.	तय ढाँचे वाली आउटलाइन से सीन और स्लाइड बनाएँ।
@@ -1259,8 +1387,10 @@
 	Dashed	डैश्ड
 	Dashed border	डैश वाला बॉर्डर
 	Dashes	डैश वाली लाइन
+	Data	डेटा
 	Decagon	डेकागन
 	Decimal	दशमलव
+	Decimals to keep; 0 gives a whole number	कितने दशमलव रखने हैं; 0 से पूर्ण संख्या मिलती है
 	Decision	फ़ैसला
 	Decision point, two outcomes and debrief	फ़ैसले वाला पॉइंट, दो नतीजे और आखिरी चर्चा
 	Decorative	सजावटी
@@ -1274,6 +1404,7 @@
 	DeepSeek	DeepSeek
 	Default	डिफ़ॉल्ट
 	Default (arrow)	डिफ़ॉल्ट (तीर)
+	Defaults for new questions	नए सवालों के डिफ़ॉल्ट
 	Definition	मतलब
 	Degree	डिग्री
 	Del	Del
@@ -1284,6 +1415,8 @@
 	Delete Row	रो हटाएँ
 	Delete column	कॉलम हटाएँ
 	Delete comment	कमेंट हटाएँ
+	Delete component	कंपोनेंट हटाएँ
+	Delete copies…	कॉपियाँ हटाएँ…
 	Delete cue	क्यू हटाएँ
 	Delete cue point	क्यू पॉइंट हटाएँ
 	Delete cue?	क्यू हटाएँ?
@@ -1297,6 +1430,7 @@
 	Delete object	ऑब्जेक्ट हटाएँ
 	Delete question	सवाल हटाएँ
 	Delete question bank	सवाल बैंक हटाएँ
+	Delete quiz	क्विज़ हटाएँ
 	Delete row	रो हटाएँ
 	Delete scene	सीन हटाएँ
 	Delete selected objects or the selected part of a clip	चुने हुए ऑब्जेक्ट या क्लिप का चुना हिस्सा हटाएँ
@@ -1309,6 +1443,8 @@
 	Delete template	टेम्पलेट हटाएँ
 	Delete text style	टेक्स्ट स्टाइल हटाएँ
 	Delete the Kokoro voice files (about 330 MB)?	Kokoro आवाज़ की फ़ाइलें हटाएँ (लगभग 330 MB)?
+	Delete the autosaved copies?	अपने-आप सेव हुई कॉपियाँ हटाएँ?
+	Delete the copies too	कॉपियाँ भी हटाएँ
 	Delete the downloaded model files?	डाउनलोड की हुई मॉडल फ़ाइलें हटाएँ?
 	Delete the master "{title}"? {slides} use it and will draw with no master.	मास्टर "{title}" हटाएँ? {slides} में इसका इस्तेमाल हो रहा है और वे बिना मास्टर के दिखेंगी।
 	Delete the scene "{title}"?	सीन "{title}" हटाएँ?
@@ -1330,9 +1466,14 @@
 	Delete {n} file? This cannot be undone.	क्या {n} फ़ाइल हटाएँ? इसे अनडू नहीं किया जा सकता।
 	Delete {n} files? This cannot be undone.	{n} फ़ाइलें हटाएँ? इसे अनडू नहीं किया जा सकता।
 	Delete “{name}” from your theme packs? The file is removed. Courses that use this look keep it.	“{name}” को अपने थीम पैक से हटाएँ? फ़ाइल हटा दी जाएगी। जिन कोर्स में यह लुक है, उनमें वह बना रहेगा।
+	Delete “{name}”? No slide uses it. You can undo this.	“{name}” हटाएँ? कोई स्लाइड इसे इस्तेमाल नहीं करती। आप इसे अनडू कर सकते हैं।
+	Delete “{name}”? The course holds {copies}. Keep them as ordinary objects, or delete them too. You can undo this.	“{name}” हटाएँ? कोर्स में {copies} हैं। उन्हें साधारण ऑब्जेक्ट के रूप में रखें, या उन्हें भी हटाएँ। आप इसे अनडू कर सकते हैं।
+	Delete, keep the copies	हटाएँ, कॉपियाँ रखें
 	Deleted template from My library.	टेम्पलेट मेरी लाइब्रेरी से हटा दिया गया।
+	Deleted the copies kept in this browser	इस ब्राउज़र में रखी कॉपियाँ हटाई गईं
 	Deleted {n} file. File operations are not undoable.	{n} फ़ाइल हटा दी गई। फ़ाइल से जुड़े बदलाव अनडू नहीं होते।
 	Deleted {n} files. File operations are not undoable.	{n} फ़ाइलें हटाई गईं। फ़ाइल वाले काम अनडू नहीं हो सकते।
+	Delete…	हटाएँ…
 	Depth	गहराई
 	Describe how to rewrite the text…	बताएँ कि टेक्स्ट को कैसे दोबारा लिखना है…
 	Describe the course's pictures for screen readers.	स्क्रीन रीडर के लिए कोर्स की पिक्चर के बारे में बताएँ।
@@ -1343,6 +1484,8 @@
 	Designs	डिज़ाइन
 	Designs in this course	इस कोर्स के डिज़ाइन
 	Desktop	डेस्कटॉप
+	Detach	अलग करें
+	Detach from component	कंपोनेंट से अलग करें
 	Device	डिवाइस
 	Diagonal line down	नीचे तिरछी लाइन
 	Diagonal line up	ऊपर तिरछी लाइन
@@ -1352,6 +1495,8 @@
 	Dialog description	डायलॉग की जानकारी
 	Dialog title	डायलॉग का टाइटल
 	Diamond	डायमंड
+	Dictionary folder	डिक्शनरी फ़ोल्डर
+	Difference	अंतर
 	Dim	डिम
 	Dim other objects	बाकी ऑब्जेक्ट डिम करें
 	Dim the slide around the selected objects, or draw a spotlight shape.	चुने हुए ऑब्जेक्ट के आस-पास स्लाइड डिम करें, या स्पॉटलाइट शेप बनाएँ।
@@ -1391,6 +1536,8 @@
 	Documents	डॉक्यूमेंट
 	Documents (*.docx, *.txt, *.md)	डॉक्यूमेंट (*.docx, *.txt, *.md)
 	Dodecagon	डोडेकागन
+	Does its own job after the trigger	ट्रिगर के बाद अपना काम भी करता है
+	Does only what the trigger says	सिर्फ़ वही करता है जो ट्रिगर कहता है
 	Don't Save	सेव न करें
 	Don't ask again	फिर से न पूछें
 	Done	हो गया
@@ -1416,6 +1563,7 @@
 	Download a transcription model first (Preferences › Transcription)	पहले कोई ट्रांसक्रिप्शन मॉडल डाउनलोड करें (प्रेफ़रेंस › ट्रांसक्रिप्शन)
 	Download cancelled.	डाउनलोड रद्द किया गया।
 	Download file	फ़ाइल डाउनलोड करें
+	Download file {file}	फ़ाइल {file} डाउनलोड करें
 	Download the Kokoro voice first.	पहले Kokoro आवाज़ डाउनलोड करें।
 	Download the word-timing helper (wav2vec2) below to use this model.	यह मॉडल इस्तेमाल करने के लिए नीचे से शब्दों की टाइमिंग वाला हेल्पर (wav2vec2) डाउनलोड करें।
 	Download the word-timing helper first (Preferences › Transcription)	पहले शब्दों की टाइमिंग वाला हेल्पर डाउनलोड करें (प्रेफ़रेंस › ट्रांसक्रिप्शन)
@@ -1434,6 +1582,7 @@
 	Drag and drop allows at most 20 items	ड्रैग एंड ड्रॉप में ज़्यादा से ज़्यादा 20 आइटम हो सकते हैं
 	Drag items & targets	ड्रैग आइटम और टारगेट
 	Drag items onto matching drop targets.	आइटम को खींचकर मिलते-जुलते टारगेट पर रखें।
+	Drag on the slide to draw the way the object goes. The line is smoothed into a few curves.	ऑब्जेक्ट का रास्ता बनाने के लिए स्लाइड पर ड्रैग करें। रेखा को कुछ कर्व में चिकना कर दिया जाता है।
 	Drag on the slide to place a button.	बटन रखने के लिए स्लाइड पर खींचें।
 	Drag over	ऊपर ड्रैग
 	Drag the crop handles on the canvas; Enter applies.	कैनवास पर क्रॉप हैंडल खींचें; Enter से लागू होता है।
@@ -1441,6 +1590,7 @@
 	Draggable	खींचा जा सकता है
 	Draggable object	खींचा जाने वाला ऑब्जेक्ट
 	Draw	ड्रॉ
+	Draw Path	पाथ बनाएँ
 	Draw a custom polygon invisible clickable hotspot.	अपने आकार का, न दिखने वाला क्लिक हॉटस्पॉट बनाएँ।
 	Draw a rectangular invisible clickable hotspot.	न दिखने वाला आयताकार क्लिक हॉटस्पॉट बनाएँ।
 	Draw a shape on the slide.	स्लाइड पर कोई शेप बनाएँ।
@@ -1449,6 +1599,7 @@
 	Draw borders	बॉर्डर बनाएँ
 	Draw edges on the selected cell, or on the whole table, with the pen.	चुने हुए सेल या पूरी टेबल पर पेन से किनारे बनाएँ।
 	Draw from this bank	इस बैंक से निकालें
+	Draw group	चुनाव ग्रुप
 	Draw properties	ड्रॉ की प्रॉपर्टीज़
 	Drawing	ड्रॉइंग
 	Drawing Tools	ड्रॉइंग टूल्स
@@ -1479,15 +1630,19 @@
 	Duplicates skipped: {n}	डुप्लीकेट छोड़े गए: {n}
 	Duration	अवधि
 	Each accepted answer can be at most 500 characters.	हर मान्य जवाब ज़्यादा से ज़्यादा 500 कैरेक्टर का हो सकता है।
+	Each one scores its own questions and has its own passing score.	हर एक अपने सवालों का स्कोर गिनता है और उसका अपना पास होने का स्कोर है।
 	Each save keeps the file it replaced. 0 turns versions off.	हर बार सेव करने पर पुरानी फ़ाइल रखी जाती है। 0 रखने पर वर्शन बंद।
 	Each save keeps the file it replaced. Open as copy never changes your project.	हर बार सेव करने पर पुरानी फ़ाइल रखी जाती है। कॉपी के रूप में खोलें से आपका प्रोजेक्ट कभी नहीं बदलता।
 	Each variant needs its own name	हर वेरिएंट का अपना अलग नाम होना चाहिए
+	Each video on the slide must play its whole length. Skipping ahead does not count.	स्लाइड का हर वीडियो पूरी लंबाई तक चलना चाहिए। आगे कूदना गिना नहीं जाता।
+	Earlier progress is not used. A result the LMS already has is not lowered.	पिछली प्रोग्रेस इस्तेमाल नहीं होती। LMS में पहले से मौजूद नतीजा कम नहीं किया जाता।
 	Earlier versions	पिछले वर्शन
 	Ease in	धीमी शुरुआत
 	Ease in and out	धीमी शुरुआत और अंत
 	Ease out	धीमा अंत
 	Easing	ईज़िंग
 	Edit	एडिट
+	Edit Data	डेटा एडिट करें
 	Edit Layout	लेआउट एडिट करें
 	Edit Master	मास्टर एडिट करें
 	Edit Points	पॉइंट एडिट करें
@@ -1496,10 +1651,13 @@
 	Edit Text	टेक्स्ट एडिट करें
 	Edit Text with AI	AI से टेक्स्ट एडिट करें
 	Edit Theme	थीम एडिट करें
+	Edit a menu entry	मेनू एंट्री एडिट करें
+	Edit a player button	प्लेयर बटन एडिट करें
 	Edit audio…	ऑडियो एडिट करें…
 	Edit cue point	क्यू पॉइंट एडिट करें
 	Edit glossary entry	ग्लॉसरी की एंट्री एडिट करें
 	Edit hotspot	हॉटस्पॉट एडिट करें
+	Edit original	मूल को एडिट करें
 	Edit parent	पैरेंट एडिट करें
 	Edit path points	पाथ के पॉइंट एडिट करें
 	Edit points	पॉइंट एडिट करें
@@ -1514,6 +1672,7 @@
 	Edit the slide instead	इसके बजाय स्लाइड एडिट करें
 	Edit timeline cue point	टाइमलाइन का क्यू पॉइंट एडिट करें
 	Edit trigger	ट्रिगर एडिट करें
+	Edit triggers	ट्रिगर एडिट करें
 	Edit video…	वीडियो एडिट करें…
 	Edit/	एडिट/
 	Editing	एडिटिंग
@@ -1544,6 +1703,7 @@
 	Emphasis Animations	ज़ोर वाले एनिमेशन
 	Emphasize	ज़ोर वाला इफ़ेक्ट चलाएँ
 	Emphasize {object} with {effect}	{object} पर {effect} इफ़ेक्ट चलाएँ
+	Empty text when zero	शून्य होने पर टेक्स्ट खाली
 	En dash	एन डैश
 	Enable	चालू करें
 	Enable condition	शर्त चालू करें
@@ -1566,6 +1726,7 @@
 	Enter a valid https:// address, link, or <iframe> embed code	सही https:// पता, लिंक या <iframe> एम्बेड कोड लिखें
 	Enter a valid number	कोई सही संख्या लिखें
 	Enter a valid start time for every included item.	शामिल किए हर आइटम के लिए शुरू होने का सही समय डालें।
+	Enter a whole number of decimals from 0 to 10	0 से 10 तक दशमलव की पूर्ण संख्या डालें
 	Enter an API URL and model	API URL और मॉडल भरें
 	Enter an editing instruction first	पहले बताएँ कि क्या बदलना है
 	Enter an https:// address with a host.	होस्ट वाला https:// पता लिखें।
@@ -1581,6 +1742,7 @@
 	Entrance	एंट्री
 	Entrance Animations	एंट्री एनिमेशन
 	Entrance animation	एंट्री एनिमेशन
+	Entries	एंट्री
 	Entry	एंट्री
 	Equal	बराबर
 	Equal to	बराबर
@@ -1593,8 +1755,12 @@
 	Essay	निबंध
 	Euro	यूरो
 	Event	इवेंट
+	Every colour is kept: there is nothing to apply	हर रंग रखा गया है: लगाने के लिए कुछ नहीं है
+	Every copy follows what you change here, and keeps its own differences.	आप यहाँ जो बदलते हैं वह हर कॉपी में होता है, और कॉपी के अपने अंतर बने रहते हैं।
 	Every file is used	हर फ़ाइल इस्तेमाल हो रही है
 	Every file is used.	हर फ़ाइल इस्तेमाल हो रही है।
+	Every kind	हर प्रकार
+	Every narration made from the slide notes says what the notes say.	स्लाइड नोट्स से बना हर वॉइसओवर वही कहता है जो नोट्स में है।
 	Every object on the slide is already a drag item or a drop target	स्लाइड का हर ऑब्जेक्ट पहले से ड्रैग आइटम या ड्रॉप टारगेट है
 	Every panel, grouped by kind. Tick one to show it, untick to hide it.	हर पैनल, प्रकार के हिसाब से। दिखाने के लिए टिक करें, छिपाने के लिए टिक हटाएँ।
 	Every question must have a non-empty prompt.	हर सवाल में सवाल का टेक्स्ट होना ज़रूरी है।
@@ -1603,7 +1769,11 @@
 	Every scene and slide, and how they connect	हर सीन और स्लाइड, और वे आपस में कैसे जुड़े हैं
 	Every scene and slide, with how they link.	हर सीन और स्लाइड, और उनके आपसी लिंक।
 	Every slide with its notes.	हर स्लाइड अपने नोट्स के साथ।
+	Every text is translated.	हर टेक्स्ट का अनुवाद हो चुका है।
+	Every text on a known background is readable.	ज्ञात बैकग्राउंड पर हर टेक्स्ट पढ़ा जा सकता है।
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	टेक्स्ट की हर सेटिंग: फ़ॉन्ट, पैराग्राफ़, टेक्स्ट बॉक्स, प्रॉपर्टीज़ › ऑब्जेक्ट › टेक्स्ट में। टेक्स्ट एडिट करते ही खुद खुल जाती है।
+	Every trigger of the course in one list: find, open, turn off or delete many at once.	कोर्स के सभी ट्रिगर एक सूची में: एक साथ कई खोजें, खोलें, बंद करें या हटाएँ।
+	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	स्लाइड की हर चीज़ रखी जा सकती है। रंग, फ़ॉन्ट, स्थिति और प्लेयर LMS पर निर्भर हैं।
 	Exactly	ठीक इतना
 	Exceeds course slide count ({total}); completes when all slides are viewed.	कोर्स की स्लाइड संख्या ({total}) से ज़्यादा है; सभी स्लाइड देखने पर कोर्स पूरा होता है।
 	Exciting	ज़ोरदार
@@ -1644,6 +1814,7 @@
 	Export player settings	प्लेयर सेटिंग्स एक्सपोर्ट करें
 	Export review comments	रिव्यू कमेंट एक्सपोर्ट करें
 	Export translation	अनुवाद एक्सपोर्ट करें
+	Export translation…	अनुवाद एक्सपोर्ट करें…
 	Export video	वीडियो एक्सपोर्ट करें
 	Exporting video: slide {current} of {total}	वीडियो एक्सपोर्ट हो रहा है: {total} में से स्लाइड {current}
 	Export…	एक्सपोर्ट करें…
@@ -1695,6 +1866,7 @@
 	Feedback text	फ़ीडबैक का टेक्स्ट
 	Feminine ordinal	स्त्रीलिंग क्रमसूचक
 	Field notes	फ़ील्ड नोट्स
+	Figure eight	आठ का आकार
 	File	फ़ाइल
 	File name	फ़ाइल का नाम
 	File not found: {path}	फ़ाइल नहीं मिली: {path}
@@ -1719,11 +1891,13 @@
 	Fill the selected cell, or every cell when none is selected.	चुने हुए सेल में रंग भरें, या कोई न चुना हो तो हर सेल में।
 	Fill the text box behind its text	टेक्स्ट बॉक्स में टेक्स्ट के पीछे रंग भरें
 	Fill the whole text box behind its text with a colour, or remove the fill.	पूरे टेक्स्ट बॉक्स के पीछे रंग भरें, या भरा हुआ रंग हटाएँ।
+	Fill the window	विंडो भरें
 	Fill type	फ़िल का प्रकार
 	Filled	भरा हुआ
 	Fills the new size edge to edge; edges may extend past the slide if the aspect ratio changes.	नए साइज़ को किनारे तक भरता है; अनुपात बदलने पर किनारे स्लाइड से बाहर जा सकते हैं।
 	Film strip	फ़िल्म पट्टी
 	Filter	फ़िल्टर
+	Filter the report…	रिपोर्ट फ़िल्टर करें…
 	Filter triggers…	ट्रिगर फ़िल्टर करें…
 	Filter variables	वेरिएबल फ़िल्टर करें
 	Filter voices	आवाज़ें फ़िल्टर करें
@@ -1732,8 +1906,11 @@
 	Find and replace	खोजें और बदलें
 	Find and replace…	खोजें और बदलें…
 	Find text in the course and replace it.	कोर्स में टेक्स्ट खोजें और बदलें।
+	Find the narration whose slide notes changed and make it again with the same voice.	वह वॉइसओवर खोजें जिसके स्लाइड नोट्स बदल गए हैं और उसे उसी आवाज़ में फिर से बनाएँ।
+	Finish editing the trigger first	पहले ट्रिगर की एडिटिंग पूरी करें
 	Finish the inline suggestion first	पहले इनलाइन सुझाव पूरा करें
 	Finishing video…	वीडियो पूरा हो रहा है…
+	First	पहले
 	First column	पहला कॉलम
 	First item	पहला आइटम
 	Fit	फ़िट
@@ -1741,12 +1918,16 @@
 	Fit in Window	विंडो में फ़िट करें
 	Fit removed parts to file	हटाए गए हिस्से फ़ाइल के हिसाब से करें
 	Fit slide to view	स्लाइड को व्यू में फ़िट करें
+	Fit the window	विंडो में फ़िट करें
 	Fit to Longest	सबसे लंबे जितना करें
 	Fit to content	कंटेंट के हिसाब से फ़िट करें
 	Fits every slide inside the new size, adding margins if the aspect ratio changes.	हर स्लाइड को नए साइज़ में फ़िट करता है, अनुपात बदलने पर किनारों पर जगह छोड़ता है।
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	चौड़ाई टेक्स्ट के हिसाब से होती है। तय चौड़ाई के लिए रैप चालू करें या साइड का हैंडल खींचें।
 	Five dated points open details.	तारीख वाले पाँच पॉइंट जानकारी खोलते हैं।
 	Fix Spelling and Grammar	स्पेलिंग और ग्रामर ठीक करें
+	Fix colours…	रंग ठीक करें…
+	Fix hard-to-read colours	पढ़ने में मुश्किल रंग ठीक करें
+	Fix hard-to-read colours…	पढ़ने में मुश्किल रंग ठीक करें…
 	Fix the first one	पहली वाली ठीक करें
 	Fix the problems above first	पहले ऊपर की समस्याएँ ठीक करें
 	Fix the problems listed above first	पहले ऊपर लिखी समस्याएँ ठीक करें
@@ -1757,6 +1938,7 @@
 	Fixed side menu	फ़िक्स साइड मेनू
 	Flag	झंडा
 	Flashes off and on	झपककर बंद-चालू होना
+	Flat	सपाट
 	Flip	पलटें
 	Flip H	आड़ा पलटें
 	Flip V	खड़ा पलटें
@@ -1780,9 +1962,12 @@
 	Focus Order	फ़ोकस का क्रम
 	Focus Order closed because the slide changed	स्लाइड बदलने से फ़ोकस का क्रम बंद हो गया
 	Focus a bullet row first	पहले किसी बुलेट लाइन पर फ़ोकस करें
+	Focus arrives on	फ़ोकस आने पर
+	Focus leaves	फ़ोकस हटने पर
 	Focus order	फ़ोकस का क्रम
 	Folded corner	मुड़ा हुआ कोना
 	Folder	फ़ोल्डर
+	Folders of this computer	इस कंप्यूटर के फ़ोल्डर
 	Follow label colour	लेबल के रंग जैसा रखें
 	Font	फ़ॉन्ट
 	Font Colour	फ़ॉन्ट का रंग
@@ -1824,6 +2009,7 @@
 	From an older version: {n}	पुराने वर्शन से: {n}
 	From another course: {n}	किसी दूसरे कोर्स से: {n}
 	From project…	प्रोजेक्ट से…
+	From the theme	थीम से
 	From variable	वेरिएबल से
 	From your ElevenLabs voice library	आपकी ElevenLabs आवाज़ लाइब्रेरी से
 	From “{from}” to “{to}”	“{from}” से “{to}” तक
@@ -1851,6 +2037,9 @@
 	Generate question with AI	AI से सवाल बनाएँ
 	Generate quiz with AI	AI से क्विज़ बनाएँ
 	Generate rewritten text first	पहले दोबारा लिखा हुआ टेक्स्ट बनाएँ
+	Generate sends the document to the AI endpoint.	जनरेट करने पर दस्तावेज़ AI एंडपॉइंट को भेजा जाता है।
+	Generate sends the document to {host}, on this computer.	जनरेट करने पर दस्तावेज़ इसी कंप्यूटर पर {host} को भेजा जाता है।
+	Generate sends the document to {host}.	जनरेट करने पर दस्तावेज़ {host} को भेजा जाता है।
 	Generate spoken narration audio from text.	टेक्स्ट से वॉइसओवर ऑडियो बनाएँ।
 	Generate spoken narration audio from written text.	लिखे हुए टेक्स्ट से वॉइसओवर ऑडियो बनाएँ।
 	Generate spoken narration, sound effects, or music with AI.	AI से वॉइसओवर, साउंड इफ़ेक्ट या म्यूज़िक बनाएँ।
@@ -1870,10 +2059,15 @@
 	Glossary	ग्लॉसरी
 	Glossary is already sorted A–Z	ग्लॉसरी पहले से A–Z क्रम में है
 	Glow	ग्लो
+	Go back to the scenes and slides	सीन और स्लाइड पर वापस जाएँ
 	Go back to the slides.	स्लाइड पर वापस जाएँ।
+	Go on when the timeline ends	टाइमलाइन खत्म होने पर आगे बढ़ें
 	Go to	यहाँ जाएँ
+	Go to a time on the timeline	टाइमलाइन पर किसी समय पर जाएँ
 	Go to comment by {reviewer}	{reviewer} के कमेंट पर जाएँ
 	Go to slide "{title}" — {reason}	स्लाइड "{title}" पर जाएँ — {reason}
+	Go to the object	ऑब्जेक्ट पर जाएँ
+	Go to the slide	स्लाइड पर जाएँ
 	Go to this comment	इस कमेंट पर जाएँ
 	Good text accuracy; sharpened word times land near 45 ms median error on test narrations.	टेक्स्ट की अच्छी सटीकता; सटीक बनाई गई शब्द टाइमिंग टेस्ट वॉइसओवर पर लगभग 45 ms के औसत अंतर पर आती है।
 	Got it	समझ में आ गया
@@ -1917,6 +2111,7 @@
 	Handle size	हैंडल का साइज़
 	Harbour	Harbour
 	Hard	हार्ड
+	Hard-to-read colours	पढ़ने में मुश्किल रंग
 	Hardware	हार्डवेयर
 	Header Row	हेडर रो
 	Header row	हेडर रो
@@ -1952,8 +2147,10 @@
 	Hide object in editor	ऑब्जेक्ट को एडिटर में छिपाएँ
 	Hide objects inherited from the slide master on this slide.	इस स्लाइड पर स्लाइड मास्टर से आए ऑब्जेक्ट छिपाएँ।
 	Hide objects on the base layer	बेस लेयर के ऑब्जेक्ट छिपाएँ
+	Hide on phones	फ़ोन पर छिपाएँ
 	Hide other layers	बाकी लेयर छिपाएँ
 	Hide placeholder	प्लेसहोल्डर छिपाएँ
+	Hide them	उन्हें छिपाएँ
 	Hide this layer	यह लेयर छिपाएँ
 	Hide while this layer shows	यह लेयर दिखते समय छिपाएँ
 	Hide {layer}	{layer} छिपाएँ
@@ -1974,7 +2171,9 @@
 	Hotspot image	हॉटस्पॉट इमेज
 	Hotspot reveal	हॉटस्पॉट पर खुलना
 	Hover	होवर
+	How	कैसे
 	How captions look by default. Learners can still make them larger from the Aa button in the player.	कैप्शन आम तौर पर कैसे दिखें। सीखने वाले प्लेयर में Aa बटन से उन्हें और बड़ा कर सकते हैं।
+	How far from the number an answer may be and still be right. 0 takes only the number itself.	जवाब संख्या से कितना दूर होकर भी सही माना जाए। 0 सिर्फ़ वही संख्या स्वीकार करता है।
 	How many of the course's slides the learner has viewed.	सीखने वाले ने कोर्स की कितनी स्लाइड देखी हैं।
 	How many of the current scene's slides the learner has viewed.	सीखने वाले ने मौजूदा सीन की कितनी स्लाइड देखी हैं।
 	How many of the menu's slides the learner has viewed.	सीखने वाले ने मेनू की कितनी स्लाइड देखी हैं।
@@ -1985,7 +2184,9 @@
 	How many slides the menu lists.	मेनू में कितनी स्लाइड दिखती हैं।
 	How many times the learner has submitted the quiz this session.	सीखने वाले ने इस सेशन में क्विज़ कितनी बार सबमिट किया है।
 	How many times the question on the current slide has been submitted.	मौजूदा स्लाइड का सवाल कितनी बार सबमिट हुआ है।
+	How many times the quiz can be taken. 0 = unlimited.	क्विज़ कितनी बार दी जा सकती है। 0 = असीमित।
 	How many triggers, conditions, objects and %references% in text use it	कितने ट्रिगर, शर्तें, ऑब्जेक्ट और टेक्स्ट में %reference% इसे इस्तेमाल करते हैं
+	How many: the answer is a count	कितने: जवाब एक गिनती है
 	How the selected objects come in.	चुने हुए ऑब्जेक्ट कैसे आते हैं।
 	How the selected objects go out.	चुने हुए ऑब्जेक्ट कैसे बाहर जाते हैं।
 	How this slide comes in.	यह स्लाइड कैसे आती है।
@@ -2033,10 +2234,14 @@
 	Import questions from CSV	CSV से सवाल इम्पोर्ट करें
 	Import quiz questions from a CSV spreadsheet.	CSV स्प्रेडशीट से क्विज़ के सवाल इम्पोर्ट करें।
 	Import report	इम्पोर्ट रिपोर्ट
+	Import report copied	इम्पोर्ट रिपोर्ट कॉपी हुई
+	Import report…	इम्पोर्ट रिपोर्ट…
 	Import review comments	रिव्यू कमेंट इम्पोर्ट करें
 	Import slides from a PowerPoint presentation.	PowerPoint प्रेज़ेंटेशन से स्लाइड इम्पोर्ट करें।
 	Import slides, questions, or packages from another source.	किसी और सोर्स से स्लाइड, सवाल या पैकेज इम्पोर्ट करें।
+	Import this file into a course in your LMS, as a Common Cartridge.	इस फ़ाइल को अपने LMS के किसी कोर्स में Common Cartridge के रूप में इम्पोर्ट करें।
 	Import translation	अनुवाद इम्पोर्ट करें
+	Import translation…	अनुवाद इम्पोर्ट करें…
 	Import/	इम्पोर्ट/
 	Imported player settings (player, theme, labels)	प्लेयर सेटिंग्स इम्पोर्ट हो गईं (प्लेयर, थीम, लेबल)
 	Imported player settings; skipped: {items}	प्लेयर सेटिंग्स इम्पोर्ट हो गईं; छोड़े गए: {items}
@@ -2045,9 +2250,12 @@
 	Improve this translation	इस अनुवाद को बेहतर बनाएँ
 	Improve this translation, opens on GitHub	इस अनुवाद को बेहतर बनाएँ, GitHub पर खुलेगा
 	In	अंदर
+	In Lite performance mode this object draws plain.	Lite परफ़ॉर्मेंस मोड में यह ऑब्जेक्ट सादा बनता है।
 	In my theme packs	मेरे थीम पैक में
 	In new window	नई विंडो में
 	In or out	अंदर या बाहर
+	In the menu panel	मेनू पैनल में
+	In the picture	पिक्चर में
 	In the player bar when there is room.	जगह होने पर प्लेयर बार में दिखेगा।
 	In this course	इस कोर्स में
 	In use	इस्तेमाल में
@@ -2068,6 +2276,7 @@
 	Increase the font size of the selected text by one step.	चुने हुए टेक्स्ट का फ़ॉन्ट साइज़ एक स्टेप बढ़ाएँ।
 	Increase the indentation level of the selected paragraphs.	चुने हुए पैराग्राफ़ का इंडेंट बढ़ाएँ।
 	Indent	इंडेंट
+	Indent a menu entry	मेनू एंट्री इंडेंट करें
 	Info	जानकारी
 	Info circle	जानकारी गोला
 	Information action button	जानकारी एक्शन बटन
@@ -2116,6 +2325,7 @@
 	Insert a scrollable container for tall content.	लंबे कंटेंट के लिए स्क्रॉल होने वाला बॉक्स डालें।
 	Insert a slider, dial, marker, spotlight or scrolling panel, or open the variables.	स्लाइडर, डायल, मार्कर, स्पॉटलाइट या स्क्रॉलिंग पैनल डालें, या वेरिएबल खोलें।
 	Insert a symbol such as a copyright sign, an arrow or a Greek letter.	कोई सिंबल डालें, जैसे कॉपीराइट का निशान, तीर या ग्रीक अक्षर।
+	Insert a table from the Insert tab.	डालें टैब से टेबल डालें।
 	Insert a table with rows and columns onto the slide.	स्लाइड पर रो और कॉलम वाली टेबल डालें।
 	Insert a text box onto the slide.	स्लाइड पर टेक्स्ट बॉक्स डालें।
 	Insert a text entry field where learners can type an answer.	टेक्स्ट एंट्री फ़ील्ड डालें, जिसमें सीखने वाले जवाब लिख सकें।
@@ -2142,6 +2352,8 @@
 	Insert below	नीचे डालें
 	Insert blank	खाली जगह डालें
 	Insert button	बटन डालें
+	Insert component	कंपोनेंट डालें
+	Insert copy	कॉपी डालें
 	Insert dynamic tokens showing the current slide and total count.	मौजूदा और कुल स्लाइड नंबर दिखाने वाले डायनामिक टोकन डालें।
 	Insert icon	आइकन डालें
 	Insert image	इमेज डालें
@@ -2163,6 +2375,7 @@
 	Insert table row	टेबल रो डालें
 	Insert text box	टेक्स्ट बॉक्स डालें
 	Insert text box / picture	टेक्स्ट बॉक्स / पिक्चर डालें
+	Insert the file again from the Insert tab.	डालें टैब से फ़ाइल फिर से डालें।
 	Insert the slide number and the number of slides, such as 3 / 12.	स्लाइड नंबर और कुल स्लाइड संख्या डालें, जैसे 3 / 12।
 	Insert the slide number. It shows the number in the preview and the player.	स्लाइड नंबर डालें। प्रीव्यू और प्लेयर में नंबर दिखता है।
 	Insert trigger	ट्रिगर डालें
@@ -2172,12 +2385,15 @@
 	Inserted “{src}”.	“{src}” डाला गया।
 	Insets	अंदरूनी जगह
 	Inside	अंदर
+	Inside Around	अंदर, चारों ओर
 	Inside Borders	अंदरूनी बॉर्डर
 	Inside Horizontal Border	अंदर का आड़ा बॉर्डर
+	Inside Top	अंदर, ऊपर
 	Inside Vertical Border	अंदर का खड़ा बॉर्डर
 	Inside horizontal	अंदर की आड़ी
 	Inside panel	पैनल के अंदर
 	Inside vertical	अंदर की खड़ी
+	Install a Hunspell dictionary, or pick a folder that holds one in Preferences.	कोई Hunspell डिक्शनरी इंस्टॉल करें, या प्रेफ़रेंस में ऐसा फ़ोल्डर चुनें जिसमें वह हो।
 	Install and connect the agent first	पहले एजेंट इंस्टॉल करके कनेक्ट करें
 	Install ffmpeg to record from a webcam.	वेबकैम से रिकॉर्ड करने के लिए ffmpeg इंस्टॉल करें।
 	Installed	इंस्टॉल है
@@ -2205,10 +2421,14 @@
 	Invisible to learners; shows a focus ring for keyboard users.	सीखने वालों को नहीं दिखता; कीबोर्ड इस्तेमाल करने वालों को फ़ोकस रिंग दिखाता है।
 	Isometric Left	बायाँ आइसोमेट्रिक
 	Isometric Right	दायाँ आइसोमेट्रिक
+	It does not show while the slide fills the window.	स्लाइड के विंडो भरने पर यह नहीं दिखता।
 	Italic	इटैलिक
 	Item	आइटम
 	Items (correct order)	आइटम (सही क्रम में)
 	Items in this state	इस स्टेट के आइटम
+	Its buttons open: {items}	इसके बटन खोलते हैं: {items}
+	Its captions stay as they are and may no longer match the new sound.	इसके कैप्शन जस के तस रहेंगे और हो सकता है कि नई आवाज़ से मेल न खाएँ।
+	Its trim, removed parts and split points go: the new sound plays whole.	इसका ट्रिम, हटाए गए हिस्से और स्प्लिट पॉइंट हट जाएँगे: नई आवाज़ पूरी चलेगी।
 	JPEG	JPEG
 	JSON (*.json)	JSON (*.json)
 	JavaScript cannot be empty	JavaScript खाली नहीं हो सकता
@@ -2224,6 +2444,7 @@
 	Keep Source Formatting	असली फ़ॉर्मैटिंग रखें
 	Keep Text Only	सिर्फ़ टेक्स्ट रखें
 	Keep as is	जैसा है वैसा रखें
+	Keep as notes	नोट्स के रूप में रखें
 	Keep at least one question type selected	कम से कम एक तरह का सवाल चुना रहने दें
 	Keep both	दोनों रखें
 	Keep each credit line under 200 characters	हर क्रेडिट लाइन 200 कैरेक्टर से कम रखें
@@ -2231,7 +2452,10 @@
 	Keep other layers visible	बाकी लेयर दिखती रहें
 	Keep picture's shape	पिक्चर की शेप बनाए रखें
 	Keep proportions while resizing	रीसाइज़ करते समय अनुपात बनाए रखें
+	Keep them open	उन्हें खुला रखें
 	Keep this master from being removed when unused.	इस्तेमाल न होने पर भी इस मास्टर को हटने से बचाएँ।
+	Keep this translation for the main text as it is now	मुख्य टेक्स्ट जैसा अभी है, उसके लिए यह अनुवाद रखें
+	Keep with the next	अगले के साथ रखें
 	Keeps current object positions and sizes.	ऑब्जेक्ट की मौजूदा जगह और साइज़ बनाए रखता है।
 	Kept as they are, because you edited them:	वैसे ही रखे गए, क्योंकि आपने इन्हें एडिट किया है:
 	Kept for this session only.	सिर्फ़ इसी सेशन तक रहेगा।
@@ -2260,13 +2484,18 @@
 	Label	लेबल
 	Label position	लेबल की जगह
 	Label width	लेबल की चौड़ाई
+	Labels	लेबल
 	Lagoon	लगून
 	Language	भाषा
+	Languages	भाषाएँ
+	Languages…	भाषाएँ…
 	Laptop	लैपटॉप
 	Large download and slower; rough word times that the helper then sharpens.	बड़ा डाउनलोड और थोड़ा धीमा; अनुमानित शब्द टाइमिंग देता है जिसे हेल्पर और सटीक बनाता है।
 	Large download; fast for its size, with rough word times the helper sharpens.	बड़ा डाउनलोड; अपने साइज़ के हिसाब से तेज़, अनुमानित शब्द टाइमिंग जिसे हेल्पर सटीक बनाता है।
 	Large glow	बड़ा ग्लो
 	Large media library detected. Consider saving as a project folder or switching Preferences to Lite mode.	मीडिया लाइब्रेरी बहुत बड़ी है। इसे प्रोजेक्ट फ़ोल्डर के रूप में सेव करें या प्रेफ़रेंस में लाइट मोड चुनें।
+	Larger of the two (max)	दोनों में से बड़ा (max)
+	Larger text, high contrast, less motion and the list of keys.	बड़ा टेक्स्ट, ज़्यादा कंट्रास्ट, कम हलचल और कुंजियों की सूची।
 	Largest download and heaviest memory use; 16 GB of RAM or more is recommended.	सबसे बड़ा डाउनलोड और सबसे ज़्यादा मेमोरी इस्तेमाल; 16 GB या ज़्यादा RAM की सलाह है।
 	Last column	आखिरी कॉलम
 	Last visited	पिछली देखी हुई
@@ -2274,6 +2503,8 @@
 	Latest answers	सबसे नए जवाब
 	Launch from an LTI 1.3 platform through your own CourseCraft LTI server.	अपने CourseCraft LTI सर्वर के ज़रिए किसी LTI 1.3 प्लेटफ़ॉर्म से लॉन्च करें।
 	Layer	लेयर
+	Layer is hidden	लेयर छिपी हो
+	Layer is shown	लेयर दिख रही हो
 	Layer lengthened to {time} to fit the sound	आवाज़ पूरी आ सके, इसलिए लेयर {time} तक लंबी की गई
 	Layer lengthened to {time} to fit the video	वीडियो पूरा आ सके, इसलिए लेयर {time} तक लंबी की गई
 	Layer not found	लेयर नहीं मिली
@@ -2285,6 +2516,7 @@
 	Layer to show cannot be empty	दिखाने वाली लेयर खाली नहीं हो सकती
 	Layer {layer} started.	लेयर {layer} शुरू हुई।
 	Layer {name}	लेयर {name}
+	Layer {n}	लेयर {n}
 	Layer: {name}	लेयर: {name}
 	Layers	लेयर्स
 	Layers show extra content on top of the slide, like popups and feedback.	लेयर, स्लाइड के ऊपर और कंटेंट दिखाती हैं, जैसे पॉप-अप और फ़ीडबैक।
@@ -2293,6 +2525,7 @@
 	Layout {title}	लेआउट {title}
 	Layouts	लेआउट
 	Layouts in this course	इस कोर्स के लेआउट
+	Leading zeros (007)	आगे लगने वाले शून्य (007)
 	Leads to {target}	{target} पर ले जाता है
 	Lean Back	पीछे झुका
 	Lean Forward	आगे झुका
@@ -2313,6 +2546,7 @@
 	Learning record store	लर्निंग रिकॉर्ड स्टोर
 	Least accurate Whisper on test narrations; about 150 ms median word-onset error before sharpening.	टेस्ट वॉइसओवर पर सबसे कम सटीक Whisper; सटीक बनाने से पहले शब्द-शुरुआत में लगभग 150 ms का औसत अंतर।
 	Leave empty for a local server	लोकल सर्वर के लिए खाली छोड़ दें
+	Leave one empty and the player picks it: from Dark or Light, or the theme's Accent 1.	किसी को खाली छोड़ें तो प्लेयर उसे चुनता है: गहरे या हल्के से, या थीम के एक्सेंट 1 से।
 	Leaves the master's objects off this slide; its background still applies	इस स्लाइड पर मास्टर के ऑब्जेक्ट नहीं आते; उसका बैकग्राउंड फिर भी लगता है
 	Leaves the slide out of the player's slide menu; it still plays in order	स्लाइड को प्लेयर के स्लाइड मेनू से बाहर रखता है; वह क्रम से फिर भी चलती है
 	Ledger	Ledger
@@ -2327,6 +2561,7 @@
 	Left line arrow	बायाँ तीर लाइन
 	Left of label	लेबल के बाईं ओर
 	Left out of the pack	पैक में शामिल नहीं किया गया
+	Left out, because the same question came back: {stem}	छोड़ दिया गया, क्योंकि वही सवाल दोबारा आया: {stem}
 	Left single angle quote	बायाँ सिंगल एंगल कोट
 	Left single quote	बायाँ सिंगल कोट
 	Left to right	बाएँ से दाएँ
@@ -2334,11 +2569,12 @@
 	Left-right arrow callout	बाएँ-दाएँ तीर कॉलआउट
 	Left-right-up arrow	बाएँ-दाएँ-ऊपर तीर
 	Left-up arrow	बाएँ-ऊपर तीर
-	Legacy course setting; choose Stay at the end or Start over to replace it.	पुरानी कोर्स सेटिंग; इसकी जगह "आखिर पर रुके" या "शुरू से" चुनें।
+	Legend	लेजेंड
 	Less	कम
 	Less than	से छोटा
 	Less than or equal to	इससे कम या बराबर
 	Letters	अक्षर
+	Level {n}	लेवल {n}
 	Library	लाइब्रेरी
 	Licence	लाइसेंस
 	Licence: {licence}	लाइसेंस: {licence}
@@ -2356,13 +2592,18 @@
 	Lightens and back	हल्का होकर वापस
 	Lightning bolt	बिजली
 	Likert scale	लाइकर्ट स्केल
+	Limit the time for this question	इस सवाल के लिए समय सीमा रखें
+	Limit the time to answer	जवाब देने का समय सीमित करें
 	Line	लाइन
 	Line Spacing	लाइन स्पेसिंग
 	Line callout	लाइन कॉलआउट
+	Line ends	रेखा के सिरे
+	Line fill	रेखा का फ़िल
 	Linear	एकसमान
 	Linear Lesson	सीधा लेसन
 	Linear gradient	सीधा ग्रेडिएंट
 	Lines	लाइनें
+	Lines, to show change over time.	लाइनें, समय के साथ बदलाव दिखाने के लिए।
 	Link	लिंक
 	Link Selected	चुने हुए को लिंक करें
 	Link in “{name}”	“{name}” में लिंक
@@ -2384,10 +2625,13 @@
 	Load the image file first	पहले इमेज फ़ाइल लोड करें
 	Loading fonts…	फ़ॉन्ट लोड हो रहे हैं…
 	Loading preview…	प्रीव्यू लोड हो रहा है…
+	Loading the spelling dictionary…	स्पेलिंग डिक्शनरी लोड हो रही है…
 	Local HTML, folder, or PDF	लोकल HTML, फ़ोल्डर या PDF
 	Location	जगह
 	Location pin	लोकेशन पिन
 	Lock	लॉक करें
+	Lock Next until a condition is true	किसी शर्त के सही होने तक अगला लॉक रखें
+	Lock Previous until a condition is true	किसी शर्त के सही होने तक पिछला लॉक रखें
 	Lock aspect ratio	अनुपात लॉक करें
 	Lock group	ग्रुप लॉक करें
 	Lock object	ऑब्जेक्ट लॉक करें
@@ -2397,6 +2641,7 @@
 	Locked until timeline ends	टाइमलाइन खत्म होने तक लॉक
 	Logo	लोगो
 	Longest side	लंबी वाली साइड
+	Look	रूप
 	Looking for the Kokoro voice…	Kokoro आवाज़ ढूँढी जा रही है…
 	Looking for the voices on this computer…	इस कंप्यूटर की आवाज़ें ढूँढी जा रही हैं…
 	Loop	लूप
@@ -2405,20 +2650,35 @@
 	Lottie animation	Lottie एनिमेशन
 	Lottie…	Lottie…
 	Low	कम
+	Lower it while a sound or video plays	कोई आवाज़ या वीडियो चलते समय इसे धीमा करें
+	Lowered volume	धीमा किया गया वॉल्यूम
 	MP3	MP3
 	MP4	MP4
 	MP4 video (*.mp4)	MP4 वीडियो (*.mp4)
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	मैग्नेटिक डिस्क
 	Magnifier	मैग्निफ़ायर
+	Make	बनाएँ
+	Make Narration Again…	वॉइसओवर फिर से बनाएँ…
+	Make a menu of your own	अपना मेनू बनाएँ
+	Make again…	फिर से बनाएँ…
+	Make all again	सब फिर से बनाएँ
+	Make all again…	सब फिर से बनाएँ…
 	Make an edit first	पहले कोई बदलाव करें
 	Make button from group	ग्रुप से बटन बनाएँ
+	Make everything the same as the component again: the objects deleted from this copy come back, and so do the component's triggers	सब कुछ फिर से कंपोनेंट जैसा करें: इस कॉपी से हटाए गए ऑब्जेक्ट लौट आते हैं, और कंपोनेंट के ट्रिगर भी
+	Make it again from the objects on the Insert tab.	इसे डालें टैब के ऑब्जेक्ट से फिर से बनाएँ।
+	Make narration again	वॉइसओवर फिर से बनाएँ
 	Make text and bullets appear when the narration says them.	जब वॉइसओवर में शब्द बोले जाएँ, तब टेक्स्ट और बुलेट दिखाएँ।
+	Make the bank again with Question Banks on the Slides tab.	स्लाइड टैब पर सवाल बैंक से बैंक फिर से बनाएँ।
 	Make the clip's captions from its transcript, ready to correct and save.	क्लिप के ट्रांसक्रिप्ट से उसके कैप्शन बनाएँ, जिन्हें सुधारकर सेव किया जा सके।
 	Make the light and dark parts of the picture more or less different.	पिक्चर के हल्के और गहरे हिस्सों का फ़र्क बढ़ाएँ या घटाएँ।
 	Make the picture lighter or darker; Options… has an exact value.	पिक्चर को हल्का या गहरा करें; विकल्प… में सटीक वैल्यू है।
+	Make the question again with Question on the Slides tab.	स्लाइड टैब पर सवाल से सवाल फिर से बनाएँ।
 	Make the selected buttons a group where choosing one deselects the others.	चुने हुए बटन का ऐसा ग्रुप बनाएँ जिसमें एक चुनने पर बाकी हट जाएँ।
 	Make the slide longer if a bar passes its end	अगर कोई बार स्लाइड के अंत से आगे जाए तो स्लाइड लंबी करें
+	Make the trigger again in the Triggers panel.	ट्रिगर पैनल में ट्रिगर फिर से बनाएँ।
+	Make this copy ordinary objects that no longer follow the component	इस कॉपी को साधारण ऑब्जेक्ट बनाएँ जो अब कंपोनेंट का अनुसरण न करें
 	Making audio… part {done} of {total}	ऑडियो बन रहा है… {total} में से भाग {done}
 	Manage Fonts…	फ़ॉन्ट मैनेज करें…
 	Manage Styles…	स्टाइल मैनेज करें…
@@ -2492,7 +2752,10 @@
 	Media files…	मीडिया फ़ाइलें…
 	Media library	मीडिया लाइब्रेरी
 	Media object	मीडिया ऑब्जेक्ट
+	Media pauses	मीडिया पॉज़ हो
 	Media placeholder	मीडिया प्लेसहोल्डर
+	Media reaches	मीडिया पहुँचे
+	Media starts	मीडिया शुरू हो
 	Medium	मध्यम
 	Medium 1	मध्यम 1
 	Medium 2	मध्यम 2
@@ -2501,6 +2764,7 @@
 	Menu	मेनू
 	Menu access	मेनू का इस्तेमाल
 	Menu navigation is disabled on this slide.	इस स्लाइड पर मेनू से जाना बंद है।
+	Menu text	मेनू टेक्स्ट
 	Merge	मर्ज करें
 	Merge Cells	सेल मर्ज करें
 	Merge down	नीचे वाले से मर्ज करें
@@ -2520,6 +2784,7 @@
 	Milliseconds the learner has spent on the current slide this session, over all visits.	सीखने वाले ने इस सेशन में मौजूदा स्लाइड पर हर बार का मिलाकर कितने मिलीसेकंड बिताए हैं।
 	Min	न्यूनतम
 	Minus	माइनस
+	Minutes and seconds, from milliseconds (01:15)	मिनट और सेकंड, मिलीसेकंड से (01:15)
 	Missing column: {column}	कॉलम गायब है: {column}
 	Missing fonts, not replaced by others: {fonts}	गायब फ़ॉन्ट, जिनकी जगह दूसरे नहीं लगाए गए: {fonts}
 	Missing media: {src}	मीडिया गायब है: {src}
@@ -2558,6 +2823,8 @@
 	Mouse cursor	माउस कर्सर
 	Move Down	नीचे ले जाएँ
 	Move Up	ऊपर ले जाएँ
+	Move a menu entry	मेनू एंट्री खिसकाएँ
+	Move a player button	प्लेयर बटन खिसकाएँ
 	Move back to start	शुरुआत पर वापस ले जाएँ
 	Move backward	पीछे भेजें
 	Move before the jump	जंप से पहले ले जाएँ
@@ -2567,9 +2834,14 @@
 	Move forward	आगे लाएँ
 	Move glossary entry	ग्लॉसरी की एंट्री खिसकाएँ
 	Move guide	गाइड खिसकाएँ
+	Move in a level	एक लेवल अंदर करें
 	Move layer	लेयर खिसकाएँ
+	Move layer down	लेयर नीचे करें
+	Move layer up	लेयर ऊपर करें
 	Move left	बाईं ओर ले जाएँ
+	Move on from there	वहाँ से आगे बढ़ें
 	Move on path	पाथ पर चलाएँ
+	Move out a level	एक लेवल बाहर करें
 	Move resource	रिसोर्स खिसकाएँ
 	Move right	दाईं ओर ले जाएँ
 	Move slide	स्लाइड खिसकाएँ
@@ -2578,15 +2850,20 @@
 	Move the playhead inside the clip, not at its start	प्लेहेड को क्लिप के अंदर ले जाएँ, उसकी शुरुआत पर नहीं
 	Move the playhead over the selected clip first	पहले प्लेहेड को चुनी हुई क्लिप पर ले जाएँ
 	Move the points of the selected freeform.	चुनी हुई फ़्रीफ़ॉर्म शेप के पॉइंट खिसकाएँ।
-	Move the selected object along a path.	चुने हुए ऑब्जेक्ट को किसी पाथ पर चलाएँ।
+	Move the selected object along a path. The arrow lists shapes and Draw Path.	चुने हुए ऑब्जेक्ट को पाथ पर चलाएँ। तीर में शेप और पाथ बनाएँ दिखते हैं।
+	Move the timeline of layer {layer} to {ms}ms	लेयर {layer} की टाइमलाइन को {ms}ms पर ले जाएँ
+	Move the timeline of layer {layer} to {point}	लेयर {layer} की टाइमलाइन को {point} पर ले जाएँ
 	Move to Scene	सीन में ले जाएँ
 	Move to bank	बैंक में ले जाएँ
+	Move to layer	लेयर में ले जाएँ
 	Move trigger	ट्रिगर खिसकाएँ
 	Move trigger down	ट्रिगर नीचे ले जाएँ
 	Move trigger up	ट्रिगर ऊपर ले जाएँ
 	Move up	ऊपर ले जाएँ
 	Move {object} along {path}	{object} को {path} पर चलाएँ
 	Move {object} back to start	{object} को शुरुआत पर वापस ले जाएँ
+	Move {timeline} to {ms}ms	{timeline} को {ms}ms पर ले जाएँ
+	Move {timeline} to {point}	{timeline} को {point} पर ले जाएँ
 	Move, tab, float and close the panels. Off keeps them fixed.	पैनल खिसकाएँ, टैब में जोड़ें, अलग विंडो में रखें और बंद करें। बंद रहने पर वे अपनी जगह रहते हैं।
 	Move/resize object	ऑब्जेक्ट खिसकाएँ/रीसाइज़ करें
 	Moved and resized objects line up with guides and other objects.	खिसकाए और रीसाइज़ किए गए ऑब्जेक्ट गाइड और दूसरे ऑब्जेक्ट की सीध में आ जाते हैं।
@@ -2608,6 +2885,9 @@
 	My templates	मेरे टेम्पलेट
 	Name	नाम
 	Name (A–Z)	नाम (A–Z)
+	Name learners see	सीखने वालों को दिखने वाला नाम
+	Name of category {number}	श्रेणी {number} का नाम
+	Name of series {number}	सीरीज़ {number} का नाम
 	Narrate…	वॉइसओवर दें…
 	Narration	वॉइसओवर
 	Narration added	वॉइसओवर जुड़ गया
@@ -2616,6 +2896,7 @@
 	Narration from text	टेक्स्ट से वॉइसओवर
 	Narration from text…	टेक्स्ट से वॉइसओवर…
 	Narration needs an API endpoint or ElevenLabs	वॉइसओवर के लिए API एंडपॉइंट या ElevenLabs चाहिए
+	Narration {n} of {total}	{total} में से वॉइसओवर {n}
 	Narrow	संकरा
 	Native word times near 16-19 ms median error on test narrations, like Nano.	Nano की तरह ही, टेस्ट वॉइसओवर पर नेटिव शब्द टाइमिंग लगभग 16-19 ms के औसत अंतर पर।
 	Native word times near 35-75 ms median error on test narrations.	टेस्ट वॉइसओवर पर नेटिव शब्द टाइमिंग लगभग 35-75 ms के औसत अंतर पर।
@@ -2624,7 +2905,9 @@
 	Navigation is blocked while a lightbox is open.	लाइटबॉक्स खुला रहने तक आगे-पीछे जाना रुका है।
 	Navigation is disabled on this slide.	इस स्लाइड पर आगे-पीछे जाना बंद है।
 	Navigation rules tied to variables on “{name}”	“{name}” पर वेरिएबल से जुड़े नेविगेशन नियम
+	Nearest readable shade	पढ़ने लायक सबसे नज़दीकी शेड
 	Neon	नियॉन
+	Never include	कभी शामिल न करें
 	New	नया
 	New / Open	नया / खोलें
 	New Question Bank	नया सवाल बैंक
@@ -2633,16 +2916,22 @@
 	New Style from Selection	चुने हुए टेक्स्ट से नया स्टाइल
 	New bank question	बैंक का नया सवाल
 	New blank course	नया खाली कोर्स
+	New button	नया बटन
 	New comments: {n}	नए कमेंट: {n}
 	New course with this pack	इस पैक से नया कोर्स
 	New courses	नए कोर्स
 	New draw	नया ड्रॉ
 	New feedback layers start from these. Existing questions change only when you apply a layout.	नई फ़ीडबैक लेयर इन्हीं से बनती हैं। मौजूदा सवाल तभी बदलते हैं जब आप कोई लेआउट लागू करें।
+	New guides on this slide only	नई गाइड सिर्फ़ इस स्लाइड पर
+	New heading	नई हेडिंग
 	New layer	नई लेयर
 	New length unknown until the file is loaded	फ़ाइल लोड होने तक नई लंबाई पता नहीं
 	New length {time}	नई लंबाई {time}
+	New link	नया लिंक
 	New master	नया मास्टर
 	New question bank	नया सवाल बैंक
+	New questions start with	नए सवाल इससे शुरू होते हैं
+	New quiz for a results slide	नतीजों वाली स्लाइड के लिए नई क्विज़
 	New scene	नया सीन
 	New slide	नई स्लाइड
 	New slide after	इसके बाद नई स्लाइड
@@ -2660,8 +2949,10 @@
 	New variable…	नया वेरिएबल…
 	New, open, save, import, export and publish	नया, खोलें, सेव, इम्पोर्ट, एक्सपोर्ट और पब्लिश
 	Next	अगला
+	Next and a swipe forward work only while the condition is true.	अगला और आगे की ओर स्वाइप सिर्फ़ तब काम करते हैं जब शर्त सही हो।
 	Next slide	अगली स्लाइड
 	Next unlocks	अगला कब खुलेगा
+	Next, choose how many questions and which types. Nothing is sent yet.	आगे चुनें कि कितने सवाल और किस प्रकार के हों। अभी कुछ नहीं भेजा गया है।
 	Night	रात
 	No	नहीं
 	No 3-D Rotation	कोई 3-D रोटेशन नहीं
@@ -2686,6 +2977,7 @@
 	No audio loaded.	कोई ऑडियो लोड नहीं है।
 	No audio output device	कोई ऑडियो आउटपुट डिवाइस नहीं है
 	No automated accessibility findings.	अपने-आप होने वाली जाँच में ऐक्सेसिबिलिटी की कोई समस्या नहीं मिली।
+	No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels.	कोई भी उपलब्ध फ़ॉन्ट इस कोर्स की भाषा ({language}) में प्लेयर के अपने सभी लेबल नहीं बना सकता, इसलिए प्लेयर के लेबल अंग्रेज़ी में पब्लिश होंगे। कोर्स में उस भाषा का फ़ॉन्ट जोड़ें, या प्लेयर › टेक्स्ट लेबल में लेबल टाइप करें।
 	No built-in variable matches the search.	खोज से पहले से मिला कोई वेरिएबल मेल नहीं खाता।
 	No bullets to align	अलाइन करने के लिए कोई बुलेट नहीं
 	No bundled font can draw U+{code} ({ch}); it shows as an empty box unless the font is embedded	साथ दिया गया कोई फ़ॉन्ट U+{code} ({ch}) नहीं दिखा सकता; फ़ॉन्ट न जोड़ने पर यह खाली डिब्बा दिखेगा
@@ -2700,6 +2992,7 @@
 	No comments match these filters.	इन फ़िल्टर से कोई कमेंट मेल नहीं खाता।
 	No comments to export	एक्सपोर्ट करने के लिए कोई कमेंट नहीं है
 	No comments yet. Import feedback from reviewers, or publish for review.	अभी कोई कमेंट नहीं है। रिव्यूअर का फ़ीडबैक इम्पोर्ट करें, या रिव्यू के लिए पब्लिश करें।
+	No components yet.	अभी कोई कंपोनेंट नहीं है।
 	No condition set.	कोई शर्त सेट नहीं है।
 	No control on this slide submits the question: add a Submit button	इस स्लाइड का कोई कंट्रोल सवाल सबमिट नहीं करता: सबमिट बटन जोड़ें
 	No crop set	कोई क्रॉप सेट नहीं
@@ -2746,18 +3039,21 @@
 	No palette colours yet	अभी पैलेट में कोई रंग नहीं
 	No passing score is set in Course Info, Quiz.	कोर्स की जानकारी, क्विज़ में पास होने का कोई स्कोर सेट नहीं है।
 	No picture is selected	कोई पिक्चर नहीं चुनी गई है
+	No player bar	कोई प्लेयर बार नहीं
 	No problems	कोई समस्या नहीं
 	No recent courses yet	अभी कोई हाल का कोर्स नहीं
 	No recent courses yet.	अभी कोई हाल का कोर्स नहीं है।
 	No recent files	कोई हाल की फ़ाइल नहीं
 	No recolour	बिना रंग बदले
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	कोई हिस्सा नहीं हटाया गया है। इस क्लिप को काटने के लिए टाइमलाइन पर प्लेहेड पर स्प्लिट करें, फिर हटाएँ इस्तेमाल करें।
+	No row matches the filter.	फ़िल्टर से कोई रो मेल नहीं खाती।
 	No saved templates yet.	अभी कोई सेव किया टेम्पलेट नहीं।
 	No scenes yet.	अभी कोई सीन नहीं है।
 	No selection groups on this layer yet	इस लेयर पर अभी कोई सिलेक्शन ग्रुप नहीं है
 	No shapes match	कोई शेप मेल नहीं खाती
 	No slide selected	कोई स्लाइड नहीं चुनी गई
 	No slides yet	अभी कोई स्लाइड नहीं है
+	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} के लिए कोई स्पेलिंग डिक्शनरी नहीं मिली, इसलिए कुछ भी चिह्नित नहीं किया गया।
 	No style	कोई स्टाइल नहीं
 	No styles yet	अभी कोई स्टाइल नहीं
 	No suggestions	कोई सुझाव नहीं
@@ -2790,6 +3086,7 @@
 	Normal arrow	सामान्य तीर
 	Not	नॉट
 	Not a mistake?	गलती नहीं है?
+	Not a number	संख्या नहीं है
 	Not allowed	अनुमति नहीं
 	Not available here	यहाँ उपलब्ध नहीं
 	Not available in Feedback Layouts	फ़ीडबैक लेआउट में उपलब्ध नहीं
@@ -2810,6 +3107,7 @@
 	Not now	अभी नहीं
 	Not planned: {reason}	अभी योजना में नहीं: {reason}
 	Not playing	अभी कुछ नहीं चल रहा
+	Not restored, because you went on working. You will be asked again once this course is saved.	वापस नहीं लाया गया, क्योंकि आपने काम जारी रखा। यह कोर्स सेव होने पर आपसे फिर पूछा जाएगा।
 	Not scored yet	अभी स्कोर नहीं हुआ
 	Not set	सेट नहीं
 	Not shown: an object on the slide draws this answer	नहीं दिखाया गया: यह जवाब स्लाइड के किसी ऑब्जेक्ट से बनता है
@@ -2817,6 +3115,7 @@
 	Not supported: {detail}	सपोर्ट नहीं: {detail}
 	Notched right arrow	कटा दायाँ तीर
 	Notes	नोट्स
+	Notes added to View › Comments: {n}	देखें › कमेंट में नोट्स जोड़े गए: {n}
 	Nothing copied yet	अभी कुछ कॉपी नहीं किया
 	Nothing has been moved	कुछ भी नहीं खिसकाया गया है
 	Nothing marks this course complete, so an LMS will never show it as finished.	इस कोर्स को पूरा मानने की कोई सेटिंग नहीं है, इसलिए LMS में यह कभी पूरा नहीं दिखेगा।
@@ -2832,7 +3131,10 @@
 	Now	अभी
 	Nudge / move clip parts (Shift: larger)	थोड़ा खिसकाएँ / क्लिप के हिस्से खिसकाएँ (Shift: ज़्यादा)
 	Number	संख्या
+	Number format	संख्या का फ़ॉर्मैट
 	Number of questions	सवालों की संख्या
+	Number options	संख्या के विकल्प
+	Number the entries	एंट्री पर नंबर लगाएँ
 	Number value	संख्या वैल्यू
 	Numbered	नंबर वाली
 	Numbered comment pins on the slide and marks on the timeline ruler. On by default when the course has open comments.	स्लाइड पर नंबर वाले कमेंट पिन और टाइमलाइन रूलर पर निशान। कोर्स में खुले कमेंट हों तो पहले से चालू।
@@ -2852,7 +3154,9 @@
 	Object properties	ऑब्जेक्ट की प्रॉपर्टीज़
 	Object state	ऑब्जेक्ट का स्टेट
 	Object that asks the question:	सवाल पूछने वाला ऑब्जेक्ट:
+	Object visited	ऑब्जेक्ट देखा गया
 	Objectives, tabbed steps and summary	मकसद, टैब वाले स्टेप और सारांश
+	Objects	ऑब्जेक्ट
 	Objects intersect	ऑब्जेक्ट आपस में टकराएँ
 	Objects stop intersecting	ऑब्जेक्ट अलग हो जाएँ
 	Objects you add appear here on the timeline.	आप जो ऑब्जेक्ट जोड़ेंगे, वे यहाँ टाइमलाइन पर दिखेंगे।
@@ -2862,6 +3166,9 @@
 	Off, learners move only with your own buttons and triggers.	बंद होने पर, सीखने वाले सिर्फ़ आपके बनाए बटन और ट्रिगर से आगे बढ़ेंगे।
 	Off, the map shows the jumps of the selected slide and of the slide under the pointer	बंद होने पर, मैप सिर्फ़ चुनी हुई स्लाइड और पॉइंटर के नीचे वाली स्लाइड के जंप दिखाता है
 	Off-page connector	दूसरे पेज का कनेक्टर
+	Off: a guide you add here or drag out of a ruler shows on every slide.	बंद: यहाँ जोड़ी या रूलर से खींची गई गाइड हर स्लाइड पर दिखती है।
+	Off: the learner does not see this question when reviewing the quiz.	बंद: क्विज़ की समीक्षा करते समय सीखने वाले को यह सवाल नहीं दिखता।
+	Off: the slide has no number and is left out of totals and progress.	बंद: स्लाइड की कोई संख्या नहीं होती और वह कुल गिनती और प्रोग्रेस से बाहर रहती है।
 	Offline transcription models	ऑफ़लाइन ट्रांसक्रिप्शन मॉडल
 	Offset X	ऑफ़सेट X
 	Offset Y	ऑफ़सेट Y
@@ -2871,26 +3178,38 @@
 	Ollama (on this computer)	Ollama (इसी कंप्यूटर पर)
 	On	चालू
 	On Click	क्लिक करने पर
+	On a phone	फ़ोन पर
+	On a phone held upright, each slide is one column that scrolls, with text large enough to read.	सीधे पकड़े फ़ोन पर हर स्लाइड स्क्रॉल होने वाला एक कॉलम होती है, पढ़ने लायक बड़े टेक्स्ट के साथ।
+	On a phone this object and the one after it stay together.	फ़ोन पर यह ऑब्जेक्ट और इसके बाद वाला साथ रहते हैं।
 	On deleted slides: {n}	हटाई गई स्लाइड पर: {n}
 	On hover	होवर करने पर
 	On layer {name}	लेयर {name} पर
 	On slide	स्लाइड पर
+	On the player bar	प्लेयर बार पर
 	On the slide	स्लाइड पर
 	On this computer	इस कंप्यूटर पर
 	On this slide	इस स्लाइड पर
 	On timeline	टाइमलाइन पर
 	On touch screens, swipe left for Next and right for Previous.	टच स्क्रीन पर, अगला के लिए बाएँ और पिछला के लिए दाएँ स्वाइप करें।
 	Once completed, the course stays completed; a failed quiz still records its score.	एक बार पूरा होने पर कोर्स पूरा ही रहता है; क्विज़ में फ़ेल होने पर भी स्कोर दर्ज होता है।
+	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	एक बार खुलने के बाद कोर्स बिना इंटरनेट के चलता रहता है। बिना इंटरनेट के इसे LMS से नहीं खोला जा सकता।
 	One clean slide ready to author	बनाना शुरू करने के लिए एक साफ़ स्लाइड
 	One colour	एक रंग
+	One column	एक कॉलम
 	One full turn	एक पूरा चक्कर
 	One half	आधा
 	One per target	हर टारगेट पर एक
 	One quarter	एक चौथाई
+	One way takes {seconds} s	एक तरफ़ में {seconds} सेकंड लगते हैं
+	Only a relative path can move on: turn Relative on	सिर्फ़ रिलेटिव पाथ आगे बढ़ सकता है: रिलेटिव चालू करें
 	Only available for Tablet or Phone	सिर्फ़ टैबलेट या फ़ोन के लिए
+	Only if a condition is true	सिर्फ़ तब जब कोई शर्त सही हो
 	Only multiple choice and true/false questions have feedback by choice	विकल्प के हिसाब से फ़ीडबैक सिर्फ़ बहुविकल्पी और सही/गलत वाले सवालों में होता है
-	Only text and button objects without their own click trigger can be answers.	सिर्फ़ वे टेक्स्ट और बटन ऑब्जेक्ट जवाब हो सकते हैं जिनका अपना कोई क्लिक ट्रिगर न हो।
+	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	सिर्फ़ शेप, बटन, पिक्चर, टेबल और बंद ड्रॉइंग में अंदर की शैडो होती है
+	Only texts and buttons can hold one. The learner picks the objects themselves	सिर्फ़ टेक्स्ट और बटन में यह हो सकता है। सीखने वाला खुद ऑब्जेक्ट चुनता है
 	Only the beginning is shown. Editing this feedback replaces the original with up to 4096 bytes.	सिर्फ़ शुरुआती हिस्सा दिख रहा है। इस फ़ीडबैक को एडिट करने पर असली टेक्स्ट की जगह ज़्यादा से ज़्यादा 4096 बाइट आ जाएँगे।
+	Only the first {n} objects with a blend mode or a backdrop blur on a slide draw it. This one draws plain.	स्लाइड पर ब्लेंड मोड या बैकड्रॉप धुंधलेपन वाले सिर्फ़ पहले {n} ऑब्जेक्ट में वह दिखता है। यह सादा बनता है।
+	Only with a problem	सिर्फ़ समस्या होने पर
 	Opacity	ओपेसिटी
 	Open	खुला
 	Open AI provider and model settings.	AI प्रोवाइडर और मॉडल की सेटिंग्स खोलें।
@@ -2906,6 +3225,8 @@
 	Open States tab ({n})	स्टेट टैब खोलें ({n})
 	Open URL	URL खोलें
 	Open URL {url}	URL {url} खोलें
+	Open URL {url} in a window of {width} by {height} pixels	URL {url} को {width} x {height} पिक्सल की विंडो में खोलें
+	Open URL {url} in the same window	URL {url} को उसी विंडो में खोलें
 	Open a project folder, such as one kept in git	कोई प्रोजेक्ट फ़ोल्डर खोलें, जैसे git में रखा हुआ
 	Open a slide first	पहले कोई स्लाइड खोलें
 	Open a slide to draft a question.	सवाल बनाने के लिए कोई स्लाइड खोलें।
@@ -2915,9 +3236,13 @@
 	Open and manage question banks for randomised quizzes.	रैंडम क्विज़ के लिए सवाल बैंक खोलें और मैनेज करें।
 	Open arrow	खुला तीर
 	Open as copy	कॉपी के रूप में खोलें
+	Open file	फ़ाइल खोलें
+	Open file {file}	फ़ाइल {file} खोलें
 	Open folder…	फ़ोल्डर खोलें…
+	Open in a new tab	नए टैब में खोलें
 	Open in browser	ब्राउज़र में खोलें
 	Open in browser (preview, no LMS)	ब्राउज़र में खोलें (प्रीव्यू, LMS नहीं)
+	Open in full screen	पूरी स्क्रीन में खोलें
 	Open in window	अलग विंडो में खोलें
 	Open latest version	सबसे नया वर्शन खोलें
 	Open on GitHub	GitHub पर खोलें
@@ -2928,6 +3253,7 @@
 	Open the CourseCraft repository on GitHub.	GitHub पर CourseCraft का रिपॉज़िटरी खोलें।
 	Open the CourseCraft user guide.	CourseCraft की यूज़र गाइड खोलें।
 	Open the question's choices, feedback and scoring.	सवाल के विकल्प, फ़ीडबैक और अंक खोलें।
+	Open the side panels used last time	पिछली बार इस्तेमाल किए साइड पैनल खोलें
 	Open the slide's notes in the Notes panel	स्लाइड के नोट्स, नोट्स पैनल में खोलें
 	Open the start screen and recent projects.	स्टार्ट स्क्रीन और हाल के प्रोजेक्ट खोलें।
 	Open the translation guide on GitHub	GitHub पर अनुवाद गाइड खोलें
@@ -2942,6 +3268,8 @@
 	Opened {name}	{name} खुल गया
 	Opening and saving files is desktop-only in this version	इस वर्शन में फ़ाइलें खोलना और सेव करना सिर्फ़ डेस्कटॉप पर है
 	Opening slide	शुरुआती स्लाइड
+	Opens in	कहाँ खुलता है
+	Opens the next slide by itself. An open question or dialog is waited for.	अगली स्लाइड अपने-आप खुलती है। खुले सवाल या डायलॉग का इंतज़ार किया जाता है।
 	Open…	खोलें…
 	Operator	ऑपरेटर
 	Opt	Opt
@@ -2972,8 +3300,11 @@
 	Original video file is missing.	असली वीडियो फ़ाइल नहीं मिली।
 	Other	दूसरा
 	Other colour	दूसरा रंग
+	Other layers	अन्य लेयर
+	Other player colours	प्लेयर के अन्य रंग
 	Our own master	हमारा अपना मास्टर
 	Out	आउट
+	Out of date: the notes of the slide changed.	पुराना: स्लाइड के नोट्स बदल गए हैं।
 	Outer	बाहरी
 	Outer width	बाहर की चौड़ाई
 	Outline	आउटलाइन
@@ -2988,9 +3319,19 @@
 	Oval border	अंडाकार बॉर्डर
 	Oval callout	अंडाकार कॉलआउट
 	Oval with soft edge	सॉफ़्ट किनारे वाला अंडाकार
+	Over a video that plays or has played, this object draws plain.	चल रहे या चल चुके वीडियो के ऊपर यह ऑब्जेक्ट सादा बनता है।
+	Over a web object this object draws plain.	वेब ऑब्जेक्ट के ऊपर यह ऑब्जेक्ट सादा बनता है।
+	Overlay	ओवरले
 	Overridden in “{state}”	“{state}” में बदला गया
 	Overshoot	ओवरशूट
 	Overwrite	ओवरराइट करें
+	Own colours	अपने रंग
+	Own fill	अपना फ़िल
+	Own look or place	अपना रूप या स्थान
+	Own picture	अपनी पिक्चर
+	Own text	अपना टेक्स्ट
+	Own triggers	अपने ट्रिगर
+	Own visibility	अपनी दृश्यता
 	PDF	PDF
 	PDF (*.pdf)	PDF (*.pdf)
 	PDF for review…	रिव्यू के लिए PDF…
@@ -3015,20 +3356,27 @@
 	Part restored	हिस्सा वापस लाया गया
 	Part {done} of {total}	{total} में से भाग {done}
 	Part {index} of {total}, {start} to {end}	{total} में से हिस्सा {index}, {start} से {end}
+	Part {part}: {note}	भाग {part}: {note}
 	Partial credit	आंशिक अंक
 	Partially downloaded	आधा डाउनलोड हुआ
 	Pass	पास
+	Pass by points	अंकों से पास
+	Pass mark	पास होने का निशान
 	Passed	पास
 	Passed / Failed	पास / फ़ेल
 	Passed / Incomplete	पास / अधूरा
 	Passing score	पास होने का स्कोर
 	Passing score is {percent}% in Course Info, Quiz.	कोर्स की जानकारी, क्विज़ में पास होने का स्कोर {percent}% है।
+	Passing score is {points} points in Course Info, Quiz.	कोर्स की जानकारी, क्विज़ में पास होने का स्कोर {points} अंक है।
 	Paste	पेस्ट करें
 	Paste Special	पेस्ट स्पेशल
 	Paste Special…	पेस्ट स्पेशल…
 	Paste a document first	पहले कोई डॉक्यूमेंट पेस्ट करें
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	आउटलाइन पेस्ट करें: `#` से सीन, `##` से स्लाइड, `-` से बॉडी लाइन, `>` से स्पीकर नोट्स, `?` से सवाल और `[x]` / `[ ]` से उसके विकल्प बनते हैं।
 	Paste as	इस तरह पेस्ट करें
+	Paste cells	सेल पेस्ट करें
+	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	स्प्रेडशीट के सेल किसी भी खाने में पेस्ट करें। खाली कोने में पेस्ट करने पर सारा डेटा बदल जाता है।
+	Paste chart data	चार्ट डेटा पेस्ट करें
 	Paste clipboard items using the destination theme formatting.	क्लिपबोर्ड के आइटम, जहाँ पेस्ट करें वहाँ की थीम के साथ पेस्ट करें।
 	Paste clipboard items while keeping their original formatting.	क्लिपबोर्ड के आइटम उनकी असली फ़ॉर्मैटिंग के साथ पेस्ट करें।
 	Paste copied slides into the selected scene.	कॉपी की हुई स्लाइड चुने हुए सीन में पेस्ट करें।
@@ -3047,6 +3395,7 @@
 	Pasted 1 trigger onto {objects} objects	{objects} ऑब्जेक्ट पर 1 ट्रिगर पेस्ट हुआ
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} ऑब्जेक्ट पर 1 ट्रिगर पेस्ट हुआ; {skipped} छोड़े गए जो यहाँ फ़िट नहीं होते
 	Pasted as a text box	टेक्स्ट बॉक्स के रूप में पेस्ट हुआ
+	Pasted cells that are not numbers, now empty: {count}	पेस्ट किए गए सेल जो संख्या नहीं थे, अब खाली हैं: {count}
 	Pasted layer	लेयर पेस्ट हुई
 	Pasted {n} layers	{n} लेयर पेस्ट हुईं
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} ट्रिगर पेस्ट हुआ; {skipped} छोड़े गए जो यहाँ फ़िट नहीं होते
@@ -3089,6 +3438,7 @@
 	Phone	फ़ोन
 	Phone (Landscape)	फ़ोन (लैंडस्केप)
 	Phone (Portrait)	फ़ोन (पोर्ट्रेट)
+	Phone layout	फ़ोन लेआउट
 	Photo stack	फ़ोटो का ढेर
 	Photos	फ़ोटो
 	Pick a background from the theme colours.	थीम के रंगों से बैकग्राउंड चुनें।
@@ -3124,6 +3474,7 @@
 	Picture Styles	पिक्चर स्टाइल
 	Picture Tools	पिक्चर टूल्स
 	Picture and text	पिक्चर और टेक्स्ट
+	Picture around the slide	स्लाइड के चारों ओर पिक्चर
 	Picture edge	किनारे पिक्चर
 	Picture fit	पिक्चर फ़िट
 	Picture from File…	फ़ाइल से पिक्चर…
@@ -3135,6 +3486,7 @@
 	Pictures	पिक्चर
 	Pictures or media on “{name}” whose file is missing	“{name}” पर पिक्चर या मीडिया, जिनकी फ़ाइल गायब है
 	Pictures with transparency never become JPEG	पारदर्शिता वाली पिक्चर कभी JPEG नहीं बनतीं
+	Pictures, sound and video	पिक्चर, आवाज़ और वीडियो
 	Picture…	पिक्चर…
 	Pie	पाई
 	Pin	पिन
@@ -3142,6 +3494,7 @@
 	Pixels	पिक्सेल
 	Place a question answer	सवाल का जवाब रखें
 	Place a question prompt	सवाल का टेक्स्ट रखें
+	Place on phones	फ़ोन पर स्थान
 	Place the button icon to the left or right of its label.	बटन के आइकन को उसके लेबल के बाईं या दाईं ओर रखें।
 	Place the selected icon inside a circular badge.	चुने हुए आइकन को गोल बैज के अंदर रखें।
 	Place the selected icon inside a rounded square badge.	चुने हुए आइकन को गोल कोनों वाले चौकोर बैज में रखें।
@@ -3149,6 +3502,7 @@
 	Placeholder	प्लेसहोल्डर
 	Places	जगहें
 	Places using this file	यह फ़ाइल कहाँ-कहाँ इस्तेमाल हुई है
+	Plain	बिना फ़ॉर्मेट
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	सादी JSON फ़ाइलें इम्पोर्ट किया मीडिया नहीं रख सकतीं; .ccraft प्रोजेक्ट के रूप में सेव करें।
 	Plain header	सादा हेडर
 	Plan narration sync	वॉइसओवर सिंक की योजना
@@ -3172,8 +3526,11 @@
 	Play/pause media {media}	मीडिया {media} चलाएँ/पॉज़ करें
 	Playback speed	प्लेबैक स्पीड
 	Player	प्लेयर
+	Player accent	प्लेयर एक्सेंट
 	Player bar	प्लेयर बार
 	Player bundle is not available in this build	इस बिल्ड में प्लेयर बंडल नहीं है
+	Player button is pressed	प्लेयर बटन दबाया जाए
+	Player colours	प्लेयर के रंग
 	Player controls	प्लेयर कंट्रोल
 	Player font	प्लेयर का फ़ॉन्ट
 	Player on this slide	इस स्लाइड पर प्लेयर
@@ -3183,7 +3540,6 @@
 	Player settings	प्लेयर सेटिंग्स
 	Player settings…	प्लेयर सेटिंग्स…
 	Player text labels	प्लेयर के टेक्स्ट लेबल
-	Playing in the editor is desktop-only	एडिटर में चलाना केवल डेस्कटॉप पर उपलब्ध है
 	Plays under every slide.	हर स्लाइड के पीछे बजता है।
 	Plum	प्लम
 	Plus	प्लस
@@ -3191,6 +3547,7 @@
 	Pointer	पॉइंटर
 	Points	अंक
 	Points for this answer	इस जवाब के अंक
+	Points off when wrong	गलत होने पर कटने वाले अंक
 	Points per answer	हर जवाब के अंक
 	Pop in	पॉप इन
 	Pop out	पॉप आउट
@@ -3218,6 +3575,7 @@
 	Preview course	कोर्स प्रीव्यू करें
 	Preview from here	यहाँ से प्रीव्यू करें
 	Preview selected slides	चुनी हुई स्लाइड का प्रीव्यू
+	Preview settings	प्रीव्यू सेटिंग्स
 	Preview slide	स्लाइड प्रीव्यू करें
 	Preview slide / from here / course	स्लाइड / यहाँ से / कोर्स का प्रीव्यू
 	Preview the course, a scene or the selected slides.	पूरे कोर्स, किसी सीन या चुनी हुई स्लाइड का प्रीव्यू देखें।
@@ -3231,7 +3589,9 @@
 	Preview whole course	पूरे कोर्स का प्रीव्यू
 	Previous	पिछला
 	Previous and Next buttons	पिछला और अगला बटन
+	Previous and a swipe back work only while the condition is true.	पिछला और पीछे की ओर स्वाइप सिर्फ़ तब काम करते हैं जब शर्त सही हो।
 	Previous slide	पिछली स्लाइड
+	Print results	नतीजे प्रिंट करें
 	Print slide	स्लाइड प्रिंट करें
 	Problem	समस्या
 	Problems	समस्याएँ
@@ -3260,7 +3620,7 @@
 	Pulse	पल्स
 	Punched tape	पंच टेप
 	Push	पुश
-	Put a translated XLIFF file back.	अनुवाद की हुई XLIFF फ़ाइल वापस डालें।
+	Put a translated XLIFF or CSV file back.	अनुवादित XLIFF या CSV फ़ाइल वापस डालें।
 	Put every panel back where it starts.	हर पैनल को उसकी शुरुआती जगह पर रखें।
 	Put the question text and the answers back in their places	सवाल के टेक्स्ट और जवाब को उनकी जगह पर वापस रखें
 	Put the selected layout back to the built-in design.	चुने हुए लेआउट को पहले से मिले डिज़ाइन पर वापस लाएँ।
@@ -3286,8 +3646,10 @@
 	Question:	सवाल:
 	Questions	सवाल
 	Questions (*.csv)	सवाल (*.csv)
+	Questions and banks	सवाल और बैंक
 	Questions from CSV…	CSV से सवाल…
 	Questions from spreadsheet (CSV)…	स्प्रेडशीट (CSV) से सवाल…
+	Questions of the bank with the same group name are drawn together or not at all	बैंक के एक ही ग्रुप नाम वाले सवाल साथ चुने जाते हैं या बिल्कुल नहीं
 	Quick Access Toolbar is already set to defaults	क्विक एक्सेस टूलबार पहले से डिफ़ॉल्ट पर है
 	Quick Access Toolbar is full	क्विक एक्सेस टूलबार भर गया है
 	Quick Knowledge Check	झटपट नॉलेज चेक
@@ -3296,9 +3658,11 @@
 	Quit	बाहर निकलें
 	Quit is desktop-only — close the browser tab to quit	ऐप से बाहर निकलना सिर्फ़ डेस्कटॉप पर है — बाहर निकलने के लिए ब्राउज़र टैब बंद करें
 	Quiz	क्विज़
+	Quiz of a results slide	नतीजों वाली स्लाइड की क्विज़
 	Quiz result	क्विज़ का नतीजा
 	Quiz settings	क्विज़ सेटिंग्स
 	Quiz settings…	क्विज़ सेटिंग्स…
+	Quizzes with their own results slide	अपनी नतीजों वाली स्लाइड वाली क्विज़
 	Quote	कोट
 	Quotes and numbers	कोट और आँकड़े
 	R	R
@@ -3307,6 +3671,8 @@
 	Radio buttons	रेडियो बटन
 	Random bars	रैंडम पट्टियाँ
 	Random range must be two finite numbers	रैंडम रेंज में दो सही संख्याएँ होनी चाहिए
+	Random start value	रैंडम शुरुआती वैल्यू
+	Random {min} to {max}	{min} से {max} तक रैंडम
 	Range, {start} to {end}	रेंज, {start} से {end}
 	Ratio	अनुपात
 	Raw calls	LMS को भेजे कॉल
@@ -3360,9 +3726,13 @@
 	Rejected rows: {n}	छोड़ी गई लाइनें: {n}
 	Relative	रिलेटिव
 	Relative, orient, reverse and play back for the object's motion path.	ऑब्जेक्ट के मोशन पाथ के लिए रिलेटिव, दिशा, उल्टा और वापस चलाना।
+	Remainder (modulo)	शेषफल (modulo)
 	Remove	हटाएँ
 	Remove All Cue Points	सभी क्यू पॉइंट हटाएँ
 	Remove Icon	आइकन हटाएँ
+	Remove Shadow	शैडो हटाएँ
+	Remove a menu entry	मेनू एंट्री हटाएँ
+	Remove a player button	प्लेयर बटन हटाएँ
 	Remove accepted answer	मान्य जवाब हटाएँ
 	Remove all	सब हटाएँ
 	Remove all cue points?	सभी क्यू पॉइंट हटाएँ?
@@ -3371,6 +3741,7 @@
 	Remove answer	जवाब हटाएँ
 	Remove bank slide	बैंक की स्लाइड हटाएँ
 	Remove button behaviour	बटन वाला फ़ंक्शन हटाएँ
+	Remove category	श्रेणी हटाएँ
 	Remove character formatting from the selected text while keeping links.	लिंक रखते हुए चुने हुए टेक्स्ट की अक्षर फ़ॉर्मैटिंग हटाएँ।
 	Remove choice	विकल्प हटाएँ
 	Remove closed captions from this clip.	इस क्लिप से क्लोज़्ड कैप्शन हटाएँ।
@@ -3387,6 +3758,8 @@
 	Remove hotspot region	हॉटस्पॉट का हिस्सा हटाएँ
 	Remove icon	आइकन हटाएँ
 	Remove item	आइटम हटाएँ
+	Remove language	भाषा हटाएँ
+	Remove layer	लेयर हटाएँ
 	Remove link	लिंक हटाएँ
 	Remove match pair	मिलान की जोड़ी हटाएँ
 	Remove motion path	मोशन पाथ हटाएँ
@@ -3397,6 +3770,7 @@
 	Remove question	सवाल हटाएँ
 	Remove region	हिस्सा हटाएँ
 	Remove resource	रिसोर्स हटाएँ
+	Remove series	सीरीज़ हटाएँ
 	Remove split point	स्प्लिट पॉइंट हटाएँ
 	Remove style	स्टाइल हटाएँ
 	Remove tab stop	टैब स्टॉप हटाएँ
@@ -3406,14 +3780,19 @@
 	Remove the exit animation	बाहर जाने का एनिमेशन हटाएँ
 	Remove the icon from the selected button.	चुने हुए बटन से आइकन हटाएँ।
 	Remove the selected part of the clip	क्लिप का चुना हुआ हिस्सा हटाएँ
+	Remove the sign (absolute)	चिह्न हटाएँ (निरपेक्ष)
+	Remove the sign of {variable}	{variable} का चिह्न हटाएँ
 	Remove the slides' own setting so this course setting applies everywhere	स्लाइड की अपनी सेटिंग हटाएँ, ताकि कोर्स की यह सेटिंग हर जगह लागू हो
 	Remove this colour	यह रंग हटाएँ
 	Remove this emphasis	यह ज़ोर वाला इफ़ेक्ट हटाएँ
 	Remove this guide	यह गाइड हटाएँ
+	Remove this language and its translations?	यह भाषा और इसके अनुवाद हटाएँ?
+	Remove unused translations	इस्तेमाल न हुए अनुवाद हटाएँ
 	Remove voice files	आवाज़ की फ़ाइलें हटाएँ
 	Remove word	शब्द हटाएँ
 	Remove word bank blank	शब्द बैंक की खाली जगह हटाएँ
 	Remove word bank word	शब्द बैंक से शब्द हटाएँ
+	Remove your menu	अपना मेनू हटाएँ
 	Remove {family} ({style})	{family} ({style}) हटाएँ
 	Removed part	हटाया गया हिस्सा
 	Removed part end, {time}	हटाए गए हिस्से का अंत, {time}
@@ -3421,8 +3800,11 @@
 	Removed part, {time}	हटाया गया हिस्सा, {time}
 	Removed parts	हटाए गए हिस्से
 	Removed parts, trim and split points that no longer fit the new file were cleared or shortened.	जो हटाए गए हिस्से, ट्रिम और स्प्लिट पॉइंट नई फ़ाइल में फ़िट नहीं होते थे, उन्हें साफ़ या छोटा कर दिया गया।
+	Removes your menu and its entries	आपका मेनू और उसकी एंट्री हटाता है
+	Remove…	हटाएँ…
 	Rename	नाम बदलें
 	Rename built-in state?	पहले से मिले स्टेट का नाम बदलें?
+	Rename component	कंपोनेंट का नाम बदलें
 	Rename cue	क्यू का नाम बदलें
 	Rename everywhere it is used	जहाँ-जहाँ इस्तेमाल हुआ है, वहाँ नाम बदलें
 	Rename slide or state	स्लाइड या स्टेट का नाम बदलें
@@ -3430,6 +3812,7 @@
 	Rename the selected master or layout.	चुने हुए मास्टर या लेआउट का नाम बदलें।
 	Rename timeline cue	टाइमलाइन क्यू का नाम बदलें
 	Rename variable	वेरिएबल का नाम बदलें
+	Rename, reorder, group and hide entries, and add headings and links, without changing the scenes.	सीन बदले बिना एंट्री का नाम बदलें, क्रम बदलें, ग्रुप करें और छिपाएँ, और हेडिंग व लिंक जोड़ें।
 	Renames this slide when you edit its question text.	सवाल का टेक्स्ट बदलने पर इस स्लाइड का नाम भी बदल जाता है।
 	Renames this slide when you edit its title box.	टाइटल बॉक्स बदलने पर इस स्लाइड का नाम भी बदल जाता है।
 	Rename…	नाम बदलें…
@@ -3453,6 +3836,7 @@
 	Replace it	इसे बदलें
 	Replace layers	लेयर बदलें
 	Replace my copy	मेरी कॉपी बदलें
+	Replace narration	वॉइसओवर बदलें
 	Replace picture	पिक्चर बदलें
 	Replace picture cancelled	पिक्चर बदलना रद्द किया गया
 	Replace the same feedback layer of every question with this layout.	हर सवाल की इसी तरह की फ़ीडबैक लेयर को इस लेआउट से बदलें।
@@ -3460,6 +3844,7 @@
 	Replace with Picture…	पिक्चर से बदलें…
 	Replace with picture	पिक्चर से बदलें
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	क्या {layers} को इस लेआउट से बदल दें? इनका मौजूदा कंटेंट बदल जाएगा। आप इसे अनडू कर सकते हैं।
+	Replace {name}?	{name} को बदलें?
 	Replaced with picture; custom state text or fill formatting could not be kept.	पिक्चर से बदल दिया; स्टेट का कस्टम टेक्स्ट या फ़िल फ़ॉर्मैटिंग नहीं रखी जा सकी।
 	Replaced with picture; text and custom state formatting could not be kept.	पिक्चर से बदल दिया; टेक्स्ट और स्टेट की कस्टम फ़ॉर्मैटिंग नहीं रखी जा सकी।
 	Replaced with picture; the object's text could not be kept.	पिक्चर से बदल दिया; ऑब्जेक्ट का टेक्स्ट नहीं रखा जा सका।
@@ -3484,6 +3869,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft की कोई गड़बड़ी या समस्या बताएँ।
 	Report a problem	समस्या की रिपोर्ट करें
 	Report a problem…	समस्या बताएँ…
+	Report completion to the LMS when all selected options are met.	सभी चुने गए विकल्प पूरे होने पर LMS को कोर्स पूरा होने की रिपोर्ट दें।
 	Report completion to the LMS when any selected option is met.	चुने हुए विकल्पों में से कोई भी पूरा होने पर LMS को कोर्स पूरा होना बताएँ।
 	Report status as	स्टेटस ऐसे रिपोर्ट करें
 	Reporting to an LMS	LMS को रिपोर्ट करना
@@ -3504,6 +3890,7 @@
 	Reset crop	क्रॉप रीसेट करें
 	Reset feedback layout	फ़ीडबैक लेआउट रीसेट करें
 	Reset layout	लेआउट रीसेट करें
+	Reset object states	ऑब्जेक्ट स्टेट रीसेट करें
 	Reset overrides	बदलाव रीसेट करें
 	Reset question layout	सवाल का लेआउट रीसेट करें
 	Reset shape	शेप रीसेट करें
@@ -3513,6 +3900,7 @@
 	Reset the default shape.	डिफ़ॉल्ट शेप रीसेट करें।
 	Reset the slide canvas zoom to 100%.	स्लाइड कैनवास का ज़ूम 100% पर वापस लाएँ।
 	Reset the theme colours, fonts and player bar to the defaults?	क्या थीम के रंग, फ़ॉन्ट और प्लेयर बार को डिफ़ॉल्ट पर रीसेट करें?
+	Reset the whole copy	पूरी कॉपी रीसेट करें
 	Reset theme	थीम रीसेट करें
 	Reset this layout first	पहले यह लेआउट रीसेट करें
 	Reset timer	टाइमर रीसेट करें
@@ -3553,6 +3941,7 @@
 	Resume timeline	टाइमलाइन फिर चलाएँ
 	Resume timeline of layer {layer}	लेयर {layer} की टाइमलाइन फिर चलाएँ
 	Resume where it left off	जहाँ छोड़ा था वहीं से
+	Resume where they left off	जहाँ छोड़ा था वहीं से जारी रखें
 	Resume {timeline}	{timeline} फिर चलाएँ
 	Resumed on slide {restored_slide} with matching variables and answers.	मेल खाते वेरिएबल और जवाबों के साथ स्लाइड {restored_slide} से फिर शुरू हुआ।
 	Resumed on the same slide with answers and variables restored.	उसी स्लाइड से, जवाब और वेरिएबल के साथ फिर शुरू किया गया।
@@ -3566,6 +3955,7 @@
 	Reveal Effects	खुलने वाले इफ़ेक्ट
 	Reveal grid	खुलने वाली ग्रिड
 	Reverse	उल्टा करें
+	Review	समीक्षा
 	Review before inserting	डालने से पहले जाँच लें
 	Review bullet points (one per line)	बुलेट पॉइंट जाँच लें (हर लाइन में एक)
 	Review comments from one or more CSV files.	एक या ज़्यादा CSV फ़ाइलों से रिव्यू कमेंट।
@@ -3606,7 +3996,10 @@
 	Round diagonal	तिरछे गोल कोने
 	Round same side	एक तरफ़ गोल कोने
 	Round single corner	एक गोल कोना
+	Round to decimals	दशमलव तक राउंड करें
 	Round {round}	राउंड {round}
+	Round {variable} to a whole number	{variable} को पूर्ण संख्या में राउंड करें
+	Round {variable} to {value} decimals	{variable} को {value} दशमलव तक राउंड करें
 	Rounded	गोल
 	Rounded Rectangle	गोल कोनों वाला आयत
 	Rounded Square	गोल कोनों वाला चौकोर
@@ -3639,6 +4032,8 @@
 	SVG files on “{name}” with scripts or outside links	“{name}” पर स्क्रिप्ट या बाहरी लिंक वाली SVG फ़ाइलें
 	Same as normal	सामान्य जैसा
 	Same as text	टेक्स्ट जैसा
+	Same as the component	कंपोनेंट के जैसा
+	Same as the main language	मुख्य भाषा के जैसा
 	Same size	एक जैसा साइज़
 	Sample author	उदाहरण लेखक
 	Sample closed caption text	क्लोज़्ड कैप्शन के टेक्स्ट का नमूना
@@ -3662,12 +4057,17 @@
 	Save as…	इस रूप में सेव करें…
 	Save captions as a WebVTT or SRT file.	कैप्शन WebVTT या SRT फ़ाइल के रूप में सेव करें।
 	Save changes to {name}?	{name} के बदलाव सेव करें?
+	Save component	कंपोनेंट सेव करें
 	Save embedded fonts to project	जुड़े हुए फ़ॉन्ट प्रोजेक्ट में सेव करें
 	Save failed: the save stopped unexpectedly.	सेव नहीं हुआ: सेव अचानक रुक गया।
+	Save it as a picture in the source file, then insert the picture.	सोर्स फ़ाइल में इसे पिक्चर के रूप में सेव करें, फिर पिक्चर डालें।
 	Save report…	रिपोर्ट सेव करें…
 	Save the audio file to your computer.	ऑडियो फ़ाइल अपने कंप्यूटर पर सेव करें।
 	Save the course first to start its history.	हिस्ट्री शुरू करने के लिए पहले कोर्स सेव करें।
+	Save the picture as PNG or JPEG, then insert it.	पिक्चर को PNG या JPEG के रूप में सेव करें, फिर डालें।
 	Save the picture file to your computer.	पिक्चर फ़ाइल अपने कंप्यूटर पर सेव करें।
+	Save the selected objects to use again, and place copies that follow the original.	चुने हुए ऑब्जेक्ट दोबारा इस्तेमाल के लिए सेव करें, और मूल का अनुसरण करने वाली कॉपियाँ रखें।
+	Save the selection as a component	चयन को कंपोनेंट के रूप में सेव करें
 	Save the video file to your computer.	वीडियो फ़ाइल अपने कंप्यूटर पर सेव करें।
 	Save theme as pack	थीम को पैक के रूप में सेव करें
 	Save theme as pack…	थीम को पैक के रूप में सेव करें…
@@ -3685,6 +4085,7 @@
 	Saved template from your shared library.	आपकी साझा लाइब्रेरी से सेव किया टेम्पलेट।
 	Saved {path}	{path} सेव हुआ
 	Saved “{title}” to My library.	“{title}” मेरी लाइब्रेरी में सेव हो गया।
+	Saves the progress, then the page replaces the course. In an LMS it opens in the frame of the course; some sites refuse that.	प्रोग्रेस सेव करता है, फिर पेज कोर्स की जगह ले लेता है। LMS में वह कोर्स के फ़्रेम में खुलता है; कुछ साइटें इसकी अनुमति नहीं देतीं।
 	Saving and versions	सेविंग और वर्शन
 	Saving files is desktop-only in this version	इस वर्शन में फ़ाइलें सेव करना सिर्फ़ डेस्कटॉप पर है
 	Saving video…	वीडियो सेव हो रहा है…
@@ -3708,12 +4109,15 @@
 	Score	स्कोर
 	Scoring	अंक देना
 	Scoring and attempts	स्कोरिंग और कोशिशें
+	Screen	स्क्रीन
+	Screen readers do not read hover and pressed looks.	स्क्रीन रीडर होवर और दबाए गए रूप नहीं पढ़ते।
 	Screen-reader label	स्क्रीन रीडर लेबल
 	Screenshot	स्क्रीनशॉट
 	Scribble	स्क्रिबल
 	Script alignment	स्क्रिप्ट अलाइनमेंट
 	Scroll tabs left	टैब बाएँ स्क्रॉल करें
 	Scroll tabs right	टैब दाएँ स्क्रॉल करें
+	Scroll text on overflow	टेक्स्ट ज़्यादा होने पर स्क्रॉल करें
 	Scrollbar	स्क्रॉलबार
 	Scrolling Panel	स्क्रॉल होने वाला पैनल
 	Scrolling panel	स्क्रॉल होने वाला पैनल
@@ -3722,6 +4126,7 @@
 	Search commands, slides, objects…	कमांड, स्लाइड, ऑब्जेक्ट खोजें…
 	Search comments	कमेंट खोजें
 	Search effects	इफ़ेक्ट खोजें
+	Search field	खोज खाना
 	Search fonts	फ़ॉन्ट खोजें
 	Search icons	आइकन खोजें
 	Search icons by name	नाम से आइकन खोजें
@@ -3746,8 +4151,10 @@
 	Select a button to give it a border	बॉर्डर देने के लिए कोई बटन चुनें
 	Select a cell in a table with at least two columns	कम से कम दो कॉलम वाली टेबल का कोई सेल चुनें
 	Select a cell in a table with at least two rows	कम से कम दो रो वाली टेबल का कोई सेल चुनें
+	Select a chart to change its data and look	चार्ट का डेटा और रूप बदलने के लिए उसे चुनें
 	Select a clip first	पहले कोई क्लिप चुनें
 	Select a clip on this timeline first	पहले इस टाइमलाइन पर कोई क्लिप चुनें
+	Select a copy of a component to see what it follows	कंपोनेंट की कोई कॉपी चुनकर देखें कि वह किसका अनुसरण करती है
 	Select a draw slide to change its bank and count	बैंक और गिनती बदलने के लिए ड्रॉ वाली स्लाइड चुनें
 	Select a file to replace	बदलने के लिए कोई फ़ाइल चुनें
 	Select a file to save	सेव करने के लिए कोई फ़ाइल चुनें
@@ -3829,10 +4236,12 @@
 	Select at least one slide or question to insert	डालने के लिए कम से कम एक स्लाइड या सवाल चुनें
 	Select at least three objects	कम से कम तीन ऑब्जेक्ट चुनें
 	Select at least two objects	कम से कम दो ऑब्जेक्ट चुनें
+	Select every trigger in the list	सूची के सभी ट्रिगर चुनें
 	Select media {name}	मीडिया {name} चुनें
 	Select one audio clip that has its file	एक ऐसी ऑडियो क्लिप चुनें जिसकी फ़ाइल मौजूद हो
 	Select one button	एक बटन चुनें
 	Select one button with an icon	आइकन वाला एक बटन चुनें
+	Select one chart	एक चार्ट चुनें
 	Select one clip	एक क्लिप चुनें
 	Select one freeform shape	एक फ़्रीफ़ॉर्म शेप चुनें
 	Select one icon	एक आइकन चुनें
@@ -3857,7 +4266,10 @@
 	Select path	पाथ चुनें
 	Select something first	पहले कुछ चुनें
 	Select text or a text object first	पहले कोई टेक्स्ट या टेक्स्ट ऑब्जेक्ट चुनें
+	Select the objects on the slide first	पहले स्लाइड पर ऑब्जेक्ट चुनें
 	Select the objects to light up first	पहले वे ऑब्जेक्ट चुनें जिन्हें हाइलाइट करना है
+	Select this trigger	यह ट्रिगर चुनें
+	Select triggers first	पहले ट्रिगर चुनें
 	Select two or more cells first	पहले दो या ज़्यादा सेल चुनें
 	Select two or more slides to preview them	प्रीव्यू के लिए दो या ज़्यादा स्लाइड चुनें
 	Selected	चुना हुआ
@@ -3875,9 +4287,11 @@
 	Sends results to a Learning Record Store.	नतीजे Learning Record Store में भेजता है।
 	Sentence	वाक्य
 	Sentence case	वाक्य जैसा (Aa)
+	Separate file (.srt)	अलग फ़ाइल (.srt)
 	Sepia	सेपिया
 	Sequence	सीक्वेंस
 	Sequential access	क्रम से ऐक्सेस
+	Series {number}	सीरीज़ {number}
 	Set Lottie playback	Lottie प्लेबैक सेट करें
 	Set Markers to at least {n}, or the learner can never mark every correct area.	मार्कर कम से कम {n} रखें, वरना सीखने वाला हर सही हिस्से पर निशान नहीं लगा पाएगा।
 	Set an answer picture	जवाब की पिक्चर सेट करें
@@ -3887,9 +4301,13 @@
 	Set as start slide	शुरुआती स्लाइड बनाएँ
 	Set autofit	ऑटोफ़िट सेट करें
 	Set background audio	बैकग्राउंड ऑडियो सेट करें
+	Set blend mode and backdrop blur	ब्लेंड मोड और बैकड्रॉप धुंधलापन सेट करें
 	Set button border	बटन का बॉर्डर सेट करें
 	Set captions	कैप्शन सेट करें
 	Set case sensitive	बड़े-छोटे अक्षर का ध्यान रखें
+	Set chart data	चार्ट डेटा सेट करें
+	Set chart options	चार्ट विकल्प सेट करें
+	Set chart series	चार्ट सीरीज़ सेट करें
 	Set comment status	कमेंट का स्टेटस सेट करें
 	Set default shape	डिफ़ॉल्ट शेप सेट करें
 	Set drag	ड्रैग सेट करें
@@ -3897,7 +4315,9 @@
 	Set drop targets	ड्रॉप टारगेट सेट करें
 	Set emphasis	ज़ोर वाला इफ़ेक्ट सेट करें
 	Set feedback mode	फ़ीडबैक मोड सेट करें
+	Set file for language	भाषा के लिए फ़ाइल सेट करें
 	Set fill style	फ़िल स्टाइल सेट करें
+	Set focus	फ़ोकस सेट करें
 	Set glow	ग्लो सेट करें
 	Set header row	हेडर रो सेट करें
 	Set hotspot image	हॉटस्पॉट इमेज सेट करें
@@ -3910,6 +4330,7 @@
 	Set link	लिंक सेट करें
 	Set marker	मार्कर सेट करें
 	Set media options	मीडिया विकल्प सेट करें
+	Set menu options	मेनू विकल्प सेट करें
 	Set object panel	ऑब्जेक्ट पैनल सेट करें
 	Set opacity	ओपेसिटी सेट करें
 	Set outline corners	आउटलाइन के कोने सेट करें
@@ -3920,6 +4341,7 @@
 	Set progress meter	प्रोग्रेस मीटर सेट करें
 	Set question	सवाल सेट करें
 	Set question kind	सवाल का प्रकार सेट करें
+	Set question options	सवाल के विकल्प सेट करें
 	Set scrolling panel	स्क्रॉल वाला पैनल सेट करें
 	Set selection group	सिलेक्शन ग्रुप सेट करें
 	Set shadow	शैडो सेट करें
@@ -3931,6 +4353,7 @@
 	Set table style options	टेबल स्टाइल के विकल्प सेट करें
 	Set text	टेक्स्ट सेट करें
 	Set text box fill	टेक्स्ट बॉक्स का फ़िल सेट करें
+	Set text by list level	सूची के लेवल से टेक्स्ट सेट करें
 	Set the background audio that plays across the course.	पूरे कोर्स में बजने वाला बैकग्राउंड ऑडियो सेट करें।
 	Set the background fill colour of the selected button.	चुने हुए बटन का बैकग्राउंड रंग सेट करें।
 	Set the background highlight colour behind the selected text.	चुने हुए टेक्स्ट के पीछे हाइलाइट का रंग सेट करें।
@@ -3940,6 +4363,7 @@
 	Set the duration of the entrance animation in seconds.	एंट्री एनिमेशन की अवधि सेकंड में सेट करें।
 	Set the duration of the exit animation in seconds.	बाहर जाने के एनिमेशन की अवधि सेकंड में सेट करें।
 	Set the extra space around each spotlight cutout in pixels.	हर स्पॉटलाइट कटआउट के आस-पास की अतिरिक्त जगह पिक्सेल में सेट करें।
+	Set the focus to {object}	फ़ोकस {object} पर रखें
 	Set the height of the selected icon in pixels.	चुने हुए आइकन की ऊँचाई पिक्सेल में सेट करें।
 	Set the height of the selected object in pixels.	चुने हुए ऑब्जेक्ट की ऊँचाई पिक्सेल में सेट करें।
 	Set the height of the selected picture in pixels.	चुनी हुई पिक्चर की ऊँचाई पिक्सेल में सेट करें।
@@ -3975,6 +4399,7 @@
 	Set up by hand	खुद सेट करें
 	Set up the player around the course.	कोर्स के आस-पास का प्लेयर सेट करें।
 	Set variable	वेरिएबल सेट करें
+	Set variable start options	वेरिएबल के शुरुआती विकल्प सेट करें
 	Set variable value	वेरिएबल की वैल्यू सेट करें
 	Set web source	वेब सोर्स सेट करें
 	Set web trust	वेब भरोसा सेट करें
@@ -3987,6 +4412,9 @@
 	Set {variable} - {value}	{variable} से {value} घटाएँ
 	Set {variable} / {value}	{variable} को {value} से भाग दें
 	Set {variable} = {value}	{variable} = {value} सेट करें
+	Set {variable} to its remainder after dividing by {value}	{variable} को {value} से भाग देने पर मिले शेषफल पर सेट करें
+	Set {variable} to the larger of itself and {value}	{variable} को उसमें और {value} में से बड़े पर सेट करें
+	Set {variable} to the smaller of itself and {value}	{variable} को उसमें और {value} में से छोटे पर सेट करें
 	Sets the ground around the slide, the menu and matching bar colours.	स्लाइड के चारों ओर का बैकग्राउंड, मेनू और मिलते-जुलते बार रंग सेट करता है।
 	Settings	सेटिंग्स
 	Settings for all of them…	सबकी सेटिंग्स…
@@ -3996,6 +4424,7 @@
 	Shading	शेडिंग
 	Shadow	शैडो
 	Shadow and glow around the picture.	पिक्चर के चारों ओर शैडो और ग्लो।
+	Shadow {n}	शैडो {n}
 	Shake	हिलना
 	Shakes sideways, for a wrong answer	गलत जवाब के लिए दाएँ-बाएँ हिलना
 	Shallow	कम गहरा
@@ -4027,6 +4456,7 @@
 	Show Until End	आखिर तक दिखाएँ
 	Show Video	वीडियो दिखाएँ
 	Show a picture with this answer	इस जवाब के साथ पिक्चर दिखाएँ
+	Show a radio button or check mark on each answer	हर जवाब पर रेडियो बटन या टिक का निशान दिखाएँ
 	Show all ({n})	सभी दिखाएँ ({n})
 	Show all hidden objects	सभी छिपे ऑब्जेक्ट दिखाएँ
 	Show all hidden objects on this slide	इस स्लाइड के सभी छिपे ऑब्जेक्ट दिखाएँ
@@ -4039,11 +4469,16 @@
 	Show guides	गाइड दिखाएँ
 	Show here	यहीं दिखाएँ
 	Show in Media Library…	मीडिया लाइब्रेरी में दिखाएँ…
+	Show in answer review	जवाब समीक्षा में दिखाएँ
 	Show in folder	फ़ोल्डर में दिखाएँ
 	Show in new window	नई विंडो में दिखाएँ
 	Show layer	लेयर दिखाएँ
 	Show layer {layer}	लेयर {layer} दिखाएँ
+	Show layer {layer} and hide the other layers	लेयर {layer} दिखाएँ और अन्य लेयर छिपाएँ
+	Show layer {layer} and keep the other layers	लेयर {layer} दिखाएँ और अन्य लेयर रहने दें
 	Show objects off the slide	स्लाइड से बाहर के ऑब्जेक्ट दिखाएँ
+	Show on the canvas	कैनवास पर दिखाएँ
+	Show only the wrong answers	सिर्फ़ गलत जवाब दिखाएँ
 	Show only those needing attention	सिर्फ़ ध्यान देने लायक दिखाएँ
 	Show or hide draggable alignment guides.	खींचे जा सकने वाली अलाइनमेंट गाइड दिखाएँ या छिपाएँ।
 	Show or hide jump and link flow arrows in the Scenes panel.	सीन पैनल में जंप और लिंक के तीर दिखाएँ या छिपाएँ।
@@ -4062,13 +4497,16 @@
 	Show scrollbar	स्क्रॉलबार दिखाएँ
 	Show slide {slide} in a lightbox	स्लाइड {slide} लाइटबॉक्स में दिखाएँ
 	Show the choices in a new order each time.	हर बार विकल्प नए क्रम में दिखाएँ।
+	Show the correct answers	सही जवाब दिखाएँ
 	Show the player bar	प्लेयर बार दिखाएँ
+	Show the slide in the source file, then import it again.	सोर्स फ़ाइल में स्लाइड को दिखने लायक करें, फिर उसे दोबारा इम्पोर्ट करें।
 	Show value	वैल्यू दिखाएँ
 	Show warnings	चेतावनियाँ दिखाएँ
 	Show while this layer shows	यह लेयर दिखते समय दिखाएँ
 	Showing properties for the focused slide.	फ़ोकस वाली स्लाइड की प्रॉपर्टीज़ दिख रही हैं।
 	Showing the first {max} matches.	पहले {max} नतीजे दिख रहे हैं।
 	Showing {shown} of {total} comments	{total} में से {shown} कमेंट दिख रहे हैं
+	Showing {shown} of {total} rows. Use the filter to see the others.	{total} में से {shown} रो दिखाई जा रही हैं। बाकी देखने के लिए फ़िल्टर इस्तेमाल करें।
 	Shown behind the Play button before the published course starts.	पब्लिश किया कोर्स शुरू होने से पहले प्ले बटन के पीछे दिखती है।
 	Shows a style, font or theme on the slide while the pointer is over it.	पॉइंटर ऊपर होने पर स्लाइड पर स्टाइल, फ़ॉन्ट या थीम दिखाता है।
 	Shows where the slide's timeline is.	दिखाता है कि स्लाइड की टाइमलाइन कहाँ तक चली है।
@@ -4079,6 +4517,7 @@
 	Shuffle Answers	जवाब शफ़ल करें
 	Shuffle choices	विकल्प शफ़ल करें
 	Shuffled each attempt	हर कोशिश में शफ़ल
+	Side menu at the right	दाईं ओर साइड मेनू
 	Side title	साइड टाइटल
 	Signal	Signal
 	Simpler	और आसान
@@ -4097,11 +4536,13 @@
 	Skipped {n} images that changed or no longer exist.	{n} इमेज छोड़ दी गईं जो बदल गई थीं या अब मौजूद नहीं हैं।
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} फ़ाइलें छोड़ी गईं ({max} स्टेट की सीमा पूरी हो गई)।
 	Slate	स्लेट
+	Slices of the first series, to show parts of a whole.	पहली सीरीज़ के टुकड़े, पूरे के हिस्से दिखाने के लिए।
 	Slide	स्लाइड
 	Slide Base	स्लाइड बेस
 	Slide Layer	स्लाइड लेयर
 	Slide Layers	स्लाइड लेयर
 	Slide Master	स्लाइड मास्टर
+	Slide Master: {title}	स्लाइड मास्टर: {title}
 	Slide Number	स्लाइड नंबर
 	Slide Size	स्लाइड का साइज़
 	Slide View	स्लाइड व्यू
@@ -4114,6 +4555,7 @@
 	Slide duration	स्लाइड की अवधि
 	Slide is already at the bottom of this scene	स्लाइड पहले से इस सीन में सबसे नीचे है
 	Slide is already at the top of this scene	स्लाइड पहले से इस सीन में सबसे ऊपर है
+	Slide is left	स्लाइड छोड़ी जाए
 	Slide lengthened to {time} to fit the sound	आवाज़ पूरी आ सके, इसलिए स्लाइड {time} तक लंबी की गई
 	Slide lengthened to {time} to fit the video	वीडियो पूरा आ सके, इसलिए स्लाइड {time} तक लंबी की गई
 	Slide master from this course.	इस कोर्स का स्लाइड मास्टर।
@@ -4140,6 +4582,7 @@
 	Slide title	स्लाइड का टाइटल
 	Slide transition	स्लाइड ट्रांज़िशन
 	Slide {number}	स्लाइड {number}
+	Slide {n}	स्लाइड {n}
 	Slide {n} of {m}	{m} में से स्लाइड {n}
 	Slide {n}: {name}	स्लाइड {n}: {name}
 	Slide {slide} started.	स्लाइड {slide} शुरू हुई।
@@ -4147,6 +4590,7 @@
 	Slide/	स्लाइड/
 	Slide: {title}	स्लाइड: {title}
 	Slider	स्लाइडर
+	Slider is released	स्लाइडर छोड़ा जाए
 	Sliders & Markers	स्लाइडर और मार्कर
 	Slides	स्लाइड
 	Slides can't be pasted as text	स्लाइड को टेक्स्ट के रूप में पेस्ट नहीं किया जा सकता
@@ -4157,11 +4601,13 @@
 	Slides from outline…	आउटलाइन से स्लाइड…
 	Slides in the menu	मेनू में स्लाइड
 	Slides panel	स्लाइड पैनल
+	Slides that are not in the menu: {n}	मेनू में नहीं मौजूद स्लाइड: {n}
 	Slides viewed	देखी गई स्लाइड
 	Small caps	स्मॉल कैप्स
 	Small changes to the course's theme.	कोर्स की थीम में छोटे बदलाव।
 	Small download; rough word times that the helper then sharpens.	छोटा डाउनलोड; अनुमानित शब्द टाइमिंग देता है जिसे हेल्पर और सटीक बनाता है।
 	Small glow	छोटा ग्लो
+	Smaller of the two (min)	दोनों में से छोटा (min)
 	Smiley face	स्माइली
 	Snap moved and resized objects to guides and other objects.	खिसकाए और रीसाइज़ किए ऑब्जेक्ट को गाइड और दूसरे ऑब्जेक्ट पर स्नैप करें।
 	Snap moved and resized objects to the grid.	खिसकाए और रीसाइज़ किए गए ऑब्जेक्ट को ग्रिड पर स्नैप करें।
@@ -4186,10 +4632,13 @@
 	Soft edge 4 px	सॉफ़्ट किनारा 4 px
 	Soft edge 40 px	सॉफ़्ट किनारा 40 px
 	Soft edge 80 px	सॉफ़्ट किनारा 80 px
+	Soft light	सॉफ़्ट लाइट
 	Soft-edge rectangle	सॉफ़्ट किनारे वाला आयत
 	Solid	सॉलिड
+	Some captions would have become too long.	कुछ कैप्शन बहुत लंबे हो जाते।
 	Some invalid items were skipped ({count}):	कुछ गलत आइटम छोड़ दिए गए ({count}):
 	Some of these comments were exported from another course. They can still be added to this course: their pins follow slide ids, so a pin whose slide is not here shows as on a deleted slide.	इनमें से कुछ कमेंट किसी दूसरे कोर्स से एक्सपोर्ट हुए थे। इन्हें फिर भी इस कोर्स में जोड़ा जा सकता है: इनके पिन स्लाइड ID के हिसाब से जुड़ते हैं, इसलिए जिस स्लाइड की ID यहाँ नहीं है उसका पिन हटाई गई स्लाइड पर दिखेगा।
+	Some text is hard to read on its background.	कुछ टेक्स्ट अपने बैकग्राउंड पर पढ़ना मुश्किल है।
 	Some transcript captions were shortened or left out at the 100-hour caption limit.	100 घंटे की कैप्शन सीमा के कारण ट्रांसक्रिप्ट के कुछ कैप्शन छोटे कर दिए गए या छोड़ दिए गए।
 	Sort	सॉर्ट
 	Sort A–Z	A–Z क्रम में लगाएँ
@@ -4200,6 +4649,7 @@
 	Sound action button	आवाज़ एक्शन बटन
 	Sounds whose channels carry the same signal become mono	जिन आवाज़ों के सभी चैनल में एक जैसा सिग्नल है, वे मोनो बन जाती हैं
 	Source	सोर्स
+	Source document	स्रोत दस्तावेज़
 	Source scenes	सोर्स सीन
 	Source variable cannot be empty	सोर्स वेरिएबल खाली नहीं हो सकता
 	Space + Drag	Space + ड्रैग
@@ -4207,6 +4657,7 @@
 	Space before	पहले स्पेस
 	Space between the cell edges and the text.	सेल के किनारों और टेक्स्ट के बीच की जगह।
 	Spacing	स्पेसिंग
+	Speak its words again, with the same voice or another	इसके शब्द फिर से बुलवाएँ, उसी या दूसरी आवाज़ में
 	Special Text	खास टेक्स्ट
 	Specific slide	कोई खास स्लाइड
 	Specific time (ms)	तय समय (ms)
@@ -4220,10 +4671,10 @@
 	Spell check unavailable: {error}	स्पेल चेक उपलब्ध नहीं है: {error}
 	Spelling	स्पेलिंग
 	Spelling check complete.	स्पेलिंग की जाँच पूरी हुई।
-	Spelling is checked in English only. This course's language is {lang}.	स्पेलिंग सिर्फ़ अंग्रेज़ी में जाँची जाती है। इस कोर्स की भाषा {lang} है।
 	Spin	घूमना
 	Spin & grow	घूमना और बढ़ना
 	Spin & shrink	घूमना और सिकुड़ना
+	Spiral	स्पाइरल
 	Split	स्प्लिट करें
 	Split Cells	सेल स्प्लिट करें
 	Split at playhead	प्लेहेड पर स्प्लिट करें
@@ -4239,6 +4690,7 @@
 	Square	चौकोर
 	Src	सोर्स
 	Stack	स्टैक
+	Stacked	एक के ऊपर एक
 	Standard	स्टैंडर्ड
 	Standard colours	स्टैंडर्ड रंग
 	Standard layer	सामान्य लेयर
@@ -4263,8 +4715,10 @@
 	Start time for {name}	{name} के शुरू होने का समय
 	Start timer	टाइमर शुरू करें
 	Start timer {timer}	टाइमर {timer} शुरू करें
+	Start with the sound off	आवाज़ बंद करके शुरू करें
 	Starting camera preview…	कैमरे का प्रीव्यू शुरू हो रहा है…
 	Starting in {secs}…	{secs} सेकंड में शुरू…
+	Starts from the scenes and slides	सीन और स्लाइड से शुरू होता है
 	Starts hidden	छिपा हुआ शुरू होता है
 	Starts with a condition you edit in the Question panel.	शुरुआत एक शर्त से होती है, जिसे आप सवाल पैनल में बदल सकते हैं।
 	State	स्टेट
@@ -4283,11 +4737,16 @@
 	Stay at the end	आखिर पर रुके
 	Stay on slide	इसी स्लाइड पर रहें
 	Step	स्टेप
+	Step {num} never ran: an earlier step left the slide, opened a lightbox or ended the course.	चरण {num} कभी नहीं चला: पहले के किसी चरण ने स्लाइड छोड़ दी, लाइटबॉक्स खोला या कोर्स खत्म कर दिया।
+	Step {num} ran: {action}.	चरण {num} चला: {action}।
+	Step {num} was skipped: {detail}.	चरण {num} छोड़ दिया गया: {detail}।
 	Stepped	सीढ़ीदार
 	Steps	स्टेप
 	Steps to reproduce	दोबारा ऐसा करने के स्टेप
 	Sticker	स्टिकर
+	Still right	फिर भी सही
 	Stop	रोकें
+	Stop all media	सारा मीडिया रोकें
 	Stop media	मीडिया रोकें
 	Stop media {media}	मीडिया {media} रोकें
 	Stop playback	चलाना रोकें
@@ -4310,6 +4769,7 @@
 	Style colour	स्टाइल का रंग
 	Style text range	टेक्स्ट के हिस्से को स्टाइल करें
 	Style {n}	स्टाइल {n}
+	Submit	सबमिट करें
 	Submit button	सबमिट बटन
 	Submit button on question slides	सवाल वाली स्लाइड पर सबमिट बटन
 	Submit question	सवाल सबमिट करें
@@ -4377,7 +4837,9 @@
 	Tablet (Portrait)	टैबलेट (पोर्ट्रेट)
 	Tabs	टैब
 	Tabs, accordions, flip cards and more, built from layers and triggers.	लेयर और ट्रिगर से बने टैब, अकॉर्डियन, फ़्लिप कार्ड और बहुत कुछ।
+	Take a colour from the theme	थीम से रंग लें
 	Take: {time}	टेक: {time}
+	Taken off the quiz score for a wrong answer. The score never goes below zero.	गलत जवाब पर क्विज़ स्कोर से काटे जाते हैं। स्कोर कभी शून्य से नीचे नहीं जाता।
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	अगली बार CourseCraft शुरू होने पर लागू होगा। अगर विंडो टिमटिमाती है तो OpenGL आज़माएँ।
 	Takes the place of Previous and Next until the question is answered.	सवाल का जवाब मिलने तक पिछला और अगला बटन की जगह लेता है।
 	Tall reflection	लंबा रिफ़्लेक्शन
@@ -4415,30 +4877,36 @@
 	Text Styles	टेक्स्ट स्टाइल
 	Text and background	टेक्स्ट और बैकग्राउंड
 	Text box	टेक्स्ट बॉक्स
+	Text by list level	सूची के लेवल से टेक्स्ट
 	Text colour	टेक्स्ट का रंग
 	Text content	टेक्स्ट कंटेंट
 	Text entry	टेक्स्ट एंट्री
 	Text entry:	टेक्स्ट एंट्री:
+	Text in tables, markers, checkboxes, choice buttons, text entries, timers and progress meters is not checked.	टेबल, मार्कर, चेकबॉक्स, विकल्प बटन, टेक्स्ट एंट्री, टाइमर और प्रोग्रेस मीटर का टेक्स्ट जाँचा नहीं जाता।
 	Text is too long (maximum 4,096 bytes). Shorten it before inserting.	टेक्स्ट बहुत लंबा है (ज़्यादा से ज़्यादा 4,096 बाइट)। डालने से पहले इसे छोटा करें।
 	Text is too long (maximum 4,096 bytes). Shorten it before replacing.	टेक्स्ट बहुत लंबा है (ज़्यादा से ज़्यादा 4,096 बाइट)। बदलने से पहले इसे छोटा करें।
 	Text is too long ({count} characters, 4096 bytes maximum). Shorten the text, then click away to save it.	टेक्स्ट बहुत लंबा है ({count} कैरेक्टर, ज़्यादा से ज़्यादा 4096 बाइट)। टेक्स्ट छोटा करें, फिर सेव करने के लिए बाहर क्लिक करें।
 	Text labels	टेक्स्ट लेबल
+	Text on the button	बटन पर टेक्स्ट
+	Text over a picture, a gradient or a control, and text that starts hidden, is not listed and never changes: check it by eye.	पिक्चर, ग्रेडिएंट या कंट्रोल के ऊपर का टेक्स्ट, और शुरू में छिपा टेक्स्ट, सूची में नहीं आता और कभी नहीं बदलता: उसे आँखों से जाँचें।
 	Text panel	टेक्स्ट पैनल
 	Text placeholder	टेक्स्ट प्लेसहोल्डर
 	Text shadow	टेक्स्ट की शैडो
+	Text size	टेक्स्ट का साइज़
 	Text size unit	टेक्स्ट साइज़ की इकाई
 	Text starts at	टेक्स्ट की शुरुआत
 	Text style	टेक्स्ट स्टाइल
 	Text style options	टेक्स्ट स्टाइल के विकल्प
 	Text styles	टेक्स्ट स्टाइल
 	Text styles apply to text boxes	टेक्स्ट स्टाइल टेक्स्ट बॉक्स पर लगते हैं
-	Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info.	जो टेक्स्ट अंग्रेज़ी जैसा नहीं लगा, उसे छोड़ दिया गया: स्पेलिंग सिर्फ़ अंग्रेज़ी में जाँची जाती है। अगर यह अंग्रेज़ी है, तो कोर्स की जानकारी में कोर्स की भाषा सेट करें।
+	Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language.	अंग्रेज़ी जैसा न दिखने वाला टेक्स्ट छोड़ दिया गया: कोर्स की भाषा न होने पर स्पेलिंग अंग्रेज़ी में जाँची जाती है। दूसरी भाषा जाँचने के लिए कोर्स की जानकारी में कोर्स की भाषा सेट करें।
 	Text to find	खोजने का टेक्स्ट
 	Text to link: {text}	लिंक करने का टेक्स्ट: {text}
 	Text value	टेक्स्ट वैल्यू
 	Text-to-Speech…	टेक्स्ट से आवाज़…
 	Text-to-speech	टेक्स्ट से आवाज़
 	Text-to-speech model	टेक्स्ट को आवाज़ में बदलने वाला मॉडल
+	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	बिना अपने क्लिक ट्रिगर वाले टेक्स्ट, बटन, पिक्चर, आइकन और शेप जवाब बन सकते हैं।
 	That clip cannot hold a transcript.	उस क्लिप में ट्रांसक्रिप्ट नहीं रखी जा सकती।
 	That clipboard payload can't be pasted	क्लिपबोर्ड का यह डेटा पेस्ट नहीं किया जा सकता
 	That clipboard payload has no slide	क्लिपबोर्ड के इस डेटा में कोई स्लाइड नहीं है
@@ -4451,34 +4919,46 @@
 	That theme pack is not in the folder any more.	वह थीम पैक अब फ़ोल्डर में नहीं है।
 	That version no longer exists.	वह वर्शन अब मौजूद नहीं है।
 	That's too much text for this model ({characters} of {limit} characters).	इस मॉडल के लिए यह टेक्स्ट बहुत ज़्यादा है ({limit} में से {characters} कैरेक्टर)।
+	The .srt file is written beside the video. You are asked before one already there is replaced.	.srt फ़ाइल वीडियो के साथ लिखी जाती है। वहाँ पहले से मौजूद फ़ाइल बदलने से पहले आपसे पूछा जाता है।
 	The AI reply did not contain a valid question.	AI के जवाब में कोई सही ढंग का सवाल नहीं था।
 	The AI returned an empty reply.	AI से खाली जवाब आया।
 	The AI returned no summary bullet points.	AI ने सारांश के कोई बुलेट पॉइंट नहीं दिए।
 	The CC button and the caption text size.	CC बटन और कैप्शन टेक्स्ट का साइज़।
 	The CLI and the MCP connection run the same commands. If one fails, an agent can use the other. Both need this app open to change the open course.	CLI और MCP कनेक्शन एक ही कमांड चलाते हैं। एक न चले तो एजेंट दूसरे का इस्तेमाल कर सकता है। खुले कोर्स में बदलाव के लिए दोनों को यह ऐप खुला चाहिए।
+	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS सीन को मॉड्यूल, स्लाइड को पेज और सवालों को अपनी क्विज़ में बदल देता है। कोर्स स्लाइड के रूप में नहीं चलाया जाता।
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS की और सीक्रेट पब्लिश किए पैकेज के अंदर रहती हैं और जिसके पास भी पैकेज हो वह उन्हें पढ़ सकता है। सीमित, सिर्फ़ लिखने वाली की इस्तेमाल करें जो सिर्फ़ इस कोर्स के स्टेटमेंट भेज सके, अपनी अकाउंट या एडमिन की कभी नहीं।
 	The address must start with http://, https:// or mailto:	पता http://, https:// या mailto: से शुरू होना चाहिए
 	The answers of this kind are edited on the slide. Switch to Slide View.	इस तरह के जवाब स्लाइड पर एडिट होते हैं। स्लाइड व्यू पर जाएँ।
+	The bar and the menu take the theme's background and text, and change with the theme.	बार और मेनू थीम का बैकग्राउंड और टेक्स्ट लेते हैं, और थीम के साथ बदलते हैं।
+	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	बार स्लाइड के ऊपर रहता है, मेनू और हर सूची के लिए एक टैब के साथ। फ़ोन पर मेनू बटन दिखता है।
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	बंडल किए गए प्लेयर में index.html नहीं है। `cargo xtask build-player` चलाएँ और एडिटर को दोबारा बिल्ड करें।
+	The button	बटन
 	The button has no border	बटन पर कोई बॉर्डर नहीं है
 	The caption file for this clip is missing.	इस क्लिप की कैप्शन फ़ाइल नहीं मिली।
+	The clip's first captions are in this language, the course's own.	क्लिप के पहले कैप्शन इसी भाषा में हैं, जो कोर्स की अपनी भाषा है।
 	The clipboard has nothing of this kind	क्लिपबोर्ड में इस तरह का कुछ नहीं है
 	The clipboard holds text only, so it has no formatting	क्लिपबोर्ड में सिर्फ़ टेक्स्ट है, इसलिए उसमें कोई फ़ॉर्मैटिंग नहीं है
+	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	सवाल स्क्रीन पर रहते घड़ी चलती है। समय खत्म होने पर जवाब जैसा है वैसा सबमिट हो जाता है और सवाल बंद हो जाता है।
+	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	घड़ी पहले सवाल से शुरू होती है। समय खत्म होने पर अब तक दिए गए जवाबों के साथ क्विज़ सबमिट हो जाती है।
 	The comment exceeds {n} bytes	कमेंट {n} बाइट से बड़ा है
 	The copied objects have no text to paste	कॉपी किए गए ऑब्जेक्ट में पेस्ट करने लायक कोई टेक्स्ट नहीं है
+	The course already has this language	कोर्स में यह भाषा पहले से है
 	The course already has {n} comments	कोर्स में पहले से {n} कमेंट हैं
 	The course as a video.	कोर्स वीडियो के रूप में।
 	The course changed. Translate again.	कोर्स बदल गया है। दोबारा अनुवाद करें।
 	The course changed: a setting that no longer applies was left out.	कोर्स बदल गया: जो सेटिंग अब लागू नहीं होती, उसे छोड़ दिया गया।
 	The course changed; translate again first	कोर्स बदल गया है; पहले दोबारा अनुवाद करें
 	The course has already started.	कोर्स पहले से शुरू हो चुका है।
+	The course has as many languages as it can hold	कोर्स में जितनी भाषाएँ आ सकती हैं उतनी हो चुकी हैं
 	The course has ended.	कोर्स खत्म हो गया है।
+	The course has no pictures, sound, video or files.	कोर्स में कोई पिक्चर, आवाज़, वीडियो या फ़ाइल नहीं है।
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	कोर्स का अपना कोई स्लाइड मास्टर नहीं है, इसलिए पैक को कोर्स के रंगों में स्टैंडर्ड स्लाइड डिज़ाइन मिलते हैं।
 	The course has not started yet.	कोर्स अभी शुरू नहीं हुआ है।
 	The course identifier, as reported to the LMS or LRS.	कोर्स की ID, जैसी LMS या LRS को भेजी जाती है।
 	The course itself is not changed.	कोर्स में खुद कोई बदलाव नहीं होता।
 	The course language code, such as en or it-IT.	कोर्स की भाषा का कोड, जैसे en या it-IT।
-	The course text as XLIFF for a translator.	अनुवादक के लिए कोर्स का टेक्स्ट XLIFF में।
+	The course opens on the slide they were on.	कोर्स उसी स्लाइड पर खुलता है जिस पर वे थे।
+	The course text as XLIFF or CSV for a translator.	अनुवादक के लिए कोर्स का टेक्स्ट XLIFF या CSV के रूप में।
 	The course title.	कोर्स का टाइटल।
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	कोर्स के रंग पैक के अपने रंग हैं। वेरिएंट वे रंग रखता है जो उसे जोड़ते समय कोर्स में होते हैं।
 	The course's embedded fonts.	कोर्स में जुड़े हुए फ़ॉन्ट।
@@ -4491,9 +4971,13 @@
 	The current slide's scene and slide number, such as 2.3.	मौजूदा स्लाइड का सीन और स्लाइड नंबर, जैसे 2.3।
 	The current slide's timeline position in milliseconds.	मौजूदा स्लाइड की टाइमलाइन का मौजूदा समय (मिलीसेकंड में)।
 	The current slide's title.	मौजूदा स्लाइड का टाइटल।
-	The document follows the linear path. Questions are shown unanswered.	डॉक्यूमेंट में स्लाइड सीधे क्रम में होती हैं। सवाल बिना जवाब के दिखाए जाते हैं।
+	The document follows the linear path. Questions are pictured unanswered.	दस्तावेज़ सीधे क्रम में चलता है। सवाल बिना जवाब के दिखाए जाते हैं।
+	The document is long: the questions come from {read} of its {total} parts. Ask for more questions to cover more of it.	दस्तावेज़ लंबा है: सवाल इसके {total} में से {read} भागों से लिए गए हैं। ज़्यादा हिस्सा शामिल करने के लिए ज़्यादा सवाल माँगें।
+	The duration was limited to 60 s, so the path is faster now.	अवधि 60 सेकंड तक सीमित की गई, इसलिए पाथ अब तेज़ है।
+	The end	समाप्त
 	The endpoint returned no usable description.	एंडपॉइंट से कोई काम की जानकारी नहीं आई।
 	The endpoint returned the wrong kind of answer.	एंडपॉइंट से गलत तरह का जवाब आया।
+	The entry above must be at the same level or deeper	ऊपर वाली एंट्री उसी लेवल पर या उससे गहरे लेवल पर होनी चाहिए
 	The export follows the linear path. Questions are shown unanswered.	एक्सपोर्ट में स्लाइड सीधे क्रम में चलती हैं। सवाल बिना जवाब के दिखाए जाते हैं।
 	The fewest points that pass.	पास होने के लिए कम से कम ज़रूरी अंक।
 	The file could not be read.	फ़ाइल पढ़ी नहीं जा सकी।
@@ -4508,17 +4992,35 @@
 	The image couldn't be prepared.	इमेज तैयार नहीं की जा सकी।
 	The image couldn't be read.	इमेज पढ़ी नहीं जा सकी।
 	The image file is missing.	इमेज की फ़ाइल नहीं मिली।
+	The language the canvas and Preview show	कैनवास और प्रीव्यू में दिखने वाली भाषा
+	The learner gives a whole number from 0, typed or changed with plus and minus buttons	सीखने वाला 0 से शुरू होने वाली पूर्ण संख्या देता है, टाइप करके या जोड़ और घटाव बटन से बदलकर
+	The learner passes with this many points. The passing score in percent is then not used.	सीखने वाला इतने अंकों पर पास होता है। तब प्रतिशत वाला पास होने का स्कोर इस्तेमाल नहीं होता।
+	The learner picks objects on the slide	सीखने वाला स्लाइड पर ऑब्जेक्ट चुनता है
+	The learner picks the place of each item from a list beside it, instead of moving the items	सीखने वाला आइटम खिसकाने के बजाय हर आइटम की जगह उसके बगल की सूची से चुनता है
+	The learner scrolls text that is taller than its box. Text in columns, turned text and a turned or draggable box do not scroll.	सीखने वाला अपने बॉक्स से लंबे टेक्स्ट को स्क्रॉल करता है। कॉलम वाला टेक्स्ट, घुमाया गया टेक्स्ट और घुमाया या ड्रैग होने वाला बॉक्स स्क्रॉल नहीं होता।
+	The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address.	सीखने वाले का ब्राउज़र मीडिया समेत पूरा पैकेज डाउनलोड करके रख लेता है। कोर्स https पते पर होना चाहिए।
 	The learner's name from the LMS (empty when unknown).	LMS से मिला सीखने वाले का नाम (पता न होने पर खाली)।
 	The learner's score as a percentage (0 to 100).	सीखने वाले का स्कोर प्रतिशत में (0 से 100)।
 	The learner's score in points.	सीखने वाले का स्कोर अंकों में।
+	The learner's score in the quiz as a percentage (0 to 100).	क्विज़ में सीखने वाले का स्कोर प्रतिशत में (0 से 100)।
 	The licence for {family} requires the full font.	{family} के लाइसेंस के लिए पूरा फ़ॉन्ट चाहिए।
 	The list of slides, with Resources and Glossary beside it.	स्लाइड की लिस्ट, जिसके बगल में रिसोर्स और ग्लॉसरी होते हैं।
+	The main file changed	मुख्य फ़ाइल बदल गई
+	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	मुख्य भाषा {language} है। सीखने वाले कोर्स की भाषाओं में से चुनते हैं। बिना अनुवाद वाला टेक्स्ट मुख्य भाषा में दिखता है।
 	The menu shows the slides, but none can be opened from it.	मेनू में स्लाइड दिखती हैं, लेकिन वहाँ से कोई स्लाइड खोली नहीं जा सकती।
+	The menu shows these entries in this order. The slides still play in the order of the scenes.	मेनू ये एंट्री इसी क्रम में दिखाता है। स्लाइड फिर भी सीन के क्रम में चलती हैं।
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	मेनू बाईं ओर खुला रहता है और स्लाइड उसके बगल में होती है। बार में मेनू बटन नहीं होता। फ़ोन और छोटी विंडो पर क्लासिक लेआउट इस्तेमाल होता है।
+	The menu stays open at the right of the slide, or at the left in a right-to-left course.	मेनू स्लाइड के दाईं ओर खुला रहता है, या दाएँ से बाएँ वाले कोर्स में बाईं ओर।
 	The most points the quiz can award.	क्विज़ में मिलने वाले ज़्यादा से ज़्यादा अंक।
+	The name the learner sees in the player	प्लेयर में सीखने वाले को दिखने वाला नाम
+	The narration was replaced.	वॉइसओवर बदल दिया गया।
 	The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape.	नई पिक्चर की शेप अलग है। फ़्रेम भरने वाला हिस्सा चुनने के लिए बॉक्स खींचें, या पूरी पिक्चर रखकर फ़्रेम की शेप बदलें।
+	The notes of these slides changed after their narration was made. It is made again with the same voice, in one undo step.	इन स्लाइड के नोट्स उनका वॉइसओवर बनने के बाद बदल गए। इसे उसी आवाज़ में, एक ही अनडू चरण में फिर से बनाया जाता है।
+	The object follows the reading order	ऑब्जेक्ट पढ़ने के क्रम का पालन करता है
+	The object is on this layer	ऑब्जेक्ट इस लेयर पर है
 	The object stays until the end of the slide, so it has no set duration	ऑब्जेक्ट स्लाइड के अंत तक रहता है, इसलिए उसकी कोई तय अवधि नहीं है
 	The object that asks the question cannot also be used as an answer.	सवाल पूछने वाला ऑब्जेक्ट जवाब के रूप में इस्तेमाल नहीं हो सकता।
+	The objects stay on the slide as its first copy. Every copy follows the original, and keeps what you change in it.	ऑब्जेक्ट स्लाइड पर इसकी पहली कॉपी के रूप में रहते हैं। हर कॉपी मूल का अनुसरण करती है, और उसमें किए आपके बदलाव बने रहते हैं।
 	The outline has no scenes.	आउटलाइन में कोई सीन नहीं है।
 	The pack has a problem that stops it being used: {detail}	पैक में एक समस्या है, इसलिए वह इस्तेमाल नहीं हो सकता: {detail}
 	The pack's description cannot be used: {detail}	पैक की जानकारी इस्तेमाल नहीं हो सकती: {detail}
@@ -4531,18 +5033,27 @@
 	The picture has no border	पिक्चर पर कोई बॉर्डर नहीं है
 	The picture has no style	पिक्चर में कोई स्टाइल नहीं है
 	The picture is gone; nothing was replaced	पिक्चर अब नहीं है; कुछ नहीं बदला गया
+	The player has no room for more buttons	प्लेयर में और बटन के लिए जगह नहीं है
 	The player uses the theme's Accent 1. Change it under Design › Colours.	प्लेयर थीम का मुख्य रंग 1 इस्तेमाल करता है। इसे डिज़ाइन › रंग में बदलें।
 	The player's Next button	प्लेयर का अगला बटन
+	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	प्लेयर की अपनी कुंजियाँ: पिछला और अगला के लिए तीर, Space, M और C। Tab, Enter, Esc और कुंजी ट्रिगर हमेशा काम करते हैं।
 	The player's own words. Change one to match your course or its language.	प्लेयर के अपने शब्द। अपने कोर्स या उसकी भाषा से मिलाने के लिए किसी को भी बदलें।
 	The playhead is in a removed part	प्लेहेड हटाए गए हिस्से में है
 	The playhead is too close to another mark at {edge}	प्लेहेड {edge} पर दूसरे निशान के बहुत पास है
 	The points awarded for the question on the current slide.	मौजूदा स्लाइड के सवाल के लिए मिले अंक।
+	The points earned in the quiz so far.	क्विज़ में अब तक मिले अंक।
 	The preview shows once the course has a slide it can play.	कोर्स में चलने लायक कोई स्लाइड जुड़ने पर प्रीव्यू दिखेगा।
+	The question is a player text: Home › Player › Text labels	सवाल प्लेयर का टेक्स्ट है: होम › प्लेयर › टेक्स्ट लेबल
 	The question is graded by a condition. Edit it in the Question panel after converting.	सवाल की जाँच एक शर्त से होती है। बदलने के बाद इसे सवाल पैनल में एडिट करें।
 	The question prompt overlaps "{name}". Move it or remove it.	सवाल का टेक्स्ट "{name}" के ऊपर आ रहा है। उसे खिसकाएँ या हटाएँ।
+	The questions and the results slide stay	सवाल और नतीजों वाली स्लाइड बनी रहती हैं
+	The quiz is paused, so its question takes no input.	क्विज़ रुकी है, इसलिए इसका सवाल कोई इनपुट नहीं लेता।
 	The reply was shortened to fit the maximum length.	जवाब को तय सीमा में रखने के लिए छोटा कर दिया गया।
 	The rotations differ. The first object's is shown.	घुमाव अलग-अलग हैं। पहले ऑब्जेक्ट का घुमाव दिखाया गया है।
+	The same as the component.	कंपोनेंट के जैसा।
+	The same window	वही विंडो
 	The sample course: every feature in one short module	सैंपल कोर्स: हर फ़ीचर एक छोटे मॉड्यूल में
+	The screenshot wasn't added: the course it was for is no longer open.	स्क्रीनशॉट नहीं जोड़ा गया: जिस कोर्स के लिए था वह अब खुला नहीं है।
 	The seekbar shows progress, but learners can't move it.	सीकबार प्रोग्रेस दिखाता है, पर सीखने वाले इसे खिसका नहीं सकते।
 	The selected clip has no media file.	चुनी हुई क्लिप की कोई मीडिया फ़ाइल नहीं है।
 	The selected clip is no longer on this slide.	चुनी हुई क्लिप अब इस स्लाइड पर नहीं है।
@@ -4559,9 +5070,17 @@
 	The server didn't return timed captions.	सर्वर से समय वाले कैप्शन नहीं आए।
 	The side menu needs the player bar and the slide menu: turn them on.	साइड मेनू के लिए प्लेयर बार और स्लाइड मेनू चाहिए: उन्हें चालू करें।
 	The slide fills the player. The menu opens over it from the bar's menu button.	स्लाइड पूरे प्लेयर में दिखती है। बार के मेनू बटन से मेनू उसके ऊपर खुलता है।
-	The strip under the slide. Off, the slide has the whole window.	स्लाइड के नीचे की पट्टी। बंद होने पर स्लाइड पूरी विंडो में दिखती है।
+	The slide fits the window, and its background goes on to the edges.	स्लाइड विंडो में फ़िट होती है, और उसका बैकग्राउंड किनारों तक जाता है।
+	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	स्लाइड पूरी विंडो लेती है। हर स्लाइड को आगे बढ़ने का अपना तरीका चाहिए: बटन, ट्रिगर या अपने-आप आगे बढ़ना।
+	The slide is as large as the window lets it.	स्लाइड उतनी बड़ी होती है जितनी विंडो अनुमति दे।
+	The slide never grows past its own size. It shrinks in a small window.	स्लाइड कभी अपने साइज़ से बड़ी नहीं होती। छोटी विंडो में सिकुड़ जाती है।
+	The speed was limited to 1–10000 px/s, so the path takes a different time now.	गति 1–10000 px/s तक सीमित की गई, इसलिए पाथ में अब अलग समय लगता है।
+	The start screen offers Resume and Start over.	शुरुआती स्क्रीन जारी रखने और फिर से शुरू करने का विकल्प देती है।
+	The strip with the controls. Off, the slide has the whole window.	कंट्रोल वाली पट्टी। बंद होने पर स्लाइड पूरी विंडो लेती है।
 	The template “{name}”, which cannot work outside this course	टेम्पलेट “{name}”, जो इस कोर्स के बाहर काम नहीं कर सकता
 	The text has no highlight.	टेक्स्ट पर कोई हाइलाइट नहीं है।
+	The text places of slides follow it until their text is changed.	स्लाइड के टेक्स्ट स्थान इसका अनुसरण करते हैं, जब तक उनका टेक्स्ट बदला न जाए।
+	The texts went into {language}. The main language stays as it was.	टेक्स्ट {language} में चले गए। मुख्य भाषा वही रही।
 	The transcript has too many words to save. The previous transcript was kept.	ट्रांसक्रिप्ट में सेव करने के लिए बहुत ज़्यादा शब्द हैं। पुरानी ट्रांसक्रिप्ट रखी गई।
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	ट्रांसक्रिप्ट सेव करने के लिए बहुत बड़ी है (4 MB से ज़्यादा)। पुरानी ट्रांसक्रिप्ट रखी गई।
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	एडिटर खुला रहते ट्रिगर बदल गया या हटा दिया गया, इसलिए सेव नहीं हुआ। एडिट करने के लिए दोबारा खोलें।
@@ -4590,6 +5109,7 @@
 	These feedback files are too large to import at {file}	{file} पर पहुँचकर ये फ़ीडबैक फ़ाइलें इम्पोर्ट के लिए बहुत बड़ी हो गईं
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} की ये फ़ाइलें किसी दूसरे ऐप या कंप्यूटर ने बदल दी हैं: {list} और {more}। इन्हें यहाँ मौजूद कॉपी से बदल दें, या एक अलग कॉपी सेव करके दोनों रखें।
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name} की इन फ़ाइलों को किसी दूसरे ऐप या कंप्यूटर ने बदल दिया है: {list}। यहाँ वाले से उन्हें ओवरराइट करें, या एक कॉपी सेव करके दोनों रखें।
+	These rows are in the comments already	ये रो कमेंट में पहले से हैं
 	These slides use their own setting: {slides}	इन स्लाइड में अपनी अलग सेटिंग है: {slides}
 	These tools can work on the open course while this app is running.	यह ऐप चालू रहने तक ये टूल खुले हुए कोर्स पर काम कर सकते हैं।
 	Thick	मोटी
@@ -4599,11 +5119,13 @@
 	Third item	तीसरा आइटम
 	This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.	इस SVG में टेक्स्ट है, जिसे CourseCraft सिर्फ़ शेप के रूप में दिखाता है। अपने ड्रॉइंग ऐप में टेक्स्ट को आउटलाइन में बदलें।
 	This action has no settings.	इस एक्शन की कोई सेटिंग नहीं है।
+	This browser couldn't autosave: {error}. Save to download a copy.	यह ब्राउज़र अपने-आप सेव नहीं कर सका: {error}। कॉपी डाउनलोड करने के लिए सेव करें।
 	This build can't find its own location, so see docs/cli.md to connect.	इस बिल्ड को अपनी लोकेशन नहीं मिल रही, इसलिए कनेक्ट करने का तरीका docs/cli.md में देखें।
 	This build doesn't include the player. Run cargo xtask build-player and rebuild.	इस बिल्ड में प्लेयर शामिल नहीं है। cargo xtask build-player चलाकर दोबारा बिल्ड करें।
 	This build has no translations yet, so the interface is in English.	इस बिल्ड में अभी अनुवाद नहीं हैं, इसलिए इंटरफ़ेस अंग्रेज़ी में है।
 	This built-in style already has its default look	यह पहले से मिला स्टाइल पहले से डिफ़ॉल्ट रूप में है
 	This clip already has as many split points as allowed	इस क्लिप में पहले से जितने हो सकते हैं उतने स्प्लिट पॉइंट हैं
+	This clip already has captions in that language.	इस क्लिप में उस भाषा के कैप्शन पहले से हैं।
 	This clip changed since the editor opened. Your edits are kept here; close the editor and reopen it to save them.	एडिटर खुलने के बाद यह क्लिप बदल गई। आपके बदलाव यहाँ सुरक्षित हैं; उन्हें सेव करने के लिए एडिटर बंद करके दोबारा खोलें।
 	This clip has removed parts. Applying edits makes those cuts permanent in the new file; the result matches what the timeline showed.	इस क्लिप के कुछ हिस्से हटाए गए हैं। बदलाव लागू करने पर वे कट नई फ़ाइल में हमेशा के लिए हो जाएँगे; नतीजा वैसा ही होगा जैसा टाइमलाइन में दिख रहा था।
 	This comment is on a deleted slide	यह कमेंट एक हटाई गई स्लाइड पर है
@@ -4613,8 +5135,12 @@
 	This course has no masters	इस कोर्स में कोई मास्टर नहीं है
 	This course has no text to translate	इस कोर्स में अनुवाद करने के लिए कोई टेक्स्ट नहीं है
 	This course has no text to translate.	इस कोर्स में अनुवाद करने के लिए कोई टेक्स्ट नहीं है।
+	This course has no triggers yet.	इस कोर्स में अभी कोई ट्रिगर नहीं है।
+	This course has no true/false variable.	इस कोर्स में कोई सही/गलत वेरिएबल नहीं है।
 	This course has {n} problem to fix before publishing.	पब्लिश करने से पहले इस कोर्स में {n} समस्या ठीक करनी होगी।
 	This course has {n} problems to fix before publishing.	पब्लिश करने से पहले इस कोर्स में {n} समस्याएँ ठीक करनी होंगी।
+	This course is too large to autosave in the browser. Save to download a copy.	यह कोर्स ब्राउज़र में अपने-आप सेव होने के लिए बहुत बड़ा है। कॉपी डाउनलोड करने के लिए सेव करें।
+	This deletes every unsaved course kept in this browser, also those of other open tabs. Another open tab stores its course again only after its next change. This can't be undone.	इससे इस ब्राउज़र में रखा हर बिना सेव किया कोर्स हट जाता है, अन्य खुले टैब वाले भी। कोई दूसरा खुला टैब अपने अगले बदलाव के बाद ही अपना कोर्स फिर रखता है। इसे अनडू नहीं किया जा सकता।
 	This design has no place for some of the content	इस डिज़ाइन में कुछ कंटेंट के लिए जगह नहीं है
 	This effect can't come from this side	यह इफ़ेक्ट इस तरफ़ से नहीं आ सकता
 	This effect happens at once, so it has no duration	यह इफ़ेक्ट तुरंत होता है, इसलिए इसकी कोई अवधि नहीं होती
@@ -4645,6 +5171,7 @@
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	यह प्रोजेक्ट एक फ़ोल्डर है, इसलिए git ही इसकी हिस्ट्री है। CourseCraft इसके अलग वर्शन नहीं रखता। पुराने स्टेट देखने या वापस लाने के लिए git इस्तेमाल करें।
 	This question is not graded	इस सवाल की जाँच (ग्रेडिंग) नहीं होती
 	This question is not scored	इस सवाल के अंक नहीं गिने जाते
+	This quiz sends its score to the LMS	यह क्विज़ अपना स्कोर LMS को भेजती है
 	This scene	यह सीन
 	This section is not available here yet	यह सेक्शन अभी यहाँ उपलब्ध नहीं है
 	This sends images and nearby slide text to the AI endpoint.	इससे इमेज और स्लाइड का आस-पास का टेक्स्ट AI एंडपॉइंट को भेजा जाएगा।
@@ -4670,6 +5197,7 @@
 	This slide has no text entry to use.	इस स्लाइड में इस्तेमाल करने लायक कोई टेक्स्ट एंट्री नहीं है।
 	This slide has no text to generate a question from.	इस स्लाइड में ऐसा कोई टेक्स्ट नहीं है जिससे सवाल बनाया जा सके।
 	This slide is already the start slide of its scene	यह स्लाइड पहले से अपने सीन की शुरुआती स्लाइड है
+	This slide only	सिर्फ़ यह स्लाइड
 	This slide's master does not exist	इस स्लाइड का मास्टर मौजूद नहीं है
 	This slot already uses its automatic colour	यह स्लॉट पहले से अपने-आप वाला रंग इस्तेमाल करता है
 	This slot requires a colour	इस स्लॉट में रंग ज़रूरी है
@@ -4682,7 +5210,10 @@
 	This timeline has no cue points	इस टाइमलाइन में कोई क्यू पॉइंट नहीं है
 	This version of the app does not carry the pack's fonts, so its text shows in Inter.	ऐप के इस वर्शन में पैक के फ़ॉन्ट नहीं हैं, इसलिए उसका टेक्स्ट Inter में दिखता है।
 	This video has no audio track.	इस वीडियो में कोई ऑडियो ट्रैक नहीं है।
+	Those unsaved changes are no longer kept in this browser.	वे बिना सेव किए बदलाव अब इस ब्राउज़र में नहीं रखे हैं।
+	Those unsaved changes are open in another tab, so they were left there.	वे बिना सेव किए बदलाव किसी दूसरे टैब में खुले हैं, इसलिए उन्हें वहीं छोड़ दिया गया।
 	Thought bubble	थॉट बबल
+	Thousands separator (1,234.5)	हज़ार का विभाजक (1,234.5)
 	Three cards	तीन कार्ड
 	Three cards that turn over when clicked.	तीन कार्ड जो क्लिक करने पर पलटते हैं।
 	Three choices show feedback.	तीन विकल्प फ़ीडबैक दिखाते हैं।
@@ -4703,6 +5234,8 @@
 	Tick the objects that are answers, then mark the correct one.	जवाब वाले ऑब्जेक्ट पर टिक करें, फिर सही वाले पर निशान लगाएँ।
 	Tile	टाइल
 	Time (ms)	समय (ms)
+	Time limit	समय सीमा
+	Timed by	समय किससे तय हो
 	Timeline	टाइमलाइन
 	Timeline ends	टाइमलाइन खत्म हो
 	Timeline reaches	टाइमलाइन पहुँचे
@@ -4739,6 +5272,7 @@
 	Tools	टूल्स
 	Top	ऊपर
 	Top Border	ऊपरी बॉर्डर
+	Top bar with tabs	टैब वाला ऊपरी बार
 	Top left	ऊपर बाएँ
 	Top left corner	ऊपर बायाँ कोना
 	Top right	ऊपर दाएँ
@@ -4767,14 +5301,17 @@
 	Transition to This Slide	इस स्लाइड पर ट्रांज़िशन
 	Transitions	ट्रांज़िशन
 	Translate	अनुवाद करें
+	Translate text	टेक्स्ट का अनुवाद करें
 	Translate to	किस भाषा में अनुवाद
 	Translate with AI	AI से अनुवाद करें
 	Translate with AI…	AI से अनुवाद करें…
 	Translation	अनुवाद
 	Translation (XLIFF)…	अनुवाद (XLIFF)…
+	Translation CSV (*.csv)	अनुवाद CSV (*.csv)
 	Translation file saved	अनुवाद की फ़ाइल सेव हो गई
+	Translation files (*.xlf, *.xliff, *.csv)	अनुवाद फ़ाइलें (*.xlf, *.xliff, *.csv)
 	Translation import report	अनुवाद इम्पोर्ट रिपोर्ट
-	Translation is not valid UTF-8: {error}	अनुवाद सही UTF-8 फ़ॉर्मैट में नहीं है: {error}
+	Translations inside the course, for learners to choose from.	कोर्स के अंदर अनुवाद, जिनमें से सीखने वाले चुन सकें।
 	Transparency	पारदर्शिता
 	Trapezoid	ट्रैपीज़ॉइड
 	Triangle	त्रिभुज
@@ -4790,6 +5327,7 @@
 	Trigger {n}	ट्रिगर {n}
 	Triggers	ट्रिगर
 	Triggers can't be pasted as text	ट्रिगर को टेक्स्ट के रूप में पेस्ट नहीं किया जा सकता
+	Triggers of the component were changed or deleted in this copy	इस कॉपी में कंपोनेंट के ट्रिगर बदले या हटाए गए थे
 	Triggers of the template “{name}” that reach outside its slide	टेम्पलेट “{name}” के वे ट्रिगर जो उसकी स्लाइड के बाहर पहुँचते हैं
 	Triggers on this object ({n})	इस ऑब्जेक्ट पर ट्रिगर ({n})
 	Triggers on “{name}”	“{name}” पर ट्रिगर
@@ -4817,8 +5355,10 @@
 	Try Again layer	दोबारा कोशिश वाली लेयर
 	Try again	दोबारा कोशिश करें
 	Turn	मोड़
+	Turn off	बंद करें
 	Turn on	चालू करें
 	Turn on Docked Panels first	पहले जुड़े हुए पैनल चालू करें
+	Turn on Phone layout in the Player window first	पहले प्लेयर विंडो में फ़ोन लेआउट चालू करें
 	Turn on Show the player bar first	पहले "प्लेयर बार दिखाएँ" चालू करें
 	Turn on Slide menu first	पहले "स्लाइड मेनू" चालू करें
 	Turn the player bar on to use this	यह इस्तेमाल करने के लिए प्लेयर बार चालू करें
@@ -4827,12 +5367,14 @@
 	Turquoise	फ़िरोज़ी
 	Two cards	दो कार्ड
 	Two columns	दो कॉलम
+	Two decimals (3.50)	दो दशमलव (3.50)
 	Two or more items use {target}, but only one item can stay on a target. Turn off One per target or give each item its own target.	दो या ज़्यादा आइटम {target} का इस्तेमाल करते हैं, पर एक टारगेट पर एक ही आइटम टिक सकता है। "हर टारगेट पर एक" बंद करें या हर आइटम को अलग टारगेट दें।
 	Two quick beats, for a call to action	ध्यान खींचने के लिए दो झटपट धड़कनें
 	Two-option statement evaluated as true or false.	दो विकल्प वाला वाक्य, जिसे सही या गलत बताना होता है।
 	Type	टाइप
 	Type %Name% in master text, such as %Slide.Reference% in a footer; each slide shows its own value.	मास्टर के टेक्स्ट में %Name% लिखें, जैसे फ़ुटर में %Slide.Reference%; हर स्लाइड अपनी वैल्यू दिखाती है।
 	Type a message first	पहले कोई मैसेज लिखें
+	Type a name first	पहले कोई नाम टाइप करें
 	Type a name for the group	ग्रुप का नाम लिखें
 	Type a number of seconds in each field	हर फ़ील्ड में सेकंड की संख्या लिखें
 	Type a replacement	बदलने के लिए लिखें
@@ -4840,6 +5382,7 @@
 	Type at most 50 accepted answers.	ज़्यादा से ज़्यादा 50 मान्य जवाब लिखें।
 	Type cover	टाइप कवर
 	Type here	यहाँ लिखें
+	Type or paste the chart's names and numbers in Properties.	चार्ट के नाम और संख्याएँ प्रॉपर्टीज़ में टाइप या पेस्ट करें।
 	Type some text first.	पहले कुछ टेक्स्ट लिखें।
 	Type the words to speak	जो बुलवाना है, वह लिखें
 	Type the words to speak first	पहले वह लिखें जो बुलवाना है
@@ -4878,6 +5421,7 @@
 	Unlock the object first	पहले ऑब्जेक्ट को अनलॉक करें
 	Unlock the object to delete it	हटाने के लिए ऑब्जेक्ट को अनलॉक करें
 	Unreachable: nothing leads to this slide	पहुँच से बाहर: कोई रास्ता इस स्लाइड तक नहीं जाता
+	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	बिना सेव किए कोर्स इस ब्राउज़र में, इसी कंप्यूटर पर रखे जाते हैं, जब तक आप उन्हें सेव न करें या यहाँ से न हटाएँ।
 	Until end of slide	स्लाइड के अंत तक
 	Until slide end	स्लाइड खत्म होने तक
 	Untitled slide	बिना नाम की स्लाइड
@@ -4909,6 +5453,7 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	फ़ोल्डर को किसी भी वेब सर्वर पर अपलोड करें। नतीजे LMS को नहीं भेजे जाते।
 	Upload this zip to your LMS as a new course.	इस zip को अपने LMS पर नए कोर्स के रूप में अपलोड करें।
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	इस zip को अपने LMS पर अपलोड करें, या होस्ट करके अपनी LRS जानकारी के साथ लॉन्च करें।
+	Upright bars, to compare amounts.	खड़े बार, मात्राओं की तुलना के लिए।
 	Use	इस्तेमाल करें
 	Use #RRGGBB	#RRGGBB इस्तेमाल करें
 	Use CPU for speech models	स्पीच मॉडल के लिए CPU इस्तेमाल करें
@@ -4937,11 +5482,13 @@
 	Use the light editor appearance.	एडिटर के लिए लाइट लुक इस्तेमाल करें।
 	Use the outlined style for the selected icon.	चुने हुए आइकन में आउटलाइन स्टाइल इस्तेमाल करें।
 	Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them.	ऊपर के रिबन टैब इस्तेमाल करें: टेक्स्ट, शेप, मीडिया, बटन और सवाल जोड़ने के लिए डालें, और उन्हें सजाने के लिए होम।
+	Use the theme's font	थीम का फ़ॉन्ट इस्तेमाल करें
 	Use the title on the slide	स्लाइड वाला टाइटल इस्तेमाल करें
 	Use theme	थीम इस्तेमाल करें
 	Use theme accent	थीम का मुख्य रंग इस्तेमाल करें
 	Use theme background	थीम बैकग्राउंड इस्तेमाल करें
 	Use these captions	ये कैप्शन इस्तेमाल करें
+	Use usual corners	सामान्य कोने इस्तेमाल करें
 	Used as your name on replies in the Comments panel.	कमेंट पैनल के जवाबों में आपका नाम इस्तेमाल होता है।
 	Used by	इस्तेमाल करने वाले
 	Used by screen readers. For example en, fr or pt-BR.	स्क्रीन रीडर इसे इस्तेमाल करते हैं। जैसे en, fr या pt-BR।
@@ -4952,6 +5499,7 @@
 	User clicks outside of	यूज़र इसके बाहर क्लिक करे
 	User double-clicks	यूज़र डबल-क्लिक करे
 	User hovers over	यूज़र माउस ऊपर लाए
+	User right-clicks	यूज़र राइट-क्लिक करे
 	User selects a choice	यूज़र कोई विकल्प चुने
 	User stops hovering	यूज़र माउस हटाए
 	User submits	यूज़र सबमिट करे
@@ -4960,6 +5508,7 @@
 	VAlign	ऊपर-नीचे अलाइन
 	VP9 (WebM)	VP9 (WebM)
 	Value	वैल्यू
+	Value of category {category}, series {series}	श्रेणी {category}, सीरीज़ {series} की वैल्यू
 	Variable	वेरिएबल
 	Variable changes	वेरिएबल बदले
 	Variable name cannot be empty	वेरिएबल का नाम खाली नहीं हो सकता
@@ -5063,13 +5612,17 @@
 	Welcome screen	वेलकम स्क्रीन
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	सीखने वाले के पूरा करने पर CourseCraft LMS को क्या भेजे। अपने LMS की ज़रूरत के हिसाब से चुनें।
 	What a screen-reader user hears for this area. Label some incorrect areas too.	स्क्रीन रीडर इस्तेमाल करने वाले को इस हिस्से के लिए क्या सुनाई दे। कुछ गलत हिस्सों को भी लेबल दें।
+	What changes in a cartridge	कार्ट्रिज में क्या बदलता है
 	What happened?	क्या हुआ?
 	What should the summary cover?	सारांश में क्या-क्या होना चाहिए?
 	What should this text say?	इस टेक्स्ट में क्या लिखा होना चाहिए?
+	What the last import left out or changed.	पिछले इम्पोर्ट में क्या छूटा या बदला।
+	What was changed in the Audio Editor, such as the volume of a part, goes.	ऑडियो एडिटर में किए बदलाव, जैसे किसी हिस्से का वॉल्यूम, हट जाते हैं।
 	What will be graded	किसकी जाँच होगी
 	What will happen	क्या होगा
 	Wheel	पहिया
 	When	कब
+	When a learner comes back	जब सीखने वाला लौटे
 	When a variable is true	जब कोई वेरिएबल true हो
 	When clicked or triggered	क्लिक या ट्रिगर होने पर
 	When its timeline ends	इसकी टाइमलाइन खत्म होने पर
@@ -5078,7 +5631,9 @@
 	When shown again	दोबारा दिखाने पर
 	When started again	दोबारा शुरू होने पर
 	When the course counts as complete is set where you publish it.	कोर्स कब पूरा माना जाएगा, यह पब्लिश करते समय सेट होता है।
+	When the preview opens	प्रीव्यू खुलने पर
 	When the timeline ends	जब टाइमलाइन खत्म हो
+	When the videos have played	वीडियो चल चुकने पर
 	When {event}	जब {event}
 	When {event}.	जब {event}।
 	Where the course goes when this feedback has finished	यह फ़ीडबैक खत्म होने पर कोर्स कहाँ जाए
@@ -5092,8 +5647,12 @@
 	Whisper models need the word-timing helper (wav2vec2). Download it in Preferences › Transcription to use them.	Whisper मॉडल को शब्दों की टाइमिंग वाला हेल्पर (wav2vec2) चाहिए। इन्हें इस्तेमाल करने के लिए प्रेफ़रेंस › ट्रांसक्रिप्शन में उसे डाउनलोड करें।
 	White	सफ़ेद
 	White border	सफ़ेद बॉर्डर
+	Who can open this slide from the menu	मेनू से यह स्लाइड कौन खोल सकता है
 	Whole course	पूरा कोर्स
+	Whole number (3)	पूर्ण संख्या (3)
+	Whole seconds left in the quiz (0 without a time limit).	क्विज़ में बचे पूरे सेकंड (समय सीमा न होने पर 0)।
 	Whole seconds left on this slide's timer	इस स्लाइड के टाइमर पर बचे पूरे सेकंड
+	Whole slide	पूरी स्लाइड
 	Whole table: click an edge to add or remove it	पूरी टेबल: जोड़ने या हटाने के लिए किसी किनारे पर क्लिक करें
 	Whole word	पूरा शब्द
 	Why?	क्यों?
@@ -5104,11 +5663,14 @@
 	Width must be 100 to 7680 px and height 100 to 4320 px.	चौड़ाई 100 से 7680 px और ऊँचाई 100 से 4320 px होनी चाहिए।
 	Will be sent in {count} parts.	{count} हिस्सों में भेजा जाएगा।
 	Window layout	विंडो लेआउट
+	Window size	विंडो का साइज़
 	Wipe	वाइप
 	Wipe in	वाइप इन
 	Wipe out	वाइप आउट
 	With Test course results	“कोर्स टेस्ट करें” के नतीजों के साथ
 	Without Test course results	“कोर्स टेस्ट करें” के नतीजों के बिना
+	Without a menu panel, the button goes on the player bar	मेनू पैनल न होने पर बटन प्लेयर बार पर जाता है
+	Without one, the colour Around the slide shows (Colours).	इसके न होने पर स्लाइड के चारों ओर का रंग दिखता है (रंग)।
 	Won't fix	ठीक नहीं करेंगे
 	Word	शब्द
 	Word (.docx)	Word (.docx)
@@ -5123,6 +5685,7 @@
 	Working…	प्रोसेस हो रहा है…
 	Workplace Safety Basics	काम की जगह सुरक्षा की बुनियादी बातें
 	Works in almost every LMS. Choose this if you're not sure.	लगभग हर LMS में चलता है। पक्का न हो तो इसे चुनें।
+	Works offline	ऑफ़लाइन चलता है
 	Workspace	वर्कस्पेस
 	Worth checking	जाँचने लायक
 	Worth {n} points	{n} अंक का
@@ -5142,7 +5705,6 @@
 	X / Y	X / Y
 	XLIFF	XLIFF
 	XLIFF Translation (*.xlf)	XLIFF अनुवाद (*.xlf)
-	XLIFF Translation (*.xlf, *.xliff)	XLIFF अनुवाद (*.xlf, *.xliff)
 	Y	Y
 	Y 	Y 
 	Yellow	पीला
@@ -5151,6 +5713,7 @@
 	You	आप
 	You already have a pack named “{name}”	“{name}” नाम का पैक आपके पास पहले से है
 	You can't edit while the file saves.	फ़ाइल सेव होने तक आप एडिट नहीं कर सकते।
+	You clicked Menu.	आपने मेनू पर क्लिक किया।
 	You clicked Next.	आपने अगला पर क्लिक किया।
 	You clicked Previous.	आपने पिछला पर क्लिक किया।
 	You clicked Submit.	आपने सबमिट पर क्लिक किया।
@@ -5166,14 +5729,19 @@
 	You pressed {key}.	आपने {key} दबाया।
 	You pressed {key}: the focused control handled the key.	आपने {key} दबाया: इस की (key) पर फ़ोकस वाले कंट्रोल ने काम किया।
 	You pressed {key}: {name} handled the key.	आपने {key} दबाया: इस की (key) पर {name} ने काम किया।
+	You right-clicked {name}	आपने {name} पर राइट-क्लिक किया
+	You right-clicked {name}.	आपने {name} पर राइट-क्लिक किया।
 	You stopped hovering over {name}	आपने {name} से माउस हटाया
 	You stopped hovering over {name}.	आपने {name} से माउस हटाया।
 	You swiped to Next.	आपने स्वाइप करके अगला किया।
 	You swiped to Previous.	आपने स्वाइप करके पिछला किया।
 	Your changes will be lost if you don't save them.	अगर आप बदलाव सेव नहीं करते, तो वे खो जाएँगे।
 	Your name	आपका नाम
+	Your own buttons	आपके अपने बटन
+	Your own menu	आपका अपना मेनू
 	Your slides live here. Right-click a slide for more options.	आपकी स्लाइड यहाँ दिखती हैं। और विकल्पों के लिए किसी स्लाइड पर राइट-क्लिक करें।
 	Your templates	आपके टेम्पलेट
+	Your {count} player buttons were replaced	आपके {count} प्लेयर बटन बदल दिए गए
 	Zip archive (*.zip)	Zip आर्काइव (*.zip)
 	Zoom	ज़ूम
 	Zoom 100%	ज़ूम 100%
@@ -5203,6 +5771,7 @@
 	any()	कोई भी()
 	at most	ज़्यादा से ज़्यादा
 	background audio	बैकग्राउंड ऑडियो
+	basic:	basic:
 	belongs on	यहाँ आना चाहिए:
 	built in	पहले से मिला
 	builtin:	builtin:
@@ -5229,6 +5798,8 @@
 	effect `{id}` does not allow this `{field}`	इफ़ेक्ट `{id}` में यह `{field}` मान्य नहीं है
 	effect `{id}` takes no `{field}`	इफ़ेक्ट `{id}` में `{field}` नहीं होता
 	end	आखिर
+	ends with	के अंत में है
+	ends with (ignore case)	के अंत में है (बड़े-छोटे का फ़र्क नहीं)
 	equals (ignore case)	बराबर है (बड़े-छोटे का फ़र्क नहीं)
 	exceeds limit	सीमा से ज़्यादा है
 	f-{launch_seq}	f-{launch_seq}
@@ -5238,6 +5809,9 @@
 	from the table style	टेबल स्टाइल से
 	from the table's inner border	टेबल के अंदरूनी बॉर्डर से
 	from the table's outer border	टेबल के बाहरी बॉर्डर से
+	give or take	थोड़ा ऊपर-नीचे
+	has been visited	देखा जा चुका है
+	has not been visited	देखा नहीं गया है
 	hidden	छिपा हुआ
 	hover	होवर
 	https://lrs.example.com/xapi/	https://lrs.example.com/xapi/
@@ -5247,15 +5821,20 @@
 	in progress	जारी है
 	in use	इस्तेमाल में
 	is	है
+	is empty	खाली है
 	is not	नहीं है
 	it uses a slide master of its own	यह अपना अलग स्लाइड मास्टर इस्तेमाल करती है
 	large text	बड़ा टेक्स्ट
 	last visited slide	पिछली देखी हुई स्लाइड
+	layer {layer} is hidden	लेयर {layer} छिपी है
+	layer {layer} is shown	लेयर {layer} दिख रही है
 	layout:{slug}	layout:{slug}
 	master:	master:
 	master:{layout_id}	master:{layout_id}
 	master:{master_id}	master:{master_id}
 	media ends on {media}	{media} खत्म हो
+	media pauses on {media}	{media} पर मीडिया पॉज़ हो
+	media starts on {media}	{media} पर मीडिया शुरू हो
 	mm:ss	mm:ss
 	motion path {n}	मोशन पाथ {n}
 	narration-{counter}.{extension}	narration-{counter}.{extension}
@@ -5293,6 +5872,8 @@
 	solid	सॉलिड
 	special:certificate	special:certificate
 	special:results	special:results
+	starts with	से शुरू होता है
+	starts with (ignore case)	से शुरू होता है (बड़े-छोटे का फ़र्क नहीं)
 	state_card_rename_{state_name}	state_card_rename_{state_name}
 	state_tab_fill_{active_name}	state_tab_fill_{active_name}
 	state_tab_text_{active_name}	state_tab_text_{active_name}
@@ -5301,15 +5882,23 @@
 	text box	टेक्स्ट बॉक्स
 	text boxes	टेक्स्ट बॉक्स
 	text is hard to read on the background	बैकग्राउंड पर टेक्स्ट पढ़ना मुश्किल है
+	the dictionary stopped responding	डिक्शनरी ने जवाब देना बंद कर दिया
+	the focus arrives on {object}	फ़ोकस {object} पर आए
+	the focus leaves {object}	फ़ोकस {object} से हटे
 	the following	नीचे वाली
+	the learner leaves the slide	सीखने वाला स्लाइड छोड़े
+	the learner presses {button} in the player	सीखने वाला प्लेयर में {button} दबाए
+	the learner presses {button} in the player (in place of what the button does)	सीखने वाला प्लेयर में {button} दबाए (बटन के अपने काम के बदले)
 	the pack has no design with the same name or places	पैक में उसी नाम या जगहों वाला कोई डिज़ाइन नहीं है
 	the user clicks outside of {object}	यूज़र {object} के बाहर क्लिक करे
 	the user clicks {object}	यूज़र {object} पर क्लिक करे
 	the user double-clicks {object}	यूज़र {object} पर डबल-क्लिक करे
 	the user hovers over {object}	यूज़र {object} पर माउस लाए
 	the user hovers over {object} (restore when the mouse leaves)	यूज़र {object} पर माउस लाए (माउस हटने पर पहले जैसा हो जाए)
+	the user lets go of {object}	यूज़र {object} को छोड़े
 	the user presses key '{key}'	यूज़र '{key}' की दबाए
 	the user presses key '{key}' on {object}	यूज़र {object} पर '{key}' की दबाए
+	the user right-clicks {object}	यूज़र {object} पर राइट-क्लिक करे
 	the user selects a choice	यूज़र कोई विकल्प चुने
 	the user selects the choice "{choice}"	यूज़र विकल्प "{choice}" चुने
 	the user stops hovering over {object}	यूज़र {object} से माउस हटाए
@@ -5325,6 +5914,7 @@
 	timeline starts on layer {layer}	लेयर {layer} की टाइमलाइन शुरू हो
 	timeline target	टाइमलाइन टारगेट
 	timer {timer} ends	टाइमर {timer} खत्म हो
+	to	से
 	true	true
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	देखा हुआ
@@ -5332,10 +5922,12 @@
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
 	x²	x²
+	{BASIC}{slug}	{BASIC}{slug}
 	{action} when {when}	जब {when}, तब {action}
 	{action} when {when} if {condition}	जब {when}, तब {action} — अगर {condition}
 	{action}: {name}	{action}: {name}
 	{audit_errors} accessibility findings. You can still publish.	ऐक्सेसिबिलिटी से जुड़े {audit_errors} मुद्दे मिले। आप फिर भी पब्लिश कर सकते हैं।
+	{bank}: {title}	{bank}: {title}
 	{base} ({formatted})	{base} ({formatted})
 	{base}-item	{base}-item
 	{base}-{n}	{base}-{n}
@@ -5351,6 +5943,7 @@
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{total} में से {done}
 	{done} of {total} MB	{total} MB में से {done}
+	{done} of {total} texts translated	{total} में से {done} टेक्स्ट का अनुवाद हुआ
 	{edge}: none	{edge}: कोई नहीं
 	{edge}: {width} px {color}, {dash}	{edge}: {width} px {color}, {dash}
 	{element} — {message}	{element} — {message}
@@ -5401,6 +5994,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides} पर {matches}
 	{mb} MB	{mb} MB
+	{media} reaches {ms}ms	{media} {ms}ms पर पहुँचे
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (बटन ग्रुप)
@@ -5422,15 +6016,20 @@
 	{name} was changed by another app or computer. Overwrite it with what you have here, or keep both by saving a copy.	{name} को किसी दूसरे ऐप या कंप्यूटर ने बदल दिया है। यहाँ वाले से उसे ओवरराइट करें, या एक कॉपी सेव करके दोनों रखें।
 	{name} · {category}	{name} · {category}
 	{name} — bullet {number}	{name} — बुलेट {number}
+	{name}*	{name}*
 	{name}: correct	{name}: सही
 	{name}: wrong	{name}: गलत
 	{name}\n{help_line}	{name}\n{help_line}
 	{name}\n{reason}	{name}\n{reason}
-	{name}{dirty_marker}	{name}{dirty_marker}
 	{number}.	{number}.
+	{number}. {title}	{number}. {title}
 	{n}	{n}
+	{n} character	{n} अक्षर
+	{n} characters	{n} अक्षर
 	{n} clipped ({n} objects will extend past an edge)	{n} कटे हुए ({n} ऑब्जेक्ट किनारे से बाहर निकल जाएँगे)
 	{n} comments. Activate to cycle through them.	{n} कमेंट। एक-एक करके देखने के लिए एक्टिवेट करें।
+	{n} connector end no longer follows its object, which is on another layer.	{n} कनेक्टर का सिरा अब अपने ऑब्जेक्ट से नहीं जुड़ा है, जो दूसरी लेयर पर है।
+	{n} connector ends no longer follow their objects, which are on another layer.	{n} कनेक्टर के सिरे अब अपने ऑब्जेक्ट से नहीं जुड़े हैं, जो दूसरी लेयर पर हैं।
 	{n} design is added.	{n} डिज़ाइन जुड़ेगा।
 	{n} design is updated.	{n} डिज़ाइन अपडेट होगा।
 	{n} design nothing uses is removed.	बिना इस्तेमाल वाला {n} डिज़ाइन हट जाएगा।
@@ -5449,6 +6048,7 @@
 	{n} media file the look does not use	{n} मीडिया फ़ाइल जिसका इस्तेमाल इस लुक में नहीं होता
 	{n} media files the look does not use	{n} मीडिया फ़ाइलें जिनका इस्तेमाल इस लुक में नहीं होता
 	{n} min	{n} मिनट
+	{n} narrations were made again.	{n} वॉइसओवर फिर से बनाए गए।
 	{n} need attention	{n} पर ध्यान चाहिए
 	{n} object selected	{n} ऑब्जेक्ट चुना गया
 	{n} objects selected	{n} ऑब्जेक्ट चुने गए
@@ -5459,10 +6059,13 @@
 	{n} pictures, this design has room for {room}	{n} पिक्चर हैं, इस डिज़ाइन में {room} की जगह है
 	{n} px	{n} px
 	{n} question	{n} सवाल
+	{n} question more than asked for was left out.	माँगे से {n} ज़्यादा सवाल छोड़ दिया गया।
 	{n} questions	{n} सवाल
+	{n} questions more than asked for were left out.	माँगे से {n} ज़्यादा सवाल छोड़ दिए गए।
 	{n} s	{n} से.
 	{n} scene	{n} सीन
 	{n} scenes	{n} सीन
+	{n} selected	{n} चुने गए
 	{n} slide	{n} स्लाइड
 	{n} slide keeps its layout:	{n} स्लाइड का अपना लेआउट बना रहेगा:
 	{n} slide moves to a design of the pack.	{n} स्लाइड इस पैक के डिज़ाइन में बदल जाएगी।
@@ -5481,6 +6084,10 @@
 	{n} text boxes, this design has room for {room}	{n} टेक्स्ट बॉक्स हैं, इस डिज़ाइन में {room} की जगह है
 	{n} text changes colour so it stays readable.	{n} टेक्स्ट का रंग बदलेगा ताकि वह साफ़ पढ़ा जा सके।
 	{n} texts change colour so they stay readable.	{n} टेक्स्ट के रंग बदलेंगे ताकि वे साफ़ पढ़े जा सकें।
+	{n} thing to check	जाँचने के लिए {n} चीज़
+	{n} things to check	जाँचने के लिए {n} चीज़ें
+	{n} trigger	{n} ट्रिगर
+	{n} triggers	{n} ट्रिगर
 	{n} triggers on this layer need attention	इस लेयर के {n} ट्रिगर पर ध्यान देना होगा
 	{n} triggers on this slide need attention	इस स्लाइड के {n} ट्रिगर पर ध्यान देना होगा
 	{n} triggers point at objects not on this slide	{n} ट्रिगर ऐसे ऑब्जेक्ट से जुड़े हैं जो इस स्लाइड पर नहीं हैं
@@ -5494,6 +6101,8 @@
 	{n}× slide	{n}× स्लाइड
 	{object} closes	{object} बंद हो
 	{object} finishes moving along {path}	{object} का {path} पर चलना पूरा हो
+	{object} has been visited	{object} देखा जा चुका है
+	{object} has not been visited	{object} देखा नहीं गया है
 	{object} is dropped on {target}	{object} को {target} पर छोड़ा जाए
 	{object} is not {state}	{object} का स्टेट {state} नहीं है
 	{object} is {state}	{object} का स्टेट {state} है
@@ -5504,10 +6113,15 @@
 	{para_text}\n	{para_text}\n
 	{path} — {message}	{path} — {message}
 	{path}/	{path}/
+	{path}/layers/{i}	{path}/layers/{i}
+	{path}/triggers/{index}	{path}/triggers/{index}
 	{percent} %	{percent} %
 	{percent}%	{percent}%
+	{place} › Captions at {time}	{place} › {time} पर कैप्शन
 	{place} › {label}	{place} › {label}
 	{place} › {layer} › {label}	{place} › {layer} › {label}
+	{place}\n{sentence}	{place}\n{sentence}
+	{points} points	{points} अंक
 	{prefix} {command}	{prefix} {command}
 	{prefix}/{idx}	{prefix}/{idx}
 	{prefix}{n}	{prefix}{n}
@@ -5523,11 +6137,14 @@
 	{size} MB	{size} MB
 	{slide_path}/layers/{lyi}/triggers	{slide_path}/layers/{lyi}/triggers
 	{slide_path}/triggers	{slide_path}/triggers
+	{slide} › {layer}	{slide} › {layer}
 	{start} – {end} (drag to move the whole group)	{start} – {end} (पूरा ग्रुप खिसकाने के लिए ड्रैग करें)
 	{step} of 3	3 में से {step}
+	{summary}. {line}	{summary}। {line}
 	{s}	{s}
 	{tag} · {n} used	{tag} · {n} बार इस्तेमाल
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} इंटरैक्टिव ग्रुप में है, इसलिए उस पर छोड़े गए आइटम कभी गिने नहीं जाते। उसे अनग्रुप करें या ग्रुप की इंटरैक्टिविटी बंद करें।
+	{text} on {background}	{background} पर {text}
 	{timeline} reaches {cue}	{timeline} {cue} पर पहुँचे
 	{timeline} reaches {ms}ms	{timeline} {ms}ms पर पहुँचे
 	{title} ({id})	{title} ({id})
@@ -5545,8 +6162,13 @@
 	{variable} contains (ignore case) {value}	{variable} में {value} शामिल है (बड़े-छोटे का फ़र्क नहीं)
 	{variable} contains {value}	{variable} में {value} शामिल है
 	{variable} does not equal {value}	{variable} की वैल्यू {value} नहीं है
+	{variable} ends with (ignore case) {value}	{variable} के अंत में {value} है (बड़े-छोटे का फ़र्क नहीं)
+	{variable} ends with {value}	{variable} के अंत में {value} है
 	{variable} equals (ignore case) {value}	{variable} की वैल्यू {value} है (बड़े-छोटे का फ़र्क नहीं)
 	{variable} equals {value}	{variable} की वैल्यू {value} है
+	{variable} is empty	{variable} खाली है
+	{variable} starts with (ignore case) {value}	{variable} {value} से शुरू होता है (बड़े-छोटे का फ़र्क नहीं)
+	{variable} starts with {value}	{variable} {value} से शुरू होता है
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; क्लिप की लंबाई पता नहीं
 	{what}; clip length {length}	{what}; क्लिप की लंबाई {length}
@@ -5555,11 +6177,13 @@
 	{w} px	{w} px
 	{zoom_pct}%	{zoom_pct}%
 	{{{t}}}	{{{t}}}
+	“{name}” has unsaved changes from {time}, kept in this browser.	“{name}” में {time} के बिना सेव किए बदलाव हैं, जो इस ब्राउज़र में रखे हैं।
 	“{name}” was {from_w}×{from_h} px, more than CourseCraft shows; scaled it to {to_w}×{to_h} px	“{name}” {from_w}×{from_h} px की थी, जो CourseCraft के दिखाने से बड़ी है; इसे {to_w}×{to_h} px किया गया
 	“{src}” has no file to save	“{src}” की सेव करने लायक कोई फ़ाइल नहीं है
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ प्लेसहोल्डर गायब है: {tokens}
 @id	animation.effects	एनिमेशन इफ़ेक्ट की लिस्ट
@@ -5573,6 +6197,10 @@
 @id	button.set_icon	बटन का आइकन फ़ॉर्मैट करें
 @id	button.set_outline	बटन का बॉर्डर सेट करें
 @id	certificate.insert	सर्टिफ़िकेट स्लाइड
+@id	chart.paste	चार्ट डेटा पेस्ट करें
+@id	chart.set_data	चार्ट डेटा सेट करें
+@id	chart.set_options	चार्ट विकल्प सेट करें
+@id	chart.set_series	चार्ट सीरीज़ सेट करें
 @id	comment.add	कमेंट जोड़ें
 @id	comment.delete	कमेंट हटाएँ
 @id	comment.reply	कमेंट का जवाब दें
@@ -5580,6 +6208,12 @@
 @id	comment.update	कमेंट अपडेट करें
 @id	comments.export_csv	रिव्यू कमेंट एक्सपोर्ट करें
 @id	comments.import_csv	रिव्यू कमेंट इम्पोर्ट करें
+@id	component.create	कंपोनेंट बनाएँ
+@id	component.delete	कंपोनेंट हटाएँ
+@id	component.detach	कंपोनेंट से अलग करें
+@id	component.insert	कंपोनेंट डालें
+@id	component.rename	कंपोनेंट का नाम बदलें
+@id	component.reset	कंपोनेंट के जैसा करें
 @id	course.add_finish_button	फ़िनिश बटन जोड़ें
 @id	course.add_font	फ़ॉन्ट जोड़ें
 @id	course.audit	ऐक्सेसिबिलिटी जाँच
@@ -5587,6 +6221,7 @@
 @id	course.export_player	प्लेयर सेटिंग्स एक्सपोर्ट करें
 @id	course.export_xliff	अनुवाद एक्सपोर्ट करें
 @id	course.find	खोजें और बदलें
+@id	course.fix_contrast	पढ़ने में मुश्किल रंग ठीक करें
 @id	course.import_outline	आउटलाइन से स्लाइड
 @id	course.import_player	प्लेयर सेटिंग्स इम्पोर्ट करें
 @id	course.import_xliff	अनुवाद इम्पोर्ट करें
@@ -5599,6 +6234,7 @@
 @id	course.set_default_shape	डिफ़ॉल्ट शेप सेट करें
 @id	course.set_player	प्लेयर सेटिंग्स
 @id	course.set_publish_settings	पब्लिश सेटिंग्स
+@id	course.set_question_defaults	नए सवालों के डिफ़ॉल्ट
 @id	course.set_quiz	क्विज़ सेटिंग्स
 @id	course.set_slide_size	स्लाइड का साइज़
 @id	course.set_strings	प्लेयर के टेक्स्ट लेबल
@@ -5628,7 +6264,14 @@
 @id	icon.set	आइकन फ़ॉर्मैट करें
 @id	image.set_style	पिक्चर स्टाइल सेट करें
 @id	interaction.insert	इंटरैक्शन
+@id	language.add	भाषा जोड़ें
 @id	language.name	हिन्दी
+@id	language.remove	भाषा हटाएँ
+@id	language.remove_unused	इस्तेमाल न हुए अनुवाद हटाएँ
+@id	language.report	भाषाएँ
+@id	language.set_file	भाषा के लिए फ़ाइल सेट करें
+@id	language.set_text	टेक्स्ट का अनुवाद करें
+@id	language.update	भाषा बदलें
 @id	layer.add	नई लेयर
 @id	layer.delete	लेयर हटाएँ
 @id	layer.duplicate	लेयर डुप्लीकेट करें
@@ -5642,6 +6285,7 @@
 @id	master.delete	मास्टर हटाएँ
 @id	master.delete_unused	बिना इस्तेमाल वाले मास्टर हटाएँ
 @id	master.duplicate_layout	स्लाइड लेआउट डुप्लीकेट करें
+@id	master.set_text_levels	सूची के लेवल से टेक्स्ट सेट करें
 @id	master.set_title_placeholder	मास्टर का टाइटल प्लेसहोल्डर
 @id	master.update	मास्टर अपडेट करें
 @id	media.apply_edits	मीडिया के बदलाव लागू करें
@@ -5653,6 +6297,15 @@
 @id	media.set_cut	हटाया हुआ हिस्सा बदलें
 @id	media.set_trim	ट्रिम सेट करें
 @id	media.split	प्लेहेड पर स्प्लिट करें
+@id	menu.add_missing	छूटी स्लाइड मेनू में जोड़ें
+@id	menu.create	अपना मेनू बनाएँ
+@id	menu.entry_add	मेनू एंट्री जोड़ें
+@id	menu.entry_indent	मेनू एंट्री इंडेंट करें
+@id	menu.entry_move	मेनू एंट्री खिसकाएँ
+@id	menu.entry_remove	मेनू एंट्री हटाएँ
+@id	menu.entry_update	मेनू एंट्री एडिट करें
+@id	menu.remove	अपना मेनू हटाएँ
+@id	menu.set	मेनू विकल्प सेट करें
 @id	object.add	ऑब्जेक्ट डालें
 @id	object.add_emphasis	ज़ोर वाला इफ़ेक्ट जोड़ें
 @id	object.add_motion_path	मोशन पाथ जोड़ें
@@ -5670,6 +6323,7 @@
 @id	object.hide_in_editor	ऑब्जेक्ट को एडिटर में छिपाएँ
 @id	object.lock	ऑब्जेक्ट लॉक करें
 @id	object.match_size	साइज़ बराबर करें
+@id	object.move_to_layer	लेयर में ले जाएँ
 @id	object.paste	पेस्ट करें
 @id	object.patch_state	स्टेट एडिट करें
 @id	object.regroup	दोबारा ग्रुप करें
@@ -5681,6 +6335,7 @@
 @id	object.replace_with_picture	पिक्चर से बदलें
 @id	object.set_animation	एनिमेशन सेट करें
 @id	object.set_autofit	ऑटोफ़िट सेट करें
+@id	object.set_backdrop	ब्लेंड मोड और बैकड्रॉप धुंधलापन सेट करें
 @id	object.set_button_set	सिलेक्शन ग्रुप सेट करें
 @id	object.set_captions	कैप्शन सेट करें
 @id	object.set_crop	इमेज क्रॉप करें
@@ -5716,6 +6371,23 @@
 @id	object.update	ऑब्जेक्ट की प्रॉपर्टीज़
 @id	object.update_motion_path	मोशन पाथ अपडेट करें
 @id	object.update_state	स्टेट अपडेट करें
+@id	panel.Ai	AI
+@id	panel.Canvas	कैनवास
+@id	panel.Comments	कमेंट
+@id	panel.GridGuides	ग्रिड और गाइड
+@id	panel.Layers	स्लाइड लेयर
+@id	panel.Notes	नोट्स
+@id	panel.Properties	प्रॉपर्टीज़
+@id	panel.Question	सवाल
+@id	panel.Slides	स्लाइड
+@id	panel.States	स्टेट
+@id	panel.Timeline	टाइमलाइन
+@id	panel.Triggers	ट्रिगर
+@id	panel.Variables	वेरिएबल
+@id	player.button_add	प्लेयर बटन जोड़ें
+@id	player.button_move	प्लेयर बटन खिसकाएँ
+@id	player.button_remove	प्लेयर बटन हटाएँ
+@id	player.button_update	प्लेयर बटन एडिट करें
 @id	question.add_accepted	मान्य जवाब जोड़ें
 @id	question.add_drag_item	ड्रैग आइटम जोड़ें
 @id	question.add_feedback_layers	फ़ीडबैक लेयर जोड़ें
@@ -5750,6 +6422,7 @@
 @id	question.set_hotspot_image	हॉटस्पॉट इमेज सेट करें
 @id	question.set_kind	सवाल का प्रकार सेट करें
 @id	question.set_markers	हॉटस्पॉट मार्कर सेट करें
+@id	question.set_options	सवाल के विकल्प सेट करें
 @id	question.set_prompt_frame	सवाल का टेक्स्ट रखें
 @id	question.set_word_bank_reuse	शब्द बैंक का दोबारा इस्तेमाल सेट करें
 @id	question.set_word_bank_text	शब्द बैंक का वाक्य सेट करें
@@ -5760,6 +6433,9 @@
 @id	question.update_region	हॉटस्पॉट का हिस्सा अपडेट करें
 @id	question.update_word_bank_blank	शब्द बैंक की खाली जगह अपडेट करें
 @id	question.update_word_bank_distractor	शब्द बैंक का शब्द अपडेट करें
+@id	quiz.delete	क्विज़ हटाएँ
+@id	quiz.insert	नतीजों वाली स्लाइड के लिए नई क्विज़
+@id	quiz.update	नतीजों वाली स्लाइड की क्विज़
 @id	resource.add	रिसोर्स जोड़ें
 @id	resource.move	रिसोर्स खिसकाएँ
 @id	resource.remove	रिसोर्स हटाएँ
@@ -5834,6 +6510,7 @@
 @id	transcript.to_webvtt	वॉइसओवर के कैप्शन
 @id	trigger.add	नया ट्रिगर
 @id	trigger.delete	ट्रिगर हटाएँ
+@id	trigger.edit_many	ट्रिगर एडिट करें
 @id	trigger.move	ट्रिगर खिसकाएँ
 @id	trigger.update	ट्रिगर अपडेट करें
 @id	variable.add	नया वेरिएबल
@@ -5841,6 +6518,7 @@
 @id	variable.delete	वेरिएबल हटाएँ
 @id	variable.duplicate	वेरिएबल डुप्लीकेट करें
 @id	variable.rename	वेरिएबल का नाम बदलें
+@id	variable.set_options	वेरिएबल के शुरुआती विकल्प सेट करें
 @id	variable.set_value	वेरिएबल की वैल्यू सेट करें
 @id	video.add_cue	क्यू पॉइंट जोड़ें
 @id	video.add_question_cue	क्यू पर सवाल जोड़ें
@@ -5926,6 +6604,7 @@
 @plural	+ {n} more warning|+ {n} more warnings	+ {n} और चेतावनी|+ {n} और चेतावनियाँ
 @plural	Add its {n} slide template|Add its {n} slide templates	इसका {n} स्लाइड टेम्पलेट जोड़ें|इसके {n} स्लाइड टेम्पलेट जोड़ें
 @plural	Applied {n} unit.|Applied {n} units.	{n} यूनिट लागू हुई।|{n} यूनिट लागू हुईं।
+@plural	Changed the colour of {n} text.|Changed the colour of {n} texts.	{n} टेक्स्ट का रंग बदला।|{n} टेक्स्ट का रंग बदला।
 @plural	Copied {n} object|Copied {n} objects	{n} ऑब्जेक्ट कॉपी हुआ|{n} ऑब्जेक्ट कॉपी हुए
 @plural	Copied {n} slide|Copied {n} slides	{n} स्लाइड कॉपी हुई|{n} स्लाइड कॉपी हुईं
 @plural	Cut {n} object|Cut {n} objects	{n} ऑब्जेक्ट कट हुआ|{n} ऑब्जेक्ट कट हुए
@@ -5942,9 +6621,11 @@
 @plural	Pasted {slides} slides; skipped {n} trigger|Pasted {slides} slides; skipped {n} triggers	{slides} स्लाइड पेस्ट हुईं; {n} ट्रिगर छोड़ा गया|{slides} स्लाइड पेस्ट हुईं; {n} ट्रिगर छोड़े गए
 @plural	Pasted, but {n} media file could not be copied from the other project|Pasted, but {n} media files could not be copied from the other project	पेस्ट हो गया, लेकिन दूसरे प्रोजेक्ट से {n} मीडिया फ़ाइल कॉपी नहीं हो सकी|पेस्ट हो गया, लेकिन दूसरे प्रोजेक्ट से {n} मीडिया फ़ाइलें कॉपी नहीं हो सकीं
 @plural	Pasted; skipped {n} trigger|Pasted; skipped {n} triggers	पेस्ट हो गया; {n} ट्रिगर छोड़ा गया|पेस्ट हो गया; {n} ट्रिगर छोड़े गए
+@plural	Pasted; {n} copy of a component became ordinary objects|Pasted; {n} copies of components became ordinary objects	पेस्ट हुआ; कंपोनेंट की {n} कॉपी साधारण ऑब्जेक्ट बन गई|पेस्ट हुआ; कंपोनेंट की {n} कॉपियाँ साधारण ऑब्जेक्ट बन गईं
 @plural	Previewing this slide only|Previewing {n} slides only	सिर्फ़ {n} स्लाइड का प्रीव्यू|सिर्फ़ {n} स्लाइड का प्रीव्यू
 @plural	Replaced {n}.|Replaced {n}.	{n} बदला गया।|{n} बदले गए।
 @plural	Replay slide|Replay slides	स्लाइड फिर से चलाएँ|स्लाइड फिर से चलाएँ
+@plural	Skipped {n} caption match cut by formatting or in a speaker's name.|Skipped {n} caption matches cut by formatting or in a speaker's name.	फ़ॉर्मैटिंग से या वक्ता के नाम में कटा {n} कैप्शन मिलान छोड़ा गया।|फ़ॉर्मैटिंग से या वक्ता के नाम में कटे {n} कैप्शन मिलान छोड़े गए।
 @plural	Skipped {n} image that changed or no longer exists.|Skipped {n} images that changed or no longer exist.	{n} इमेज छोड़ दी गई जो बदल गई थी या अब मौजूद नहीं है।|{n} इमेज छोड़ दी गईं जो बदल गई थीं या अब मौजूद नहीं हैं।
 @plural	Skipped {n} inside a variable reference.|Skipped {n} inside variable references.	वेरिएबल रेफ़रेंस के अंदर {n} छोड़ दिया गया।|वेरिएबल रेफ़रेंस के अंदर {n} छोड़ दिए गए।
 @plural	Skipped {n} text that would be left empty, such as a glossary term or a title.|Skipped {n} texts that would be left empty, such as a glossary term or a title.	{n} टेक्स्ट छोड़ दिया गया जो खाली रह जाता, जैसे ग्लॉसरी शब्द या टाइटल।|{n} टेक्स्ट छोड़ दिए गए जो खाली रह जाते, जैसे ग्लॉसरी शब्द या टाइटल।
@@ -5954,14 +6635,19 @@
 @plural	and {n} more|and {n} more	और {n} अन्य|और {n} अन्य
 @plural	{n} character|{n} characters	{n} कैरेक्टर|{n} कैरेक्टर
 @plural	{n} clipped ({n} objects will extend past an edge)|{n} clipped ({n} objects will extend past an edge)	{n} कटा हुआ ({n} ऑब्जेक्ट किनारे से बाहर निकल जाएगा)|{n} कटे हुए ({n} ऑब्जेक्ट किनारे से बाहर निकल जाएँगे)
+@plural	{n} connector end no longer follows its object, which is on another layer.|{n} connector ends no longer follow their objects, which are on another layer.	{n} कनेक्टर का सिरा अब अपने ऑब्जेक्ट से नहीं जुड़ा है, जो दूसरी लेयर पर है।|{n} कनेक्टर के सिरे अब अपने ऑब्जेक्ट से नहीं जुड़े हैं, जो दूसरी लेयर पर हैं।
+@plural	{n} copy|{n} copies	{n} कॉपी|{n} कॉपियाँ
 @plural	{n} cue|{n} cues	{n} क्यू|{n} क्यू
 @plural	{n} design is added.|{n} designs are added.	{n} डिज़ाइन जुड़ेगा।|{n} डिज़ाइन जुड़ेंगे।
 @plural	{n} design is updated.|{n} designs are updated.	{n} डिज़ाइन अपडेट होगा।|{n} डिज़ाइन अपडेट होंगे।
 @plural	{n} design nothing uses is removed.|{n} designs nothing uses are removed.	बिना इस्तेमाल वाला {n} डिज़ाइन हट जाएगा।|बिना इस्तेमाल वाले {n} डिज़ाइन हट जाएँगे।
 @plural	{n} existing {kind} layer|{n} existing {kind} layers	मौजूदा {n} {kind} लेयर|मौजूदा {n} {kind} लेयर
 @plural	{n} file|{n} files	{n} फ़ाइल|{n} फ़ाइलें
+@plural	{n} has a background that cannot be measured: check it by eye.|{n} have a background that cannot be measured: check them by eye.	{n} का बैकग्राउंड मापा नहीं जा सकता: उसे आँखों से जाँचें।|{n} का बैकग्राउंड मापा नहीं जा सकता: उन्हें आँखों से जाँचें।
 @plural	{n} image has no file yet.|{n} images have no file yet.	{n} इमेज की अभी कोई फ़ाइल नहीं है।|{n} इमेज की अभी कोई फ़ाइल नहीं है।
 @plural	{n} image|{n} images	{n} इमेज|{n} इमेज
+@plural	{n} is still hard to read.|{n} are still hard to read.	{n} अब भी पढ़ने में मुश्किल है।|{n} अब भी पढ़ने में मुश्किल हैं।
+@plural	{n} kept its colour, because the new one is hard to read in another state or on another slide.|{n} kept their colour, because the new one is hard to read in another state or on another slide.	{n} ने अपना रंग रखा, क्योंकि नया रंग किसी दूसरी स्टेट या स्लाइड पर पढ़ना मुश्किल है।|{n} ने अपना रंग रखा, क्योंकि नया रंग किसी दूसरी स्टेट या स्लाइड पर पढ़ना मुश्किल है।
 @plural	{n} match|{n} matches	{n} नतीजा|{n} नतीजे
 @plural	{n} media file the look does not use|{n} media files the look does not use	{n} मीडिया फ़ाइल जिसका इस्तेमाल इस लुक में नहीं होता|{n} मीडिया फ़ाइलें जिनका इस्तेमाल इस लुक में नहीं होता
 @plural	{n} more|{n} more	{n} अन्य|{n} अन्य
@@ -5971,8 +6657,11 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	चुनी गई {total} स्लाइड में से {n} फ़िट नहीं होती: {reason}|चुनी गई {total} स्लाइड में से {n} फ़िट नहीं होतीं: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} बाहर ({n} ऑब्जेक्ट स्लाइड के बाहर चला जाएगा)|{n} बाहर ({n} ऑब्जेक्ट स्लाइड के बाहर चले जाएँगे)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} पिक्चर है, इस डिज़ाइन में {room} की जगह है|{n} पिक्चर हैं, इस डिज़ाइन में {room} की जगह है
+@plural	{n} place|{n} places	{n} जगह|{n} जगहें
+@plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	माँगे से {n} ज़्यादा सवाल छोड़ दिया गया।|माँगे से {n} ज़्यादा सवाल छोड़ दिए गए।
 @plural	{n} question|{n} questions	{n} सवाल|{n} सवाल
 @plural	{n} scene|{n} scenes	{n} सीन|{n} सीन
+@plural	{n} selected|{n} selected	{n} चुना गया|{n} चुने गए
 @plural	{n} slide keeps its layout:|{n} slides keep their layout:	{n} स्लाइड का अपना लेआउट बना रहेगा:|{n} स्लाइड का अपना लेआउट बना रहेगा:
 @plural	{n} slide moves to a design of the pack.|{n} slides move to a design of the pack.	{n} स्लाइड इस पैक के डिज़ाइन में बदल जाएगी।|{n} स्लाइड इस पैक के डिज़ाइन में बदल जाएँगी।
 @plural	{n} slide template is added.|{n} slide templates are added.	{n} स्लाइड टेम्पलेट जुड़ेगा।|{n} स्लाइड टेम्पलेट जुड़ेंगे।
@@ -5985,6 +6674,7 @@
 @plural	{n} trigger|{n} triggers	{n} ट्रिगर|{n} ट्रिगर
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} वीडियो है, इस डिज़ाइन में {room} की जगह है|{n} वीडियो हैं, इस डिज़ाइन में {room} की जगह है
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} चेतावनी। आप फिर भी पब्लिश कर सकते हैं।|{n} चेतावनियाँ। आप फिर भी पब्लिश कर सकते हैं।
+@plural	{status}; {n} copy of a component became ordinary objects|{status}; {n} copies of components became ordinary objects	{status}; कंपोनेंट की {n} कॉपी साधारण ऑब्जेक्ट बन गई|{status}; कंपोनेंट की {n} कॉपियाँ साधारण ऑब्जेक्ट बन गईं
 colour	Black	काला
 colour	Blue	नीला
 colour	Green	हरा
@@ -6027,9 +6717,10 @@ sentence separator	 	 ·
 spacing	Normal	सामान्य
 theme	Light	लाइट
 timeline	Cue	क्यू
+timeline target	its end	उसके अंत
 timeline target	slide timeline	स्लाइड की टाइमलाइन
 timeline target	this layer	इस लेयर की टाइमलाइन
 timeline target	timeline	टाइमलाइन
 verb	Format	फ़ॉर्मैट करें
 verb	Open…	खोलें…
-# end-of-catalog 6017
+# end-of-catalog 6712

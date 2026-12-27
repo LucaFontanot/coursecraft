@@ -11,8 +11,8 @@
 # computing vocabulary. No other product's localisation, string table or translated UI was
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
-
 	 and 	 e 
+	 min	 min
 	 ms	 ms
 	 or 	 ou 
 	 pt	 pt
@@ -29,6 +29,7 @@
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	Referências como %name% são lidas literalmente, porque o áudio é gerado uma única vez.
 	%{name}%	%{name}%
+	%{name}:{format}%	%{name}:{format}%
 	'normal' is a built-in state name	'normal' é um nome de estado do sistema
 	(A) (B) (C)	(A) (B) (C)
 	(I) (II) (III)	(I) (II) (III)
@@ -115,6 +116,7 @@
 	75%	75%
 	8-point star	Estrela de 8 pontas
 	9:16 Portrait (1080 × 1920)	9:16 Retrato (1080 × 1920)
+	A %reference% in text shows nothing while the value is 0	Uma %referência% no texto não mostra nada enquanto o valor for 0
 	A PNG or SVG picture, drawn at most 64×64 over the slide. Over a clickable object the hand cursor still shows, unless this slide's cursor is Hidden.	Uma imagem PNG ou SVG, desenhada com no máximo 64×64 sobre o slide. Em objetos clicáveis ainda aparece o cursor de mão, a não ser que o cursor deste slide esteja Oculto.
 	A SCORM import is already running.	Já há uma importação SCORM em andamento.
 	A balanced Whisper size; rough word times that the helper then sharpens.	Tamanho equilibrado do Whisper; gera tempos aproximados das palavras, que o auxiliar refina depois.
@@ -124,7 +126,16 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	Visual corporativo sereno: azul-esverdeado profundo, faixa lateral discreta e painéis limpos.
 	A calm look for long courses. 	Um visual sereno para cursos longos. 
 	A calm look for short courses.	Um visual calmo para cursos curtos.
+	A caption file with this name is already beside the video. Exporting replaces it.	Já há um arquivo de legendas com este nome ao lado do vídeo. A exportação o substitui.
+	A chart can have at most 100 categories	Um gráfico pode ter no máximo 100 categorias
+	A chart can have at most 12 series	Um gráfico pode ter no máximo 12 séries
+	A chart draws no glow.	Um gráfico não desenha brilho.
+	A chart draws no shadow or glow	Um gráfico não desenha sombra nem brilho
+	A chart draws no shadow.	Um gráfico não desenha sombra.
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Um gatilho de clique em um vídeo desativa o clique para pausar. Use Reproduzir/pausar mídia para manter.
+	A colour, gradient or picture over the background and under every object	Uma cor, um gradiente ou uma imagem sobre o plano de fundo e sob todos os objetos
+	A component cannot be placed in itself	Um componente não pode ser colocado dentro dele mesmo
+	A component has no slide settings. Select an object to change it in every copy.	Um componente não tem configurações de slide. Selecione um objeto para alterá-lo em todas as cópias.
 	A countdown that fires triggers.	Uma contagem regressiva que dispara gatilhos.
 	A course from a SCORM 1.2 or 2004 .zip package.	Um curso a partir de um pacote .zip SCORM 1.2 ou 2004.
 	A course holds at most 50 styles	Um curso pode ter no máximo 50 estilos
@@ -133,6 +144,7 @@
 	A course needs at least one slide	Um curso precisa de pelo menos um slide
 	A description of the image	Uma descrição da imagem
 	A design name used twice is saved as “{name}”	Um nome de design repetido é salvo como “{name}”
+	A dialog lost its title or description: choose another in the layer properties.	Uma caixa de diálogo perdeu o título ou a descrição: escolha outro nas propriedades da camada.
 	A drag item cannot also be a drop target.	Um item de arrastar não pode ser também um destino de soltura.
 	A drag-and-drop question needs at least one item; choose a different object for it instead	Uma pergunta de arrastar e soltar precisa de pelo menos um item; escolha outro objeto
 	A draw slide has no question of its own	Um slide de sorteio não tem pergunta própria
@@ -146,6 +158,9 @@
 	A linked spotlight's holes follow its objects	As aberturas de um destaque de foco vinculado acompanham os objetos
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	Um objeto bloqueado não pode ser movido, redimensionado, girado, invertido, ter o texto editado nem ser excluído até ser desbloqueado.
 	A modern standard using xAPI. Your LMS must support cmi5.	Um padrão moderno baseado em xAPI. Seu LMS precisa aceitar cmi5.
+	A new number is picked for each attempt	Um novo número é sorteado a cada tentativa
+	A new tab	Uma nova guia
+	A number	Um número
 	A pack holds at most six variants	Um pacote tem no máximo seis variantes
 	A pack holds at most {n} slide masters and designs.	Um pacote tem no máximo {n} slides mestres e designs.
 	A pack holds at most {n} slide templates.	Um pacote tem no máximo {n} modelos de slide.
@@ -153,8 +168,12 @@
 	A panel for long content.	Um painel para conteúdo longo.
 	A picture area paired with a text column.	Uma área de imagem ao lado de uma coluna de texto.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	A imagem não aparece em uma resposta desenhada por um objeto do slide. Redefina o layout para adicionar uma.
+	A picture with a frame has no shadow inside	Uma imagem com moldura não tem sombra interna
+	A pie shows the first series. Its slices take theme colours.	Um gráfico de pizza mostra a primeira série. As fatias usam as cores do tema.
 	A playful look: triangles and slanted fields in three bright colours on white.	Visual descontraído: triângulos e áreas inclinadas em três cores vivas sobre branco.
 	A pre-styled multiple-choice question slide.	Um slide de múltipla escolha já estilizado.
+	A quiz	Um quiz
+	A quiz needs at least one question	Um quiz precisa de pelo menos uma pergunta
 	A random number	Um número aleatório
 	A share of the slide's height.	Uma fração da altura do slide.
 	A short course with tabs, a hotspot and a quiz	Um curso curto com abas, uma área clicável e um quiz
@@ -165,12 +184,15 @@
 	A standalone spotlight uses Change Shape	Um destaque de foco avulso usa Alterar forma
 	A table must have at least one column	Uma tabela precisa ter pelo menos uma coluna
 	A table must have at least one row	Uma tabela precisa ter pelo menos uma linha
+	A time past the end goes to the end	Um tempo depois do fim vai para o fim
 	A title bar above a single content area.	Uma barra de título acima de uma área de conteúdo.
 	A title bar above two side-by-side content areas.	Uma barra de título acima de duas áreas de conteúdo lado a lado.
 	A tour of media, layers, motion and six question types	Um passeio por mídia, camadas, movimento e seis tipos de pergunta
 	A value	Um valor
+	A variable is true	Uma variável é verdadeira
 	A vector graphic is moved and resized by its frame	Um gráfico vetorial é movido e redimensionado pela moldura
 	A whole number, both ends included, picked each time the trigger runs	Um número inteiro, incluindo os dois extremos, sorteado a cada vez que o gatilho roda
+	A window with a size	Uma janela com tamanho definido
 	A wrong answer: it is right only when it stays off every target	Uma resposta errada: só está certa quando fica fora de todos os destinos
 	A) B) C)	A) B) C)
 	A. B. C.	A. B. C.
@@ -213,6 +235,7 @@
 	Accepted answers, one per line:	Respostas aceitas, uma por linha:
 	Accessibility	Acessibilidade
 	Accessibility check	Verificação de acessibilidade
+	Accessibility settings	Configurações de acessibilidade
 	Accessibility…	Acessibilidade…
 	Accessible description	Descrição acessível
 	Accessible name	Nome acessível
@@ -222,6 +245,7 @@
 	Action Buttons	Botões de ação
 	Actions	Ações
 	Activity ID base	ID base da atividade
+	Actual size	Tamanho real
 	Add	Adicionar
 	Add (+)	Somar (+)
 	Add Captions	Adicionar legendas
@@ -230,37 +254,59 @@
 	Add Emphasis Animation	Adicionar animação de ênfase
 	Add Finish button	Adicionar botão Concluir
 	Add Font…	Adicionar fonte…
+	Add Layer	Adicionar camada
 	Add Motion Path	Adicionar trajetória de movimento
+	Add Shadow	Adicionar sombra
 	Add Submit button	Adicionar botão Enviar
 	Add Try Again layer	Adicionar camada de tentar novamente
+	Add a button	Adicionar um botão
 	Add a button to the last slide that completes the course	Adiciona ao último slide um botão que conclui o curso
+	Add a chart with horizontal bars, for long category names.	Adicionar um gráfico de barras horizontais, para nomes de categoria longos.
+	Add a chart with upright bars to compare categories.	Adicionar um gráfico de barras verticais para comparar categorias.
 	Add a clickable link to open a web address or jump to a slide.	Adicione um link clicável para abrir um endereço da web ou ir para um slide.
+	Add a column, bar, line or pie chart. Its numbers are in Properties.	Adicionar um gráfico de colunas, barras, linhas ou pizza. Os números ficam em Propriedades.
 	Add a cue at the playhead that doesn't pause (for triggers)	Adicionar na posição atual uma marca que não pausa (para gatilhos)
 	Add a cue at the playhead that pauses the video there	Adicionar na posição atual uma marca que pausa o vídeo
 	Add a fill or outline to see the glow.	Adicione preenchimento ou contorno para ver o brilho.
 	Add a fill or outline to see the shadow.	Adicione preenchimento ou contorno para ver a sombra.
+	Add a fill to see a shadow inside	Adicione um preenchimento para ver uma sombra interna
 	Add a fill to see the glow.	Adicione um preenchimento para ver o brilho.
 	Add a fill to see the shadow.	Adicione um preenchimento para ver a sombra.
+	Add a heading	Adicionar um título
+	Add a language first	Adicione um idioma primeiro
 	Add a layer to the current slide.	Adicionar uma camada ao slide atual.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	Adicione um layout abaixo do mestre selecionado: ele aparece sobre o mestre e tem seus próprios espaços reservados.
+	Add a line chart to show how values change.	Adicionar um gráfico de linhas para mostrar como os valores mudam.
+	Add a link	Adicionar um link
+	Add a menu entry	Adicionar uma entrada de menu
+	Add a motion path on the Animations tab.	Adicione uma trajetória de movimento na guia Animações.
 	Add a new, empty slide master.	Adicionar um novo slide mestre vazio.
 	Add a picture or a video to the question slide	Adicionar uma imagem ou vídeo ao slide de pergunta
 	Add a picture or an audio clip to this feedback layer	Adicionar uma imagem ou clipe de áudio a esta camada de feedback
+	Add a picture to the course first	Adicione uma imagem ao curso primeiro
+	Add a pie chart to show the parts of a whole.	Adicionar um gráfico de pizza para mostrar as partes de um todo.
+	Add a player button	Adicionar um botão do player
 	Add a question	Adicionar pergunta
 	Add a question bank, or draw questions from one.	Adicionar um banco de perguntas ou sortear perguntas de um banco.
+	Add a question first	Adicione uma pergunta primeiro
 	Add a question slide	Adicionar slide de pergunta
 	Add a question slide.	Adicionar um slide de pergunta.
 	Add a question slide: pick the kind.	Adicionar um slide de pergunta: escolha o tipo.
+	Add a quiz for a results slide…	Adicionar um quiz para um slide de resultados…
 	Add a results slide after this slide	Adicione um slide de resultados depois deste slide
+	Add a results slide first	Adicione um slide de resultados primeiro
 	Add a scene that starts with one slide.	Adicionar uma cena que começa com um slide.
 	Add a scene with one slide.	Adicionar uma cena com um slide.
+	Add a slide	Adicionar um slide
 	Add a slide after the current one.	Adicionar um slide depois do atual.
 	Add a slide first	Adicione um slide primeiro
 	Add a slide first.	Adicione um slide primeiro.
 	Add a text box or button to the slide first. An answer can then take its text and look from it (it must have no click trigger)	Primeiro adicione uma caixa de texto ou um botão ao slide. A resposta pode então usar o texto e a aparência dele (ele não pode ter gatilho de clique)
 	Add a trigger that runs when this button is clicked.	Adicionar um gatilho que roda quando este botão é clicado.
 	Add a trigger to the selected object or the slide.	Adicionar um gatilho ao objeto selecionado ou ao slide.
+	Add a variable first	Adicione uma variável primeiro
 	Add accepted answer	Adicionar resposta aceita
+	Add an action	Adicionar uma ação
 	Add an audio clip that plays when the question slide shows	Adicionar um clipe de áudio que toca quando o slide de pergunta aparecer
 	Add an emphasis to the selected objects, at the playhead.	Adicionar uma ênfase aos objetos selecionados, na posição atual.
 	Add an object of this kind to the slide first	Adicione primeiro um objeto desse tipo ao slide
@@ -269,6 +315,7 @@
 	Add at least one slide to the outline	Adicione pelo menos um slide à estrutura
 	Add at least two terms to sort	Adicione pelo menos dois termos para ordenar
 	Add captions from a WebVTT or SRT file.	Adicionar legendas de um arquivo WebVTT ou SRT.
+	Add category	Adicionar categoria
 	Add colour	Adicionar cor
 	Add comment	Adicionar comentário
 	Add cue	Adicionar marca
@@ -288,6 +335,8 @@
 	Add hotspot region	Adicionar região clicável
 	Add its {n} slide template	Adicionar {n} modelo de slide
 	Add its {n} slide templates	Adicionar os {n} modelos de slide dele
+	Add language	Adicionar idioma
+	Add language…	Adicionar idioma…
 	Add layer	Adicionar camada
 	Add match pair	Adicionar par de associação
 	Add motion path	Adicionar trajetória de movimento
@@ -300,6 +349,7 @@
 	Add question at cue	Adicionar pergunta na marca
 	Add question here	Adicionar pergunta aqui
 	Add resource	Adicionar recurso
+	Add series	Adicionar série
 	Add slides	Adicionar slides
 	Add something to this layer	Adicione algo a esta camada
 	Add something to this slide	Adicione algo a este slide
@@ -310,6 +360,10 @@
 	Add submit button	Adicionar botão de enviar
 	Add term	Adicionar termo
 	Add text	Adicionar texto
+	Add the file first: Home › Player › Resources	Adicione o arquivo primeiro: Início › Player › Recursos
+	Add the missing slides	Adicionar os slides que faltam
+	Add the missing slides to the menu	Adicionar ao menu os slides que faltam
+	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Adicionar aos comentários as linhas mostradas pelo filtro, cada uma no seu slide. Uma linha sem slide vai para o primeiro.
 	Add timeline cue point	Adicionar marca na linha do tempo
 	Add to	Adicionar a
 	Add to Quick Access Toolbar	Adicionar à Barra de Ferramentas de Acesso Rápido
@@ -343,6 +397,7 @@
 	After	Depois
 	After a correct answer	Após resposta correta
 	After an incorrect answer	Após resposta incorreta
+	After the first visit, the course can also be opened without a connection.	Depois da primeira visita, o curso também pode ser aberto sem conexão.
 	Agent	Agente
 	Agents	Agentes
 	Alert	Alerta
@@ -389,10 +444,14 @@
 	All or nothing	Tudo ou nada
 	All reviewers	Todos os revisores
 	All rounds	Todas as rodadas
+	All selected options are met	Todas as opções selecionadas são atendidas
 	All shapes	Todas as formas
 	All slides ({total})	Todos os slides ({total})
 	All statuses	Todos os status
+	All triggers	Todos os gatilhos
+	All triggers in the course	Todos os gatilhos do curso
 	All {gallery}	Tudo em {gallery}
+	All, learners choose	Todos, o aluno escolhe
 	Allow Automation	Permitir automação
 	Allow automation	Permitir automação
 	Allow clicks on base slide	Permitir cliques no slide base
@@ -407,6 +466,7 @@
 	Already at minimum zoom	O zoom já está no mínimo
 	Already at the back	Já está atrás de tudo
 	Already at the bottom	Já está no final
+	Already at the first level	Já está no primeiro nível
 	Already at the front	Já está na frente de tudo
 	Already at the top	Já está no topo
 	Already automatic	Já está automático
@@ -419,8 +479,10 @@
 	Already last colour	Já é a última cor
 	Already last custom state	Já é o último estado personalizado
 	Already last option	Já é a última opção
+	Already the bottom layer	Já é a camada inferior
 	Already the default for new courses	Já é o padrão para novos cursos
 	Already the initial state	Já é o estado inicial
+	Already the top layer	Já é a camada superior
 	Already using the default text	Já está usando o texto padrão
 	Also download word-timing helper (about {size}) for Sync to narration with a script	Baixar também o auxiliar de tempo das palavras (cerca de {size}) para Sincronizar com a narração usando um roteiro
 	Also send xAPI statements to an LRS	Também enviar declarações xAPI para um LRS
@@ -428,36 +490,47 @@
 	Alt + Drag	Alt + arrastar
 	Alt text	Texto alternativo
 	Alternate process	Processo alternativo
+	Alternative text	Texto alternativo
 	Always	Sempre
+	Always include	Sempre incluir
 	Always on for a dialog layer	Sempre ativado em uma camada de diálogo
+	Always or never include	Sempre incluir ou nunca incluir
 	Always shows the object for the whole slide	Sempre mostra o objeto durante o slide inteiro
+	Always start from the beginning	Sempre começar do início
 	Amber	Âmbar
 	An API endpoint	Um endpoint de API
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Visual editorial: títulos com serifa, papel em tom quente, linhas finas e margens amplas.
 	An empty slide with no placeholders.	Um slide vazio sem espaços reservados.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Um endereço https://, um link do YouTube, Vimeo ou Google Drive, ou código de incorporação <iframe>. Só é reproduzido no curso publicado (não na tela do editor nem em Pré-visualizar).
 	An object inside a scrolling panel cannot be linked	Um objeto dentro de um painel com rolagem não pode ser vinculado
+	An object with a 3-D look has no shadow inside	Um objeto com aparência 3D não tem sombra interna
 	Angle	Ângulo
 	Animation	Animação
 	Animation Painter	Pincel de animação
 	Animation completes	A animação termina
 	Animation properties	Propriedades da animação
 	Animations	Animações
+	Animations and transitions	Animações e transições
 	Animations…	Animações…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	Outro clipe (“{src}”) está sendo transcrito agora. Espere terminar ou cancele primeiro.
+	Another colour	Outra cor
 	Another variable	Outra variável
 	Answered and given feedback as usual, but adds nothing to the quiz score	É respondida e recebe feedback normalmente, mas não soma à pontuação do quiz
 	Answers	Respostas
+	Answers and feedback	Respostas e feedback
 	Answers from text boxes	Respostas de caixas de texto
 	Answers from text boxes ({n})	Respostas de caixas de texto ({n})
 	Any	Qualquer
 	Any choice	Qualquer opção
 	Any of	Qualquer uma de
+	Any selected option is met	Qualquer opção selecionada é atendida
 	Any state	Qualquer estado
 	Any state change	Qualquer mudança de estado
 	Anywhere on slide	Em qualquer lugar do slide
 	Appear	Aparecer
 	Appearance	Aparência
+	Append text	Acrescentar texto
+	Append {value} to {variable}	Acrescentar {value} a {variable}
 	Applies to the selected object.	Vale para o objeto selecionado.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	Vale para os modelos de transcrição abaixo e a voz Kokoro. Passa a valer na próxima vez que um modelo for carregado.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	Vale para {count} objetos selecionados. Um campo vazio mantém o valor de cada objeto.
@@ -492,6 +565,7 @@
 	Apply {count}	Aplicar {count}
 	Arc	Arco
 	Around	Em volta
+	Around the slide	Ao redor do slide
 	Arrange	Organizar
 	Arrange and Align	Organizar e alinhar
 	Arrange items into the correct order.	Coloque os itens na ordem correta.
@@ -500,8 +574,12 @@
 	Arrows	Setas
 	Artwork part {n}, drawn for this pack	Ilustração {n}, desenhada para este pacote
 	As one object	Como um único objeto
+	As the course	Igual ao curso
+	As the layer is set	Conforme definido na camada
 	Ask a question or draft ideas for your slide.	Faça uma pergunta ou crie ideias para o seu slide.
 	Ask about your course…	Pergunte sobre o seu curso…
+	Ask the learner	Perguntar ao aluno
+	Ask whether to restart the course	Perguntar se deve reiniciar o curso
 	Aspect	Proporção
 	Aspect ratio	Proporção
 	Assess	Avaliar
@@ -518,7 +596,9 @@
 	At least two choices are required	São necessárias pelo menos duas opções
 	At least two options are required	São necessárias pelo menos duas opções
 	At least two pairs are required	São necessários pelo menos dois pares
+	At least {minimum} is needed	São necessários pelo menos {minimum}
 	At most {max} bytes	No máximo {max} bytes
+	At random	Aleatoriamente
 	Atlas	Atlas
 	Attempts	Tentativas
 	Attempts (0 = unlimited)	Tentativas (0 = ilimitadas)
@@ -559,6 +639,7 @@
 	Autoplay	Reprodução automática
 	Autosave	Salvamento automático
 	Autosave every	Salvar automaticamente a cada
+	Autosaved copies	Cópias salvas automaticamente
 	Autostart	Início automático
 	Available in the desktop app	Disponível no app para computador
 	Awards a printable completion certificate.	Entrega um certificado de conclusão para imprimir.
@@ -570,6 +651,7 @@
 	Back to course	Voltar ao curso
 	Back to the slide canvas	Voltar à tela do slide
 	Back to the slide canvas.	Voltar à tela do slide.
+	Backdrop blur	Desfoque do fundo
 	Background	Plano de fundo
 	Background Border	Borda do fundo
 	Background Colour	Cor do fundo
@@ -582,6 +664,9 @@
 	Bank	Banco
 	Bank slides	Slides do banco
 	Bar	Barra
+	Bar fill	Preenchimento da barra
+	Bar text	Texto da barra
+	Bars from left to right, with room for long names.	Barras da esquerda para a direita, com espaço para nomes longos.
 	Base	Base
 	Base URL	URL base
 	Base layer	Camada base
@@ -612,6 +697,7 @@
 	Blank	Em branco
 	Blank action button	Botão de ação em branco
 	Blank {n}: {word}	Lacuna {n}: {word}
+	Blend mode	Modo de mesclagem
 	Blinds	Persianas
 	Blink	Piscar
 	Block Arrows	Setas largas
@@ -677,7 +763,9 @@
 	Button Tools	Ferramentas de botão
 	Button set	Conjunto de botões
 	Button text style is shared by all states	O estilo de texto do botão é o mesmo em todos os estados
+	Buttons	Botões
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	Botões com o mesmo nome de conjunto funcionam como botões de opção: escolher um desmarca os outros.
+	Buttons you add to the player, the same on every slide. A press runs their actions in order.	Botões que você adiciona ao player, iguais em todos os slides. Ao pressionar, executam as ações em ordem.
 	By choice	Por opção
 	By event	Por evento
 	By letter	Por letra
@@ -704,6 +792,7 @@
 	Cancel tool / close dialog / clear selection	Cancelar ferramenta / fechar janela / limpar seleção
 	Cancelled	Cancelado
 	Cancelling…	Cancelando…
+	Cannot delete '{name}': it decides whether Next or Previous is locked	Não é possível excluir '{name}': ela decide se Próximo ou Anterior fica bloqueado
 	Cannot delete '{name}': it is the button group's initial state	Não dá para excluir '{name}': é o estado inicial do grupo de botões
 	Cannot delete '{name}': it is the object's initial state	Não dá para excluir '{name}': é o estado inicial do objeto
 	Cannot delete '{name}': referenced by a trigger	Não dá para excluir '{name}': um gatilho usa esse estado
@@ -722,16 +811,18 @@
 	Captions exceed the 2 MiB size limit.	As legendas passam do limite de 2 MiB.
 	Captions from Transcript…	Legendas da transcrição…
 	Captions from transcript…	Legendas a partir da transcrição…
+	Captions in another language	Legendas em outro idioma
 	Captions need an API endpoint	Legendas precisam de um endpoint de API
 	Captions removed	Legendas removidas
 	Captions saved	Legendas salvas
 	Captions…	Legendas…
-	Capture a screenshot and insert it onto the slide.	Faça uma captura de tela e insira no slide.
 	Card	Cartão
 	Case sensitive	Diferencia maiúsculas
+	Category {number}	Categoria {number}
 	Cell	Célula
 	Cell Margins	Margens das células
 	Cell Size	Tamanho da célula
+	Cells past 100 categories or 12 series were left out.	Células além de 100 categorias ou 12 séries foram deixadas de fora.
 	Cent	Centavo
 	Center	Centro
 	Center Vertically	Centralizar verticalmente
@@ -750,9 +841,11 @@
 	Change Shape	Alterar forma
 	Change all	Mudar tudo
 	Change icon	Alterar ícone
+	Change language	Alterar idioma
 	Change palette colour	Alterar cor da paleta
 	Change removed part	Alterar parte removida
 	Change shape	Alterar forma
+	Change shape…	Alterar forma…
 	Change slide design	Alterar design do slide
 	Change stacking order, alignment, grouping, or rotation of objects.	Mude a ordem de empilhamento, o alinhamento, o agrupamento ou a rotação dos objetos.
 	Change state	Mudar estado
@@ -777,6 +870,9 @@
 	Character Spacing	Espaçamento entre caracteres
 	Character code (hex)	Código do caractere (hex)
 	Characters	Personagens
+	Chart	Gráfico
+	Chart Tools	Ferramentas de gráfico
+	Chart Type	Tipo de gráfico
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Só bate-papo: este painel nunca edita o seu curso. Use Conectar um agente de IA… para edições automáticas.
 	Check "Include technical details" above to preview or share them	Marque "Incluir detalhes técnicos" acima para ver ou compartilhar
 	Check Course	Verificar curso
@@ -799,8 +895,11 @@
 	Check that the reading order makes sense when the slide is read aloud.	Verifique se a ordem de leitura faz sentido quando o slide é lido em voz alta.
 	Check that timed content can be paused or extended.	Verifique se conteúdos com tempo limite podem ser pausados ou estendidos.
 	Check the CLI	Verificar a CLI
+	Check the animation on the Animations tab.	Verifique a animação na guia Animações.
+	Check the correct answer before you publish.	Verifique a resposta correta antes de publicar.
 	Check the correct answer: this question type is experimental.	Confira a resposta correta: este tipo de pergunta é experimental.
 	Check the spelling of the whole course.	Verificar a ortografia do curso inteiro.
+	Check the trigger in the Triggers panel, or make it again with its conditions.	Verifique o gatilho no painel Gatilhos ou recrie-o com as condições.
 	Check whether a newer version of CourseCraft is available.	Verifique se há uma versão mais nova do CourseCraft.
 	Check which designs fit a slide	Ver quais designs cabem em um slide
 	Check word timing	Conferir o tempo das palavras
@@ -821,26 +920,33 @@
 	Choose PDF file…	Escolher arquivo PDF…
 	Choose a .ccraft or course.json file to open.	Escolha um arquivo .ccraft ou course.json para abrir.
 	Choose a drop target	Escolha um destino de soltura
+	Choose a file	Escolher um arquivo
 	Choose a file…	Escolher um arquivo…
 	Choose a font family for the selected text.	Escolha uma fonte para o texto selecionado.
 	Choose a hotspot image.	Escolha uma imagem com áreas clicáveis.
+	Choose a layer	Escolher uma camada
 	Choose a marker	Escolha um marcador
 	Choose a model.	Escolha um modelo.
 	Choose a picture file and add it to the project	Escolha um arquivo de imagem e adicione ao projeto
+	Choose a screen, a window or an area, and insert a still picture of it onto the slide.	Escolha uma tela, uma janela ou uma área e insira no slide uma imagem estática dela.
 	Choose a shape	Escolha uma forma
 	Choose a slide first	Escolha um slide primeiro
+	Choose a slider or a dial	Escolha um controle deslizante ou um seletor giratório
 	Choose a slide…	Escolher um slide…
 	Choose a specific clipboard format before pasting.	Escolha o formato da área de transferência antes de colar.
 	Choose a timer	Escolha um cronômetro
 	Choose a transcription model first.	Escolha um modelo de transcrição primeiro.
+	Choose a transition on the Transitions tab.	Escolha uma transição na guia Transições.
 	Choose a video with cues	Escolha um vídeo com marcas
 	Choose a voice.	Escolha uma voz.
+	Choose among the files of the project. Add new ones in the media library.	Escolha entre os arquivos do projeto. Adicione novos na biblioteca de mídia.
 	Choose an audio or video	Escolha um áudio ou vídeo
 	Choose an icon to display inside the selected button.	Escolha um ícone para aparecer dentro do botão selecionado.
 	Choose an image	Escolher uma imagem
 	Choose an object	Escolha um objeto
 	Choose at least one slide master or design.	Escolha pelo menos um slide mestre ou design.
 	Choose at most 20 drop targets.	Escolha no máximo 20 destinos de soltura.
+	Choose each place from a list	Escolher cada lugar em uma lista
 	Choose file…	Escolher arquivo…
 	Choose folder…	Escolher pasta…
 	Choose image…	Escolher imagem…
@@ -859,6 +965,7 @@
 	Choose the exit effect for the spotlight.	Escolha o efeito de saída do destaque de foco.
 	Choose the image learners will click on.	Escolha a imagem em que os alunos vão clicar.
 	Choose the mouse cursor for this slide: a built-in cursor or a picture.	Escolher o cursor do mouse deste slide: do sistema ou uma imagem.
+	Choose the object of each answer below. It is picked where it stands, with no radio button or check mark	Escolha abaixo o objeto de cada resposta. Ele é escolhido onde está, sem botão de opção nem marca de seleção
 	Choose the object to drag	Escolha o objeto a arrastar
 	Choose when the learner sees playback controls on this video.	Escolher quando o aluno vê os controles deste vídeo.
 	Choose where each drag item belongs.	Escolha onde cada item de arrastar se encaixa.
@@ -903,8 +1010,10 @@
 	Click to remove this line	Clique para remover esta linha
 	Click to select referenced slide/object	Clique para selecionar o slide/objeto citado
 	Click to select the referenced slide and object	Clique para selecionar o slide e o objeto citados
+	Click to show it, double-click to edit it	Clique para mostrar, clique duas vezes para editar
 	Click to view error history	Clique para ver o histórico de erros
 	Clicked Next: Next is locked.	Clicou em Próximo: o Próximo está bloqueado.
+	Clicked Previous: Previous is locked.	Você clicou em Anterior: Anterior está bloqueado.
 	Clip	Clipe
 	Clipboard	Área de transferência
 	Clipboard is too large to paste	O conteúdo da área de transferência é grande demais para colar
@@ -915,6 +1024,7 @@
 	Close Feedback Layouts	Fechar layouts de feedback
 	Close Master View	Fechar modo Mestre
 	Close and reopen	Fechar e reabrir
+	Close component	Fechar componente
 	Close feedback layouts	Fechar layouts de feedback
 	Close in	Fechar para dentro
 	Close is desktop-only, and needs an open course	Fechar só funciona no computador e precisa de um curso aberto
@@ -932,6 +1042,7 @@
 	Closed Captions	Legendas ocultas
 	Closed captions	Legendas ocultas
 	Closing	Encerramento
+	Closing this window stops it. Narration that is finished is kept.	Fechar esta janela interrompe o processo. A narração já concluída é mantida.
 	Cloud	Nuvem
 	Cloud callout	Balão nuvem
 	Cmd	Cmd
@@ -985,6 +1096,8 @@
 	Commercial use: No — Apple allows system voices for personal, non-commercial use only	Uso comercial: Não — a Apple permite vozes do sistema apenas para uso pessoal, não comercial
 	Commercial use: Yes	Uso comercial: Sim
 	Common	Comuns
+	Common Cartridge (*.imscc)	Common Cartridge (*.imscc)
+	Common Cartridge (pages and quizzes)	Common Cartridge (páginas e quizzes)
 	Common languages	Idiomas comuns
 	Communication	Comunicação
 	Community	Comunidade
@@ -996,12 +1109,18 @@
 	Complete course and Submit results triggers always report to the LMS.	Gatilhos de Concluir curso e Enviar resultados sempre informam o LMS.
 	Complete course with status {status}	Concluir o curso com status {status}
 	Complete it when all slides are viewed	Concluir quando todos os slides forem vistos
+	Complete the course when	Concluir o curso quando
 	Completed	Concluído
 	Completed / Failed	Concluído / Reprovado
 	Completed / Incomplete	Concluído / Incompleto
 	CompletedOrPassed	CompletedOrPassed
 	Completion	Conclusão
 	Completion triggers are always active	Gatilhos de conclusão estão sempre ativos
+	Component	Componente
+	Component saved	Componente salvo
+	Components	Componentes
+	Components of this course	Componentes deste curso
+	Components…	Componentes…
 	Compression	Compressão
 	Condition	Condição
 	Conditional	Condicional
@@ -1020,7 +1139,7 @@
 	Content	Conteúdo
 	Content height	Altura do conteúdo
 	Content placeholder	Espaço reservado de conteúdo
-	Continue from here (legacy)	Continuar daqui (antigo)
+	Continue	Continuar
 	Contract	Contrair
 	Contrast	Contraste
 	Convert	Converter
@@ -1046,6 +1165,8 @@
 	Copy a local HTML file, folder, or PDF file into this project. Plays only in the published course.	Copie um arquivo HTML, pasta ou PDF para este projeto. Funciona só no curso publicado.
 	Copy animation	Copiar animação
 	Copy animations from the selected object to another object.	Copie as animações do objeto selecionado para outro objeto.
+	Copy as text	Copiar como texto
+	Copy data	Copiar dados
 	Copy reference	Copiar referência
 	Copy report	Copiar relatório
 	Copy something first	Copie algo primeiro
@@ -1053,6 +1174,7 @@
 	Copy summary	Copiar resumo
 	Copy system and graphics driver details for bug reports.	Copie detalhes do sistema e da placa de vídeo para relatos de erro.
 	Copy the report as Markdown	Copiar o relatório como Markdown
+	Copy the report, with the rows the filter shows	Copiar o relatório, com as linhas mostradas pelo filtro
 	Copy the selected object's format. Double-click to keep it on.	Copiar o formato do objeto selecionado. Clique duas vezes para manter ativo.
 	Copy the selected objects or text to the clipboard.	Copie os objetos ou o texto selecionados.
 	Copy the selected slides to the clipboard.	Copie os slides selecionados para a área de transferência.
@@ -1062,6 +1184,7 @@
 	Corner Left	Canto esquerdo
 	Corner Right	Canto direito
 	Corner brackets	Cantoneiras
+	Corner radius	Raio dos cantos
 	Corners	Cantos
 	Correct	Correta
 	Correct feedback:	Feedback de acerto:
@@ -1099,6 +1222,7 @@
 	Couldn't add the audio. Nothing was changed.	Não foi possível adicionar o áudio. Nada foi alterado.
 	Couldn't build the package: {other}	Não foi possível gerar o pacote: {other}
 	Couldn't create the zip file: {e}	Não foi possível criar o arquivo zip: {e}
+	Couldn't delete the copies: {error}	Não foi possível excluir as cópias: {error}
 	Couldn't download {file_name}: {err}	Não foi possível baixar {file_name}: {err}
 	Couldn't download {name}: {error}	Não foi possível baixar {name}: {error}
 	Couldn't find the media file '{src}' used by object {object}. It may have been moved or deleted.	Não foi possível encontrar o arquivo de mídia '{src}' usado pelo objeto {object}. Talvez tenha sido movido ou excluído.
@@ -1115,12 +1239,15 @@
 	Couldn't read {name}: {error}. Skipped 1 file (reached the {max} state limit).	Não foi possível ler {name}: {error}. 1 arquivo ignorado (limite de {max} estados atingido).
 	Couldn't read {name}: {error}. Skipped {skipped} files (reached the {max} state limit).	Não foi possível ler {name}: {error}. {skipped} arquivos ignorados (limite de {max} estados atingido).
 	Couldn't remove the cut parts from '{src}' on {slide}: {reason}. Remove the cuts from that clip or replace its file, then publish again.	Não foi possível remover as partes cortadas de '{src}' em {slide}: {reason}. Remova os cortes desse clipe ou substitua o arquivo e publique de novo.
+	Couldn't restore the unsaved changes: {error}	Não foi possível restaurar as alterações não salvas: {error}
 	Couldn't save project: {err}	Não foi possível salvar o projeto: {err}
 	Couldn't save the captions. Nothing was changed.	Não foi possível salvar as legendas. Nada foi alterado.
+	Couldn't take a screenshot: {error}	Não foi possível capturar a tela: {error}
 	Couldn't update the images. Nothing was changed.	Não foi possível atualizar as imagens. Nada foi alterado.
 	Couldn't write player settings: {error}	Não foi possível gravar as configurações do player: {error}
 	Couldn't write the report: {error}	Não foi possível gravar o relatório: {error}
 	Count	Quantidade
+	Count in slide numbers	Contar na numeração dos slides
 	Course	Curso
 	Course ({n})	Curso ({n})
 	Course ID	ID do curso
@@ -1183,6 +1310,7 @@
 	Create a duplicate of the selected objects or slides.	Crie uma cópia dos objetos ou slides selecionados.
 	Create a master	Criar um mestre
 	Create a new blank course	Criar um novo curso em branco
+	Create component	Criar componente
 	Create feedback layouts	Criar layouts de feedback
 	Create new	Criar novo
 	Create scenes and slides from a structured outline.	Crie cenas e slides a partir de uma estrutura.
@@ -1259,8 +1387,10 @@
 	Dashed	Tracejada
 	Dashed border	Borda tracejada
 	Dashes	Traços
+	Data	Dados
 	Decagon	Decágono
 	Decimal	Decimal
+	Decimals to keep; 0 gives a whole number	Casas decimais a manter; 0 dá um número inteiro
 	Decision	Decisão
 	Decision point, two outcomes and debrief	Ponto de decisão, dois desfechos e conclusão
 	Decorative	Decorativo
@@ -1274,6 +1404,7 @@
 	DeepSeek	DeepSeek
 	Default	Padrão
 	Default (arrow)	Padrão (seta)
+	Defaults for new questions	Padrões para novas perguntas
 	Definition	Definição
 	Degree	Grau
 	Del	Del
@@ -1284,6 +1415,8 @@
 	Delete Row	Excluir linha
 	Delete column	Excluir coluna
 	Delete comment	Excluir comentário
+	Delete component	Excluir componente
+	Delete copies…	Excluir cópias…
 	Delete cue	Excluir marca
 	Delete cue point	Excluir marca de tempo
 	Delete cue?	Excluir marca?
@@ -1297,6 +1430,7 @@
 	Delete object	Excluir objeto
 	Delete question	Excluir pergunta
 	Delete question bank	Excluir banco de perguntas
+	Delete quiz	Excluir quiz
 	Delete row	Excluir linha
 	Delete scene	Excluir cena
 	Delete selected objects or the selected part of a clip	Excluir os objetos selecionados ou a parte selecionada de um clipe
@@ -1309,6 +1443,8 @@
 	Delete template	Excluir modelo
 	Delete text style	Excluir estilo de texto
 	Delete the Kokoro voice files (about 330 MB)?	Excluir os arquivos de voz Kokoro (cerca de 330 MB)?
+	Delete the autosaved copies?	Excluir as cópias salvas automaticamente?
+	Delete the copies too	Excluir também as cópias
 	Delete the downloaded model files?	Excluir os arquivos de modelo baixados?
 	Delete the master "{title}"? {slides} use it and will draw with no master.	Excluir o mestre "{title}"? Este mestre está em uso ({slides}) e deixará de ser aplicado.
 	Delete the scene "{title}"?	Excluir a cena "{title}"?
@@ -1330,9 +1466,14 @@
 	Delete {n} file? This cannot be undone.	Excluir {n} arquivo? Isso não pode ser desfeito.
 	Delete {n} files? This cannot be undone.	Excluir {n} arquivos? Isso não pode ser desfeito.
 	Delete “{name}” from your theme packs? The file is removed. Courses that use this look keep it.	Excluir “{name}” dos seus pacotes de temas? O arquivo é removido. Cursos que usam esse visual o mantêm.
+	Delete “{name}”? No slide uses it. You can undo this.	Excluir “{name}”? Nenhum slide o usa. Você pode desfazer.
+	Delete “{name}”? The course holds {copies}. Keep them as ordinary objects, or delete them too. You can undo this.	Excluir “{name}”? O curso contém {copies}. Mantenha-as como objetos comuns ou exclua-as também. Você pode desfazer.
+	Delete, keep the copies	Excluir e manter as cópias
 	Deleted template from My library.	Modelo excluído de Minha biblioteca.
+	Deleted the copies kept in this browser	As cópias guardadas neste navegador foram excluídas
 	Deleted {n} file. File operations are not undoable.	{n} arquivo excluído. Operações com arquivos não podem ser desfeitas.
 	Deleted {n} files. File operations are not undoable.	{n} arquivos excluídos. Operações de arquivo não podem ser desfeitas.
+	Delete…	Excluir…
 	Depth	Profundidade
 	Describe how to rewrite the text…	Descreva como reescrever o texto…
 	Describe the course's pictures for screen readers.	Descrever as imagens do curso para leitores de tela.
@@ -1343,6 +1484,8 @@
 	Designs	Designs
 	Designs in this course	Designs neste curso
 	Desktop	Computador
+	Detach	Desvincular
+	Detach from component	Desvincular do componente
 	Device	Dispositivo
 	Diagonal line down	Linha diagonal descendo
 	Diagonal line up	Linha diagonal subindo
@@ -1352,6 +1495,8 @@
 	Dialog description	Descrição da caixa de diálogo
 	Dialog title	Título da caixa de diálogo
 	Diamond	Losango
+	Dictionary folder	Pasta de dicionários
+	Difference	Diferença
 	Dim	Escurecer
 	Dim other objects	Escurecer os outros objetos
 	Dim the slide around the selected objects, or draw a spotlight shape.	Escurecer o slide em volta dos objetos selecionados ou desenhar um destaque.
@@ -1391,6 +1536,8 @@
 	Documents	Documentos
 	Documents (*.docx, *.txt, *.md)	Documentos (*.docx, *.txt, *.md)
 	Dodecagon	Dodecágono
+	Does its own job after the trigger	Faz a própria função depois do gatilho
+	Does only what the trigger says	Faz apenas o que o gatilho manda
 	Don't Save	Não salvar
 	Don't ask again	Não perguntar novamente
 	Done	Concluído
@@ -1416,6 +1563,7 @@
 	Download a transcription model first (Preferences › Transcription)	Baixe primeiro um modelo de transcrição (Preferências › Transcrição)
 	Download cancelled.	Download cancelado.
 	Download file	Baixar arquivo
+	Download file {file}	Baixar o arquivo {file}
 	Download the Kokoro voice first.	Primeiro baixe a voz Kokoro.
 	Download the word-timing helper (wav2vec2) below to use this model.	Baixe abaixo o auxiliar de tempo das palavras (wav2vec2) para usar este modelo.
 	Download the word-timing helper first (Preferences › Transcription)	Primeiro baixe o auxiliar de tempo das palavras (Preferências › Transcrição)
@@ -1434,6 +1582,7 @@
 	Drag and drop allows at most 20 items	Arrastar e soltar permite no máximo 20 itens
 	Drag items & targets	Itens de arrastar e destinos
 	Drag items onto matching drop targets.	Arraste os itens para os destinos certos.
+	Drag on the slide to draw the way the object goes. The line is smoothed into a few curves.	Arraste no slide para desenhar o caminho do objeto. A linha é suavizada em poucas curvas.
 	Drag on the slide to place a button.	Arraste no slide para posicionar um botão.
 	Drag over	Arrastado sobre
 	Drag the crop handles on the canvas; Enter applies.	Arraste as alças de corte na tela; Enter aplica.
@@ -1441,6 +1590,7 @@
 	Draggable	Arrastável
 	Draggable object	Objeto arrastável
 	Draw	Sorteio
+	Draw Path	Desenhar caminho
 	Draw a custom polygon invisible clickable hotspot.	Desenhar uma área clicável invisível em polígono.
 	Draw a rectangular invisible clickable hotspot.	Desenhar uma área clicável invisível retangular.
 	Draw a shape on the slide.	Desenhar uma forma no slide.
@@ -1449,6 +1599,7 @@
 	Draw borders	Desenhar bordas
 	Draw edges on the selected cell, or on the whole table, with the pen.	Desenhar bordas na célula selecionada, ou na tabela inteira, com a caneta.
 	Draw from this bank	Sortear deste banco
+	Draw group	Grupo de sorteio
 	Draw properties	Propriedades do sorteio
 	Drawing	Desenho
 	Drawing Tools	Ferramentas de desenho
@@ -1479,15 +1630,19 @@
 	Duplicates skipped: {n}	Duplicados ignorados: {n}
 	Duration	Duração
 	Each accepted answer can be at most 500 characters.	Cada resposta aceita pode ter no máximo 500 caracteres.
+	Each one scores its own questions and has its own passing score.	Cada um pontua as próprias perguntas e tem a própria nota de aprovação.
 	Each save keeps the file it replaced. 0 turns versions off.	Cada salvamento guarda o arquivo substituído. 0 desativa as versões.
 	Each save keeps the file it replaced. Open as copy never changes your project.	Cada salvamento guarda o arquivo substituído. Abrir como cópia nunca muda seu projeto.
 	Each variant needs its own name	Cada variante precisa de um nome próprio
+	Each video on the slide must play its whole length. Skipping ahead does not count.	Cada vídeo do slide precisa ser reproduzido por inteiro. Avançar não conta.
+	Earlier progress is not used. A result the LMS already has is not lowered.	O progresso anterior não é usado. Um resultado que o LMS já tem não é reduzido.
 	Earlier versions	Versões anteriores
 	Ease in	Suavizar entrada
 	Ease in and out	Suavizar entrada e saída
 	Ease out	Suavizar saída
 	Easing	Suavização
 	Edit	Editar
+	Edit Data	Editar dados
 	Edit Layout	Editar layout
 	Edit Master	Editar mestre
 	Edit Points	Editar pontos
@@ -1496,10 +1651,13 @@
 	Edit Text	Editar texto
 	Edit Text with AI	Editar texto com IA
 	Edit Theme	Editar tema
+	Edit a menu entry	Editar uma entrada de menu
+	Edit a player button	Editar um botão do player
 	Edit audio…	Editar áudio…
 	Edit cue point	Editar marca de tempo
 	Edit glossary entry	Editar termo do glossário
 	Edit hotspot	Editar área clicável
+	Edit original	Editar original
 	Edit parent	Editar objeto principal
 	Edit path points	Editar pontos da trajetória
 	Edit points	Editar pontos
@@ -1514,6 +1672,7 @@
 	Edit the slide instead	Editar o slide
 	Edit timeline cue point	Editar marca na linha do tempo
 	Edit trigger	Editar gatilho
+	Edit triggers	Editar gatilhos
 	Edit video…	Editar vídeo…
 	Edit/	Edit/
 	Editing	Edição
@@ -1544,6 +1703,7 @@
 	Emphasis Animations	Animações de ênfase
 	Emphasize	Enfatizar
 	Emphasize {object} with {effect}	Enfatizar {object} com {effect}
+	Empty text when zero	Texto vazio quando zero
 	En dash	Meia-risca
 	Enable	Ativar
 	Enable condition	Ativar condição
@@ -1566,6 +1726,7 @@
 	Enter a valid https:// address, link, or <iframe> embed code	Digite um endereço https://, link ou código <iframe> válido
 	Enter a valid number	Digite um número válido
 	Enter a valid start time for every included item.	Digite um tempo de início válido para cada item incluído.
+	Enter a whole number of decimals from 0 to 10	Digite um número inteiro de casas decimais de 0 a 10
 	Enter an API URL and model	Digite uma URL de API e um modelo
 	Enter an editing instruction first	Digite uma instrução de edição primeiro
 	Enter an https:// address with a host.	Digite um endereço https:// com um domínio.
@@ -1581,6 +1742,7 @@
 	Entrance	Entrada
 	Entrance Animations	Animações de entrada
 	Entrance animation	Animação de entrada
+	Entries	Entradas
 	Entry	Entrada
 	Equal	Igual
 	Equal to	Igual a
@@ -1593,8 +1755,12 @@
 	Essay	Dissertativa
 	Euro	Euro
 	Event	Evento
+	Every colour is kept: there is nothing to apply	Todas as cores são mantidas: não há nada a aplicar
+	Every copy follows what you change here, and keeps its own differences.	Cada cópia acompanha o que você altera aqui e mantém as próprias diferenças.
 	Every file is used	Todos os arquivos estão em uso
 	Every file is used.	Todos os arquivos estão em uso.
+	Every kind	Todos os tipos
+	Every narration made from the slide notes says what the notes say.	Toda narração criada com as anotações do slide diz o que as anotações dizem.
 	Every object on the slide is already a drag item or a drop target	Todos os objetos do slide já são itens de arrastar ou destinos de soltura
 	Every panel, grouped by kind. Tick one to show it, untick to hide it.	Todos os painéis, agrupados por tipo. Marque para mostrar, desmarque para ocultar.
 	Every question must have a non-empty prompt.	Toda pergunta precisa ter um enunciado.
@@ -1603,7 +1769,11 @@
 	Every scene and slide, and how they connect	Todas as cenas e slides, e como se conectam
 	Every scene and slide, with how they link.	Todas as cenas e slides, e como se ligam.
 	Every slide with its notes.	Todos os slides com as anotações.
+	Every text is translated.	Todos os textos estão traduzidos.
+	Every text on a known background is readable.	Todos os textos sobre um fundo conhecido estão legíveis.
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	Todas as opções de texto: fonte, parágrafo, caixa, em Propriedades › Objeto › Texto. Abre sozinho ao editar.
+	Every trigger of the course in one list: find, open, turn off or delete many at once.	Todos os gatilhos do curso em uma lista: localize, abra, desative ou exclua vários de uma vez.
+	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	Tudo o que está nos slides pode ser mantido. Cores, fontes, posições e o player ficam a cargo do LMS.
 	Exactly	Exatamente
 	Exceeds course slide count ({total}); completes when all slides are viewed.	Passa do número de slides do curso ({total}); conclui quando todos forem vistos.
 	Exciting	Empolgante
@@ -1644,6 +1814,7 @@
 	Export player settings	Exportar configurações do player
 	Export review comments	Exportar comentários de revisão
 	Export translation	Exportar tradução
+	Export translation…	Exportar tradução…
 	Export video	Exportar vídeo
 	Exporting video: slide {current} of {total}	Exportando vídeo: slide {current} de {total}
 	Export…	Exportar…
@@ -1695,6 +1866,7 @@
 	Feedback text	Texto do feedback
 	Feminine ordinal	Ordinal feminino
 	Field notes	Notas de campo
+	Figure eight	Forma de oito
 	File	Arquivo
 	File name	Nome do arquivo
 	File not found: {path}	Arquivo não encontrado: {path}
@@ -1719,11 +1891,13 @@
 	Fill the selected cell, or every cell when none is selected.	Preencher a célula selecionada, ou todas se nenhuma estiver selecionada.
 	Fill the text box behind its text	Preencher a caixa de texto atrás do texto
 	Fill the whole text box behind its text with a colour, or remove the fill.	Preencha com uma cor a caixa de texto atrás do texto, ou remova o preenchimento.
+	Fill the window	Preencher a janela
 	Fill type	Tipo de preenchimento
 	Filled	Preenchido
 	Fills the new size edge to edge; edges may extend past the slide if the aspect ratio changes.	Preenche o novo tamanho de ponta a ponta; as bordas podem passar do slide se a proporção mudar.
 	Film strip	Tira de filme
 	Filter	Filtro
+	Filter the report…	Filtrar o relatório…
 	Filter triggers…	Filtrar gatilhos…
 	Filter variables	Filtrar variáveis
 	Filter voices	Filtrar vozes
@@ -1732,8 +1906,11 @@
 	Find and replace	Localizar e substituir
 	Find and replace…	Localizar e substituir…
 	Find text in the course and replace it.	Localizar texto no curso e substituir.
+	Find the narration whose slide notes changed and make it again with the same voice.	Localizar as narrações cujas anotações de slide mudaram e recriá-las com a mesma voz.
+	Finish editing the trigger first	Termine de editar o gatilho primeiro
 	Finish the inline suggestion first	Primeiro termine a sugestão em andamento
 	Finishing video…	Finalizando o vídeo…
+	First	Antes
 	First column	Primeira coluna
 	First item	Primeiro item
 	Fit	Ajustar
@@ -1741,12 +1918,16 @@
 	Fit in Window	Ajustar na janela
 	Fit removed parts to file	Ajustar partes removidas ao arquivo
 	Fit slide to view	Ajustar slide à janela
+	Fit the window	Ajustar à janela
 	Fit to Longest	Ajustar ao mais longo
 	Fit to content	Ajustar ao conteúdo
 	Fits every slide inside the new size, adding margins if the aspect ratio changes.	Encaixa cada slide no novo tamanho, adicionando margens se a proporção mudar.
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	Ajusta a largura ao texto. Ative a quebra ou arraste uma alça lateral para largura fixa.
 	Five dated points open details.	Cinco pontos com data abrem detalhes.
 	Fix Spelling and Grammar	Corrigir ortografia e gramática
+	Fix colours…	Corrigir cores…
+	Fix hard-to-read colours	Corrigir cores difíceis de ler
+	Fix hard-to-read colours…	Corrigir cores difíceis de ler…
 	Fix the first one	Corrigir o primeiro
 	Fix the problems above first	Corrija os problemas acima primeiro
 	Fix the problems listed above first	Primeiro corrija os problemas listados acima
@@ -1757,6 +1938,7 @@
 	Fixed side menu	Menu lateral fixo
 	Flag	Bandeira
 	Flashes off and on	Pisca, apaga e acende
+	Flat	Plano
 	Flip	Inverter
 	Flip H	Inverter H
 	Flip V	Inverter V
@@ -1780,9 +1962,12 @@
 	Focus Order	Ordem de foco
 	Focus Order closed because the slide changed	A Ordem de foco foi fechada porque o slide mudou
 	Focus a bullet row first	Primeiro selecione a linha de um marcador
+	Focus arrives on	O foco chega a
+	Focus leaves	O foco sai
 	Focus order	Ordem de foco
 	Folded corner	Canto dobrado
 	Folder	Pasta
+	Folders of this computer	Pastas deste computador
 	Follow label colour	Seguir a cor do rótulo
 	Font	Fonte
 	Font Colour	Cor da fonte
@@ -1824,6 +2009,7 @@
 	From an older version: {n}	De uma versão mais antiga: {n}
 	From another course: {n}	De outro curso: {n}
 	From project…	Do projeto…
+	From the theme	Do tema
 	From variable	De uma variável
 	From your ElevenLabs voice library	Da sua biblioteca de vozes da ElevenLabs
 	From “{from}” to “{to}”	De “{from}” para “{to}”
@@ -1851,6 +2037,9 @@
 	Generate question with AI	Gerar pergunta com IA
 	Generate quiz with AI	Gerar quiz com IA
 	Generate rewritten text first	Gere o texto reescrito primeiro
+	Generate sends the document to the AI endpoint.	Gerar envia o documento ao endpoint de IA.
+	Generate sends the document to {host}, on this computer.	Gerar envia o documento para {host}, neste computador.
+	Generate sends the document to {host}.	Gerar envia o documento para {host}.
 	Generate spoken narration audio from text.	Gere áudio de narração a partir de um texto.
 	Generate spoken narration audio from written text.	Gere áudio de narração a partir de um texto escrito.
 	Generate spoken narration, sound effects, or music with AI.	Gere narração, efeitos sonoros ou música com IA.
@@ -1870,10 +2059,15 @@
 	Glossary	Glossário
 	Glossary is already sorted A–Z	O glossário já está ordenado de A a Z
 	Glow	Brilho
+	Go back to the scenes and slides	Voltar para as cenas e os slides
 	Go back to the slides.	Voltar aos slides.
+	Go on when the timeline ends	Prosseguir quando a linha do tempo terminar
 	Go to	Ir para
+	Go to a time on the timeline	Ir para um momento da linha do tempo
 	Go to comment by {reviewer}	Ir para o comentário de {reviewer}
 	Go to slide "{title}" — {reason}	Ir para o slide "{title}" — {reason}
+	Go to the object	Ir para o objeto
+	Go to the slide	Ir para o slide
 	Go to this comment	Ir para este comentário
 	Good text accuracy; sharpened word times land near 45 ms median error on test narrations.	Boa precisão de texto; os tempos refinados ficam perto de 45 ms de erro mediano nas narrações de teste.
 	Got it	Entendi
@@ -1917,6 +2111,7 @@
 	Handle size	Tamanho da alça
 	Harbour	Harbour
 	Hard	Dura
+	Hard-to-read colours	Cores difíceis de ler
 	Hardware	Hardware
 	Header Row	Linha de cabeçalho
 	Header row	Linha de cabeçalho
@@ -1952,8 +2147,10 @@
 	Hide object in editor	Ocultar objeto no editor
 	Hide objects inherited from the slide master on this slide.	Oculte neste slide os objetos herdados do slide mestre.
 	Hide objects on the base layer	Ocultar objetos da camada base
+	Hide on phones	Ocultar em celulares
 	Hide other layers	Ocultar outras camadas
 	Hide placeholder	Ocultar espaço reservado
+	Hide them	Ocultá-los
 	Hide this layer	Ocultar esta camada
 	Hide while this layer shows	Ocultar enquanto esta camada aparece
 	Hide {layer}	Ocultar {layer}
@@ -1974,7 +2171,9 @@
 	Hotspot image	Imagem com áreas clicáveis
 	Hotspot reveal	Revelar por área clicável
 	Hover	Mouse sobre
+	How	Como
 	How captions look by default. Learners can still make them larger from the Aa button in the player.	A aparência padrão das legendas. Os alunos ainda podem aumentá-las pelo botão Aa no player.
+	How far from the number an answer may be and still be right. 0 takes only the number itself.	Quanto uma resposta pode se afastar do número e ainda estar correta. 0 aceita apenas o próprio número.
 	How many of the course's slides the learner has viewed.	Quantos slides do curso o aluno já viu.
 	How many of the current scene's slides the learner has viewed.	Quantos slides da cena atual o aluno já viu.
 	How many of the menu's slides the learner has viewed.	Quantos slides do menu o aluno já viu.
@@ -1985,7 +2184,9 @@
 	How many slides the menu lists.	Quantos slides o menu lista.
 	How many times the learner has submitted the quiz this session.	Quantas vezes o aluno enviou o quiz nesta sessão.
 	How many times the question on the current slide has been submitted.	Quantas vezes a pergunta do slide atual foi enviada.
+	How many times the quiz can be taken. 0 = unlimited.	Quantas vezes o quiz pode ser feito. 0 = ilimitado.
 	How many triggers, conditions, objects and %references% in text use it	Quantos gatilhos, condições, objetos e %references% em textos a usam
+	How many: the answer is a count	Quantos: a resposta é uma contagem
 	How the selected objects come in.	Como os objetos selecionados entram.
 	How the selected objects go out.	Como os objetos selecionados saem.
 	How this slide comes in.	Como este slide entra.
@@ -2033,10 +2234,14 @@
 	Import questions from CSV	Importar perguntas de CSV
 	Import quiz questions from a CSV spreadsheet.	Importe perguntas de quiz de uma planilha CSV.
 	Import report	Relatório de importação
+	Import report copied	Relatório de importação copiado
+	Import report…	Relatório de importação…
 	Import review comments	Importar comentários de revisão
 	Import slides from a PowerPoint presentation.	Importe slides de uma apresentação do PowerPoint.
 	Import slides, questions, or packages from another source.	Importe slides, perguntas ou pacotes de outra origem.
+	Import this file into a course in your LMS, as a Common Cartridge.	Importe este arquivo em um curso do seu LMS, como Common Cartridge.
 	Import translation	Importar tradução
+	Import translation…	Importar tradução…
 	Import/	Importar/
 	Imported player settings (player, theme, labels)	Configurações importadas (player, tema, rótulos)
 	Imported player settings; skipped: {items}	Configurações do player importadas; ignorados: {items}
@@ -2045,9 +2250,12 @@
 	Improve this translation	Melhorar esta tradução
 	Improve this translation, opens on GitHub	Melhorar esta tradução, abre no GitHub
 	In	Para dentro
+	In Lite performance mode this object draws plain.	No modo de desempenho Lite, este objeto é desenhado sem efeitos.
 	In my theme packs	Nos meus pacotes de temas
 	In new window	Em uma nova janela
 	In or out	Para dentro ou para fora
+	In the menu panel	No painel do menu
+	In the picture	Na imagem
 	In the player bar when there is room.	Na barra do player quando houver espaço.
 	In this course	Neste curso
 	In use	Em uso
@@ -2068,6 +2276,7 @@
 	Increase the font size of the selected text by one step.	Aumente um nível o tamanho da fonte do texto selecionado.
 	Increase the indentation level of the selected paragraphs.	Aumente o recuo dos parágrafos selecionados.
 	Indent	Recuo
+	Indent a menu entry	Recuar uma entrada de menu
 	Info	Info
 	Info circle	Círculo de informação
 	Information action button	Botão de ação Informações
@@ -2116,6 +2325,7 @@
 	Insert a scrollable container for tall content.	Insira uma área com rolagem para conteúdo longo.
 	Insert a slider, dial, marker, spotlight or scrolling panel, or open the variables.	Inserir controle deslizante, seletor giratório, marcador, destaque de foco ou painel com rolagem, ou abrir as variáveis.
 	Insert a symbol such as a copyright sign, an arrow or a Greek letter.	Inserir um símbolo, como copyright, uma seta ou uma letra grega.
+	Insert a table from the Insert tab.	Insira uma tabela pela guia Inserir.
 	Insert a table with rows and columns onto the slide.	Insira no slide uma tabela com linhas e colunas.
 	Insert a text box onto the slide.	Insira uma caixa de texto no slide.
 	Insert a text entry field where learners can type an answer.	Insira um campo de texto onde o aluno pode digitar a resposta.
@@ -2142,6 +2352,8 @@
 	Insert below	Inserir abaixo
 	Insert blank	Inserir lacuna
 	Insert button	Inserir botão
+	Insert component	Inserir componente
+	Insert copy	Inserir cópia
 	Insert dynamic tokens showing the current slide and total count.	Insira códigos dinâmicos que mostram o slide atual e o total.
 	Insert icon	Inserir ícone
 	Insert image	Inserir imagem
@@ -2163,6 +2375,7 @@
 	Insert table row	Inserir linha na tabela
 	Insert text box	Inserir caixa de texto
 	Insert text box / picture	Inserir caixa de texto / imagem
+	Insert the file again from the Insert tab.	Insira o arquivo novamente pela guia Inserir.
 	Insert the slide number and the number of slides, such as 3 / 12.	Inserir o número do slide e o total de slides, como 3 / 12.
 	Insert the slide number. It shows the number in the preview and the player.	Inserir o número do slide. O número aparece na prévia e no player.
 	Insert trigger	Inserir gatilho
@@ -2172,12 +2385,15 @@
 	Inserted “{src}”.	“{src}” inserido.
 	Insets	Margens internas
 	Inside	Dentro
+	Inside Around	Interna ao redor
 	Inside Borders	Bordas internas
 	Inside Horizontal Border	Borda horizontal interna
+	Inside Top	Interna no topo
 	Inside Vertical Border	Borda vertical interna
 	Inside horizontal	Horizontal interna
 	Inside panel	Dentro do painel
 	Inside vertical	Vertical interna
+	Install a Hunspell dictionary, or pick a folder that holds one in Preferences.	Instale um dicionário Hunspell ou escolha em Preferências uma pasta que tenha um.
 	Install and connect the agent first	Instale e conecte o agente primeiro
 	Install ffmpeg to record from a webcam.	Instale o ffmpeg para gravar com a webcam.
 	Installed	Instalado
@@ -2205,10 +2421,14 @@
 	Invisible to learners; shows a focus ring for keyboard users.	Invisível para os alunos; mostra um anel de foco a quem usa o teclado.
 	Isometric Left	Isométrico esquerdo
 	Isometric Right	Isométrico direito
+	It does not show while the slide fills the window.	Não aparece enquanto o slide preenche a janela.
 	Italic	Itálico
 	Item	Item
 	Items (correct order)	Itens (ordem correta)
 	Items in this state	Itens neste estado
+	Its buttons open: {items}	Os botões abrem: {items}
+	Its captions stay as they are and may no longer match the new sound.	As legendas continuam como estão e podem não corresponder mais ao novo som.
+	Its trim, removed parts and split points go: the new sound plays whole.	O corte, as partes removidas e os pontos de divisão são descartados: o novo som toca inteiro.
 	JPEG	JPEG
 	JSON (*.json)	JSON (*.json)
 	JavaScript cannot be empty	O JavaScript não pode ficar vazio
@@ -2224,6 +2444,7 @@
 	Keep Source Formatting	Manter a formatação original
 	Keep Text Only	Manter somente o texto
 	Keep as is	Manter como está
+	Keep as notes	Manter como anotações
 	Keep at least one question type selected	Deixe pelo menos um tipo de pergunta selecionado
 	Keep both	Manter os dois
 	Keep each credit line under 200 characters	Deixe cada linha de crédito com menos de 200 caracteres
@@ -2231,7 +2452,10 @@
 	Keep other layers visible	Manter outras camadas visíveis
 	Keep picture's shape	Manter a forma da imagem
 	Keep proportions while resizing	Manter proporções ao redimensionar
+	Keep them open	Mantê-los abertos
 	Keep this master from being removed when unused.	Impeça que este mestre seja removido quando não estiver em uso.
+	Keep this translation for the main text as it is now	Manter esta tradução para o texto principal como está agora
+	Keep with the next	Manter com o próximo
 	Keeps current object positions and sizes.	Mantém as posições e tamanhos atuais dos objetos.
 	Kept as they are, because you edited them:	Mantidos como estão, porque você os editou:
 	Kept for this session only.	Guardada só durante esta sessão.
@@ -2260,13 +2484,18 @@
 	Label	Rótulo
 	Label position	Posição do rótulo
 	Label width	Largura do rótulo
+	Labels	Rótulos
 	Lagoon	Lagoa
 	Language	Idioma
+	Languages	Idiomas
+	Languages…	Idiomas…
 	Laptop	Notebook
 	Large download and slower; rough word times that the helper then sharpens.	Download grande e mais lento; gera tempos aproximados das palavras, que o auxiliar refina depois.
 	Large download; fast for its size, with rough word times the helper sharpens.	Download grande; rápido para o tamanho, com tempos aproximados das palavras que o auxiliar refina.
 	Large glow	Brilho grande
 	Large media library detected. Consider saving as a project folder or switching Preferences to Lite mode.	Biblioteca de mídia grande detectada. Pense em salvar como pasta de projeto ou mudar as Preferências para o modo Leve.
+	Larger of the two (max)	O maior dos dois (máx.)
+	Larger text, high contrast, less motion and the list of keys.	Texto maior, alto contraste, menos movimento e a lista de teclas.
 	Largest download and heaviest memory use; 16 GB of RAM or more is recommended.	Maior download e uso mais pesado de memória; recomenda-se ter 16 GB de RAM ou mais.
 	Last column	Última coluna
 	Last visited	Último visitado
@@ -2274,6 +2503,8 @@
 	Latest answers	Respostas mais recentes
 	Launch from an LTI 1.3 platform through your own CourseCraft LTI server.	Abra por uma plataforma LTI 1.3 através do seu próprio servidor LTI do CourseCraft.
 	Layer	Camada
+	Layer is hidden	A camada está oculta
+	Layer is shown	A camada está visível
 	Layer lengthened to {time} to fit the sound	A camada foi alongada para {time} para caber o som
 	Layer lengthened to {time} to fit the video	A camada foi alongada para {time} para caber o vídeo
 	Layer not found	Camada não encontrada
@@ -2285,6 +2516,7 @@
 	Layer to show cannot be empty	A camada a mostrar não pode ficar vazia
 	Layer {layer} started.	A camada {layer} começou.
 	Layer {name}	Camada {name}
+	Layer {n}	Camada {n}
 	Layer: {name}	Camada: {name}
 	Layers	Camadas
 	Layers show extra content on top of the slide, like popups and feedback.	Camadas mostram conteúdo extra sobre o slide, como pop-ups e feedback.
@@ -2293,6 +2525,7 @@
 	Layout {title}	Layout {title}
 	Layouts	Layouts
 	Layouts in this course	Layouts deste curso
+	Leading zeros (007)	Zeros à esquerda (007)
 	Leads to {target}	Leva a {target}
 	Lean Back	Inclinar para trás
 	Lean Forward	Inclinar para frente
@@ -2313,6 +2546,7 @@
 	Learning record store	Learning record store
 	Least accurate Whisper on test narrations; about 150 ms median word-onset error before sharpening.	Whisper menos preciso nas narrações de teste; cerca de 150 ms de erro mediano no início da palavra antes do refinamento.
 	Leave empty for a local server	Deixe em branco para um servidor local
+	Leave one empty and the player picks it: from Dark or Light, or the theme's Accent 1.	Deixe um vazio e o player escolhe: de Escuro ou Claro, ou o Destaque 1 do tema.
 	Leaves the master's objects off this slide; its background still applies	Tira deste slide os objetos do mestre; o fundo continua valendo
 	Leaves the slide out of the player's slide menu; it still plays in order	Deixa o slide fora do menu do player; ele continua tocando na ordem
 	Ledger	Ledger
@@ -2327,6 +2561,7 @@
 	Left line arrow	Linha com seta para a esquerda
 	Left of label	À esquerda do rótulo
 	Left out of the pack	Deixado de fora do pacote
+	Left out, because the same question came back: {stem}	Deixada de fora porque a mesma pergunta voltou: {stem}
 	Left single angle quote	Aspa angular simples à esquerda
 	Left single quote	Aspa simples à esquerda
 	Left to right	Da esquerda para a direita
@@ -2334,11 +2569,12 @@
 	Left-right arrow callout	Balão com seta esquerda-direita
 	Left-right-up arrow	Seta esquerda-direita-cima
 	Left-up arrow	Seta esquerda-cima
-	Legacy course setting; choose Stay at the end or Start over to replace it.	Configuração antiga do curso; escolha Parar no final ou Começar de novo para substituir.
+	Legend	Legenda
 	Less	Menos
 	Less than	Menor que
 	Less than or equal to	Menor ou igual a
 	Letters	Letras
+	Level {n}	Nível {n}
 	Library	Biblioteca
 	Licence	Licença
 	Licence: {licence}	Licença: {licence}
@@ -2356,13 +2592,18 @@
 	Lightens and back	Clareia e volta
 	Lightning bolt	Raio
 	Likert scale	Escala Likert
+	Limit the time for this question	Limitar o tempo desta pergunta
+	Limit the time to answer	Limitar o tempo para responder
 	Line	Linha
 	Line Spacing	Espaçamento entre linhas
 	Line callout	Balão com linha
+	Line ends	Extremidades da linha
+	Line fill	Preenchimento da linha
 	Linear	Linear
 	Linear Lesson	Aula linear
 	Linear gradient	Gradiente linear
 	Lines	Linhas
+	Lines, to show change over time.	Linhas, para mostrar a variação ao longo do tempo.
 	Link	Link
 	Link Selected	Vincular selecionados
 	Link in “{name}”	Link em “{name}”
@@ -2384,10 +2625,13 @@
 	Load the image file first	Primeiro carregue o arquivo de imagem
 	Loading fonts…	Carregando fontes…
 	Loading preview…	Carregando prévia…
+	Loading the spelling dictionary…	Carregando o dicionário ortográfico…
 	Local HTML, folder, or PDF	HTML local, pasta ou PDF
 	Location	Local
 	Location pin	Pino de localização
 	Lock	Bloquear
+	Lock Next until a condition is true	Bloquear Próximo até uma condição ser verdadeira
+	Lock Previous until a condition is true	Bloquear Anterior até uma condição ser verdadeira
 	Lock aspect ratio	Bloquear proporção
 	Lock group	Bloquear grupo
 	Lock object	Bloquear objeto
@@ -2397,6 +2641,7 @@
 	Locked until timeline ends	Bloqueado até a linha do tempo terminar
 	Logo	Logotipo
 	Longest side	Lado maior
+	Look	Aparência
 	Looking for the Kokoro voice…	Procurando a voz Kokoro…
 	Looking for the voices on this computer…	Procurando as vozes neste computador…
 	Loop	Repetir
@@ -2405,20 +2650,35 @@
 	Lottie animation	Animação Lottie
 	Lottie…	Lottie…
 	Low	Baixa
+	Lower it while a sound or video plays	Abaixar enquanto um som ou vídeo é reproduzido
+	Lowered volume	Volume reduzido
 	MP3	MP3
 	MP4	MP4
 	MP4 video (*.mp4)	Vídeo MP4 (*.mp4)
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	Disco magnético
 	Magnifier	Lupa
+	Make	Criar
+	Make Narration Again…	Recriar narração…
+	Make a menu of your own	Criar um menu próprio
+	Make again…	Recriar…
+	Make all again	Recriar tudo
+	Make all again…	Recriar tudo…
 	Make an edit first	Faça uma edição primeiro
 	Make button from group	Transformar grupo em botão
+	Make everything the same as the component again: the objects deleted from this copy come back, and so do the component's triggers	Deixar tudo igual ao componente novamente: os objetos excluídos desta cópia voltam, assim como os gatilhos do componente
+	Make it again from the objects on the Insert tab.	Recrie com os objetos da guia Inserir.
+	Make narration again	Recriar a narração
 	Make text and bullets appear when the narration says them.	Fazer texto e tópicos aparecerem conforme são falados na narração.
+	Make the bank again with Question Banks on the Slides tab.	Recrie o banco com Bancos de perguntas na guia Slides.
 	Make the clip's captions from its transcript, ready to correct and save.	Criar as legendas do clipe a partir da transcrição, prontas para corrigir e salvar.
 	Make the light and dark parts of the picture more or less different.	Aumentar ou diminuir a diferença entre as partes claras e escuras da imagem.
 	Make the picture lighter or darker; Options… has an exact value.	Deixar a imagem mais clara ou escura; Opções… tem um valor exato.
+	Make the question again with Question on the Slides tab.	Recrie a pergunta com Pergunta na guia Slides.
 	Make the selected buttons a group where choosing one deselects the others.	Transformar os botões selecionados em um grupo em que escolher um desmarca os outros.
 	Make the slide longer if a bar passes its end	Alongar o slide se uma barra passar do fim
+	Make the trigger again in the Triggers panel.	Recrie o gatilho no painel Gatilhos.
+	Make this copy ordinary objects that no longer follow the component	Transformar esta cópia em objetos comuns que não acompanham mais o componente
 	Making audio… part {done} of {total}	Gerando áudio… parte {done} de {total}
 	Manage Fonts…	Gerenciar fontes…
 	Manage Styles…	Gerenciar estilos…
@@ -2492,7 +2752,10 @@
 	Media files…	Arquivos de mídia…
 	Media library	Biblioteca de mídia
 	Media object	Objeto de mídia
+	Media pauses	A mídia pausa
 	Media placeholder	Espaço reservado de mídia
+	Media reaches	A mídia atinge
+	Media starts	A mídia começa
 	Medium	Média
 	Medium 1	Médio 1
 	Medium 2	Médio 2
@@ -2501,6 +2764,7 @@
 	Menu	Menu
 	Menu access	Acesso ao menu
 	Menu navigation is disabled on this slide.	A navegação pelo menu está desativada neste slide.
+	Menu text	Texto do menu
 	Merge	Mesclar
 	Merge Cells	Mesclar células
 	Merge down	Mesclar abaixo
@@ -2520,6 +2784,7 @@
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Milissegundos que o aluno passou no slide atual nesta sessão, somando todas as visitas.
 	Min	Mín.
 	Minus	Menos
+	Minutes and seconds, from milliseconds (01:15)	Minutos e segundos, a partir de milissegundos (01:15)
 	Missing column: {column}	Coluna ausente: {column}
 	Missing fonts, not replaced by others: {fonts}	Fontes ausentes, não substituídas por outras: {fonts}
 	Missing media: {src}	Mídia ausente: {src}
@@ -2558,6 +2823,8 @@
 	Mouse cursor	Cursor do mouse
 	Move Down	Mover para baixo
 	Move Up	Mover para cima
+	Move a menu entry	Mover uma entrada de menu
+	Move a player button	Mover um botão do player
 	Move back to start	Voltar ao início
 	Move backward	Enviar para trás
 	Move before the jump	Mover antes do salto
@@ -2567,9 +2834,14 @@
 	Move forward	Trazer para frente
 	Move glossary entry	Mover termo do glossário
 	Move guide	Mover guia
+	Move in a level	Descer um nível
 	Move layer	Mover camada
+	Move layer down	Mover camada para baixo
+	Move layer up	Mover camada para cima
 	Move left	Mover para a esquerda
+	Move on from there	Continuar a partir dali
 	Move on path	Mover na trajetória
+	Move out a level	Subir um nível
 	Move resource	Mover recurso
 	Move right	Mover para a direita
 	Move slide	Mover slide
@@ -2578,15 +2850,20 @@
 	Move the playhead inside the clip, not at its start	Mova a posição atual para dentro do clipe, não no começo
 	Move the playhead over the selected clip first	Primeiro mova a posição atual sobre o clipe selecionado
 	Move the points of the selected freeform.	Mover os pontos da forma livre selecionada.
-	Move the selected object along a path.	Mover o objeto selecionado por uma trajetória.
+	Move the selected object along a path. The arrow lists shapes and Draw Path.	Mover o objeto selecionado por um caminho. A seta lista as formas e Desenhar caminho.
+	Move the timeline of layer {layer} to {ms}ms	Mover a linha do tempo da camada {layer} para {ms}ms
+	Move the timeline of layer {layer} to {point}	Mover a linha do tempo da camada {layer} para {point}
 	Move to Scene	Mover para cena
 	Move to bank	Mover para banco
+	Move to layer	Mover para a camada
 	Move trigger	Mover gatilho
 	Move trigger down	Mover gatilho para baixo
 	Move trigger up	Mover gatilho para cima
 	Move up	Mover para cima
 	Move {object} along {path}	Mover {object} seguindo {path}
 	Move {object} back to start	Voltar {object} ao início
+	Move {timeline} to {ms}ms	Mover {timeline} para {ms}ms
+	Move {timeline} to {point}	Mover {timeline} para {point}
 	Move, tab, float and close the panels. Off keeps them fixed.	Mova, agrupe em guias, solte e feche os painéis. Desativado, eles ficam fixos.
 	Move/resize object	Mover/redimensionar objeto
 	Moved and resized objects line up with guides and other objects.	Objetos movidos e redimensionados se alinham às guias e a outros objetos.
@@ -2608,6 +2885,9 @@
 	My templates	Meus modelos
 	Name	Nome
 	Name (A–Z)	Nome (A–Z)
+	Name learners see	Nome que os alunos veem
+	Name of category {number}	Nome da categoria {number}
+	Name of series {number}	Nome da série {number}
 	Narrate…	Narrar…
 	Narration	Narração
 	Narration added	Narração adicionada
@@ -2616,6 +2896,7 @@
 	Narration from text	Narração a partir do texto
 	Narration from text…	Narração a partir de texto…
 	Narration needs an API endpoint or ElevenLabs	A narração precisa de um endpoint de API ou da ElevenLabs
+	Narration {n} of {total}	Narração {n} de {total}
 	Narrow	Estreita
 	Native word times near 16-19 ms median error on test narrations, like Nano.	Tempos nativos perto de 16-19 ms de erro mediano nas narrações de teste, como no Nano.
 	Native word times near 35-75 ms median error on test narrations.	Tempos nativos perto de 35-75 ms de erro mediano nas narrações de teste.
@@ -2624,7 +2905,9 @@
 	Navigation is blocked while a lightbox is open.	A navegação fica bloqueada enquanto um lightbox está aberto.
 	Navigation is disabled on this slide.	A navegação está desativada neste slide.
 	Navigation rules tied to variables on “{name}”	Regras de navegação ligadas a variáveis em “{name}”
+	Nearest readable shade	Tom legível mais próximo
 	Neon	Neon
+	Never include	Nunca incluir
 	New	Novo
 	New / Open	Novo / Abrir
 	New Question Bank	Novo banco de perguntas
@@ -2633,16 +2916,22 @@
 	New Style from Selection	Novo estilo a partir da seleção
 	New bank question	Nova pergunta do banco
 	New blank course	Novo curso em branco
+	New button	Novo botão
 	New comments: {n}	Comentários novos: {n}
 	New course with this pack	Novo curso com este pacote
 	New courses	Novos cursos
 	New draw	Novo sorteio
 	New feedback layers start from these. Existing questions change only when you apply a layout.	Novas camadas de feedback partem destes. Perguntas existentes só mudam quando você aplica um layout.
+	New guides on this slide only	Novas guias somente neste slide
+	New heading	Novo título
 	New layer	Nova camada
 	New length unknown until the file is loaded	Nova duração desconhecida até o arquivo carregar
 	New length {time}	Nova duração {time}
+	New link	Novo link
 	New master	Novo mestre
 	New question bank	Novo banco de perguntas
+	New questions start with	Novas perguntas começam com
+	New quiz for a results slide	Novo quiz para um slide de resultados
 	New scene	Nova cena
 	New slide	Novo slide
 	New slide after	Novo slide depois
@@ -2660,8 +2949,10 @@
 	New variable…	Nova variável…
 	New, open, save, import, export and publish	Novo, abrir, salvar, importar, exportar e publicar
 	Next	Próximo
+	Next and a swipe forward work only while the condition is true.	Próximo e o deslize para a frente só funcionam enquanto a condição for verdadeira.
 	Next slide	Próximo slide
 	Next unlocks	Liberar Próximo
+	Next, choose how many questions and which types. Nothing is sent yet.	Depois, escolha quantas perguntas e quais tipos. Nada é enviado ainda.
 	Night	Noite
 	No	Não
 	No 3-D Rotation	Sem rotação 3D
@@ -2686,6 +2977,7 @@
 	No audio loaded.	Nenhum áudio carregado.
 	No audio output device	Nenhum dispositivo de saída de áudio
 	No automated accessibility findings.	Nenhuma ocorrência automática de acessibilidade.
+	No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels.	Nenhuma fonte disponível consegue desenhar todos os rótulos do player no idioma do curso ({language}), por isso eles são publicados em inglês. Adicione ao curso uma fonte para esse idioma ou digite os rótulos em Player › Rótulos de texto.
 	No built-in variable matches the search.	Nenhuma variável do sistema corresponde à pesquisa.
 	No bullets to align	Não há marcadores para alinhar
 	No bundled font can draw U+{code} ({ch}); it shows as an empty box unless the font is embedded	Nenhuma fonte incluída desenha U+{code} ({ch}); aparece como um quadrado vazio a menos que a fonte seja incorporada
@@ -2700,6 +2992,7 @@
 	No comments match these filters.	Nenhum comentário corresponde a esses filtros.
 	No comments to export	Não há comentários para exportar
 	No comments yet. Import feedback from reviewers, or publish for review.	Ainda não há comentários. Importe o feedback dos revisores ou publique para revisão.
+	No components yet.	Ainda não há componentes.
 	No condition set.	Nenhuma condição definida.
 	No control on this slide submits the question: add a Submit button	Nenhum controle neste slide envia a pergunta: adicione um botão Enviar
 	No crop set	Nenhum corte definido
@@ -2746,18 +3039,21 @@
 	No palette colours yet	Ainda não há cores na paleta
 	No passing score is set in Course Info, Quiz.	Nenhuma nota de aprovação definida em Informações do curso, Quiz.
 	No picture is selected	Nenhuma imagem selecionada
+	No player bar	Sem barra do player
 	No problems	Sem problemas
 	No recent courses yet	Ainda não há cursos recentes
 	No recent courses yet.	Ainda não há cursos recentes.
 	No recent files	Nenhum arquivo recente
 	No recolour	Sem recolorir
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Sem partes removidas. Use Dividir na posição atual na linha do tempo e depois Remover para cortar este clipe.
+	No row matches the filter.	Nenhuma linha corresponde ao filtro.
 	No saved templates yet.	Ainda não há modelos salvos.
 	No scenes yet.	Ainda não há cenas.
 	No selection groups on this layer yet	Ainda não há grupos de seleção nesta camada
 	No shapes match	Nenhuma forma encontrada
 	No slide selected	Nenhum slide selecionado
 	No slides yet	Nenhum slide ainda
+	No spelling dictionary was found for {lang}, so nothing is marked.	Nenhum dicionário ortográfico encontrado para {lang}, então nada é marcado.
 	No style	Sem estilo
 	No styles yet	Ainda não há estilos
 	No suggestions	Nenhuma sugestão
@@ -2790,6 +3086,7 @@
 	Normal arrow	Seta normal
 	Not	Negação
 	Not a mistake?	Não é um erro?
+	Not a number	Não é um número
 	Not allowed	Não permitido
 	Not available here	Indisponível neste sistema
 	Not available in Feedback Layouts	Não disponível em layouts de feedback
@@ -2810,6 +3107,7 @@
 	Not now	Agora não
 	Not planned: {reason}	Não planejado: {reason}
 	Not playing	Nada tocando
+	Not restored, because you went on working. You will be asked again once this course is saved.	Não restaurado porque você continuou trabalhando. A pergunta será feita de novo quando este curso for salvo.
 	Not scored yet	Ainda sem pontuação
 	Not set	Não definido
 	Not shown: an object on the slide draws this answer	Não aparece: um objeto do slide desenha esta resposta
@@ -2817,6 +3115,7 @@
 	Not supported: {detail}	Sem suporte: {detail}
 	Notched right arrow	Seta entalhada para a direita
 	Notes	Anotações
+	Notes added to View › Comments: {n}	Notas adicionadas a Exibir › Comentários: {n}
 	Nothing copied yet	Nada copiado ainda
 	Nothing has been moved	Nada foi movido
 	Nothing marks this course complete, so an LMS will never show it as finished.	Nada marca este curso como concluído, então um LMS nunca o mostrará como finalizado.
@@ -2832,7 +3131,10 @@
 	Now	Agora
 	Nudge / move clip parts (Shift: larger)	Mover de leve / mover partes do clipe (Shift: mais)
 	Number	Número
+	Number format	Formato de número
 	Number of questions	Número de perguntas
+	Number options	Opções de número
+	Number the entries	Numerar as entradas
 	Number value	Valor numérico
 	Numbered	Numerada
 	Numbered comment pins on the slide and marks on the timeline ruler. On by default when the course has open comments.	Pinos de comentário numerados no slide e marcas na régua da linha do tempo. Ativo por padrão quando há comentários abertos.
@@ -2852,7 +3154,9 @@
 	Object properties	Propriedades do objeto
 	Object state	Estado do objeto
 	Object that asks the question:	Objeto que faz a pergunta:
+	Object visited	Objeto visitado
 	Objectives, tabbed steps and summary	Objetivos, passos em abas e resumo
+	Objects	Objetos
 	Objects intersect	Os objetos se cruzam
 	Objects stop intersecting	Os objetos deixam de se cruzar
 	Objects you add appear here on the timeline.	Os objetos que você adicionar aparecem aqui na linha do tempo.
@@ -2862,6 +3166,9 @@
 	Off, learners move only with your own buttons and triggers.	Quando desativados, os alunos navegam apenas pelos botões e gatilhos que você criar.
 	Off, the map shows the jumps of the selected slide and of the slide under the pointer	Quando desativado, o mapa mostra os saltos do slide selecionado e do slide sob o ponteiro
 	Off-page connector	Conector fora de página
+	Off: a guide you add here or drag out of a ruler shows on every slide.	Desativado: uma guia que você adiciona aqui ou arrasta de uma régua aparece em todos os slides.
+	Off: the learner does not see this question when reviewing the quiz.	Desativado: o aluno não vê esta pergunta ao revisar o quiz.
+	Off: the slide has no number and is left out of totals and progress.	Desativado: o slide não tem número e fica fora dos totais e do progresso.
 	Offline transcription models	Modelos de transcrição offline
 	Offset X	Deslocamento X
 	Offset Y	Deslocamento Y
@@ -2871,26 +3178,38 @@
 	Ollama (on this computer)	Ollama (neste computador)
 	On	Ativado
 	On Click	Ao clicar
+	On a phone	No celular
+	On a phone held upright, each slide is one column that scrolls, with text large enough to read.	Em um celular na vertical, cada slide é uma coluna com rolagem, com texto grande o bastante para ler.
+	On a phone this object and the one after it stay together.	No celular, este objeto e o seguinte ficam juntos.
 	On deleted slides: {n}	Em slides excluídos: {n}
 	On hover	Ao passar o mouse
 	On layer {name}	Na camada {name}
 	On slide	No slide
+	On the player bar	Na barra do player
 	On the slide	No slide
 	On this computer	Neste computador
 	On this slide	Neste slide
 	On timeline	Na linha do tempo
 	On touch screens, swipe left for Next and right for Previous.	Em telas sensíveis ao toque, deslize para a esquerda para Próximo e para a direita para Anterior.
 	Once completed, the course stays completed; a failed quiz still records its score.	Depois de concluído, o curso continua concluído; um quiz reprovado ainda registra a pontuação.
+	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	Depois de aberto, o curso continua funcionando sem conexão. Ele não pode ser aberto pelo LMS sem conexão.
 	One clean slide ready to author	Um slide limpo pronto para criar
 	One colour	Uma cor
+	One column	Uma coluna
 	One full turn	Uma volta completa
 	One half	Um meio
 	One per target	Um por destino
 	One quarter	Um quarto
+	One way takes {seconds} s	Um sentido leva {seconds} s
+	Only a relative path can move on: turn Relative on	Só um caminho relativo pode prosseguir: ative Relativo
 	Only available for Tablet or Phone	Só disponível para Tablet ou Celular
+	Only if a condition is true	Somente se uma condição for verdadeira
 	Only multiple choice and true/false questions have feedback by choice	Só perguntas de múltipla escolha e de verdadeiro/falso têm feedback por opção
-	Only text and button objects without their own click trigger can be answers.	Só objetos de texto e botões sem gatilho de clique próprio podem ser respostas.
+	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	Somente formas, botões, imagens, tabelas e desenhos fechados têm sombra interna
+	Only texts and buttons can hold one. The learner picks the objects themselves	Somente textos e botões podem conter um. O aluno escolhe os próprios objetos
 	Only the beginning is shown. Editing this feedback replaces the original with up to 4096 bytes.	Só o começo aparece. Editar este feedback substitui o original por até 4096 bytes.
+	Only the first {n} objects with a blend mode or a backdrop blur on a slide draw it. This one draws plain.	Somente os primeiros {n} objetos de um slide com modo de mesclagem ou desfoque do fundo os aplicam. Este é desenhado sem efeitos.
+	Only with a problem	Somente com problema
 	Opacity	Opacidade
 	Open	Aberto
 	Open AI provider and model settings.	Abra as configurações de provedor e modelo de IA.
@@ -2906,6 +3225,8 @@
 	Open States tab ({n})	Abrir guia Estados ({n})
 	Open URL	Abrir URL
 	Open URL {url}	Abrir URL {url}
+	Open URL {url} in a window of {width} by {height} pixels	Abrir o URL {url} em uma janela de {width} por {height} pixels
+	Open URL {url} in the same window	Abrir o URL {url} na mesma janela
 	Open a project folder, such as one kept in git	Abrir uma pasta de projeto, como uma guardada no git
 	Open a slide first	Abra um slide primeiro
 	Open a slide to draft a question.	Abra um slide para criar uma pergunta.
@@ -2915,9 +3236,13 @@
 	Open and manage question banks for randomised quizzes.	Abra e gerencie bancos de perguntas para quizzes aleatórios.
 	Open arrow	Seta aberta
 	Open as copy	Abrir como cópia
+	Open file	Abrir arquivo
+	Open file {file}	Abrir o arquivo {file}
 	Open folder…	Abrir pasta…
+	Open in a new tab	Abrir em uma nova guia
 	Open in browser	Abrir no navegador
 	Open in browser (preview, no LMS)	Abrir no navegador (prévia, sem LMS)
+	Open in full screen	Abrir em tela cheia
 	Open in window	Abrir em janela
 	Open latest version	Abrir a versão mais recente
 	Open on GitHub	Abrir no GitHub
@@ -2928,6 +3253,7 @@
 	Open the CourseCraft repository on GitHub.	Abra o repositório do CourseCraft no GitHub.
 	Open the CourseCraft user guide.	Abra o guia do usuário do CourseCraft.
 	Open the question's choices, feedback and scoring.	Abrir as opções, o feedback e a pontuação da pergunta.
+	Open the side panels used last time	Abrir os painéis laterais usados da última vez
 	Open the slide's notes in the Notes panel	Abra as anotações do slide no painel Anotações
 	Open the start screen and recent projects.	Abra a tela inicial e os projetos recentes.
 	Open the translation guide on GitHub	Abrir o guia de tradução no GitHub
@@ -2942,6 +3268,8 @@
 	Opened {name}	{name} aberto
 	Opening and saving files is desktop-only in this version	Nesta versão, abrir e salvar arquivos só funciona no computador
 	Opening slide	Slide de abertura
+	Opens in	Abre em
+	Opens the next slide by itself. An open question or dialog is waited for.	Abre o próximo slide sozinho. Se houver uma pergunta ou caixa de diálogo aberta, espera.
 	Open…	Abrir…
 	Operator	Operador
 	Opt	Opt
@@ -2972,8 +3300,11 @@
 	Original video file is missing.	O arquivo de vídeo original não foi encontrado.
 	Other	Outro
 	Other colour	Outra cor
+	Other layers	Outras camadas
+	Other player colours	Outras cores do player
 	Our own master	Nosso próprio mestre
 	Out	Para fora
+	Out of date: the notes of the slide changed.	Desatualizada: as anotações do slide mudaram.
 	Outer	Externo
 	Outer width	Largura externa
 	Outline	Contorno
@@ -2988,9 +3319,19 @@
 	Oval border	Borda oval
 	Oval callout	Balão oval
 	Oval with soft edge	Oval com borda suave
+	Over a video that plays or has played, this object draws plain.	Sobre um vídeo em reprodução ou já reproduzido, este objeto é desenhado sem efeitos.
+	Over a web object this object draws plain.	Sobre um objeto da Web, este objeto é desenhado sem efeitos.
+	Overlay	Sobrepor
 	Overridden in “{state}”	Substituído em “{state}”
 	Overshoot	Avançar e voltar
 	Overwrite	Sobrescrever
+	Own colours	Cores próprias
+	Own fill	Preenchimento próprio
+	Own look or place	Aparência ou posição próprias
+	Own picture	Imagem própria
+	Own text	Texto próprio
+	Own triggers	Gatilhos próprios
+	Own visibility	Visibilidade própria
 	PDF	PDF
 	PDF (*.pdf)	PDF (*.pdf)
 	PDF for review…	PDF para revisão…
@@ -3015,20 +3356,27 @@
 	Part restored	Parte restaurada
 	Part {done} of {total}	Parte {done} de {total}
 	Part {index} of {total}, {start} to {end}	Parte {index} de {total}, {start} a {end}
+	Part {part}: {note}	Parte {part}: {note}
 	Partial credit	Pontuação parcial
 	Partially downloaded	Baixado em parte
 	Pass	Aprovado
+	Pass by points	Aprovação por pontos
+	Pass mark	Nota de corte
 	Passed	Aprovado
 	Passed / Failed	Aprovado / Reprovado
 	Passed / Incomplete	Aprovado / Incompleto
 	Passing score	Nota de aprovação
 	Passing score is {percent}% in Course Info, Quiz.	A nota de aprovação é {percent}% em Informações do curso, Quiz.
+	Passing score is {points} points in Course Info, Quiz.	A nota de aprovação é de {points} pontos em Informações do curso, Quiz.
 	Paste	Colar
 	Paste Special	Colar especial
 	Paste Special…	Colar especial…
 	Paste a document first	Cole um documento primeiro
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Cole uma estrutura: `#` inicia uma cena, `##` um slide, `-` uma linha de conteúdo, `>` notas do apresentador, `?` uma pergunta e `[x]` / `[ ]` suas opções.
 	Paste as	Colar como
+	Paste cells	Colar células
+	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	Cole em qualquer campo células de uma planilha. No canto vazio, elas substituem todos os dados.
+	Paste chart data	Colar dados do gráfico
 	Paste clipboard items using the destination theme formatting.	Cole os itens usando a formatação do tema de destino.
 	Paste clipboard items while keeping their original formatting.	Cole os itens mantendo a formatação original.
 	Paste copied slides into the selected scene.	Cole os slides copiados na cena selecionada.
@@ -3047,6 +3395,7 @@
 	Pasted 1 trigger onto {objects} objects	1 gatilho colado em {objects} objetos
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	1 gatilho colado em {objects} objetos; {skipped} ignorados por não se aplicarem aqui
 	Pasted as a text box	Colado como caixa de texto
+	Pasted cells that are not numbers, now empty: {count}	Células coladas que não são números e agora estão vazias: {count}
 	Pasted layer	Camada colada
 	Pasted {n} layers	{n} camadas coladas
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} gatilho colado; {skipped} ignorados por não se aplicarem aqui
@@ -3089,6 +3438,7 @@
 	Phone	Celular
 	Phone (Landscape)	Celular (paisagem)
 	Phone (Portrait)	Celular (retrato)
+	Phone layout	Layout para celular
 	Photo stack	Pilha de fotos
 	Photos	Fotos
 	Pick a background from the theme colours.	Escolher um plano de fundo das cores do tema.
@@ -3124,6 +3474,7 @@
 	Picture Styles	Estilos de imagem
 	Picture Tools	Ferramentas de imagem
 	Picture and text	Imagem e texto
+	Picture around the slide	Imagem ao redor do slide
 	Picture edge	Imagem na borda
 	Picture fit	Ajuste da imagem
 	Picture from File…	Imagem de um arquivo…
@@ -3135,6 +3486,7 @@
 	Pictures	Imagens
 	Pictures or media on “{name}” whose file is missing	Imagens ou mídias em “{name}” cujo arquivo está ausente
 	Pictures with transparency never become JPEG	Imagens com transparência nunca viram JPEG
+	Pictures, sound and video	Imagens, som e vídeo
 	Picture…	Imagem…
 	Pie	Pizza
 	Pin	Pino
@@ -3142,6 +3494,7 @@
 	Pixels	Pixels
 	Place a question answer	Posicionar uma resposta da pergunta
 	Place a question prompt	Posicionar o enunciado da pergunta
+	Place on phones	Posição em celulares
 	Place the button icon to the left or right of its label.	Coloque o ícone do botão à esquerda ou à direita do rótulo.
 	Place the selected icon inside a circular badge.	Coloque o ícone selecionado em um selo circular.
 	Place the selected icon inside a rounded square badge.	Coloque o ícone selecionado em um selo quadrado arredondado.
@@ -3149,6 +3502,7 @@
 	Placeholder	Texto de exemplo
 	Places	Lugares
 	Places using this file	Lugares que usam este arquivo
+	Plain	Sem formatação
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	Arquivos JSON simples não guardam mídia importada; salve como projeto .ccraft.
 	Plain header	Cabeçalho simples
 	Plan narration sync	Planejar sincronia da narração
@@ -3172,8 +3526,11 @@
 	Play/pause media {media}	Reproduzir/pausar mídia {media}
 	Playback speed	Velocidade de reprodução
 	Player	Player
+	Player accent	Cor de destaque do player
 	Player bar	Barra do player
 	Player bundle is not available in this build	O pacote do player não está disponível nesta versão
+	Player button is pressed	Um botão do player é pressionado
+	Player colours	Cores do player
 	Player controls	Controles do player
 	Player font	Fonte do player
 	Player on this slide	Player neste slide
@@ -3183,7 +3540,6 @@
 	Player settings	Configurações do player
 	Player settings…	Configurações do player…
 	Player text labels	Rótulos de texto do player
-	Playing in the editor is desktop-only	A reprodução no editor é apenas para desktop
 	Plays under every slide.	Toca em todos os slides.
 	Plum	Ameixa
 	Plus	Mais
@@ -3191,6 +3547,7 @@
 	Pointer	Ponteiro
 	Points	Pontos
 	Points for this answer	Pontos desta resposta
+	Points off when wrong	Pontos perdidos se errar
 	Points per answer	Pontos por resposta
 	Pop in	Surgir saltando
 	Pop out	Sumir saltando
@@ -3218,6 +3575,7 @@
 	Preview course	Pré-visualizar curso
 	Preview from here	Pré-visualizar daqui
 	Preview selected slides	Pré-visualizar slides selecionados
+	Preview settings	Configurações de pré-visualização
 	Preview slide	Pré-visualizar slide
 	Preview slide / from here / course	Pré-visualizar slide / daqui / curso
 	Preview the course, a scene or the selected slides.	Pré-visualizar o curso, uma cena ou os slides selecionados.
@@ -3231,7 +3589,9 @@
 	Preview whole course	Pré-visualizar o curso inteiro
 	Previous	Anterior
 	Previous and Next buttons	Botões Anterior e Próximo
+	Previous and a swipe back work only while the condition is true.	Anterior e o deslize para trás só funcionam enquanto a condição for verdadeira.
 	Previous slide	Slide anterior
+	Print results	Imprimir resultados
 	Print slide	Imprimir slide
 	Problem	Problema
 	Problems	Problemas
@@ -3260,7 +3620,7 @@
 	Pulse	Pulsar
 	Punched tape	Fita perfurada
 	Push	Empurrar
-	Put a translated XLIFF file back.	Trazer de volta um arquivo XLIFF traduzido.
+	Put a translated XLIFF or CSV file back.	Trazer de volta um arquivo XLIFF ou CSV traduzido.
 	Put every panel back where it starts.	Voltar todos os painéis para o lugar inicial.
 	Put the question text and the answers back in their places	Devolve o texto da pergunta e as respostas aos seus lugares
 	Put the selected layout back to the built-in design.	Voltar o layout selecionado ao design original.
@@ -3286,8 +3646,10 @@
 	Question:	Pergunta:
 	Questions	Perguntas
 	Questions (*.csv)	Perguntas (*.csv)
+	Questions and banks	Perguntas e bancos
 	Questions from CSV…	Perguntas de um CSV…
 	Questions from spreadsheet (CSV)…	Perguntas de planilha (CSV)…
+	Questions of the bank with the same group name are drawn together or not at all	Perguntas do banco com o mesmo nome de grupo são sorteadas juntas ou não são sorteadas
 	Quick Access Toolbar is already set to defaults	A Barra de Ferramentas de Acesso Rápido já está no padrão
 	Quick Access Toolbar is full	A Barra de Ferramentas de Acesso Rápido está cheia
 	Quick Knowledge Check	Teste rápido de conhecimento
@@ -3296,9 +3658,11 @@
 	Quit	Sair
 	Quit is desktop-only — close the browser tab to quit	Sair só funciona no computador — feche a aba do navegador para sair
 	Quiz	Quiz
+	Quiz of a results slide	Quiz de um slide de resultados
 	Quiz result	Resultado do quiz
 	Quiz settings	Configurações do quiz
 	Quiz settings…	Configurações do quiz…
+	Quizzes with their own results slide	Quizzes com slide de resultados próprio
 	Quote	Citação
 	Quotes and numbers	Citações e números
 	R	D
@@ -3307,6 +3671,8 @@
 	Radio buttons	Botões de opção
 	Random bars	Barras aleatórias
 	Random range must be two finite numbers	O intervalo aleatório precisa ser de dois números finitos
+	Random start value	Valor inicial aleatório
+	Random {min} to {max}	Aleatório de {min} a {max}
 	Range, {start} to {end}	Trecho, {start} a {end}
 	Ratio	Proporção
 	Raw calls	Chamadas brutas
@@ -3360,9 +3726,13 @@
 	Rejected rows: {n}	Linhas rejeitadas: {n}
 	Relative	Relativo
 	Relative, orient, reverse and play back for the object's motion path.	Relativo, orientar, inverter e voltar ao início da trajetória do objeto.
+	Remainder (modulo)	Resto (módulo)
 	Remove	Remover
 	Remove All Cue Points	Remover todas as marcas de tempo
 	Remove Icon	Remover ícone
+	Remove Shadow	Remover sombra
+	Remove a menu entry	Remover uma entrada de menu
+	Remove a player button	Remover um botão do player
 	Remove accepted answer	Remover resposta aceita
 	Remove all	Remover tudo
 	Remove all cue points?	Remover todas as marcas de tempo?
@@ -3371,6 +3741,7 @@
 	Remove answer	Remover resposta
 	Remove bank slide	Remover slide do banco
 	Remove button behaviour	Remover comportamento de botão
+	Remove category	Remover categoria
 	Remove character formatting from the selected text while keeping links.	Remova a formatação de caracteres do texto selecionado, mantendo os links.
 	Remove choice	Remover opção
 	Remove closed captions from this clip.	Remover as legendas ocultas deste clipe.
@@ -3387,6 +3758,8 @@
 	Remove hotspot region	Remover região clicável
 	Remove icon	Remover ícone
 	Remove item	Remover item
+	Remove language	Remover idioma
+	Remove layer	Remover camada
 	Remove link	Remover link
 	Remove match pair	Remover par de associação
 	Remove motion path	Remover trajetória de movimento
@@ -3397,6 +3770,7 @@
 	Remove question	Remover pergunta
 	Remove region	Remover região
 	Remove resource	Remover recurso
+	Remove series	Remover série
 	Remove split point	Remover ponto de divisão
 	Remove style	Remover estilo
 	Remove tab stop	Remover parada de tabulação
@@ -3406,14 +3780,19 @@
 	Remove the exit animation	Remover a animação de saída
 	Remove the icon from the selected button.	Remova o ícone do botão selecionado.
 	Remove the selected part of the clip	Remover a parte selecionada do clipe
+	Remove the sign (absolute)	Remover o sinal (valor absoluto)
+	Remove the sign of {variable}	Remover o sinal de {variable}
 	Remove the slides' own setting so this course setting applies everywhere	Remover a configuração própria dos slides para esta do curso valer em todos
 	Remove this colour	Remover esta cor
 	Remove this emphasis	Remover esta ênfase
 	Remove this guide	Remover esta guia
+	Remove this language and its translations?	Remover este idioma e as traduções dele?
+	Remove unused translations	Remover traduções sem uso
 	Remove voice files	Remover arquivos de voz
 	Remove word	Remover palavra
 	Remove word bank blank	Remover lacuna do banco de palavras
 	Remove word bank word	Remover palavra do banco de palavras
+	Remove your menu	Remover seu menu
 	Remove {family} ({style})	Remover {family} ({style})
 	Removed part	Parte removida
 	Removed part end, {time}	Fim da parte removida, {time}
@@ -3421,8 +3800,11 @@
 	Removed part, {time}	Parte removida, {time}
 	Removed parts	Partes removidas
 	Removed parts, trim and split points that no longer fit the new file were cleared or shortened.	Partes removidas, aparos e pontos de divisão que não cabem mais no novo arquivo foram limpos ou encurtados.
+	Removes your menu and its entries	Remove seu menu e as entradas dele
+	Remove…	Remover…
 	Rename	Renomear
 	Rename built-in state?	Renomear estado do sistema?
+	Rename component	Renomear componente
 	Rename cue	Renomear marca
 	Rename everywhere it is used	Renomear em todos os lugares onde é usada
 	Rename slide or state	Renomear slide ou estado
@@ -3430,6 +3812,7 @@
 	Rename the selected master or layout.	Renomeie o mestre ou layout selecionado.
 	Rename timeline cue	Renomear marca da linha do tempo
 	Rename variable	Renomear variável
+	Rename, reorder, group and hide entries, and add headings and links, without changing the scenes.	Renomeie, reordene, agrupe e oculte entradas, e adicione títulos e links, sem alterar as cenas.
 	Renames this slide when you edit its question text.	Renomeia este slide quando você edita o texto da pergunta.
 	Renames this slide when you edit its title box.	Renomeia este slide quando você edita a caixa do título.
 	Rename…	Renomear…
@@ -3453,6 +3836,7 @@
 	Replace it	Substituir
 	Replace layers	Substituir camadas
 	Replace my copy	Substituir minha cópia
+	Replace narration	Substituir narração
 	Replace picture	Substituir imagem
 	Replace picture cancelled	Substituição da imagem cancelada
 	Replace the same feedback layer of every question with this layout.	Substituir a mesma camada de feedback de todas as perguntas por este layout.
@@ -3460,6 +3844,7 @@
 	Replace with Picture…	Substituir por imagem…
 	Replace with picture	Substituir por imagem
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	Substituir {layers} por este layout? O conteúdo atual será substituído. Você pode desfazer isso.
+	Replace {name}?	Substituir {name}?
 	Replaced with picture; custom state text or fill formatting could not be kept.	Substituído por imagem; a formatação de texto ou preenchimento dos estados personalizados não pôde ser mantida.
 	Replaced with picture; text and custom state formatting could not be kept.	Substituído por imagem; o texto e a formatação personalizada dos estados não puderam ser mantidos.
 	Replaced with picture; the object's text could not be kept.	Substituído por imagem; o texto do objeto não pôde ser mantido.
@@ -3484,6 +3869,7 @@
 	Report a bug or problem with CourseCraft.	Informe um erro ou problema no CourseCraft.
 	Report a problem	Relatar um problema
 	Report a problem…	Informar um problema…
+	Report completion to the LMS when all selected options are met.	Informar a conclusão ao LMS quando todas as opções selecionadas forem atendidas.
 	Report completion to the LMS when any selected option is met.	Informar a conclusão ao LMS quando qualquer opção marcada for atendida.
 	Report status as	Informar status como
 	Reporting to an LMS	Envio de dados para LMS
@@ -3504,6 +3890,7 @@
 	Reset crop	Redefinir corte
 	Reset feedback layout	Redefinir layout de feedback
 	Reset layout	Redefinir layout
+	Reset object states	Redefinir estados dos objetos
 	Reset overrides	Redefinir substituições
 	Reset question layout	Redefinir layout da pergunta
 	Reset shape	Redefinir forma
@@ -3513,6 +3900,7 @@
 	Reset the default shape.	Redefinir a forma padrão.
 	Reset the slide canvas zoom to 100%.	Volte o zoom da tela do slide para 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	Redefinir as cores do tema, fontes e barra do player para os padrões?
+	Reset the whole copy	Redefinir a cópia inteira
 	Reset theme	Redefinir tema
 	Reset this layout first	Primeiro redefina este layout
 	Reset timer	Zerar cronômetro
@@ -3553,6 +3941,7 @@
 	Resume timeline	Retomar linha do tempo
 	Resume timeline of layer {layer}	Retomar a linha do tempo da camada {layer}
 	Resume where it left off	Continuar de onde parou
+	Resume where they left off	Retomar de onde parou
 	Resume {timeline}	Retomar a {timeline}
 	Resumed on slide {restored_slide} with matching variables and answers.	Retomado no slide {restored_slide} com as mesmas variáveis e respostas.
 	Resumed on the same slide with answers and variables restored.	Retomado no mesmo slide, com respostas e variáveis restauradas.
@@ -3566,6 +3955,7 @@
 	Reveal Effects	Efeitos de revelação
 	Reveal grid	Grade para revelar
 	Reverse	Inverter
+	Review	Revisão
 	Review before inserting	Revisar antes de inserir
 	Review bullet points (one per line)	Revise os tópicos (um por linha)
 	Review comments from one or more CSV files.	Comentários de revisão de um ou mais arquivos CSV.
@@ -3606,7 +3996,10 @@
 	Round diagonal	Cantos arredondados na diagonal
 	Round same side	Cantos arredondados no mesmo lado
 	Round single corner	Um canto arredondado
+	Round to decimals	Arredondar para casas decimais
 	Round {round}	Rodada {round}
+	Round {variable} to a whole number	Arredondar {variable} para um número inteiro
+	Round {variable} to {value} decimals	Arredondar {variable} para {value} casas decimais
 	Rounded	Arredondado
 	Rounded Rectangle	Retângulo arredondado
 	Rounded Square	Quadrado arredondado
@@ -3639,6 +4032,8 @@
 	SVG files on “{name}” with scripts or outside links	Arquivos SVG em “{name}” com scripts ou links externos
 	Same as normal	Igual ao normal
 	Same as text	Igual ao texto
+	Same as the component	Igual ao componente
+	Same as the main language	Igual ao idioma principal
 	Same size	Mesmo tamanho
 	Sample author	Autor de exemplo
 	Sample closed caption text	Exemplo de texto de legenda oculta
@@ -3662,12 +4057,17 @@
 	Save as…	Salvar como…
 	Save captions as a WebVTT or SRT file.	Salvar as legendas como arquivo WebVTT ou SRT.
 	Save changes to {name}?	Salvar alterações em {name}?
+	Save component	Salvar componente
 	Save embedded fonts to project	Salvar fontes incorporadas no projeto
 	Save failed: the save stopped unexpectedly.	Falha ao salvar: o salvamento parou de repente.
+	Save it as a picture in the source file, then insert the picture.	Salve como imagem no arquivo de origem e depois insira a imagem.
 	Save report…	Salvar relatório…
 	Save the audio file to your computer.	Salvar o arquivo de áudio no seu computador.
 	Save the course first to start its history.	Salve o curso primeiro para começar o histórico.
+	Save the picture as PNG or JPEG, then insert it.	Salve a imagem como PNG ou JPEG e depois insira-a.
 	Save the picture file to your computer.	Salvar o arquivo de imagem no seu computador.
+	Save the selected objects to use again, and place copies that follow the original.	Salve os objetos selecionados para reutilizar e coloque cópias que acompanham o original.
+	Save the selection as a component	Salvar a seleção como componente
 	Save the video file to your computer.	Salvar o arquivo de vídeo no seu computador.
 	Save theme as pack	Salvar tema como pacote
 	Save theme as pack…	Salvar tema como pacote…
@@ -3685,6 +4085,7 @@
 	Saved template from your shared library.	Modelo salvo da sua biblioteca compartilhada.
 	Saved {path}	{path} salvo
 	Saved “{title}” to My library.	“{title}” salvo em Minha biblioteca.
+	Saves the progress, then the page replaces the course. In an LMS it opens in the frame of the course; some sites refuse that.	Salva o progresso e a página substitui o curso. Em um LMS, abre no quadro do curso; alguns sites recusam isso.
 	Saving and versions	Salvamento e versões
 	Saving files is desktop-only in this version	Nesta versão, salvar arquivos só funciona no computador
 	Saving video…	Salvando vídeo…
@@ -3708,12 +4109,15 @@
 	Score	Pontuação
 	Scoring	Pontuação
 	Scoring and attempts	Pontuação e tentativas
+	Screen	Tela
+	Screen readers do not read hover and pressed looks.	Leitores de tela não leem as aparências de passar o mouse e de pressionado.
 	Screen-reader label	Rótulo para leitor de tela
 	Screenshot	Captura de tela
 	Scribble	Rabisco
 	Script alignment	Alinhamento de roteiro
 	Scroll tabs left	Rolar as guias para a esquerda
 	Scroll tabs right	Rolar as guias para a direita
+	Scroll text on overflow	Rolar o texto excedente
 	Scrollbar	Barra de rolagem
 	Scrolling Panel	Painel com rolagem
 	Scrolling panel	Painel com rolagem
@@ -3722,6 +4126,7 @@
 	Search commands, slides, objects…	Pesquisar comandos, slides, objetos…
 	Search comments	Pesquisar comentários
 	Search effects	Pesquisar efeitos
+	Search field	Campo de pesquisa
 	Search fonts	Pesquisar fontes
 	Search icons	Pesquisar ícones
 	Search icons by name	Pesquisar ícones por nome
@@ -3746,8 +4151,10 @@
 	Select a button to give it a border	Selecione um botão para adicionar uma borda
 	Select a cell in a table with at least two columns	Selecione uma célula em uma tabela com pelo menos duas colunas
 	Select a cell in a table with at least two rows	Selecione uma célula em uma tabela com pelo menos duas linhas
+	Select a chart to change its data and look	Selecione um gráfico para alterar os dados e a aparência
 	Select a clip first	Selecione um clipe primeiro
 	Select a clip on this timeline first	Primeiro selecione um clipe nesta linha do tempo
+	Select a copy of a component to see what it follows	Selecione uma cópia de um componente para ver o que ela acompanha
 	Select a draw slide to change its bank and count	Selecione um slide de sorteio para mudar o banco e a quantidade
 	Select a file to replace	Selecione um arquivo para substituir
 	Select a file to save	Selecione um arquivo para salvar
@@ -3829,10 +4236,12 @@
 	Select at least one slide or question to insert	Selecione pelo menos um slide ou pergunta para inserir
 	Select at least three objects	Selecione pelo menos três objetos
 	Select at least two objects	Selecione pelo menos dois objetos
+	Select every trigger in the list	Selecionar todos os gatilhos da lista
 	Select media {name}	Selecionar mídia {name}
 	Select one audio clip that has its file	Selecione um só clipe de áudio que tenha arquivo
 	Select one button	Selecione um só botão
 	Select one button with an icon	Selecione um só botão com ícone
+	Select one chart	Selecione um único gráfico
 	Select one clip	Selecione um só clipe
 	Select one freeform shape	Selecione uma só forma livre
 	Select one icon	Selecione um só ícone
@@ -3857,7 +4266,10 @@
 	Select path	Selecionar trajetória
 	Select something first	Selecione algo primeiro
 	Select text or a text object first	Primeiro selecione um texto ou objeto de texto
+	Select the objects on the slide first	Selecione os objetos no slide primeiro
 	Select the objects to light up first	Primeiro selecione os objetos a destacar
+	Select this trigger	Selecionar este gatilho
+	Select triggers first	Selecione gatilhos primeiro
 	Select two or more cells first	Primeiro selecione duas ou mais células
 	Select two or more slides to preview them	Selecione dois ou mais slides para pré-visualizar
 	Selected	Selecionado
@@ -3875,9 +4287,11 @@
 	Sends results to a Learning Record Store.	Envia os resultados para um Learning Record Store.
 	Sentence	Frase
 	Sentence case	Primeira letra da frase
+	Separate file (.srt)	Arquivo separado (.srt)
 	Sepia	Sépia
 	Sequence	Sequência
 	Sequential access	Acesso sequencial
+	Series {number}	Série {number}
 	Set Lottie playback	Definir reprodução do Lottie
 	Set Markers to at least {n}, or the learner can never mark every correct area.	Defina Marcadores com pelo menos {n}, ou o aluno nunca vai conseguir marcar todas as áreas corretas.
 	Set an answer picture	Definir uma imagem de resposta
@@ -3887,9 +4301,13 @@
 	Set as start slide	Definir como slide inicial
 	Set autofit	Definir ajuste automático
 	Set background audio	Definir áudio de fundo
+	Set blend mode and backdrop blur	Definir modo de mesclagem e desfoque do fundo
 	Set button border	Definir borda do botão
 	Set captions	Definir legendas
 	Set case sensitive	Definir diferenciação de maiúsculas
+	Set chart data	Definir dados do gráfico
+	Set chart options	Definir opções do gráfico
+	Set chart series	Definir séries do gráfico
 	Set comment status	Definir status do comentário
 	Set default shape	Definir forma padrão
 	Set drag	Definir arraste
@@ -3897,7 +4315,9 @@
 	Set drop targets	Definir destinos de soltura
 	Set emphasis	Definir ênfase
 	Set feedback mode	Definir modo de feedback
+	Set file for language	Definir arquivo do idioma
 	Set fill style	Definir estilo de preenchimento
+	Set focus	Definir foco
 	Set glow	Definir brilho
 	Set header row	Definir linha de cabeçalho
 	Set hotspot image	Definir imagem da área clicável
@@ -3910,6 +4330,7 @@
 	Set link	Definir link
 	Set marker	Definir marcador
 	Set media options	Definir opções de mídia
+	Set menu options	Definir opções do menu
 	Set object panel	Definir painel do objeto
 	Set opacity	Definir opacidade
 	Set outline corners	Definir cantos do contorno
@@ -3920,6 +4341,7 @@
 	Set progress meter	Definir medidor de progresso
 	Set question	Definir pergunta
 	Set question kind	Definir tipo de pergunta
+	Set question options	Definir opções da pergunta
 	Set scrolling panel	Definir painel com rolagem
 	Set selection group	Definir grupo de seleção
 	Set shadow	Definir sombra
@@ -3931,6 +4353,7 @@
 	Set table style options	Definir opções de estilo de tabela
 	Set text	Definir texto
 	Set text box fill	Definir preenchimento da caixa de texto
+	Set text by list level	Definir texto por nível da lista
 	Set the background audio that plays across the course.	Defina o áudio de fundo que toca em todo o curso.
 	Set the background fill colour of the selected button.	Defina a cor de fundo do botão selecionado.
 	Set the background highlight colour behind the selected text.	Defina a cor de realce atrás do texto selecionado.
@@ -3940,6 +4363,7 @@
 	Set the duration of the entrance animation in seconds.	Defina a duração da animação de entrada em segundos.
 	Set the duration of the exit animation in seconds.	Defina a duração da animação de saída em segundos.
 	Set the extra space around each spotlight cutout in pixels.	Defina o espaço extra em volta de cada recorte do destaque, em pixels.
+	Set the focus to {object}	Colocar o foco em {object}
 	Set the height of the selected icon in pixels.	Defina a altura do ícone selecionado em pixels.
 	Set the height of the selected object in pixels.	Defina a altura do objeto selecionado em pixels.
 	Set the height of the selected picture in pixels.	Defina a altura da imagem selecionada em pixels.
@@ -3975,6 +4399,7 @@
 	Set up by hand	Configurar manualmente
 	Set up the player around the course.	Configurar o player em volta do curso.
 	Set variable	Definir variável
+	Set variable start options	Definir opções iniciais da variável
 	Set variable value	Definir valor da variável
 	Set web source	Definir origem da web
 	Set web trust	Definir confiança na web
@@ -3987,6 +4412,9 @@
 	Set {variable} - {value}	Subtrair {value} de {variable}
 	Set {variable} / {value}	Dividir {variable} por {value}
 	Set {variable} = {value}	Definir {variable} como {value}
+	Set {variable} to its remainder after dividing by {value}	Definir {variable} como o resto da divisão por {value}
+	Set {variable} to the larger of itself and {value}	Definir {variable} como o maior entre ela e {value}
+	Set {variable} to the smaller of itself and {value}	Definir {variable} como o menor entre ela e {value}
 	Sets the ground around the slide, the menu and matching bar colours.	Define o fundo ao redor do slide, o menu e as cores correspondentes da barra.
 	Settings	Configurações
 	Settings for all of them…	Configurações para todas…
@@ -3996,6 +4424,7 @@
 	Shading	Sombreamento
 	Shadow	Sombra
 	Shadow and glow around the picture.	Sombra e brilho em volta da imagem.
+	Shadow {n}	Sombra {n}
 	Shake	Sacudida
 	Shakes sideways, for a wrong answer	Sacode para os lados, para resposta errada
 	Shallow	Raso
@@ -4027,6 +4456,7 @@
 	Show Until End	Mostrar até o fim
 	Show Video	Mostrar vídeo
 	Show a picture with this answer	Mostrar uma imagem com esta resposta
+	Show a radio button or check mark on each answer	Mostrar um botão de opção ou uma marca de seleção em cada resposta
 	Show all ({n})	Mostrar todos ({n})
 	Show all hidden objects	Mostrar todos os objetos ocultos
 	Show all hidden objects on this slide	Mostrar todos os objetos ocultos neste slide
@@ -4039,11 +4469,16 @@
 	Show guides	Mostrar guias
 	Show here	Mostrar aqui
 	Show in Media Library…	Mostrar na biblioteca de mídia…
+	Show in answer review	Mostrar na revisão das respostas
 	Show in folder	Mostrar na pasta
 	Show in new window	Mostrar em nova janela
 	Show layer	Mostrar camada
 	Show layer {layer}	Mostrar a camada {layer}
+	Show layer {layer} and hide the other layers	Mostrar a camada {layer} e ocultar as outras camadas
+	Show layer {layer} and keep the other layers	Mostrar a camada {layer} e manter as outras camadas
 	Show objects off the slide	Mostrar objetos fora do slide
+	Show on the canvas	Mostrar na tela de edição
+	Show only the wrong answers	Mostrar apenas as respostas erradas
 	Show only those needing attention	Mostrar só o que precisa de atenção
 	Show or hide draggable alignment guides.	Mostre ou oculte as guias de alinhamento arrastáveis.
 	Show or hide jump and link flow arrows in the Scenes panel.	Mostre ou oculte no painel Cenas as setas de saltos e links.
@@ -4062,13 +4497,16 @@
 	Show scrollbar	Mostrar barra de rolagem
 	Show slide {slide} in a lightbox	Mostrar o slide {slide} em um lightbox
 	Show the choices in a new order each time.	Mostrar as opções em uma nova ordem a cada vez.
+	Show the correct answers	Mostrar as respostas corretas
 	Show the player bar	Mostrar barra do player
+	Show the slide in the source file, then import it again.	Exiba o slide no arquivo de origem e importe-o novamente.
 	Show value	Mostrar valor
 	Show warnings	Mostrar avisos
 	Show while this layer shows	Mostrar enquanto esta camada aparece
 	Showing properties for the focused slide.	Mostrando as propriedades do slide em foco.
 	Showing the first {max} matches.	Mostrando as primeiras {max} ocorrências.
 	Showing {shown} of {total} comments	Mostrando {shown} de {total} comentários
+	Showing {shown} of {total} rows. Use the filter to see the others.	Mostrando {shown} de {total} linhas. Use o filtro para ver as outras.
 	Shown behind the Play button before the published course starts.	Aparece atrás do botão Reproduzir antes de o curso publicado começar.
 	Shows a style, font or theme on the slide while the pointer is over it.	Mostra um estilo, fonte ou tema no slide enquanto o ponteiro estiver sobre ele.
 	Shows where the slide's timeline is.	Mostra em que ponto está a linha do tempo do slide.
@@ -4079,6 +4517,7 @@
 	Shuffle Answers	Embaralhar respostas
 	Shuffle choices	Embaralhar opções
 	Shuffled each attempt	Embaralhado a cada tentativa
+	Side menu at the right	Menu lateral à direita
 	Side title	Título lateral
 	Signal	Signal
 	Simpler	Mais simples
@@ -4097,11 +4536,13 @@
 	Skipped {n} images that changed or no longer exist.	{n} imagens que mudaram ou não existem mais foram ignoradas.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} arquivos ignorados (limite de {max} estados atingido).
 	Slate	Ardósia
+	Slices of the first series, to show parts of a whole.	Fatias da primeira série, para mostrar as partes de um todo.
 	Slide	Slide
 	Slide Base	Base do slide
 	Slide Layer	Camada do slide
 	Slide Layers	Camadas do slide
 	Slide Master	Slide mestre
+	Slide Master: {title}	Slide mestre: {title}
 	Slide Number	Número do slide
 	Slide Size	Tamanho do slide
 	Slide View	Modo slide
@@ -4114,6 +4555,7 @@
 	Slide duration	Duração do slide
 	Slide is already at the bottom of this scene	O slide já está no fim desta cena
 	Slide is already at the top of this scene	O slide já está no topo desta cena
+	Slide is left	Ao sair do slide
 	Slide lengthened to {time} to fit the sound	O slide foi alongado para {time} para caber o som
 	Slide lengthened to {time} to fit the video	O slide foi alongado para {time} para caber o vídeo
 	Slide master from this course.	Slide mestre deste curso.
@@ -4140,6 +4582,7 @@
 	Slide title	Título do slide
 	Slide transition	Transição do slide
 	Slide {number}	Slide {number}
+	Slide {n}	Slide {n}
 	Slide {n} of {m}	Slide {n} de {m}
 	Slide {n}: {name}	Slide {n}: {name}
 	Slide {slide} started.	O slide {slide} começou.
@@ -4147,6 +4590,7 @@
 	Slide/	Slide/
 	Slide: {title}	Slide: {title}
 	Slider	Controle deslizante
+	Slider is released	O controle deslizante é solto
 	Sliders & Markers	Controles e marcadores
 	Slides	Slides
 	Slides can't be pasted as text	Slides não podem ser colados como texto
@@ -4157,11 +4601,13 @@
 	Slides from outline…	Slides a partir de estrutura…
 	Slides in the menu	Slides no menu
 	Slides panel	Painel de slides
+	Slides that are not in the menu: {n}	Slides que não estão no menu: {n}
 	Slides viewed	Slides vistos
 	Small caps	Versaletes
 	Small changes to the course's theme.	Pequenas mudanças no tema do curso.
 	Small download; rough word times that the helper then sharpens.	Download pequeno; gera tempos aproximados das palavras, que o auxiliar refina depois.
 	Small glow	Brilho pequeno
+	Smaller of the two (min)	O menor dos dois (mín.)
 	Smiley face	Carinha sorridente
 	Snap moved and resized objects to guides and other objects.	Faça objetos movidos e redimensionados se alinharem às guias e a outros objetos.
 	Snap moved and resized objects to the grid.	Faça objetos movidos e redimensionados se alinharem à grade.
@@ -4186,10 +4632,13 @@
 	Soft edge 4 px	Borda suave 4 px
 	Soft edge 40 px	Borda suave 40 px
 	Soft edge 80 px	Borda suave 80 px
+	Soft light	Luz suave
 	Soft-edge rectangle	Retângulo de borda suave
 	Solid	Sólida
+	Some captions would have become too long.	Algumas legendas ficariam longas demais.
 	Some invalid items were skipped ({count}):	Alguns itens inválidos foram ignorados ({count}):
 	Some of these comments were exported from another course. They can still be added to this course: their pins follow slide ids, so a pin whose slide is not here shows as on a deleted slide.	Alguns destes comentários foram exportados de outro curso. Eles ainda podem ser adicionados a este curso: os pinos seguem os IDs dos slides, então um pino cujo slide não existe aqui aparece como se estivesse em um slide excluído.
+	Some text is hard to read on its background.	Alguns textos estão difíceis de ler sobre o fundo.
 	Some transcript captions were shortened or left out at the 100-hour caption limit.	Algumas legendas da transcrição foram encurtadas ou deixadas de fora no limite de 100 horas.
 	Sort	Ordenar
 	Sort A–Z	Ordenar A–Z
@@ -4200,6 +4649,7 @@
 	Sound action button	Botão de ação Som
 	Sounds whose channels carry the same signal become mono	Sons com o mesmo sinal nos dois canais viram mono
 	Source	Origem
+	Source document	Documento de origem
 	Source scenes	Cenas de origem
 	Source variable cannot be empty	A variável de origem não pode ficar vazia
 	Space + Drag	Espaço + arrastar
@@ -4207,6 +4657,7 @@
 	Space before	Espaço antes
 	Space between the cell edges and the text.	Espaço entre as bordas da célula e o texto.
 	Spacing	Espaçamento
+	Speak its words again, with the same voice or another	Narrar o texto novamente, com a mesma voz ou outra
 	Special Text	Texto especial
 	Specific slide	Slide específico
 	Specific time (ms)	Tempo específico (ms)
@@ -4220,10 +4671,10 @@
 	Spell check unavailable: {error}	Verificação ortográfica indisponível: {error}
 	Spelling	Ortografia
 	Spelling check complete.	Verificação ortográfica concluída.
-	Spelling is checked in English only. This course's language is {lang}.	A ortografia só é verificada em inglês. O idioma deste curso é {lang}.
 	Spin	Giro
 	Spin & grow	Girar e crescer
 	Spin & shrink	Girar e encolher
+	Spiral	Espiral
 	Split	Dividir
 	Split Cells	Dividir células
 	Split at playhead	Dividir na posição atual
@@ -4239,6 +4690,7 @@
 	Square	Quadrado
 	Src	Origem
 	Stack	Empilhar
+	Stacked	Empilhadas
 	Standard	Padrão
 	Standard colours	Cores padrão
 	Standard layer	Camada padrão
@@ -4263,8 +4715,10 @@
 	Start time for {name}	Tempo de início de {name}
 	Start timer	Iniciar cronômetro
 	Start timer {timer}	Iniciar o cronômetro {timer}
+	Start with the sound off	Começar com o som desligado
 	Starting camera preview…	Abrindo a prévia da câmera…
 	Starting in {secs}…	Começando em {secs}…
+	Starts from the scenes and slides	Começa pelas cenas e slides
 	Starts hidden	Começa oculto
 	Starts with a condition you edit in the Question panel.	Começa com uma condição que você edita no painel Pergunta.
 	State	Estado
@@ -4283,11 +4737,16 @@
 	Stay at the end	Parar no final
 	Stay on slide	Ficar no slide
 	Step	Degrau
+	Step {num} never ran: an earlier step left the slide, opened a lightbox or ended the course.	A etapa {num} não foi executada: uma etapa anterior saiu do slide, abriu um lightbox ou encerrou o curso.
+	Step {num} ran: {action}.	Etapa {num} executada: {action}.
+	Step {num} was skipped: {detail}.	Etapa {num} ignorada: {detail}.
 	Stepped	Em degraus
 	Steps	Etapas
 	Steps to reproduce	Passos para reproduzir
 	Sticker	Adesivo
+	Still right	Continua válida
 	Stop	Parar
+	Stop all media	Parar todas as mídias
 	Stop media	Parar mídia
 	Stop media {media}	Parar mídia {media}
 	Stop playback	Parar reprodução
@@ -4310,6 +4769,7 @@
 	Style colour	Cor do estilo
 	Style text range	Estilizar trecho do texto
 	Style {n}	Estilo {n}
+	Submit	Enviar
 	Submit button	Botão Enviar
 	Submit button on question slides	Botão Enviar nos slides de pergunta
 	Submit question	Enviar pergunta
@@ -4377,7 +4837,9 @@
 	Tablet (Portrait)	Tablet (retrato)
 	Tabs	Guias
 	Tabs, accordions, flip cards and more, built from layers and triggers.	Abas, sanfonas, cartões que viram e mais, feitos com camadas e gatilhos.
+	Take a colour from the theme	Usar uma cor do tema
 	Take: {time}	Gravação: {time}
+	Taken off the quiz score for a wrong answer. The score never goes below zero.	Descontados da pontuação do quiz por resposta errada. A pontuação nunca fica abaixo de zero.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	Vale na próxima vez que o CourseCraft abrir. Experimente OpenGL se a janela piscar.
 	Takes the place of Previous and Next until the question is answered.	Substitui Anterior e Próximo até que a pergunta seja respondida.
 	Tall reflection	Reflexo alto
@@ -4415,30 +4877,36 @@
 	Text Styles	Estilos de texto
 	Text and background	Texto e fundo
 	Text box	Caixa de texto
+	Text by list level	Texto por nível da lista
 	Text colour	Cor do texto
 	Text content	Conteúdo do texto
 	Text entry	Entrada de texto
 	Text entry:	Entrada de texto:
+	Text in tables, markers, checkboxes, choice buttons, text entries, timers and progress meters is not checked.	O texto em tabelas, marcadores, caixas de seleção, botões de escolha, campos de texto, cronômetros e medidores de progresso não é verificado.
 	Text is too long (maximum 4,096 bytes). Shorten it before inserting.	O texto é longo demais (máximo de 4.096 bytes). Encurte antes de inserir.
 	Text is too long (maximum 4,096 bytes). Shorten it before replacing.	O texto é longo demais (máximo de 4.096 bytes). Encurte antes de substituir.
 	Text is too long ({count} characters, 4096 bytes maximum). Shorten the text, then click away to save it.	O texto é longo demais ({count} caracteres, máximo de 4096 bytes). Encurte o texto e clique fora para salvar.
 	Text labels	Rótulos de texto
+	Text on the button	Texto no botão
+	Text over a picture, a gradient or a control, and text that starts hidden, is not listed and never changes: check it by eye.	Texto sobre uma imagem, um gradiente ou um controle, e texto que começa oculto, não é listado e nunca muda: confira a olho.
 	Text panel	Painel de texto
 	Text placeholder	Espaço reservado de texto
 	Text shadow	Sombra do texto
+	Text size	Tamanho do texto
 	Text size unit	Unidade do tamanho do texto
 	Text starts at	O texto começa em
 	Text style	Estilo de texto
 	Text style options	Opções de estilo de texto
 	Text styles	Estilos de texto
 	Text styles apply to text boxes	Estilos de texto se aplicam a caixas de texto
-	Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info.	O texto que não parece estar em inglês foi ignorado: a verificação ortográfica funciona apenas em inglês. Se estiver em inglês, defina o idioma do curso em Informações do curso.
+	Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language.	O texto que não parece inglês foi deixado de fora: sem idioma do curso, a ortografia é verificada em inglês. Defina o idioma em Informações do curso para verificar outro.
 	Text to find	Texto a localizar
 	Text to link: {text}	Texto a vincular: {text}
 	Text value	Valor de texto
 	Text-to-Speech…	Texto para fala…
 	Text-to-speech	Texto para fala
 	Text-to-speech model	Modelo de texto para fala
+	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	Textos, botões, imagens, ícones e formas sem gatilho de clique próprio podem ser respostas.
 	That clip cannot hold a transcript.	Esse clipe não pode ter transcrição.
 	That clipboard payload can't be pasted	Esse conteúdo da área de transferência não pode ser colado
 	That clipboard payload has no slide	Esse conteúdo da área de transferência não tem nenhum slide
@@ -4451,34 +4919,46 @@
 	That theme pack is not in the folder any more.	Esse pacote de temas não está mais na pasta.
 	That version no longer exists.	Essa versão não existe mais.
 	That's too much text for this model ({characters} of {limit} characters).	É texto demais para este modelo ({characters} de {limit} caracteres).
+	The .srt file is written beside the video. You are asked before one already there is replaced.	O arquivo .srt é gravado ao lado do vídeo. Você será consultado antes de substituir um já existente.
 	The AI reply did not contain a valid question.	A resposta da IA não continha uma pergunta válida.
 	The AI returned an empty reply.	A IA retornou uma resposta vazia.
 	The AI returned no summary bullet points.	A IA não retornou nenhum tópico de resumo.
 	The CC button and the caption text size.	O botão CC e o tamanho do texto das legendas.
 	The CLI and the MCP connection run the same commands. If one fails, an agent can use the other. Both need this app open to change the open course.	A CLI e a conexão MCP executam os mesmos comandos. Se uma falhar, o agente pode usar a outra. As duas precisam que este app esteja aberto para alterar o curso atual.
+	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	O LMS transforma as cenas em módulos, os slides em páginas e as perguntas em quizzes próprios. O curso não é reproduzido como slides.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	A chave e o segredo do LRS ficam dentro do pacote publicado e qualquer pessoa com acesso a ele pode ler. Use uma chave limitada, só de gravação, que apenas envie declarações deste curso, nunca sua chave de conta ou de administrador.
 	The address must start with http://, https:// or mailto:	O endereço deve começar com http://, https:// ou mailto:
 	The answers of this kind are edited on the slide. Switch to Slide View.	As respostas deste tipo são editadas no slide. Mude para Modo slide.
+	The bar and the menu take the theme's background and text, and change with the theme.	A barra e o menu usam o plano de fundo e o texto do tema e mudam com o tema.
+	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	A barra passa sobre o slide, com uma aba para o menu e para cada lista. Celulares mostram um botão de menu.
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	O player integrado está sem o arquivo index.html. Execute `cargo xtask build-player` e compile o editor novamente.
+	The button	O botão
 	The button has no border	O botão não tem borda
 	The caption file for this clip is missing.	O arquivo de legendas deste clipe não foi encontrado.
+	The clip's first captions are in this language, the course's own.	As primeiras legendas do clipe estão neste idioma, o do próprio curso.
 	The clipboard has nothing of this kind	A área de transferência não tem nada desse tipo
 	The clipboard holds text only, so it has no formatting	A área de transferência só tem texto, sem formatação
+	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	O relógio corre enquanto a pergunta está na tela. Quando acaba, a resposta é enviada como está e a pergunta é encerrada.
+	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	O relógio começa na primeira pergunta. Quando acaba, o quiz é enviado com as respostas dadas até ali.
 	The comment exceeds {n} bytes	O comentário passa de {n} bytes
 	The copied objects have no text to paste	Os objetos copiados não têm texto para colar
+	The course already has this language	O curso já tem este idioma
 	The course already has {n} comments	O curso já tem {n} comentários
 	The course as a video.	O curso em vídeo.
 	The course changed. Translate again.	O curso mudou. Traduza de novo.
 	The course changed: a setting that no longer applies was left out.	O curso mudou: uma configuração que não se aplica mais foi ignorada.
 	The course changed; translate again first	O curso mudou; traduza de novo primeiro
 	The course has already started.	O curso já começou.
+	The course has as many languages as it can hold	O curso já tem o máximo de idiomas possível
 	The course has ended.	O curso terminou.
+	The course has no pictures, sound, video or files.	O curso não tem imagens, som, vídeo nem arquivos.
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	O curso não tem slide mestre próprio, então o pacote recebe os designs padrão nas cores do curso.
 	The course has not started yet.	O curso ainda não começou.
 	The course identifier, as reported to the LMS or LRS.	O identificador do curso, enviado ao LMS ou LRS.
 	The course itself is not changed.	O curso em si não muda.
 	The course language code, such as en or it-IT.	O código de idioma do curso, como en ou it-IT.
-	The course text as XLIFF for a translator.	O texto do curso em XLIFF para um tradutor.
+	The course opens on the slide they were on.	O curso abre no slide em que o aluno estava.
+	The course text as XLIFF or CSV for a translator.	O texto do curso em XLIFF ou CSV para um tradutor.
 	The course title.	O título do curso.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	As cores do curso são as do próprio pacote. Uma variante guarda as cores que o curso tem quando você a adiciona.
 	The course's embedded fonts.	As fontes incorporadas ao curso.
@@ -4491,9 +4971,13 @@
 	The current slide's scene and slide number, such as 2.3.	O número da cena e do slide atual, como 2.3.
 	The current slide's timeline position in milliseconds.	A posição atual na linha do tempo do slide, em milissegundos.
 	The current slide's title.	O título do slide atual.
-	The document follows the linear path. Questions are shown unanswered.	O documento segue o caminho linear. As perguntas aparecem sem resposta.
+	The document follows the linear path. Questions are pictured unanswered.	O documento segue o caminho linear. As perguntas aparecem sem resposta.
+	The document is long: the questions come from {read} of its {total} parts. Ask for more questions to cover more of it.	O documento é longo: as perguntas vêm de {read} das suas {total} partes. Peça mais perguntas para cobrir mais.
+	The duration was limited to 60 s, so the path is faster now.	A duração foi limitada a 60 s, então o caminho agora é mais rápido.
+	The end	O fim
 	The endpoint returned no usable description.	O endpoint não retornou uma descrição utilizável.
 	The endpoint returned the wrong kind of answer.	O endpoint retornou o tipo errado de resposta.
+	The entry above must be at the same level or deeper	A entrada acima precisa estar no mesmo nível ou em um mais profundo
 	The export follows the linear path. Questions are shown unanswered.	A exportação segue o caminho linear. As perguntas aparecem sem resposta.
 	The fewest points that pass.	A pontuação mínima para aprovação.
 	The file could not be read.	Não foi possível ler o arquivo.
@@ -4508,17 +4992,35 @@
 	The image couldn't be prepared.	Não foi possível preparar a imagem.
 	The image couldn't be read.	Não foi possível ler a imagem.
 	The image file is missing.	O arquivo da imagem não foi encontrado.
+	The language the canvas and Preview show	O idioma mostrado pela tela de edição e pela Pré-visualização
+	The learner gives a whole number from 0, typed or changed with plus and minus buttons	O aluno informa um número inteiro a partir de 0, digitado ou alterado com os botões de mais e menos
+	The learner passes with this many points. The passing score in percent is then not used.	O aluno é aprovado com estes pontos. A nota de aprovação em porcentagem então não é usada.
+	The learner picks objects on the slide	O aluno escolhe objetos no slide
+	The learner picks the place of each item from a list beside it, instead of moving the items	O aluno escolhe o lugar de cada item em uma lista ao lado dele, em vez de mover os itens
+	The learner scrolls text that is taller than its box. Text in columns, turned text and a turned or draggable box do not scroll.	O aluno rola o texto mais alto que a caixa. Texto em colunas, girado ou em uma caixa girada ou arrastável não rola.
+	The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address.	O navegador do aluno baixa o pacote inteiro, com as mídias, e o mantém. O curso precisa estar em um endereço https.
 	The learner's name from the LMS (empty when unknown).	O nome do aluno vindo do LMS (vazio quando não informado).
 	The learner's score as a percentage (0 to 100).	A pontuação do aluno em porcentagem (0 a 100).
 	The learner's score in points.	A pontuação do aluno em pontos.
+	The learner's score in the quiz as a percentage (0 to 100).	A pontuação do aluno no quiz em porcentagem (de 0 a 100).
 	The licence for {family} requires the full font.	A licença de {family} exige a fonte completa.
 	The list of slides, with Resources and Glossary beside it.	A lista de slides, com Recursos e Glossário ao lado.
+	The main file changed	O arquivo principal mudou
+	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	O idioma principal é {language}. Os alunos escolhem entre os idiomas do curso. Um texto sem tradução aparece no idioma principal.
 	The menu shows the slides, but none can be opened from it.	O menu mostra os slides, mas nenhum pode ser aberto por ele.
+	The menu shows these entries in this order. The slides still play in the order of the scenes.	O menu mostra estas entradas nesta ordem. Os slides continuam sendo reproduzidos na ordem das cenas.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	O menu fica aberto à esquerda e o slide ao lado dele. A barra não tem botão de menu. Celulares e janelas pequenas usam o layout clássico.
+	The menu stays open at the right of the slide, or at the left in a right-to-left course.	O menu fica aberto à direita do slide, ou à esquerda em um curso da direita para a esquerda.
 	The most points the quiz can award.	O máximo de pontos que o quiz pode dar.
+	The name the learner sees in the player	O nome que o aluno vê no player
+	The narration was replaced.	A narração foi substituída.
 	The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape.	A nova imagem tem outra proporção. Arraste a caixa para escolher a parte que preenche a moldura, ou mantenha a imagem inteira e mude a forma da moldura.
+	The notes of these slides changed after their narration was made. It is made again with the same voice, in one undo step.	As anotações destes slides mudaram depois que a narração foi criada. Ela é recriada com a mesma voz, em uma única etapa que pode ser desfeita.
+	The object follows the reading order	O objeto segue a ordem de leitura
+	The object is on this layer	O objeto está nesta camada
 	The object stays until the end of the slide, so it has no set duration	O objeto fica até o fim do slide, então não tem duração definida
 	The object that asks the question cannot also be used as an answer.	O objeto que faz a pergunta não pode ser usado também como resposta.
+	The objects stay on the slide as its first copy. Every copy follows the original, and keeps what you change in it.	Os objetos ficam no slide como a primeira cópia. Cada cópia acompanha o original e mantém o que você altera nela.
 	The outline has no scenes.	A estrutura não tem cenas.
 	The pack has a problem that stops it being used: {detail}	O pacote tem um problema que impede o uso: {detail}
 	The pack's description cannot be used: {detail}	A descrição do pacote não pode ser usada: {detail}
@@ -4531,18 +5033,27 @@
 	The picture has no border	A imagem não tem borda
 	The picture has no style	A imagem não tem estilo
 	The picture is gone; nothing was replaced	A imagem não existe mais; nada foi substituído
+	The player has no room for more buttons	O player não tem espaço para mais botões
 	The player uses the theme's Accent 1. Change it under Design › Colours.	O player usa Destaque 1 do tema. Altere em Design › Cores.
 	The player's Next button	Botão Próximo do player
+	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	As teclas do player: setas para Anterior e Próximo, Space, M e C. Tab, Enter, Esc e os gatilhos de tecla sempre funcionam.
 	The player's own words. Change one to match your course or its language.	Os textos do player. Altere qualquer um para combinar com seu curso ou idioma.
 	The playhead is in a removed part	A posição atual está em uma parte removida
 	The playhead is too close to another mark at {edge}	A posição atual está perto demais de outra marca em {edge}
 	The points awarded for the question on the current slide.	Os pontos obtidos na pergunta do slide atual.
+	The points earned in the quiz so far.	Os pontos obtidos no quiz até agora.
 	The preview shows once the course has a slide it can play.	A pré-visualização aparece assim que o curso tiver um slide para reproduzir.
+	The question is a player text: Home › Player › Text labels	A pergunta é um texto do player: Início › Player › Rótulos de texto
 	The question is graded by a condition. Edit it in the Question panel after converting.	A pergunta é avaliada por uma condição. Edite no painel Pergunta depois de converter.
 	The question prompt overlaps "{name}". Move it or remove it.	O enunciado da pergunta fica sobre "{name}". Mova ou remova esse objeto.
+	The questions and the results slide stay	As perguntas e o slide de resultados permanecem
+	The quiz is paused, so its question takes no input.	O quiz está pausado, então a pergunta não aceita respostas.
 	The reply was shortened to fit the maximum length.	A resposta foi encurtada para caber no tamanho máximo.
 	The rotations differ. The first object's is shown.	As rotações são diferentes. Aparece a do primeiro objeto.
+	The same as the component.	Igual ao componente.
+	The same window	A mesma janela
 	The sample course: every feature in one short module	O curso de exemplo: todos os recursos em um módulo curto
+	The screenshot wasn't added: the course it was for is no longer open.	A captura de tela não foi adicionada: o curso a que se destinava não está mais aberto.
 	The seekbar shows progress, but learners can't move it.	A barra mostra o progresso, mas os alunos não podem movê-la.
 	The selected clip has no media file.	O clipe selecionado não tem arquivo de mídia.
 	The selected clip is no longer on this slide.	O clipe selecionado não está mais neste slide.
@@ -4559,9 +5070,17 @@
 	The server didn't return timed captions.	O servidor não retornou legendas sincronizadas.
 	The side menu needs the player bar and the slide menu: turn them on.	O menu lateral precisa da barra do player e do Menu do slide: ative os dois.
 	The slide fills the player. The menu opens over it from the bar's menu button.	O slide ocupa todo o player. O menu abre por cima dele pelo botão de menu da barra.
-	The strip under the slide. Off, the slide has the whole window.	A faixa abaixo do slide. Quando desativada, o slide ocupa toda a janela.
+	The slide fits the window, and its background goes on to the edges.	O slide se ajusta à janela, e o plano de fundo se estende até as bordas.
+	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	O slide ocupa a janela inteira. Cada slide precisa de um meio próprio de avançar: um botão, um gatilho ou o avanço automático.
+	The slide is as large as the window lets it.	O slide fica tão grande quanto a janela permitir.
+	The slide never grows past its own size. It shrinks in a small window.	O slide nunca ultrapassa o próprio tamanho. Ele encolhe em uma janela pequena.
+	The speed was limited to 1–10000 px/s, so the path takes a different time now.	A velocidade foi limitada a 1–10000 px/s, então o caminho agora leva um tempo diferente.
+	The start screen offers Resume and Start over.	A tela inicial oferece Retomar e Recomeçar.
+	The strip with the controls. Off, the slide has the whole window.	A faixa com os controles. Desativada, o slide ocupa a janela inteira.
 	The template “{name}”, which cannot work outside this course	O modelo “{name}”, que não funciona fora deste curso
 	The text has no highlight.	O texto não tem realce.
+	The text places of slides follow it until their text is changed.	Os espaços de texto dos slides o acompanham até que o texto deles seja alterado.
+	The texts went into {language}. The main language stays as it was.	Os textos foram para {language}. O idioma principal continua como estava.
 	The transcript has too many words to save. The previous transcript was kept.	A transcrição tem palavras demais para salvar. A anterior foi mantida.
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	A transcrição é grande demais para salvar (mais de 4 MB). A anterior foi mantida.
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	O gatilho mudou ou foi removido enquanto o editor estava aberto, então não foi salvo. Abra de novo para editar.
@@ -4590,6 +5109,7 @@
 	These feedback files are too large to import at {file}	Estes arquivos de feedback são grandes demais para importar em {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	Estes arquivos em {name} foram alterados por outro app ou computador: {list} e {more}. Substitua pelo que você tem aqui ou mantenha os dois salvando uma cópia.
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	Estes arquivos em {name} foram alterados por outro app ou computador: {list}. Sobrescreva com o que você tem aqui ou fique com os dois salvando uma cópia.
+	These rows are in the comments already	Estas linhas já estão nos comentários
 	These slides use their own setting: {slides}	Estes slides usam uma configuração própria: {slides}
 	These tools can work on the open course while this app is running.	Estas ferramentas podem trabalhar no curso aberto enquanto o app estiver em execução.
 	Thick	Grossa
@@ -4599,11 +5119,13 @@
 	Third item	Terceiro item
 	This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.	Este SVG tem texto, que o CourseCraft só desenha como formas. Converta o texto em contornos no seu programa de desenho.
 	This action has no settings.	Esta ação não tem configurações.
+	This browser couldn't autosave: {error}. Save to download a copy.	Este navegador não conseguiu salvar automaticamente: {error}. Salve para baixar uma cópia.
 	This build can't find its own location, so see docs/cli.md to connect.	Esta versão não consegue encontrar o próprio local, então veja docs/cli.md para conectar.
 	This build doesn't include the player. Run cargo xtask build-player and rebuild.	Esta versão não inclui o player. Execute cargo xtask build-player e compile de novo.
 	This build has no translations yet, so the interface is in English.	Esta versão ainda não tem traduções, então a interface está em inglês.
 	This built-in style already has its default look	Este estilo do sistema já está na aparência original
 	This clip already has as many split points as allowed	Este clipe já tem o máximo de pontos de divisão
+	This clip already has captions in that language.	Este clipe já tem legendas nesse idioma.
 	This clip changed since the editor opened. Your edits are kept here; close the editor and reopen it to save them.	Este clipe mudou depois que o editor foi aberto. Suas edições continuam aqui; feche o editor e abra de novo para salvá-las.
 	This clip has removed parts. Applying edits makes those cuts permanent in the new file; the result matches what the timeline showed.	Este clipe tem partes removidas. Ao aplicar as edições, esses cortes ficam permanentes no novo arquivo; o resultado é igual ao que a linha do tempo mostrava.
 	This comment is on a deleted slide	Este comentário está em um slide excluído
@@ -4613,8 +5135,12 @@
 	This course has no masters	Este curso não tem mestres
 	This course has no text to translate	Este curso não tem texto para traduzir
 	This course has no text to translate.	Este curso não tem texto para traduzir.
+	This course has no triggers yet.	Este curso ainda não tem gatilhos.
+	This course has no true/false variable.	Este curso não tem variável verdadeiro/falso.
 	This course has {n} problem to fix before publishing.	Este curso tem {n} problema para corrigir antes de publicar.
 	This course has {n} problems to fix before publishing.	Este curso tem {n} problemas para corrigir antes de publicar.
+	This course is too large to autosave in the browser. Save to download a copy.	Este curso é grande demais para o salvamento automático no navegador. Salve para baixar uma cópia.
+	This deletes every unsaved course kept in this browser, also those of other open tabs. Another open tab stores its course again only after its next change. This can't be undone.	Isto exclui todos os cursos não salvos guardados neste navegador, inclusive os de outras abas abertas. Outra aba aberta só guarda o curso dela de novo após a próxima alteração. Não é possível desfazer.
 	This design has no place for some of the content	Este design não tem lugar para parte do conteúdo
 	This effect can't come from this side	Este efeito não pode vir deste lado
 	This effect happens at once, so it has no duration	Este efeito acontece na hora, então não tem duração
@@ -4645,6 +5171,7 @@
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Este projeto é uma pasta, então o git guarda o histórico dele. O CourseCraft não mantém versões próprias. Use o git para ver ou restaurar estados anteriores.
 	This question is not graded	Esta pergunta não vale nota
 	This question is not scored	Esta pergunta não é pontuada
+	This quiz sends its score to the LMS	Este quiz envia a pontuação ao LMS
 	This scene	Esta cena
 	This section is not available here yet	Esta seção ainda não está disponível aqui
 	This sends images and nearby slide text to the AI endpoint.	Isso envia imagens e o texto próximo nos slides para o endpoint de IA.
@@ -4670,6 +5197,7 @@
 	This slide has no text entry to use.	Este slide não tem entrada de texto para usar.
 	This slide has no text to generate a question from.	Este slide não tem texto para gerar uma pergunta.
 	This slide is already the start slide of its scene	Este slide já é o inicial da cena
+	This slide only	Somente este slide
 	This slide's master does not exist	O mestre deste slide não existe
 	This slot already uses its automatic colour	Este campo já usa a cor automática
 	This slot requires a colour	Este campo exige uma cor
@@ -4682,7 +5210,10 @@
 	This timeline has no cue points	Esta linha do tempo não tem marcas de tempo
 	This version of the app does not carry the pack's fonts, so its text shows in Inter.	Esta versão do app não traz as fontes do pacote, então o texto aparece em Inter.
 	This video has no audio track.	Este vídeo não tem faixa de áudio.
+	Those unsaved changes are no longer kept in this browser.	Essas alterações não salvas não estão mais guardadas neste navegador.
+	Those unsaved changes are open in another tab, so they were left there.	Essas alterações não salvas estão abertas em outra aba, por isso foram deixadas lá.
 	Thought bubble	Balão de pensamento
+	Thousands separator (1,234.5)	Separador de milhar (1,234.5)
 	Three cards	Três cartões
 	Three cards that turn over when clicked.	Três cartões que viram quando clicados.
 	Three choices show feedback.	Três opções mostram feedback.
@@ -4703,6 +5234,8 @@
 	Tick the objects that are answers, then mark the correct one.	Marque os objetos que são respostas e depois indique a correta.
 	Tile	Lado a lado
 	Time (ms)	Tempo (ms)
+	Time limit	Limite de tempo
+	Timed by	Definida por
 	Timeline	Linha do tempo
 	Timeline ends	A linha do tempo termina
 	Timeline reaches	A linha do tempo chega a
@@ -4739,6 +5272,7 @@
 	Tools	Ferramentas
 	Top	Superior
 	Top Border	Borda superior
+	Top bar with tabs	Barra superior com abas
 	Top left	Superior esquerdo
 	Top left corner	Canto superior esquerdo
 	Top right	Superior direito
@@ -4767,14 +5301,17 @@
 	Transition to This Slide	Transição para este slide
 	Transitions	Transições
 	Translate	Traduzir
+	Translate text	Traduzir texto
 	Translate to	Traduzir para
 	Translate with AI	Traduzir com IA
 	Translate with AI…	Traduzir com IA…
 	Translation	Tradução
 	Translation (XLIFF)…	Tradução (XLIFF)…
+	Translation CSV (*.csv)	CSV de tradução (*.csv)
 	Translation file saved	Arquivo de tradução salvo
+	Translation files (*.xlf, *.xliff, *.csv)	Arquivos de tradução (*.xlf, *.xliff, *.csv)
 	Translation import report	Relatório de importação de tradução
-	Translation is not valid UTF-8: {error}	A tradução não está em UTF-8 válido: {error}
+	Translations inside the course, for learners to choose from.	Traduções dentro do curso, para o aluno escolher.
 	Transparency	Transparência
 	Trapezoid	Trapézio
 	Triangle	Triângulo
@@ -4790,6 +5327,7 @@
 	Trigger {n}	Gatilho {n}
 	Triggers	Gatilhos
 	Triggers can't be pasted as text	Gatilhos não podem ser colados como texto
+	Triggers of the component were changed or deleted in this copy	Gatilhos do componente foram alterados ou excluídos nesta cópia
 	Triggers of the template “{name}” that reach outside its slide	Gatilhos do modelo “{name}” que vão além do slide dele
 	Triggers on this object ({n})	Gatilhos neste objeto ({n})
 	Triggers on “{name}”	Gatilhos em “{name}”
@@ -4817,8 +5355,10 @@
 	Try Again layer	Camada de tentar novamente
 	Try again	Tentar novamente
 	Turn	Virar
+	Turn off	Desativar
 	Turn on	Ativar
 	Turn on Docked Panels first	Ative os painéis encaixados primeiro
+	Turn on Phone layout in the Player window first	Ative primeiro o layout para celular na janela Player
 	Turn on Show the player bar first	Ative primeiro Mostrar barra do player
 	Turn on Slide menu first	Ative primeiro Menu do slide
 	Turn the player bar on to use this	Ative a barra do player para usar isto
@@ -4827,12 +5367,14 @@
 	Turquoise	Turquesa
 	Two cards	Dois cartões
 	Two columns	Duas colunas
+	Two decimals (3.50)	Duas casas decimais (3.50)
 	Two or more items use {target}, but only one item can stay on a target. Turn off One per target or give each item its own target.	Dois ou mais itens usam {target}, mas só um item pode ficar em um destino. Desative Um por destino ou dê um destino próprio a cada item.
 	Two quick beats, for a call to action	Duas batidas rápidas, para uma chamada para ação
 	Two-option statement evaluated as true or false.	Afirmação com duas opções: verdadeiro ou falso.
 	Type	Tipo
 	Type %Name% in master text, such as %Slide.Reference% in a footer; each slide shows its own value.	Digite %Name% no texto do mestre, como %Slide.Reference% em um rodapé; cada slide mostra o próprio valor.
 	Type a message first	Digite uma mensagem primeiro
+	Type a name first	Digite um nome primeiro
 	Type a name for the group	Digite um nome para o grupo
 	Type a number of seconds in each field	Digite um número de segundos em cada campo
 	Type a replacement	Digite uma substituição
@@ -4840,6 +5382,7 @@
 	Type at most 50 accepted answers.	Digite no máximo 50 respostas aceitas.
 	Type cover	Capa tipográfica
 	Type here	Digite aqui
+	Type or paste the chart's names and numbers in Properties.	Digite ou cole os nomes e números do gráfico em Propriedades.
 	Type some text first.	Digite algum texto primeiro.
 	Type the words to speak	Digite o texto para falar
 	Type the words to speak first	Primeiro digite o texto para falar
@@ -4878,6 +5421,7 @@
 	Unlock the object first	Desbloqueie o objeto primeiro
 	Unlock the object to delete it	Desbloqueie o objeto para excluir
 	Unreachable: nothing leads to this slide	Inacessível: nada leva a este slide
+	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	Os cursos não salvos ficam guardados neste navegador, neste computador, até você salvá-los ou excluí-los aqui.
 	Until end of slide	Até o fim do slide
 	Until slide end	Até o fim do slide
 	Untitled slide	Slide sem título
@@ -4909,6 +5453,7 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	Envie a pasta para qualquer servidor web. Os resultados não são informados a um LMS.
 	Upload this zip to your LMS as a new course.	Envie este zip para o seu LMS como um curso novo.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	Envie este zip para o seu LMS, ou hospede e abra com os dados do seu LRS.
+	Upright bars, to compare amounts.	Barras verticais, para comparar quantidades.
 	Use	Usar
 	Use #RRGGBB	Use #RRGGBB
 	Use CPU for speech models	Usar CPU para os modelos de fala
@@ -4937,11 +5482,13 @@
 	Use the light editor appearance.	Use a aparência clara no editor.
 	Use the outlined style for the selected icon.	Use o estilo de contorno no ícone selecionado.
 	Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them.	Use as guias da faixa de opções acima: Inserir para adicionar texto, formas, mídia, botões e perguntas, e Início para mudar o estilo.
+	Use the theme's font	Usar a fonte do tema
 	Use the title on the slide	Usar o título que está no slide
 	Use theme	Usar tema
 	Use theme accent	Usar destaque do tema
 	Use theme background	Usar plano de fundo do tema
 	Use these captions	Usar estas legendas
+	Use usual corners	Usar os cantos habituais
 	Used as your name on replies in the Comments panel.	Usado como seu nome nas respostas do painel Comentários.
 	Used by	Usado por
 	Used by screen readers. For example en, fr or pt-BR.	Usado por leitores de tela. Por exemplo, en, fr ou pt-BR.
@@ -4952,6 +5499,7 @@
 	User clicks outside of	O usuário clica fora de
 	User double-clicks	O usuário clica duas vezes
 	User hovers over	O usuário passa o mouse sobre
+	User right-clicks	O usuário clica com o botão direito
 	User selects a choice	O usuário seleciona uma opção
 	User stops hovering	O usuário tira o mouse de cima
 	User submits	O usuário envia
@@ -4960,6 +5508,7 @@
 	VAlign	Alinh. V
 	VP9 (WebM)	VP9 (WebM)
 	Value	Valor
+	Value of category {category}, series {series}	Valor da categoria {category}, série {series}
 	Variable	Variável
 	Variable changes	A variável muda
 	Variable name cannot be empty	O nome da variável não pode ficar vazio
@@ -5063,13 +5612,17 @@
 	Welcome screen	Tela de boas-vindas
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	O que o CourseCraft envia ao LMS quando o aluno termina. Combine com o que o seu LMS espera.
 	What a screen-reader user hears for this area. Label some incorrect areas too.	O que um usuário de leitor de tela ouve nesta área. Dê rótulo também a algumas áreas incorretas.
+	What changes in a cartridge	O que muda em um cartridge
 	What happened?	O que aconteceu?
 	What should the summary cover?	O que o resumo deve abordar?
 	What should this text say?	O que este texto deve dizer?
+	What the last import left out or changed.	O que a última importação deixou de fora ou alterou.
+	What was changed in the Audio Editor, such as the volume of a part, goes.	O que foi alterado no Editor de áudio, como o volume de uma parte, é perdido.
 	What will be graded	O que vai valer nota
 	What will happen	O que vai acontecer
 	Wheel	Roda
 	When	Quando
+	When a learner comes back	Quando um aluno retorna
 	When a variable is true	Quando uma variável é verdadeira
 	When clicked or triggered	Ao clicar ou por gatilho
 	When its timeline ends	Quando a linha do tempo dela terminar
@@ -5078,7 +5631,9 @@
 	When shown again	Quando aparecer de novo
 	When started again	Ao começar de novo
 	When the course counts as complete is set where you publish it.	O critério de conclusão do curso é definido onde você o publica.
+	When the preview opens	Quando a pré-visualização abre
 	When the timeline ends	Quando a linha do tempo termina
+	When the videos have played	Quando os vídeos terminarem
 	When {event}	Quando {event}
 	When {event}.	Quando {event}.
 	Where the course goes when this feedback has finished	Para onde o curso vai quando este feedback terminar
@@ -5092,8 +5647,12 @@
 	Whisper models need the word-timing helper (wav2vec2). Download it in Preferences › Transcription to use them.	Os modelos Whisper precisam do auxiliar de tempo das palavras (wav2vec2). Baixe em Preferências › Transcrição para usá-los.
 	White	Branco
 	White border	Borda branca
+	Who can open this slide from the menu	Quem pode abrir este slide pelo menu
 	Whole course	Curso inteiro
+	Whole number (3)	Número inteiro (3)
+	Whole seconds left in the quiz (0 without a time limit).	Segundos inteiros restantes no quiz (0 sem limite de tempo).
 	Whole seconds left on this slide's timer	Segundos inteiros que faltam no cronômetro deste slide
+	Whole slide	Slide inteiro
 	Whole table: click an edge to add or remove it	Tabela inteira: clique em uma borda para adicionar ou remover
 	Whole word	Palavra inteira
 	Why?	Por quê?
@@ -5104,11 +5663,14 @@
 	Width must be 100 to 7680 px and height 100 to 4320 px.	A largura precisa ser de 100 a 7680 px e a altura de 100 a 4320 px.
 	Will be sent in {count} parts.	Será enviado em {count} partes.
 	Window layout	Layout da janela
+	Window size	Tamanho da janela
 	Wipe	Varredura
 	Wipe in	Entrar em varredura
 	Wipe out	Sair em varredura
 	With Test course results	Com resultados de Testar curso
 	Without Test course results	Sem resultados de Testar curso
+	Without a menu panel, the button goes on the player bar	Sem painel de menu, o botão vai para a barra do player
+	Without one, the colour Around the slide shows (Colours).	Sem nenhuma, aparece a cor Ao redor do slide (Cores).
 	Won't fix	Não será corrigido
 	Word	Palavra
 	Word (.docx)	Word (.docx)
@@ -5123,6 +5685,7 @@
 	Working…	Processando…
 	Workplace Safety Basics	Noções de segurança no trabalho
 	Works in almost every LMS. Choose this if you're not sure.	Funciona em quase todo LMS. Escolha este se tiver dúvida.
+	Works offline	Funciona offline
 	Workspace	Espaço de trabalho
 	Worth checking	Vale verificar
 	Worth {n} points	Vale {n} pontos
@@ -5142,7 +5705,6 @@
 	X / Y	X / Y
 	XLIFF	XLIFF
 	XLIFF Translation (*.xlf)	Tradução XLIFF (*.xlf)
-	XLIFF Translation (*.xlf, *.xliff)	Tradução XLIFF (*.xlf, *.xliff)
 	Y	Y
 	Y 	Y 
 	Yellow	Amarelo
@@ -5151,6 +5713,7 @@
 	You	Você
 	You already have a pack named “{name}”	Você já tem um pacote chamado “{name}”
 	You can't edit while the file saves.	Não dá para editar enquanto o arquivo é salvo.
+	You clicked Menu.	Você clicou em Menu.
 	You clicked Next.	Você clicou em Próximo.
 	You clicked Previous.	Você clicou em Anterior.
 	You clicked Submit.	Você clicou em Enviar.
@@ -5166,14 +5729,19 @@
 	You pressed {key}.	Você pressionou {key}.
 	You pressed {key}: the focused control handled the key.	Você pressionou {key}: o controle em foco tratou a tecla.
 	You pressed {key}: {name} handled the key.	Você pressionou {key}: {name} tratou a tecla.
+	You right-clicked {name}	Você clicou com o botão direito em {name}
+	You right-clicked {name}.	Você clicou com o botão direito em {name}.
 	You stopped hovering over {name}	Você tirou o mouse de cima de {name}
 	You stopped hovering over {name}.	Você tirou o mouse de cima de {name}.
 	You swiped to Next.	Você deslizou para Próximo.
 	You swiped to Previous.	Você deslizou para Anterior.
 	Your changes will be lost if you don't save them.	Suas alterações serão perdidas se você não as salvar.
 	Your name	Seu nome
+	Your own buttons	Seus próprios botões
+	Your own menu	Seu próprio menu
 	Your slides live here. Right-click a slide for more options.	Seus slides ficam aqui. Clique com o botão direito em um slide para ver mais opções.
 	Your templates	Seus modelos
+	Your {count} player buttons were replaced	Seus {count} botões do player foram substituídos
 	Zip archive (*.zip)	Arquivo zip (*.zip)
 	Zoom	Zoom
 	Zoom 100%	Zoom 100%
@@ -5203,6 +5771,7 @@
 	any()	qualquer()
 	at most	no máximo
 	background audio	áudio de fundo
+	basic:	basic:
 	belongs on	pertence a
 	built in	do sistema
 	builtin:	builtin:
@@ -5229,6 +5798,8 @@
 	effect `{id}` does not allow this `{field}`	o efeito `{id}` não permite este `{field}`
 	effect `{id}` takes no `{field}`	o efeito `{id}` não usa `{field}`
 	end	fim
+	ends with	termina com
+	ends with (ignore case)	termina com (ignorar maiúsculas)
 	equals (ignore case)	igual a (ignorar maiúsculas)
 	exceeds limit	passa do limite
 	f-{launch_seq}	f-{launch_seq}
@@ -5238,6 +5809,9 @@
 	from the table style	do estilo da tabela
 	from the table's inner border	da borda interna da tabela
 	from the table's outer border	da borda externa da tabela
+	give or take	com margem de
+	has been visited	foi visitado
+	has not been visited	não foi visitado
 	hidden	oculto
 	hover	mouse sobre
 	https://lrs.example.com/xapi/	https://lrs.example.com/xapi/
@@ -5247,15 +5821,20 @@
 	in progress	em andamento
 	in use	em uso
 	is	é
+	is empty	está vazia
 	is not	não é
 	it uses a slide master of its own	usa um slide mestre próprio
 	large text	texto grande
 	last visited slide	o último slide visitado
+	layer {layer} is hidden	a camada {layer} está oculta
+	layer {layer} is shown	a camada {layer} está visível
 	layout:{slug}	layout:{slug}
 	master:	master:
 	master:{layout_id}	master:{layout_id}
 	master:{master_id}	master:{master_id}
 	media ends on {media}	a reprodução de {media} termina
+	media pauses on {media}	a mídia pausa em {media}
+	media starts on {media}	a mídia começa em {media}
 	mm:ss	mm:ss
 	motion path {n}	a trajetória de movimento {n}
 	narration-{counter}.{extension}	narration-{counter}.{extension}
@@ -5293,6 +5872,8 @@
 	solid	sólida
 	special:certificate	special:certificate
 	special:results	special:results
+	starts with	começa com
+	starts with (ignore case)	começa com (ignorar maiúsculas)
 	state_card_rename_{state_name}	state_card_rename_{state_name}
 	state_tab_fill_{active_name}	state_tab_fill_{active_name}
 	state_tab_text_{active_name}	state_tab_text_{active_name}
@@ -5301,15 +5882,23 @@
 	text box	caixa de texto
 	text boxes	caixas de texto
 	text is hard to read on the background	o texto está difícil de ler sobre o fundo
+	the dictionary stopped responding	o dicionário parou de responder
+	the focus arrives on {object}	o foco chega a {object}
+	the focus leaves {object}	o foco sai de {object}
 	the following	o seguinte
+	the learner leaves the slide	o aluno sai do slide
+	the learner presses {button} in the player	o aluno pressiona {button} no player
+	the learner presses {button} in the player (in place of what the button does)	o aluno pressiona {button} no player (no lugar do que o botão faz)
 	the pack has no design with the same name or places	o pacote não tem design com o mesmo nome ou espaços
 	the user clicks outside of {object}	o usuário clica fora de {object}
 	the user clicks {object}	o usuário clica em {object}
 	the user double-clicks {object}	o usuário clica duas vezes em {object}
 	the user hovers over {object}	o usuário passa o mouse sobre {object}
 	the user hovers over {object} (restore when the mouse leaves)	o usuário passa o mouse sobre {object} (restaurar ao sair)
+	the user lets go of {object}	o usuário solta {object}
 	the user presses key '{key}'	o usuário pressiona a tecla '{key}'
 	the user presses key '{key}' on {object}	o usuário pressiona a tecla '{key}' em {object}
+	the user right-clicks {object}	o usuário clica com o botão direito em {object}
 	the user selects a choice	o usuário seleciona uma opção
 	the user selects the choice "{choice}"	o usuário seleciona a opção "{choice}"
 	the user stops hovering over {object}	o usuário tira o mouse de cima de {object}
@@ -5325,6 +5914,7 @@
 	timeline starts on layer {layer}	a linha do tempo começa na camada {layer}
 	timeline target	destino da linha do tempo
 	timer {timer} ends	o cronômetro {timer} termina
+	to	a
 	true	verdadeiro
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	visitado
@@ -5332,10 +5922,12 @@
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
 	x²	x²
+	{BASIC}{slug}	{BASIC}{slug}
 	{action} when {when}	{action} quando {when}
 	{action} when {when} if {condition}	{action} quando {when}, se {condition}
 	{action}: {name}	{action}: {name}
 	{audit_errors} accessibility findings. You can still publish.	{audit_errors} ocorrências de acessibilidade. Você ainda pode publicar.
+	{bank}: {title}	{bank}: {title}
 	{base} ({formatted})	{base} ({formatted})
 	{base}-item	{base}-item
 	{base}-{n}	{base}-{n}
@@ -5351,6 +5943,7 @@
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{done} de {total}
 	{done} of {total} MB	{done} de {total} MB
+	{done} of {total} texts translated	{done} de {total} textos traduzidos
 	{edge}: none	{edge}: nenhuma
 	{edge}: {width} px {color}, {dash}	{edge}: {width} px {color}, {dash}
 	{element} — {message}	{element} — {message}
@@ -5401,6 +5994,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} em {slides}
 	{mb} MB	{mb} MB
+	{media} reaches {ms}ms	{media} atinge {ms}ms
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (grupo de botões)
@@ -5422,15 +6016,20 @@
 	{name} was changed by another app or computer. Overwrite it with what you have here, or keep both by saving a copy.	{name} foi alterado por outro app ou computador. Sobrescreva com o que você tem aqui ou fique com os dois salvando uma cópia.
 	{name} · {category}	{name} · {category}
 	{name} — bullet {number}	{name} — marcador {number}
+	{name}*	{name}*
 	{name}: correct	{name}: correto
 	{name}: wrong	{name}: errado
 	{name}\n{help_line}	{name}\n{help_line}
 	{name}\n{reason}	{name}\n{reason}
-	{name}{dirty_marker}	{name}{dirty_marker}
 	{number}.	{number}.
+	{number}. {title}	{number}. {title}
 	{n}	{n}
+	{n} character	{n} caractere
+	{n} characters	{n} caracteres
 	{n} clipped ({n} objects will extend past an edge)	{n} cortados ({n} objetos vão passar de uma borda)
 	{n} comments. Activate to cycle through them.	{n} comentários. Ative para percorrer um por um.
+	{n} connector end no longer follows its object, which is on another layer.	{n} extremidade de conector não acompanha mais seu objeto, que está em outra camada.
+	{n} connector ends no longer follow their objects, which are on another layer.	{n} extremidades de conector não acompanham mais seus objetos, que estão em outra camada.
 	{n} design is added.	{n} design é adicionado.
 	{n} design is updated.	{n} design é atualizado.
 	{n} design nothing uses is removed.	{n} design sem uso é removido.
@@ -5449,6 +6048,7 @@
 	{n} media file the look does not use	{n} arquivo de mídia que o visual não usa
 	{n} media files the look does not use	{n} arquivos de mídia que o visual não usa
 	{n} min	{n} min
+	{n} narrations were made again.	{n} narrações foram recriadas.
 	{n} need attention	{n} para revisar
 	{n} object selected	{n} objeto selecionado
 	{n} objects selected	{n} objetos selecionados
@@ -5459,10 +6059,13 @@
 	{n} pictures, this design has room for {room}	{n} imagens, este design tem espaço para {room}
 	{n} px	{n} px
 	{n} question	{n} pergunta
+	{n} question more than asked for was left out.	{n} pergunta além das solicitadas foi deixada de fora.
 	{n} questions	{n} perguntas
+	{n} questions more than asked for were left out.	{n} perguntas além das solicitadas foram deixadas de fora.
 	{n} s	{n} s
 	{n} scene	{n} cena
 	{n} scenes	{n} cenas
+	{n} selected	{n} selecionados
 	{n} slide	{n} slide
 	{n} slide keeps its layout:	{n} slide mantém o layout atual:
 	{n} slide moves to a design of the pack.	{n} slide passa para um design do pacote.
@@ -5481,6 +6084,10 @@
 	{n} text boxes, this design has room for {room}	{n} caixas de texto, este design tem espaço para {room}
 	{n} text changes colour so it stays readable.	{n} texto muda de cor para continuar legível.
 	{n} texts change colour so they stay readable.	{n} textos mudam de cor para continuar legíveis.
+	{n} thing to check	{n} item para verificar
+	{n} things to check	{n} itens para verificar
+	{n} trigger	{n} gatilho
+	{n} triggers	{n} gatilhos
 	{n} triggers on this layer need attention	{n} gatilhos nesta camada precisam de atenção
 	{n} triggers on this slide need attention	{n} gatilhos neste slide precisam de atenção
 	{n} triggers point at objects not on this slide	{n} gatilhos apontam para objetos que não estão neste slide
@@ -5494,6 +6101,8 @@
 	{n}× slide	{n}× o slide
 	{object} closes	{object} fecha
 	{object} finishes moving along {path}	{object} termina de percorrer {path}
+	{object} has been visited	{object} foi visitado
+	{object} has not been visited	{object} não foi visitado
 	{object} is dropped on {target}	{object} é solto sobre {target}
 	{object} is not {state}	{object} não está no estado {state}
 	{object} is {state}	{object} está no estado {state}
@@ -5504,10 +6113,15 @@
 	{para_text}\n	{para_text}\n
 	{path} — {message}	{path} — {message}
 	{path}/	{path}/
+	{path}/layers/{i}	{path}/layers/{i}
+	{path}/triggers/{index}	{path}/triggers/{index}
 	{percent} %	{percent} %
 	{percent}%	{percent}%
+	{place} › Captions at {time}	{place} › Legendas em {time}
 	{place} › {label}	{place} › {label}
 	{place} › {layer} › {label}	{place} › {layer} › {label}
+	{place}\n{sentence}	{place}\n{sentence}
+	{points} points	{points} pontos
 	{prefix} {command}	{prefix} {command}
 	{prefix}/{idx}	{prefix}/{idx}
 	{prefix}{n}	{prefix}{n}
@@ -5523,11 +6137,14 @@
 	{size} MB	{size} MB
 	{slide_path}/layers/{lyi}/triggers	{slide_path}/layers/{lyi}/triggers
 	{slide_path}/triggers	{slide_path}/triggers
+	{slide} › {layer}	{slide} › {layer}
 	{start} – {end} (drag to move the whole group)	{start} – {end} (arraste para mover o grupo inteiro)
 	{step} of 3	{step} de 3
+	{summary}. {line}	{summary}. {line}
 	{s}	{s}
 	{tag} · {n} used	{tag} · {n} usos
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} está em um grupo interativo, então itens soltos nele nunca contam. Desagrupe ou desative a interatividade do grupo.
+	{text} on {background}	{text} sobre {background}
 	{timeline} reaches {cue}	a {timeline} chega à {cue}
 	{timeline} reaches {ms}ms	a {timeline} chega a {ms} ms
 	{title} ({id})	{title} ({id})
@@ -5545,8 +6162,13 @@
 	{variable} contains (ignore case) {value}	{variable} contém {value} (ignorando maiúsculas)
 	{variable} contains {value}	{variable} contém {value}
 	{variable} does not equal {value}	{variable} é diferente de {value}
+	{variable} ends with (ignore case) {value}	{variable} termina com (ignorar maiúsculas) {value}
+	{variable} ends with {value}	{variable} termina com {value}
 	{variable} equals (ignore case) {value}	{variable} é igual a {value} (ignorando maiúsculas)
 	{variable} equals {value}	{variable} é igual a {value}
+	{variable} is empty	{variable} está vazia
+	{variable} starts with (ignore case) {value}	{variable} começa com (ignorar maiúsculas) {value}
+	{variable} starts with {value}	{variable} começa com {value}
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; duração do clipe desconhecida
 	{what}; clip length {length}	{what}; duração do clipe {length}
@@ -5555,11 +6177,13 @@
 	{w} px	{w} px
 	{zoom_pct}%	{zoom_pct}%
 	{{{t}}}	{{{t}}}
+	“{name}” has unsaved changes from {time}, kept in this browser.	“{name}” tem alterações não salvas de {time}, guardadas neste navegador.
 	“{name}” was {from_w}×{from_h} px, more than CourseCraft shows; scaled it to {to_w}×{to_h} px	“{name}” tinha {from_w}×{from_h} px, mais do que o CourseCraft mostra; foi reduzido para {to_w}×{to_h} px
 	“{src}” has no file to save	“{src}” não tem arquivo para salvar
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Placeholder ausente: {tokens}
 @id	animation.effects	Listar efeitos de animação
@@ -5573,6 +6197,10 @@
 @id	button.set_icon	Formatar ícone do botão
 @id	button.set_outline	Definir borda do botão
 @id	certificate.insert	Slide de certificado
+@id	chart.paste	Colar dados do gráfico
+@id	chart.set_data	Definir dados do gráfico
+@id	chart.set_options	Definir opções do gráfico
+@id	chart.set_series	Definir séries do gráfico
 @id	comment.add	Adicionar comentário
 @id	comment.delete	Excluir comentário
 @id	comment.reply	Responder ao comentário
@@ -5580,6 +6208,12 @@
 @id	comment.update	Atualizar comentário
 @id	comments.export_csv	Exportar comentários de revisão
 @id	comments.import_csv	Importar comentários de revisão
+@id	component.create	Criar componente
+@id	component.delete	Excluir componente
+@id	component.detach	Desvincular do componente
+@id	component.insert	Inserir componente
+@id	component.rename	Renomear componente
+@id	component.reset	Igual ao componente
 @id	course.add_finish_button	Adicionar botão de concluir
 @id	course.add_font	Adicionar fonte
 @id	course.audit	Verificação de acessibilidade
@@ -5587,6 +6221,7 @@
 @id	course.export_player	Exportar configurações do player
 @id	course.export_xliff	Exportar tradução
 @id	course.find	Localizar e substituir
+@id	course.fix_contrast	Corrigir cores difíceis de ler
 @id	course.import_outline	Slides a partir de estrutura
 @id	course.import_player	Importar configurações do player
 @id	course.import_xliff	Importar tradução
@@ -5599,6 +6234,7 @@
 @id	course.set_default_shape	Definir forma padrão
 @id	course.set_player	Configurações do player
 @id	course.set_publish_settings	Configurações de publicação
+@id	course.set_question_defaults	Padrões para novas perguntas
 @id	course.set_quiz	Configurações do quiz
 @id	course.set_slide_size	Tamanho do slide
 @id	course.set_strings	Rótulos de texto do player
@@ -5628,7 +6264,14 @@
 @id	icon.set	Formatar ícone
 @id	image.set_style	Definir estilo da imagem
 @id	interaction.insert	Interação
+@id	language.add	Adicionar idioma
 @id	language.name	Português (Brasil)
+@id	language.remove	Remover idioma
+@id	language.remove_unused	Remover traduções sem uso
+@id	language.report	Idiomas
+@id	language.set_file	Definir arquivo do idioma
+@id	language.set_text	Traduzir texto
+@id	language.update	Alterar idioma
 @id	layer.add	Nova camada
 @id	layer.delete	Excluir camada
 @id	layer.duplicate	Duplicar camada
@@ -5642,6 +6285,7 @@
 @id	master.delete	Excluir mestre
 @id	master.delete_unused	Excluir mestres sem uso
 @id	master.duplicate_layout	Duplicar layout de slide
+@id	master.set_text_levels	Definir texto por nível da lista
 @id	master.set_title_placeholder	Espaço reservado do título do mestre
 @id	master.update	Atualizar mestre
 @id	media.apply_edits	Aplicar edições de mídia
@@ -5653,6 +6297,15 @@
 @id	media.set_cut	Alterar parte removida
 @id	media.set_trim	Definir aparo
 @id	media.split	Dividir na posição atual
+@id	menu.add_missing	Adicionar ao menu os slides que faltam
+@id	menu.create	Criar um menu próprio
+@id	menu.entry_add	Adicionar uma entrada de menu
+@id	menu.entry_indent	Recuar uma entrada de menu
+@id	menu.entry_move	Mover uma entrada de menu
+@id	menu.entry_remove	Remover uma entrada de menu
+@id	menu.entry_update	Editar uma entrada de menu
+@id	menu.remove	Remover seu menu
+@id	menu.set	Definir opções do menu
 @id	object.add	Inserir objeto
 @id	object.add_emphasis	Adicionar ênfase
 @id	object.add_motion_path	Adicionar trajetória de movimento
@@ -5670,6 +6323,7 @@
 @id	object.hide_in_editor	Ocultar objeto no editor
 @id	object.lock	Bloquear objeto
 @id	object.match_size	Igualar tamanho
+@id	object.move_to_layer	Mover para a camada
 @id	object.paste	Colar
 @id	object.patch_state	Editar estado
 @id	object.regroup	Reagrupar
@@ -5681,6 +6335,7 @@
 @id	object.replace_with_picture	Substituir por imagem
 @id	object.set_animation	Definir animação
 @id	object.set_autofit	Definir ajuste automático
+@id	object.set_backdrop	Definir modo de mesclagem e desfoque do fundo
 @id	object.set_button_set	Definir grupo de seleção
 @id	object.set_captions	Definir legendas
 @id	object.set_crop	Cortar imagem
@@ -5716,6 +6371,23 @@
 @id	object.update	Propriedades do objeto
 @id	object.update_motion_path	Atualizar trajetória de movimento
 @id	object.update_state	Atualizar estado
+@id	panel.Ai	IA
+@id	panel.Canvas	Tela
+@id	panel.Comments	Comentários
+@id	panel.GridGuides	Grade e guias
+@id	panel.Layers	Camadas do slide
+@id	panel.Notes	Anotações
+@id	panel.Properties	Propriedades
+@id	panel.Question	Pergunta
+@id	panel.Slides	Slides
+@id	panel.States	Estados
+@id	panel.Timeline	Linha do tempo
+@id	panel.Triggers	Gatilhos
+@id	panel.Variables	Variáveis
+@id	player.button_add	Adicionar um botão do player
+@id	player.button_move	Mover um botão do player
+@id	player.button_remove	Remover um botão do player
+@id	player.button_update	Editar um botão do player
 @id	question.add_accepted	Adicionar resposta aceita
 @id	question.add_drag_item	Adicionar item de arrastar
 @id	question.add_feedback_layers	Adicionar camadas de feedback
@@ -5750,6 +6422,7 @@
 @id	question.set_hotspot_image	Definir imagem da área clicável
 @id	question.set_kind	Definir tipo de pergunta
 @id	question.set_markers	Definir marcadores da área clicável
+@id	question.set_options	Definir opções da pergunta
 @id	question.set_prompt_frame	Posicionar o enunciado da pergunta
 @id	question.set_word_bank_reuse	Definir reuso do banco de palavras
 @id	question.set_word_bank_text	Definir frase do banco de palavras
@@ -5760,6 +6433,9 @@
 @id	question.update_region	Atualizar região clicável
 @id	question.update_word_bank_blank	Atualizar lacuna do banco de palavras
 @id	question.update_word_bank_distractor	Atualizar palavra do banco
+@id	quiz.delete	Excluir quiz
+@id	quiz.insert	Novo quiz para um slide de resultados
+@id	quiz.update	Quiz de um slide de resultados
 @id	resource.add	Adicionar recurso
 @id	resource.move	Mover recurso
 @id	resource.remove	Remover recurso
@@ -5834,6 +6510,7 @@
 @id	transcript.to_webvtt	Legendas da narração
 @id	trigger.add	Novo gatilho
 @id	trigger.delete	Excluir gatilho
+@id	trigger.edit_many	Editar gatilhos
 @id	trigger.move	Mover gatilho
 @id	trigger.update	Atualizar gatilho
 @id	variable.add	Nova variável
@@ -5841,6 +6518,7 @@
 @id	variable.delete	Excluir variável
 @id	variable.duplicate	Duplicar variável
 @id	variable.rename	Renomear variável
+@id	variable.set_options	Definir opções iniciais da variável
 @id	variable.set_value	Definir valor da variável
 @id	video.add_cue	Adicionar marca de tempo
 @id	video.add_question_cue	Adicionar pergunta na marca
@@ -5926,6 +6604,7 @@
 @plural	+ {n} more warning|+ {n} more warnings	+ {n} aviso|+ {n} avisos
 @plural	Add its {n} slide template|Add its {n} slide templates	Adicionar {n} modelo de slide|Adicionar os {n} modelos de slide
 @plural	Applied {n} unit.|Applied {n} units.	{n} unidade aplicada.|{n} unidades aplicadas.
+@plural	Changed the colour of {n} text.|Changed the colour of {n} texts.	A cor de {n} texto foi alterada.|A cor de {n} textos foi alterada.
 @plural	Copied {n} object|Copied {n} objects	{n} objeto copiado|{n} objetos copiados
 @plural	Copied {n} slide|Copied {n} slides	{n} slide copiado|{n} slides copiados
 @plural	Cut {n} object|Cut {n} objects	{n} objeto recortado|{n} objetos recortados
@@ -5942,9 +6621,11 @@
 @plural	Pasted {slides} slides; skipped {n} trigger|Pasted {slides} slides; skipped {n} triggers	{slides} slides colados; {n} gatilho ignorado|{slides} slides colados; {n} gatilhos ignorados
 @plural	Pasted, but {n} media file could not be copied from the other project|Pasted, but {n} media files could not be copied from the other project	Colado, mas {n} arquivo de mídia não pôde ser copiado do outro projeto|Colado, mas {n} arquivos de mídia não puderam ser copiados do outro projeto
 @plural	Pasted; skipped {n} trigger|Pasted; skipped {n} triggers	Colado; {n} gatilho ignorado|Colado; {n} gatilhos ignorados
+@plural	Pasted; {n} copy of a component became ordinary objects|Pasted; {n} copies of components became ordinary objects	Colado; {n} cópia de um componente virou objetos comuns|Colado; {n} cópias de componentes viraram objetos comuns
 @plural	Previewing this slide only|Previewing {n} slides only	Pré-visualizando apenas {n} slide|Pré-visualizando apenas {n} slides
 @plural	Replaced {n}.|Replaced {n}.	{n} substituição feita.|{n} substituições feitas.
 @plural	Replay slide|Replay slides	Repetir slide|Repetir slides
+@plural	Skipped {n} caption match cut by formatting or in a speaker's name.|Skipped {n} caption matches cut by formatting or in a speaker's name.	{n} ocorrência em legendas foi ignorada por estar dividida pela formatação ou no nome de um falante.|{n} ocorrências em legendas foram ignoradas por estarem divididas pela formatação ou no nome de um falante.
 @plural	Skipped {n} image that changed or no longer exists.|Skipped {n} images that changed or no longer exist.	{n} imagem ignorada porque mudou ou não existe mais.|{n} imagens ignoradas porque mudaram ou não existem mais.
 @plural	Skipped {n} inside a variable reference.|Skipped {n} inside variable references.	{n} ocorrência dentro de uma referência de variável foi ignorada.|{n} ocorrências dentro de referências de variáveis foram ignoradas.
 @plural	Skipped {n} text that would be left empty, such as a glossary term or a title.|Skipped {n} texts that would be left empty, such as a glossary term or a title.	{n} texto ignorado porque ficaria vazio, como um termo do glossário ou um título.|{n} textos ignorados porque ficariam vazios, como um termo do glossário ou um título.
@@ -5954,14 +6635,19 @@
 @plural	and {n} more|and {n} more	e mais {n}|e mais {n}
 @plural	{n} character|{n} characters	{n} caractere|{n} caracteres
 @plural	{n} clipped ({n} objects will extend past an edge)|{n} clipped ({n} objects will extend past an edge)	{n} cortado ({n} objeto vai passar de uma borda)|{n} cortados ({n} objetos vão passar de uma borda)
+@plural	{n} connector end no longer follows its object, which is on another layer.|{n} connector ends no longer follow their objects, which are on another layer.	{n} extremidade de conector não acompanha mais seu objeto, que está em outra camada.|{n} extremidades de conector não acompanham mais seus objetos, que estão em outra camada.
+@plural	{n} copy|{n} copies	{n} cópia|{n} cópias
 @plural	{n} cue|{n} cues	{n} marca|{n} marcas
 @plural	{n} design is added.|{n} designs are added.	{n} design é adicionado.|{n} designs são adicionados.
 @plural	{n} design is updated.|{n} designs are updated.	{n} design é atualizado.|{n} designs são atualizados.
 @plural	{n} design nothing uses is removed.|{n} designs nothing uses are removed.	{n} design sem uso é removido.|{n} designs sem uso são removidos.
 @plural	{n} existing {kind} layer|{n} existing {kind} layers	{n} camada "{kind}" existente|{n} camadas "{kind}" existentes
 @plural	{n} file|{n} files	{n} arquivo|{n} arquivos
+@plural	{n} has a background that cannot be measured: check it by eye.|{n} have a background that cannot be measured: check them by eye.	{n} tem um fundo que não pode ser medido: confira a olho.|{n} têm um fundo que não pode ser medido: confira-os a olho.
 @plural	{n} image has no file yet.|{n} images have no file yet.	{n} imagem ainda não tem arquivo.|{n} imagens ainda não têm arquivo.
 @plural	{n} image|{n} images	{n} imagem|{n} imagens
+@plural	{n} is still hard to read.|{n} are still hard to read.	{n} ainda está difícil de ler.|{n} ainda estão difíceis de ler.
+@plural	{n} kept its colour, because the new one is hard to read in another state or on another slide.|{n} kept their colour, because the new one is hard to read in another state or on another slide.	{n} manteve a cor, porque a nova fica difícil de ler em outro estado ou em outro slide.|{n} mantiveram a cor, porque a nova fica difícil de ler em outro estado ou em outro slide.
 @plural	{n} match|{n} matches	{n} ocorrência|{n} ocorrências
 @plural	{n} media file the look does not use|{n} media files the look does not use	{n} arquivo de mídia que o visual não usa|{n} arquivos de mídia que o visual não usa
 @plural	{n} more|{n} more	mais {n}|mais {n}
@@ -5971,8 +6657,11 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} de {total} slides selecionados não cabe: {reason}|{n} de {total} slides selecionados não cabem: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} fora ({n} objeto vai ficar fora do slide)|{n} fora ({n} objetos vão ficar fora do slide)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} imagem, este design tem espaço para {room}|{n} imagens, este design tem espaço para {room}
+@plural	{n} place|{n} places	{n} lugar|{n} lugares
+@plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	{n} pergunta além das solicitadas foi deixada de fora.|{n} perguntas além das solicitadas foram deixadas de fora.
 @plural	{n} question|{n} questions	{n} pergunta|{n} perguntas
 @plural	{n} scene|{n} scenes	{n} cena|{n} cenas
+@plural	{n} selected|{n} selected	{n} selecionado|{n} selecionados
 @plural	{n} slide keeps its layout:|{n} slides keep their layout:	{n} slide mantém o layout atual:|{n} slides mantêm o layout atual:
 @plural	{n} slide moves to a design of the pack.|{n} slides move to a design of the pack.	{n} slide passa para um design do pacote.|{n} slides passam para um design do pacote.
 @plural	{n} slide template is added.|{n} slide templates are added.	{n} modelo de slide é adicionado.|{n} modelos de slide são adicionados.
@@ -5985,6 +6674,7 @@
 @plural	{n} trigger|{n} triggers	{n} gatilho|{n} gatilhos
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	{n} vídeo, este design tem espaço para {room}|{n} vídeos, este design tem espaço para {room}
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	{n} aviso. Você ainda pode publicar.|{n} avisos. Você ainda pode publicar.
+@plural	{status}; {n} copy of a component became ordinary objects|{status}; {n} copies of components became ordinary objects	{status}; {n} cópia de um componente virou objetos comuns|{status}; {n} cópias de componentes viraram objetos comuns
 colour	Black	Preto
 colour	Blue	Azul
 colour	Green	Verde
@@ -6027,9 +6717,10 @@ sentence separator	 	 ·
 spacing	Normal	Normal
 theme	Light	Claro
 timeline	Cue	Marca
+timeline target	its end	o fim dela
 timeline target	slide timeline	linha do tempo do slide
 timeline target	this layer	linha do tempo desta camada
 timeline target	timeline	linha do tempo
 verb	Format	Formatar
 verb	Open…	Abrir…
-# end-of-catalog 6017
+# end-of-catalog 6712

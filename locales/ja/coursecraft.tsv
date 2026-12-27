@@ -11,8 +11,8 @@
 # computing vocabulary. No other product's localisation, string table or translated UI was
 # consulted or copied; add entries the same way.
 # Reused rows credited to craft-i18n (Apache-2.0): https://github.com/storytold/craft-i18n
-
 	 and 	 かつ 
+	 min	 分
 	 ms	 ms
 	 or 	 または 
 	 pt	 pt
@@ -29,6 +29,7 @@
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	音声は 1 回だけ生成されるため、%name% のような変数参照はそのままの文字として読み上げられます。
 	%{name}%	%{name}%
+	%{name}:{format}%	%{name}:{format}%
 	'normal' is a built-in state name	「normal」は内蔵の状態名です
 	(A) (B) (C)	(A) (B) (C)
 	(I) (II) (III)	(I) (II) (III)
@@ -115,6 +116,7 @@
 	75%	75%
 	8-point star	星 8
 	9:16 Portrait (1080 × 1920)	9:16 縦長（1080 × 1920）
+	A %reference% in text shows nothing while the value is 0	テキスト内の %reference% は、値が 0 の間は何も表示しません
 	A PNG or SVG picture, drawn at most 64×64 over the slide. Over a clickable object the hand cursor still shows, unless this slide's cursor is Hidden.	PNG または SVG 画像で、スライド上に最大 64×64 で表示されます。クリック可能なオブジェクトの上では、このスライドのカーソルが「非表示」でない限り手のひらカーソルが表示されます。
 	A SCORM import is already running.	SCORM パッケージの読み込みがすでに実行中です。
 	A balanced Whisper size; rough word times that the helper then sharpens.	バランスの取れたサイズの Whisper モデル。大まかな単語タイミングを単語タイミング補助で補正します。
@@ -124,7 +126,16 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	落ち着いたビジネス向けデザイン。深い青緑、スリムなサイドバー、控えめなパネルが特徴です。
 	A calm look for long courses. 	長いコース向けの落ち着いたデザイン。
 	A calm look for short courses.	短いコース向けの落ち着いた外観。
+	A caption file with this name is already beside the video. Exporting replaces it.	この名前のキャプションファイルがすでに動画の横にあります。書き出すと置き換えられます。
+	A chart can have at most 100 categories	グラフの項目は 100 個までです
+	A chart can have at most 12 series	グラフの系列は 12 個までです
+	A chart draws no glow.	グラフには光彩を描画しません。
+	A chart draws no shadow or glow	グラフには影も光彩も描画しません
+	A chart draws no shadow.	グラフには影を描画しません。
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	ビデオにクリック時のトリガーを設定すると、内蔵のクリック一時停止がオフになります。維持するには「メディアを再生/一時停止」を使ってください。
+	A colour, gradient or picture over the background and under every object	背景の上、すべてのオブジェクトの下に重ねる色、グラデーション、または画像
+	A component cannot be placed in itself	コンポーネントをそれ自身の中に配置することはできません
+	A component has no slide settings. Select an object to change it in every copy.	コンポーネントにはスライド設定がありません。オブジェクトを選択すると、すべてのコピーで変更されます。
 	A countdown that fires triggers.	トリガーを実行するカウントダウン。
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 または 2004 の .zip パッケージからコースを作成します。
 	A course holds at most 50 styles	1 つのコースに保存できるスタイルは最大 50 件です
@@ -133,6 +144,7 @@
 	A course needs at least one slide	コースにはスライドが 1 枚以上必要です
 	A description of the image	画像の説明
 	A design name used twice is saved as “{name}”	重複したデザイン名は「{name}」として保存されます
+	A dialog lost its title or description: choose another in the layer properties.	ダイアログのタイトルまたは説明が失われました。レイヤーのプロパティで別のものを選んでください。
 	A drag item cannot also be a drop target.	ドラッグ項目をドロップ先と兼ねることはできません。
 	A drag-and-drop question needs at least one item; choose a different object for it instead	ドラッグ＆ドロップ問題には項目が 1 つ以上必要です。代わりに別のオブジェクトを選んでください
 	A draw slide has no question of its own	出題スライド自体には個別の問題がありません
@@ -146,6 +158,9 @@
 	A linked spotlight's holes follow its objects	リンクされたスポットライトの穴はオブジェクトに追従します
 	A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it.	ロックされたオブジェクトは、ロックを解除するまで移動、サイズ変更、回転、反転、テキスト編集、削除ができません。
 	A modern standard using xAPI. Your LMS must support cmi5.	xAPI を使用する最新の規格です。LMS が cmi5 に対応している必要があります。
+	A new number is picked for each attempt	回答のたびに新しい数値が選ばれます
+	A new tab	新しいタブ
+	A number	数値
 	A pack holds at most six variants	1 つのパックに保存できるバリエーションは最大 6 件です
 	A pack holds at most {n} slide masters and designs.	1 つのパックに保存できるスライドマスターとデザインは最大 {n} 件です。
 	A pack holds at most {n} slide templates.	1 つのパックに保存できるスライドテンプレートは最大 {n} 件です。
@@ -153,8 +168,12 @@
 	A panel for long content.	長いコンテンツを収めるパネル。
 	A picture area paired with a text column.	画像エリアとテキスト列を組み合わせたレイアウト。
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	スライド上のオブジェクトで描画されている回答には画像を表示できません。追加するにはレイアウトをリセットしてください。
+	A picture with a frame has no shadow inside	フレーム付きの画像には内側の影がありません
+	A pie shows the first series. Its slices take theme colours.	円グラフは最初の系列を表示します。各扇形にはテーマの色が使われます。
 	A playful look: triangles and slanted fields in three bright colours on white.	遊び心のあるデザイン。白地に 3 色の鮮やかな三角形と斜めのカラーブロックを配しています。
 	A pre-styled multiple-choice question slide.	デザイン済みの単一選択問題スライド。
+	A quiz	クイズ
+	A quiz needs at least one question	クイズには問題が 1 つ以上必要です
 	A random number	乱数
 	A share of the slide's height.	スライドの高さに対する割合です。
 	A short course with tabs, a hotspot and a quiz	タブ、ホットスポット、クイズを含む短いコース
@@ -165,12 +184,15 @@
 	A standalone spotlight uses Change Shape	単独のスポットライトでは「図形の変更」を使います
 	A table must have at least one column	表には 1 列以上必要です
 	A table must have at least one row	表には 1 行以上必要です
+	A time past the end goes to the end	終了を超える時間は終了位置になります
 	A title bar above a single content area.	上部のタイトル欄と 1 つのコンテンツ領域。
 	A title bar above two side-by-side content areas.	上部のタイトル欄と左右 2 つのコンテンツ領域。
 	A tour of media, layers, motion and six question types	メディア、レイヤー、モーション、6 種類の問題形式を体験
 	A value	値
+	A variable is true	変数が true
 	A vector graphic is moved and resized by its frame	ベクター画像は枠ごと移動・サイズ変更されます
 	A whole number, both ends included, picked each time the trigger runs	両端を含む整数で、トリガー実行のたびにランダムに選ばれます
+	A window with a size	サイズを指定したウィンドウ
 	A wrong answer: it is right only when it stays off every target	ダミー項目: どのドロップ先にも置かれていないときのみ正解になります
 	A) B) C)	A) B) C)
 	A. B. C.	A. B. C.
@@ -213,6 +235,7 @@
 	Accepted answers, one per line:	正解とするテキスト（1 行に 1 つ）:
 	Accessibility	アクセシビリティ
 	Accessibility check	アクセシビリティチェック
+	Accessibility settings	アクセシビリティ設定
 	Accessibility…	アクセシビリティ…
 	Accessible description	アクセシブル説明
 	Accessible name	アクセシブル名
@@ -222,6 +245,7 @@
 	Action Buttons	アクションボタン
 	Actions	アクション
 	Activity ID base	アクティビティ ID ベース
+	Actual size	実際のサイズ
 	Add	追加
 	Add (+)	加算 (+)
 	Add Captions	キャプションを追加
@@ -230,37 +254,59 @@
 	Add Emphasis Animation	強調アニメーションを追加
 	Add Finish button	「完了」ボタンを追加
 	Add Font…	フォントの追加…
+	Add Layer	レイヤーを追加
 	Add Motion Path	モーションパスを追加
+	Add Shadow	影を追加
 	Add Submit button	「送信」ボタンを追加
 	Add Try Again layer	「もう一度挑戦」レイヤーを追加
+	Add a button	ボタンを追加
 	Add a button to the last slide that completes the course	最後のスライドにコースを完了するボタンを追加します
+	Add a chart with horizontal bars, for long category names.	横棒グラフを追加します。長い項目名に向いています。
+	Add a chart with upright bars to compare categories.	縦棒グラフを追加して項目を比較します。
 	Add a clickable link to open a web address or jump to a slide.	Web アドレスを開く、またはスライドへジャンプするクリック可能なリンクを追加します。
+	Add a column, bar, line or pie chart. Its numbers are in Properties.	縦棒、横棒、折れ線、または円グラフを追加します。数値はプロパティにあります。
 	Add a cue at the playhead that doesn't pause (for triggers)	再生ヘッド位置に一時停止しないキューを追加します（トリガー用）
 	Add a cue at the playhead that pauses the video there	再生ヘッド位置にビデオを一時停止するキューを追加します
 	Add a fill or outline to see the glow.	グローを表示するには塗りつぶしまたは枠線を追加してください。
 	Add a fill or outline to see the shadow.	影を表示するには塗りつぶしまたは枠線を追加してください。
+	Add a fill to see a shadow inside	内側の影を表示するには塗りを追加してください
 	Add a fill to see the glow.	グローを表示するには塗りつぶしを追加してください。
 	Add a fill to see the shadow.	影を表示するには塗りつぶしを追加してください。
+	Add a heading	見出しを追加
+	Add a language first	先に言語を追加してください
 	Add a layer to the current slide.	現在のスライドにレイヤーを追加します。
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	選択したマスターの下にレイアウトを追加します。レイアウトはマスターの上に重ねて描画され、独自のプレースホルダーを持てます。
+	Add a line chart to show how values change.	折れ線グラフを追加して値の変化を示します。
+	Add a link	リンクを追加
+	Add a menu entry	メニュー項目を追加
+	Add a motion path on the Animations tab.	[アニメーション] タブでモーションパスを追加してください。
 	Add a new, empty slide master.	新しい空のスライドマスターを追加します。
 	Add a picture or a video to the question slide	問題スライドに画像またはビデオを追加
 	Add a picture or an audio clip to this feedback layer	このフィードバックレイヤーに画像またはオーディオクリップを追加
+	Add a picture to the course first	先にコースに画像を追加してください
+	Add a pie chart to show the parts of a whole.	円グラフを追加して全体の内訳を示します。
+	Add a player button	プレイヤーボタンを追加
 	Add a question	問題を追加
 	Add a question bank, or draw questions from one.	問題バンクを追加するか、バンクから問題を出題します。
+	Add a question first	先に問題を追加してください
 	Add a question slide	問題スライドを追加
 	Add a question slide.	問題スライドを追加します。
 	Add a question slide: pick the kind.	問題スライドを追加します（種類を選択）。
+	Add a quiz for a results slide…	結果スライド用のクイズを追加…
 	Add a results slide after this slide	このスライドの後に結果スライドを追加
+	Add a results slide first	先に結果スライドを追加してください
 	Add a scene that starts with one slide.	1 枚のスライドから始まるシーンを追加します。
 	Add a scene with one slide.	1 枚のスライドを含むシーンを追加します。
+	Add a slide	スライドを追加
 	Add a slide after the current one.	現在のスライドの後ろに新しいスライドを追加します。
 	Add a slide first	先にスライドを追加してください
 	Add a slide first.	先にスライドを追加してください。
 	Add a text box or button to the slide first. An answer can then take its text and look from it (it must have no click trigger)	先にスライドにテキストボックスまたはボタンを追加してください。そのテキストと見た目を回答として使えます（クリック時トリガーがないものに限ります）
 	Add a trigger that runs when this button is clicked.	このボタンがクリックされたときに実行するトリガーを追加します。
 	Add a trigger to the selected object or the slide.	選択したオブジェクトまたはスライドにトリガーを追加します。
+	Add a variable first	先に変数を追加してください
 	Add accepted answer	正解テキストを追加
+	Add an action	アクションを追加
 	Add an audio clip that plays when the question slide shows	問題スライドの表示時に再生するオーディオクリップを追加
 	Add an emphasis to the selected objects, at the playhead.	再生ヘッドの位置で選択したオブジェクトに強調アニメーションを追加します。
 	Add an object of this kind to the slide first	先にこの種類のオブジェクトをスライドに追加してください
@@ -269,6 +315,7 @@
 	Add at least one slide to the outline	アウトラインにスライドを 1 枚以上追加してください
 	Add at least two terms to sort	並び替えるには用語を 2 つ以上追加してください
 	Add captions from a WebVTT or SRT file.	WebVTT または SRT ファイルからキャプションを追加します。
+	Add category	項目を追加
 	Add colour	色を追加
 	Add comment	コメントを追加
 	Add cue	キューを追加
@@ -288,6 +335,8 @@
 	Add hotspot region	ホットスポット領域を追加
 	Add its {n} slide template	スライドテンプレート（{n} 件）を追加
 	Add its {n} slide templates	スライドテンプレート（{n} 件）を追加
+	Add language	言語を追加
+	Add language…	言語を追加…
 	Add layer	レイヤーを追加
 	Add match pair	組み合わせペアを追加
 	Add motion path	モーションパスを追加
@@ -300,6 +349,7 @@
 	Add question at cue	キュー位置に問題を追加
 	Add question here	ここに問題を追加
 	Add resource	リソースを追加
+	Add series	系列を追加
 	Add slides	スライドを追加
 	Add something to this layer	このレイヤーに何かを追加しましょう
 	Add something to this slide	このスライドに何かを追加しましょう
@@ -310,6 +360,10 @@
 	Add submit button	「送信」ボタンを追加
 	Add term	用語を追加
 	Add text	テキストを追加
+	Add the file first: Home › Player › Resources	先にファイルを追加してください: ホーム › プレイヤー › リソース
+	Add the missing slides	不足しているスライドを追加
+	Add the missing slides to the menu	不足しているスライドをメニューに追加
+	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	フィルターで表示中の行を、各スライドのコメントに追加します。スライドのない行は最初のスライドに追加されます。
 	Add timeline cue point	タイムラインのキューポイントを追加
 	Add to	追加先
 	Add to Quick Access Toolbar	クイックアクセスツールバーに追加
@@ -343,6 +397,7 @@
 	After	後
 	After a correct answer	正解のあと
 	After an incorrect answer	不正解のあと
+	After the first visit, the course can also be opened without a connection.	一度アクセスした後は、接続がなくてもコースを開けます。
 	Agent	Agent
 	Agents	エージェント
 	Alert	警告
@@ -389,10 +444,14 @@
 	All or nothing	完全正解のみ
 	All reviewers	すべてのレビュアー
 	All rounds	すべてのラウンド
+	All selected options are met	選択した条件がすべて満たされる
 	All shapes	すべての図形
 	All slides ({total})	すべてのスライド（{total}）
 	All statuses	すべてのステータス
+	All triggers	すべてのトリガー
+	All triggers in the course	コース内のすべてのトリガー
 	All {gallery}	すべての {gallery}
+	All, learners choose	すべて（受講者が選択）
 	Allow Automation	自動化を許可
 	Allow automation	自動化を許可
 	Allow clicks on base slide	ベーススライドのクリックを許可
@@ -407,6 +466,7 @@
 	Already at minimum zoom	すでに最小倍率です
 	Already at the back	すでに最背面です
 	Already at the bottom	すでに一番下です
+	Already at the first level	すでに最上位のレベルです
 	Already at the front	すでに最前面です
 	Already at the top	すでに一番上です
 	Already automatic	すでに自動です
@@ -419,8 +479,10 @@
 	Already last colour	すでに最後の色です
 	Already last custom state	すでに最後のカスタム状態です
 	Already last option	すでに最後の選択肢です
+	Already the bottom layer	すでに最背面のレイヤーです
 	Already the default for new courses	すでに新規コースの既定です
 	Already the initial state	すでに初期状態です
+	Already the top layer	すでに最前面のレイヤーです
 	Already using the default text	すでに既定のテキストです
 	Also download word-timing helper (about {size}) for Sync to narration with a script	スクリプトを使ったナレーション同期用に単語タイミング補助（約 {size}）もダウンロード
 	Also send xAPI statements to an LRS	LRS にも xAPI ステートメントを送信する
@@ -428,36 +490,47 @@
 	Alt + Drag	Alt + ドラッグ
 	Alt text	代替テキスト
 	Alternate process	代替処理
+	Alternative text	代替テキスト
 	Always	常に
+	Always include	常に含める
 	Always on for a dialog layer	ダイアログレイヤーでは常にオンです
+	Always or never include	常に含める／含めない
 	Always shows the object for the whole slide	スライド全体を通じて常にオブジェクトを表示します
+	Always start from the beginning	常に最初から開始する
 	Amber	アンバー
 	An API endpoint	API エンドポイント
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	雑誌のような端正なデザイン。明朝体の見出し、温かみのある紙色、細い罫線、ゆとりある余白が特徴です。
 	An empty slide with no placeholders.	プレースホルダーのない空のスライド。
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	https:// アドレス、YouTube・Vimeo・Google ドライブのリンク、または <iframe> 埋め込みコード。公開したコースでのみ再生されます（編集キャンバスやプレビューでは再生されません）。
 	An object inside a scrolling panel cannot be linked	スクロールパネル内のオブジェクトはリンクできません
+	An object with a 3-D look has no shadow inside	3-D の外観を持つオブジェクトには内側の影がありません
 	Angle	角度
 	Animation	アニメーション
 	Animation Painter	アニメーションのコピー
 	Animation completes	アニメーション完了時
 	Animation properties	アニメーションのプロパティ
 	Animations	アニメーション
+	Animations and transitions	アニメーションと切り替え
 	Animations…	アニメーション…
 	Another clip (“{src}”) is currently being transcribed. Wait for it to finish or cancel it first.	別のクリップ（「{src}」）を文字起こし中です。完了を待つか、先にキャンセルしてください。
+	Another colour	別の色
 	Another variable	別の変数
 	Answered and given feedback as usual, but adds nothing to the quiz score	通常どおり回答とフィードバックを行えますが、クイズのスコアには加算されません
 	Answers	回答
+	Answers and feedback	回答とフィードバック
 	Answers from text boxes	テキストボックスからの回答
 	Answers from text boxes ({n})	テキストボックスからの回答（{n}）
 	Any	いずれか
 	Any choice	いずれかの選択肢
 	Any of	いずれか一致
+	Any selected option is met	選択した条件のいずれかが満たされる
 	Any state	いずれかの状態
 	Any state change	いずれかの状態変化
 	Anywhere on slide	スライド上のどこか
 	Appear	表示
 	Appearance	外観
+	Append text	テキストを末尾に追加
+	Append {value} to {variable}	{value} を {variable} の末尾に追加
 	Applies to the selected object.	選択したオブジェクトに適用されます。
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	下の文字起こしモデルと Kokoro 音声に適用されます。次回モデルを読み込むときから有効になります。
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	選択した {count} 個のオブジェクトに適用されます。空欄にした項目は各オブジェクトの現在の値が保持されます。
@@ -492,6 +565,7 @@
 	Apply {count}	{count} 件を適用
 	Arc	円弧
 	Around	全周
+	Around the slide	スライドの周囲
 	Arrange	配置
 	Arrange and Align	配置と整列
 	Arrange items into the correct order.	項目を正しい順番に並べ替えます。
@@ -500,8 +574,12 @@
 	Arrows	矢印
 	Artwork part {n}, drawn for this pack	アートワークパーツ {n}（このパック用に作成）
 	As one object	1 つのオブジェクトとして
+	As the course	コースと同じ
+	As the layer is set	レイヤーの設定どおり
 	Ask a question or draft ideas for your slide.	質問したり、スライドのアイデアを下書きしたりできます。
 	Ask about your course…	コースについて質問…
+	Ask the learner	受講者に確認
+	Ask whether to restart the course	コースを最初からやり直すか確認する
 	Aspect	アスペクト比
 	Aspect ratio	縦横比
 	Assess	評価
@@ -518,7 +596,9 @@
 	At least two choices are required	選択肢は 2 つ以上必要です
 	At least two options are required	選択肢は 2 つ以上必要です
 	At least two pairs are required	ペアは 2 組以上必要です
+	At least {minimum} is needed	{minimum} 以上が必要です
 	At most {max} bytes	最大 {max} バイト
+	At random	ランダム
 	Atlas	Atlas
 	Attempts	回答回数
 	Attempts (0 = unlimited)	回答回数（0 = 無制限）
@@ -559,6 +639,7 @@
 	Autoplay	自動再生
 	Autosave	自動保存
 	Autosave every	自動保存の間隔
+	Autosaved copies	自動保存されたコピー
 	Autostart	自動開始
 	Available in the desktop app	デスクトップアプリで利用可能
 	Awards a printable completion certificate.	印刷可能な修了証明書を発行します。
@@ -570,6 +651,7 @@
 	Back to course	コースへ戻る
 	Back to the slide canvas	スライドキャンバスに戻る
 	Back to the slide canvas.	スライドキャンバスへ戻ります。
+	Backdrop blur	背景ぼかし
 	Background	背景
 	Background Border	背景の枠線
 	Background Colour	背景色
@@ -582,6 +664,9 @@
 	Bank	バンク
 	Bank slides	問題バンクのスライド
 	Bar	バー
+	Bar fill	バーの塗り
+	Bar text	バーの文字
+	Bars from left to right, with room for long names.	左から右に伸びる棒。長い名前も入ります。
 	Base	ベース
 	Base URL	ベース URL
 	Base layer	ベースレイヤー
@@ -612,6 +697,7 @@
 	Blank	空白
 	Blank action button	空白アクションボタン
 	Blank {n}: {word}	空欄 {n}: {word}
+	Blend mode	描画モード
 	Blinds	ブラインド
 	Blink	点滅
 	Block Arrows	ブロック矢印
@@ -677,7 +763,9 @@
 	Button Tools	ボタンツール
 	Button set	ボタンセット
 	Button text style is shared by all states	ボタンのテキストスタイルはすべての状態で共有されます
+	Buttons	ボタン
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	同じセット名のボタンはラジオボタンのように動作し、1 つ選ぶと他が解除されます。
+	Buttons you add to the player, the same on every slide. A press runs their actions in order.	プレイヤーに追加するボタンです。すべてのスライドで同じです。押すとアクションが順に実行されます。
 	By choice	選択肢ごと
 	By event	イベント別
 	By letter	文字ごと
@@ -704,6 +792,7 @@
 	Cancel tool / close dialog / clear selection	ツールをキャンセル / ダイアログを閉じる / 選択を解除
 	Cancelled	キャンセル済み
 	Cancelling…	キャンセルしています…
+	Cannot delete '{name}': it decides whether Next or Previous is locked	「{name}」は削除できません: [次へ] または [前へ] のロックを決定しています
 	Cannot delete '{name}': it is the button group's initial state	「{name}」を削除できません: ボタングループの初期状態です
 	Cannot delete '{name}': it is the object's initial state	「{name}」を削除できません: このオブジェクトの初期状態です
 	Cannot delete '{name}': referenced by a trigger	「{name}」を削除できません: トリガーから参照されています
@@ -722,16 +811,18 @@
 	Captions exceed the 2 MiB size limit.	キャプションが 2 MiB のサイズ上限を超えています。
 	Captions from Transcript…	文字起こしからキャプション…
 	Captions from transcript…	文字起こしからキャプションを作成…
+	Captions in another language	別の言語のキャプション
 	Captions need an API endpoint	キャプションの生成には API エンドポイントが必要です
 	Captions removed	キャプションを削除しました
 	Captions saved	キャプションを保存しました
 	Captions…	キャプション…
-	Capture a screenshot and insert it onto the slide.	スクリーンショットを撮影してスライドに挿入します。
 	Card	カード
 	Case sensitive	大文字・小文字を区別
+	Category {number}	項目 {number}
 	Cell	セル
 	Cell Margins	セルの余白
 	Cell Size	セルの大きさ
+	Cells past 100 categories or 12 series were left out.	項目 100 個または系列 12 個を超えるセルは除外されました。
 	Cent	セント記号
 	Center	中央
 	Center Vertically	上下中央揃え
@@ -750,9 +841,11 @@
 	Change Shape	図形の変更
 	Change all	すべて置換
 	Change icon	アイコンを変更
+	Change language	言語を変更
 	Change palette colour	パレットカラーを変更
 	Change removed part	削除された部分を変更
 	Change shape	図形を変更
+	Change shape…	図形を変更…
 	Change slide design	スライドデザインを変更
 	Change stacking order, alignment, grouping, or rotation of objects.	オブジェクトの重ね順、整列、グループ化、回転を変更します。
 	Change state	状態を変更
@@ -777,6 +870,9 @@
 	Character Spacing	文字間隔
 	Character code (hex)	文字コード（16 進）
 	Characters	キャラクター
+	Chart	グラフ
+	Chart Tools	グラフツール
+	Chart Type	グラフの種類
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	チャット専用です。このパネルはコースを直接編集しません。自動編集を行うには「AI エージェントを接続…」を使用してください。
 	Check "Include technical details" above to preview or share them	技術情報をプレビューまたは共有するには、上の「技術情報を含める」にチェックを入れてください
 	Check Course	コースをチェック
@@ -799,8 +895,11 @@
 	Check that the reading order makes sense when the slide is read aloud.	スライドを読み上げたときに、読み上げ順が自然か確認してください。
 	Check that timed content can be paused or extended.	時間制限のあるコンテンツを一時停止または延長できるか確認してください。
 	Check the CLI	CLI を確認
+	Check the animation on the Animations tab.	[アニメーション] タブでアニメーションを確認してください。
+	Check the correct answer before you publish.	公開する前に正解を確認してください。
 	Check the correct answer: this question type is experimental.	正解を確認してください: この問題の種類は試験対応です。
 	Check the spelling of the whole course.	コース全体のスペルをチェックします。
+	Check the trigger in the Triggers panel, or make it again with its conditions.	[トリガー] パネルでトリガーを確認するか、条件を付けて作り直してください。
 	Check whether a newer version of CourseCraft is available.	CourseCraft の新しいバージョンがあるか確認します。
 	Check which designs fit a slide	スライドに合うデザインを確認
 	Check word timing	単語のタイミングを確認
@@ -821,26 +920,33 @@
 	Choose PDF file…	PDF ファイルを選択…
 	Choose a .ccraft or course.json file to open.	開く .ccraft または course.json ファイルを選択してください。
 	Choose a drop target	ドロップ先を選択
+	Choose a file	ファイルを選択
 	Choose a file…	ファイルを選択…
 	Choose a font family for the selected text.	選択したテキストのフォントを選びます。
 	Choose a hotspot image.	ホットスポット画像を選んでください。
+	Choose a layer	レイヤーを選択
 	Choose a marker	マーカーを選択
 	Choose a model.	モデルを選択してください。
 	Choose a picture file and add it to the project	画像ファイルを選んでプロジェクトに追加
+	Choose a screen, a window or an area, and insert a still picture of it onto the slide.	画面、ウィンドウ、または範囲を選び、その静止画をスライドに挿入します。
 	Choose a shape	図形を選択
 	Choose a slide first	先にスライドを選択してください
+	Choose a slider or a dial	スライダーまたはダイヤルを選択してください
 	Choose a slide…	スライドを選択…
 	Choose a specific clipboard format before pasting.	貼り付ける前にクリップボードの形式を指定します。
 	Choose a timer	タイマーを選択
 	Choose a transcription model first.	先に文字起こしモデルを選択してください。
+	Choose a transition on the Transitions tab.	[切り替え] タブで切り替えを選んでください。
 	Choose a video with cues	キューのあるビデオを選択
 	Choose a voice.	音声を選択してください。
+	Choose among the files of the project. Add new ones in the media library.	プロジェクトのファイルから選びます。新しいファイルはメディアライブラリで追加します。
 	Choose an audio or video	オーディオまたはビデオを選択
 	Choose an icon to display inside the selected button.	選択したボタン内に表示するアイコンを選びます。
 	Choose an image	画像を選択
 	Choose an object	オブジェクトを選択
 	Choose at least one slide master or design.	スライドマスターまたはデザインを 1 つ以上選んでください。
 	Choose at most 20 drop targets.	ドロップ先は 20 個以下にしてください。
+	Choose each place from a list	各位置をリストから選ぶ
 	Choose file…	ファイルを選択…
 	Choose folder…	フォルダーを選択…
 	Choose image…	画像を選択…
@@ -859,6 +965,7 @@
 	Choose the exit effect for the spotlight.	スポットライトの終了効果を選択します。
 	Choose the image learners will click on.	受講者がクリックする画像を選んでください。
 	Choose the mouse cursor for this slide: a built-in cursor or a picture.	このスライドのマウスカーソル（内蔵カーソルまたは画像）を選びます。
+	Choose the object of each answer below. It is picked where it stands, with no radio button or check mark	下で各回答のオブジェクトを選びます。ラジオボタンやチェックマークは付かず、その場で選択されます
 	Choose the object to drag	ドラッグするオブジェクトを選択
 	Choose when the learner sees playback controls on this video.	このビデオで受講者に再生コントロールを表示するタイミングを選びます。
 	Choose where each drag item belongs.	各ドラッグ項目のドロップ先を選んでください。
@@ -903,8 +1010,10 @@
 	Click to remove this line	クリックしてこの線を削除
 	Click to select referenced slide/object	クリックして参照先のスライド・オブジェクトを選択
 	Click to select the referenced slide and object	クリックして参照先のスライドとオブジェクトを選択
+	Click to show it, double-click to edit it	クリックで表示、ダブルクリックで編集
 	Click to view error history	クリックしてエラー履歴を表示
 	Clicked Next: Next is locked.	「次へ」をクリック: 「次へ」はロックされています。
+	Clicked Previous: Previous is locked.	[前へ] がクリックされました: [前へ] はロックされています。
 	Clip	クリップ
 	Clipboard	クリップボード
 	Clipboard is too large to paste	クリップボードのデータが大きすぎて貼り付けられません
@@ -915,6 +1024,7 @@
 	Close Feedback Layouts	フィードバックレイアウトを閉じる
 	Close Master View	マスター表示を閉じる
 	Close and reopen	閉じて開き直す
+	Close component	コンポーネントを閉じる
 	Close feedback layouts	フィードバックレイアウトを閉じる
 	Close in	絞り込み
 	Close is desktop-only, and needs an open course	閉じる操作はデスクトップ版のみで、コースが開いている必要があります
@@ -932,6 +1042,7 @@
 	Closed Captions	クローズドキャプション
 	Closed captions	クローズドキャプション
 	Closing	クロージング
+	Closing this window stops it. Narration that is finished is kept.	このウィンドウを閉じると中止されます。完成したナレーションは保持されます。
 	Cloud	雲
 	Cloud callout	雲形吹き出し
 	Cmd	Cmd
@@ -985,6 +1096,8 @@
 	Commercial use: No — Apple allows system voices for personal, non-commercial use only	商用利用: 不可 — Apple はシステム音声の利用を個人・非商用目的に限定しています
 	Commercial use: Yes	商用利用: 可
 	Common	よく使う記号
+	Common Cartridge (*.imscc)	Common Cartridge (*.imscc)
+	Common Cartridge (pages and quizzes)	Common Cartridge（ページとクイズ）
 	Common languages	主な言語
 	Communication	コミュニケーション
 	Community	コミュニティ
@@ -996,12 +1109,18 @@
 	Complete course and Submit results triggers always report to the LMS.	「コースを完了」および「結果を送信」トリガーは常に LMS へ報告します。
 	Complete course with status {status}	ステータス「{status}」でコースを完了
 	Complete it when all slides are viewed	すべてのスライドを閲覧したら完了にする
+	Complete the course when	コースを完了とする条件
 	Completed	完了
 	Completed / Failed	完了 / 不合格
 	Completed / Incomplete	完了 / 未完了
 	CompletedOrPassed	CompletedOrPassed
 	Completion	完了
 	Completion triggers are always active	完了トリガーは常に有効です
+	Component	コンポーネント
+	Component saved	コンポーネントを保存しました
+	Components	コンポーネント
+	Components of this course	このコースのコンポーネント
+	Components…	コンポーネント…
 	Compression	圧縮
 	Condition	条件
 	Conditional	条件付き
@@ -1020,7 +1139,7 @@
 	Content	コンテンツ
 	Content height	コンテンツの高さ
 	Content placeholder	コンテンツプレースホルダー
-	Continue from here (legacy)	ここから続ける（旧仕様）
+	Continue	続行
 	Contract	収縮
 	Contrast	コントラスト
 	Convert	変換
@@ -1046,6 +1165,8 @@
 	Copy a local HTML file, folder, or PDF file into this project. Plays only in the published course.	ローカルの HTML ファイル、フォルダー、または PDF ファイルをこのプロジェクトにコピーします。公開コースでのみ再生されます。
 	Copy animation	アニメーションをコピー
 	Copy animations from the selected object to another object.	選択したオブジェクトのアニメーションを別のオブジェクトにコピーします。
+	Copy as text	テキストとしてコピー
+	Copy data	データをコピー
 	Copy reference	参照をコピー
 	Copy report	レポートをコピー
 	Copy something first	先に何かをコピーしてください
@@ -1053,6 +1174,7 @@
 	Copy summary	サマリーをコピー
 	Copy system and graphics driver details for bug reports.	不具合報告用にシステムとグラフィックスドライバーの情報をコピーします。
 	Copy the report as Markdown	レポートを Markdown 形式でコピー
+	Copy the report, with the rows the filter shows	フィルターで表示中の行を含むレポートをコピー
 	Copy the selected object's format. Double-click to keep it on.	選択したオブジェクトの書式をコピーします。ダブルクリックで連続適用できます。
 	Copy the selected objects or text to the clipboard.	選択したオブジェクトまたはテキストをクリップボードにコピーします。
 	Copy the selected slides to the clipboard.	選択したスライドをクリップボードにコピーします。
@@ -1062,6 +1184,7 @@
 	Corner Left	左コーナー
 	Corner Right	右コーナー
 	Corner brackets	四隅カッコ
+	Corner radius	角の半径
 	Corners	コーナー
 	Correct	正解
 	Correct feedback:	正解時のフィードバック:
@@ -1099,6 +1222,7 @@
 	Couldn't add the audio. Nothing was changed.	オーディオを追加できませんでした。何も変更されていません。
 	Couldn't build the package: {other}	パッケージを作成できませんでした: {other}
 	Couldn't create the zip file: {e}	ZIP ファイルを作成できませんでした: {e}
+	Couldn't delete the copies: {error}	コピーを削除できませんでした: {error}
 	Couldn't download {file_name}: {err}	{file_name} をダウンロードできませんでした: {err}
 	Couldn't download {name}: {error}	{name} をダウンロードできませんでした: {error}
 	Couldn't find the media file '{src}' used by object {object}. It may have been moved or deleted.	オブジェクト {object} が使用するメディアファイル「{src}」が見つかりませんでした。移動または削除された可能性があります。
@@ -1115,12 +1239,15 @@
 	Couldn't read {name}: {error}. Skipped 1 file (reached the {max} state limit).	{name} を読み込めませんでした: {error}。1 個のファイルをスキップしました（状態の上限 {max} に達しました）。
 	Couldn't read {name}: {error}. Skipped {skipped} files (reached the {max} state limit).	{name} を読み込めませんでした: {error}。{skipped} 個のファイルをスキップしました（状態の上限 {max} に達しました）。
 	Couldn't remove the cut parts from '{src}' on {slide}: {reason}. Remove the cuts from that clip or replace its file, then publish again.	{slide} 上の「{src}」からカット部分を削除できませんでした: {reason}。そのクリップのカットを解除するかファイルを置換してから、もう一度公開してください。
+	Couldn't restore the unsaved changes: {error}	未保存の変更を復元できませんでした: {error}
 	Couldn't save project: {err}	プロジェクトを保存できませんでした: {err}
 	Couldn't save the captions. Nothing was changed.	キャプションを保存できませんでした。何も変更されていません。
+	Couldn't take a screenshot: {error}	スクリーンショットを撮れませんでした: {error}
 	Couldn't update the images. Nothing was changed.	画像を更新できませんでした。何も変更されていません。
 	Couldn't write player settings: {error}	プレイヤー設定を書き込めませんでした: {error}
 	Couldn't write the report: {error}	レポートを書き込めませんでした: {error}
 	Count	出題数
+	Count in slide numbers	スライド番号に含める
 	Course	コース
 	Course ({n})	コース（{n}）
 	Course ID	コース ID
@@ -1183,6 +1310,7 @@
 	Create a duplicate of the selected objects or slides.	選択したオブジェクトまたはスライドを複製します。
 	Create a master	マスターを作成
 	Create a new blank course	新しい空のコースを作成
+	Create component	コンポーネントを作成
 	Create feedback layouts	フィードバックレイアウトを作成
 	Create new	新規作成
 	Create scenes and slides from a structured outline.	構造化されたアウトラインからシーンとスライドを作成します。
@@ -1259,8 +1387,10 @@
 	Dashed	破線
 	Dashed border	破線枠
 	Dashes	線種
+	Data	データ
 	Decagon	十角形
 	Decimal	小数点揃え
+	Decimals to keep; 0 gives a whole number	保持する小数点以下の桁数。0 は整数になります
 	Decision	判断
 	Decision point, two outcomes and debrief	分岐ポイント、2 つの結末、振り返り
 	Decorative	装飾
@@ -1274,6 +1404,7 @@
 	DeepSeek	DeepSeek
 	Default	既定
 	Default (arrow)	既定（矢印）
+	Defaults for new questions	新しい問題の既定値
 	Definition	定義
 	Degree	度
 	Del	Del
@@ -1284,6 +1415,8 @@
 	Delete Row	行を削除
 	Delete column	列を削除
 	Delete comment	コメントを削除
+	Delete component	コンポーネントを削除
+	Delete copies…	コピーを削除…
 	Delete cue	キューを削除
 	Delete cue point	キューポイントを削除
 	Delete cue?	キューを削除しますか？
@@ -1297,6 +1430,7 @@
 	Delete object	オブジェクトを削除
 	Delete question	問題を削除
 	Delete question bank	問題バンクを削除
+	Delete quiz	クイズを削除
 	Delete row	行を削除
 	Delete scene	シーンを削除
 	Delete selected objects or the selected part of a clip	選択したオブジェクトまたはクリップの選択部分を削除
@@ -1309,6 +1443,8 @@
 	Delete template	テンプレートを削除
 	Delete text style	テキストスタイルを削除
 	Delete the Kokoro voice files (about 330 MB)?	Kokoro 音声ファイル（約 330 MB）を削除しますか？
+	Delete the autosaved copies?	自動保存されたコピーを削除しますか？
+	Delete the copies too	コピーも削除
 	Delete the downloaded model files?	ダウンロード済みのモデルファイルを削除しますか？
 	Delete the master "{title}"? {slides} use it and will draw with no master.	マスター「{title}」を削除しますか？これを使用している {slides}はマスターなしで表示されます。
 	Delete the scene "{title}"?	シーン「{title}」を削除しますか？
@@ -1330,9 +1466,14 @@
 	Delete {n} file? This cannot be undone.	{n} 件のファイルを削除しますか？この操作は取り消せません。
 	Delete {n} files? This cannot be undone.	{n} 個のファイルを削除しますか？この操作は取り消せません。
 	Delete “{name}” from your theme packs? The file is removed. Courses that use this look keep it.	マイテーマパックから「{name}」を削除しますか？ファイルは削除されますが、この外観を使っているコースには影響しません。
+	Delete “{name}”? No slide uses it. You can undo this.	「{name}」を削除しますか？どのスライドでも使われていません。この操作は元に戻せます。
+	Delete “{name}”? The course holds {copies}. Keep them as ordinary objects, or delete them too. You can undo this.	「{name}」を削除しますか？コースにはコピーが {copies} 個あります。通常のオブジェクトとして残すか、一緒に削除できます。この操作は元に戻せます。
+	Delete, keep the copies	削除してコピーは残す
 	Deleted template from My library.	マイライブラリからテンプレートを削除しました。
+	Deleted the copies kept in this browser	このブラウザーに保持されていたコピーを削除しました
 	Deleted {n} file. File operations are not undoable.	{n} 件のファイルを削除しました。ファイル操作は取り消せません。
 	Deleted {n} files. File operations are not undoable.	{n} 個のファイルを削除しました。ファイル操作は取り消せません。
+	Delete…	削除…
 	Depth	奥行き
 	Describe how to rewrite the text…	テキストの書き換え方を入力…
 	Describe the course's pictures for screen readers.	スクリーンリーダー向けにコース内の画像を説明します。
@@ -1343,6 +1484,8 @@
 	Designs	デザイン
 	Designs in this course	このコースのデザイン
 	Desktop	デスクトップ
+	Detach	切り離す
+	Detach from component	コンポーネントから切り離す
 	Device	デバイス
 	Diagonal line down	右下がり斜線
 	Diagonal line up	右上がり斜線
@@ -1352,6 +1495,8 @@
 	Dialog description	ダイアログの説明
 	Dialog title	ダイアログのタイトル
 	Diamond	ひし形
+	Dictionary folder	辞書フォルダー
+	Difference	差の絶対値
 	Dim	暗くする
 	Dim other objects	他のオブジェクトを暗くする
 	Dim the slide around the selected objects, or draw a spotlight shape.	選択したオブジェクトの周囲を暗くするか、スポットライト図形を描画します。
@@ -1391,6 +1536,8 @@
 	Documents	ドキュメント
 	Documents (*.docx, *.txt, *.md)	ドキュメント (*.docx, *.txt, *.md)
 	Dodecagon	十二角形
+	Does its own job after the trigger	トリガーの後に本来の動作も実行
+	Does only what the trigger says	トリガーの指定だけを実行
 	Don't Save	保存しない
 	Don't ask again	今後は確認しない
 	Done	完了
@@ -1416,6 +1563,7 @@
 	Download a transcription model first (Preferences › Transcription)	先に文字起こしモデルをダウンロードしてください（環境設定 › 文字起こし）
 	Download cancelled.	ダウンロードをキャンセルしました。
 	Download file	ファイルをダウンロード
+	Download file {file}	ファイル {file} をダウンロード
 	Download the Kokoro voice first.	先に Kokoro 音声をダウンロードしてください。
 	Download the word-timing helper (wav2vec2) below to use this model.	このモデルを使うには、下の単語タイミング補助（wav2vec2）をダウンロードしてください。
 	Download the word-timing helper first (Preferences › Transcription)	先に単語タイミング補助をダウンロードしてください（環境設定 › 文字起こし）
@@ -1434,6 +1582,7 @@
 	Drag and drop allows at most 20 items	ドラッグ＆ドロップの項目は最大 20 個です
 	Drag items & targets	ドラッグ項目とドロップ先
 	Drag items onto matching drop targets.	項目を対応するドロップ先にドラッグします。
+	Drag on the slide to draw the way the object goes. The line is smoothed into a few curves.	スライド上をドラッグして、オブジェクトが通る道を描きます。線はいくつかの曲線に整えられます。
 	Drag on the slide to place a button.	スライド上をドラッグしてボタンを配置します。
 	Drag over	ドラッグ通過
 	Drag the crop handles on the canvas; Enter applies.	キャンバス上で切り抜きハンドルをドラッグし、Enter で確定します。
@@ -1441,6 +1590,7 @@
 	Draggable	ドラッグ可能
 	Draggable object	ドラッグ可能オブジェクト
 	Draw	出題
+	Draw Path	パスを描画
 	Draw a custom polygon invisible clickable hotspot.	自由な多角形の見えないクリック可能なホットスポットを描画します。
 	Draw a rectangular invisible clickable hotspot.	長方形の見えないクリック可能なホットスポットを描画します。
 	Draw a shape on the slide.	スライドに図形を描画します。
@@ -1449,6 +1599,7 @@
 	Draw borders	罫線を引く
 	Draw edges on the selected cell, or on the whole table, with the pen.	ペンで選択したセルまたは表全体に罫線を引きます。
 	Draw from this bank	このバンクから出題
+	Draw group	抽選グループ
 	Draw properties	出題のプロパティ
 	Drawing	描画
 	Drawing Tools	描画ツール
@@ -1479,15 +1630,19 @@
 	Duplicates skipped: {n}	重複スキップ: {n}
 	Duration	継続時間
 	Each accepted answer can be at most 500 characters.	各正解テキストは 500 文字以下にしてください。
+	Each one scores its own questions and has its own passing score.	それぞれが自分の問題を採点し、独自の合格スコアを持ちます。
 	Each save keeps the file it replaced. 0 turns versions off.	保存のたびに上書き前のファイルを残します。0 にするとバージョン履歴がオフになります。
 	Each save keeps the file it replaced. Open as copy never changes your project.	保存のたびに上書き前のファイルが残ります。「コピーとして開く」は現在のプロジェクトを変更しません。
 	Each variant needs its own name	各バリエーションには固有の名前が必要です
+	Each video on the slide must play its whole length. Skipping ahead does not count.	スライド上の各動画は最後まで再生する必要があります。早送りは数えません。
+	Earlier progress is not used. A result the LMS already has is not lowered.	以前の進捗は使いません。LMS にすでにある結果は下がりません。
 	Earlier versions	以前のバージョン
 	Ease in	イーズイン
 	Ease in and out	イーズイン・アウト
 	Ease out	イーズアウト
 	Easing	イージング
 	Edit	編集
+	Edit Data	データを編集
 	Edit Layout	レイアウトを編集
 	Edit Master	マスターを編集
 	Edit Points	頂点を編集
@@ -1496,10 +1651,13 @@
 	Edit Text	テキストを編集
 	Edit Text with AI	AI でテキストを編集
 	Edit Theme	テーマを編集
+	Edit a menu entry	メニュー項目を編集
+	Edit a player button	プレイヤーボタンを編集
 	Edit audio…	オーディオを編集…
 	Edit cue point	キューポイントを編集
 	Edit glossary entry	用語集の項目を編集
 	Edit hotspot	ホットスポットを編集
+	Edit original	元を編集
 	Edit parent	親を編集
 	Edit path points	パスの頂点を編集
 	Edit points	頂点を編集
@@ -1514,6 +1672,7 @@
 	Edit the slide instead	代わりにスライドを編集
 	Edit timeline cue point	タイムラインのキューポイントを編集
 	Edit trigger	トリガーを編集
+	Edit triggers	トリガーを編集
 	Edit video…	ビデオを編集…
 	Edit/	編集/
 	Editing	編集
@@ -1544,6 +1703,7 @@
 	Emphasis Animations	強調アニメーション
 	Emphasize	強調
 	Emphasize {object} with {effect}	「{object}」を「{effect}」で強調
+	Empty text when zero	0 のときは空のテキスト
 	En dash	半角ダッシュ（En ダッシュ）
 	Enable	有効にする
 	Enable condition	条件を有効にする
@@ -1566,6 +1726,7 @@
 	Enter a valid https:// address, link, or <iframe> embed code	有効な https:// アドレス、リンク、または <iframe> 埋め込みコードを入力してください
 	Enter a valid number	有効な数値を入力してください
 	Enter a valid start time for every included item.	含めるすべての項目に有効な開始時間を入力してください。
+	Enter a whole number of decimals from 0 to 10	小数点以下の桁数を 0 から 10 の整数で入力してください
 	Enter an API URL and model	API URL とモデルを入力してください
 	Enter an editing instruction first	先に編集指示を入力してください
 	Enter an https:// address with a host.	ホスト名を含む https:// アドレスを入力してください。
@@ -1581,6 +1742,7 @@
 	Entrance	開始
 	Entrance Animations	開始アニメーション
 	Entrance animation	開始アニメーション
+	Entries	項目
 	Entry	項目
 	Equal	等号
 	Equal to	等しい
@@ -1593,8 +1755,12 @@
 	Essay	記述式
 	Euro	ユーロ記号
 	Event	イベント
+	Every colour is kept: there is nothing to apply	すべての色が保たれます。適用するものはありません
+	Every copy follows what you change here, and keeps its own differences.	すべてのコピーはここでの変更に追従し、独自の違いは保持します。
 	Every file is used	すべてのファイルが使用中です
 	Every file is used.	すべてのファイルが使用中です。
+	Every kind	すべての種類
+	Every narration made from the slide notes says what the notes say.	スライドノートから作成したすべてのナレーションは、ノートの内容と一致しています。
 	Every object on the slide is already a drag item or a drop target	スライド上のすべてのオブジェクトがすでにドラッグ項目またはドロップ先になっています
 	Every panel, grouped by kind. Tick one to show it, untick to hide it.	すべてのパネルを種類別に表示します。チェックで表示・非表示を切り替えます。
 	Every question must have a non-empty prompt.	すべての問題に問題文を入力してください。
@@ -1603,7 +1769,11 @@
 	Every scene and slide, and how they connect	すべてのシーン・スライドと、それらのつながり
 	Every scene and slide, with how they link.	すべてのシーン・スライドと、それらのリンク関係を表示します。
 	Every slide with its notes.	すべてのスライドとノートを出力します。
+	Every text is translated.	すべてのテキストが翻訳されています。
+	Every text on a known background is readable.	背景がわかるすべてのテキストは読み取れます。
 	Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.	フォント、段落、テキストボックスのすべての設定は「プロパティ › オブジェクト › テキスト」にあります。テキスト編集時に自動で開きます。
+	Every trigger of the course in one list: find, open, turn off or delete many at once.	コース内のすべてのトリガーを 1 つの一覧で表示します。検索、表示、無効化、まとめて削除ができます。
+	Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS.	スライド上の内容はすべて保持できます。色、フォント、位置、プレイヤーは LMS に委ねられます。
 	Exactly	固定値
 	Exceeds course slide count ({total}); completes when all slides are viewed.	コースのスライド総数（{total}）を超えているため、すべてのスライドを閲覧すると完了になります。
 	Exciting	ダイナミック
@@ -1644,6 +1814,7 @@
 	Export player settings	プレイヤー設定を書き出し
 	Export review comments	レビューコメントを書き出し
 	Export translation	翻訳を書き出し
+	Export translation…	翻訳を書き出し…
 	Export video	ビデオを書き出し
 	Exporting video: slide {current} of {total}	ビデオを書き出し中: スライド {current} / {total}
 	Export…	書き出し…
@@ -1695,6 +1866,7 @@
 	Feedback text	フィードバックテキスト
 	Feminine ordinal	女性序数標識
 	Field notes	フィールドノート
+	Figure eight	8 の字
 	File	ファイル
 	File name	ファイル名
 	File not found: {path}	ファイルが見つかりません: {path}
@@ -1719,11 +1891,13 @@
 	Fill the selected cell, or every cell when none is selected.	選択したセル（未選択時はすべてのセル）を塗りつぶします。
 	Fill the text box behind its text	テキストボックスの背景を塗りつぶします
 	Fill the whole text box behind its text with a colour, or remove the fill.	テキストボックス全体の背景を色で塗りつぶすか、塗りつぶしを解除します。
+	Fill the window	ウィンドウいっぱいに表示
 	Fill type	塗りの種類
 	Filled	塗りつぶし
 	Fills the new size edge to edge; edges may extend past the slide if the aspect ratio changes.	新しいサイズいっぱいに拡大・縮小します（縦横比が変わると端がはみ出すことがあります）。
 	Film strip	フィルムストリップ
 	Filter	フィルター
+	Filter the report…	レポートを絞り込む…
 	Filter triggers…	トリガーを絞り込み…
 	Filter variables	変数を絞り込み
 	Filter voices	音声を絞り込み
@@ -1732,8 +1906,11 @@
 	Find and replace	検索と置換
 	Find and replace…	検索と置換…
 	Find text in the course and replace it.	コース内のテキストを検索して置換します。
+	Find the narration whose slide notes changed and make it again with the same voice.	スライドノートが変更されたナレーションを探し、同じ音声で作り直します。
+	Finish editing the trigger first	先にトリガーの編集を終えてください
 	Finish the inline suggestion first	先にインラインの候補を完了してください
 	Finishing video…	ビデオを仕上げ中…
+	First	事前に
 	First column	先頭列
 	First item	1 番目の項目
 	Fit	合わせる
@@ -1741,12 +1918,16 @@
 	Fit in Window	ウィンドウに合わせる
 	Fit removed parts to file	削除部分をファイルに合わせる
 	Fit slide to view	スライドを画面に合わせる
+	Fit the window	ウィンドウに合わせる
 	Fit to Longest	最長に合わせる
 	Fit to content	内容に合わせる
 	Fits every slide inside the new size, adding margins if the aspect ratio changes.	新しいサイズに収まるようにすべてのスライドを拡大・縮小します（縦横比が変わると余白ができます）。
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	幅をテキストに合わせます。幅を固定するには折り返しをオンにするか、左右のハンドルをドラッグしてください。
 	Five dated points open details.	日付付きの 5 つのポイントで詳細を開きます。
 	Fix Spelling and Grammar	スペルと文法を修正
+	Fix colours…	色を修正…
+	Fix hard-to-read colours	読みにくい色を修正
+	Fix hard-to-read colours…	読みにくい色を修正…
 	Fix the first one	最初の項目を修正
 	Fix the problems above first	先に上の問題を修正してください
 	Fix the problems listed above first	先に上に挙げた問題を修正してください
@@ -1757,6 +1938,7 @@
 	Fixed side menu	固定サイドメニュー
 	Flag	旗
 	Flashes off and on	点滅する
+	Flat	フラット
 	Flip	反転
 	Flip H	左右反転
 	Flip V	上下反転
@@ -1780,9 +1962,12 @@
 	Focus Order	フォーカス順
 	Focus Order closed because the slide changed	スライドが切り替わったため、フォーカス順を閉じました
 	Focus a bullet row first	先に箇条書きの行にフォーカスしてください
+	Focus arrives on	フォーカスが移る先
+	Focus leaves	フォーカスが離れる
 	Focus order	フォーカス順
 	Folded corner	メモ
 	Folder	フォルダー
+	Folders of this computer	このコンピューターのフォルダー
 	Follow label colour	ラベルの色に合わせる
 	Font	フォント
 	Font Colour	フォントの色
@@ -1824,6 +2009,7 @@
 	From an older version: {n}	旧バージョンのコメント: {n}
 	From another course: {n}	別コースのコメント: {n}
 	From project…	プロジェクトから選択…
+	From the theme	テーマから
 	From variable	変数から
 	From your ElevenLabs voice library	ElevenLabs の音声ライブラリから選択
 	From “{from}” to “{to}”	「{from}」から「{to}」へ
@@ -1851,6 +2037,9 @@
 	Generate question with AI	AI で問題を生成
 	Generate quiz with AI	AI でクイズを生成
 	Generate rewritten text first	先に書き換え後のテキストを生成してください
+	Generate sends the document to the AI endpoint.	生成するとドキュメントが AI エンドポイントに送信されます。
+	Generate sends the document to {host}, on this computer.	生成するとドキュメントがこのコンピューター上の {host} に送信されます。
+	Generate sends the document to {host}.	生成するとドキュメントが {host} に送信されます。
 	Generate spoken narration audio from text.	テキストからナレーション音声を生成します。
 	Generate spoken narration audio from written text.	入力したテキストからナレーション音声を生成します。
 	Generate spoken narration, sound effects, or music with AI.	AI でナレーション音声、効果音、音楽を生成します。
@@ -1870,10 +2059,15 @@
 	Glossary	用語集
 	Glossary is already sorted A–Z	用語集はすでに A–Z 順に並んでいます
 	Glow	グロー
+	Go back to the scenes and slides	シーンとスライドに戻る
 	Go back to the slides.	スライド一覧へ戻ります。
+	Go on when the timeline ends	タイムラインの終了で先に進む
 	Go to	移動
+	Go to a time on the timeline	タイムライン上の時間へ移動
 	Go to comment by {reviewer}	{reviewer} のコメントへ移動
 	Go to slide "{title}" — {reason}	スライド「{title}」へ移動 — {reason}
+	Go to the object	オブジェクトへ移動
+	Go to the slide	スライドへ移動
 	Go to this comment	このコメントへ移動
 	Good text accuracy; sharpened word times land near 45 ms median error on test narrations.	テキスト精度が良好で、テスト音声での補正後タイミング誤差の中央値は約 45 ms です。
 	Got it	了解
@@ -1917,6 +2111,7 @@
 	Handle size	ハンドルサイズ
 	Harbour	Harbour
 	Hard	ハード
+	Hard-to-read colours	読みにくい色
 	Hardware	ハードウェア
 	Header Row	見出し行
 	Header row	見出し行
@@ -1952,8 +2147,10 @@
 	Hide object in editor	エディターでオブジェクトを非表示
 	Hide objects inherited from the slide master on this slide.	このスライドでスライドマスターから引き継いだオブジェクトを非表示にします。
 	Hide objects on the base layer	ベースレイヤーのオブジェクトを非表示
+	Hide on phones	スマートフォンでは非表示
 	Hide other layers	他のレイヤーを非表示
 	Hide placeholder	プレースホルダーを非表示
+	Hide them	非表示にする
 	Hide this layer	このレイヤーを非表示
 	Hide while this layer shows	このレイヤーの表示中は非表示
 	Hide {layer}	{layer}を非表示にする
@@ -1974,7 +2171,9 @@
 	Hotspot image	ホットスポット画像
 	Hotspot reveal	ホットスポット解説
 	Hover	ホバー
+	How	方法
 	How captions look by default. Learners can still make them larger from the Aa button in the player.	キャプションの既定の見た目です。受講者はプレイヤーの Aa ボタンから文字を大きくすることもできます。
+	How far from the number an answer may be and still be right. 0 takes only the number itself.	正解とみなせる数値との差の許容範囲です。0 の場合はその数値だけが正解です。
 	How many of the course's slides the learner has viewed.	受講者が閲覧したコース全体のスライド数。
 	How many of the current scene's slides the learner has viewed.	受講者が閲覧した現在のシーンのスライド数。
 	How many of the menu's slides the learner has viewed.	受講者が閲覧したメニュー内のスライド数。
@@ -1985,7 +2184,9 @@
 	How many slides the menu lists.	メニューに表示されるスライド数。
 	How many times the learner has submitted the quiz this session.	このセッションで受講者がクイズを送信した回数。
 	How many times the question on the current slide has been submitted.	現在のスライドの問題が送信された回数。
+	How many times the quiz can be taken. 0 = unlimited.	クイズを受けられる回数。0 = 無制限。
 	How many triggers, conditions, objects and %references% in text use it	トリガー、条件、オブジェクト、テキスト内の %reference% で使用されている回数
+	How many: the answer is a count	個数: 回答は数を数えたもの
 	How the selected objects come in.	選択したオブジェクトの登場方法を設定します。
 	How the selected objects go out.	選択したオブジェクトの退場方法を設定します。
 	How this slide comes in.	このスライドの切り替え方法を設定します。
@@ -2033,10 +2234,14 @@
 	Import questions from CSV	CSV から問題を取り込み
 	Import quiz questions from a CSV spreadsheet.	CSV スプレッドシートからクイズの問題を読み込みます。
 	Import report	読み込みレポート
+	Import report copied	読み込みレポートをコピーしました
+	Import report…	読み込みレポート…
 	Import review comments	レビューコメントを読み込み
 	Import slides from a PowerPoint presentation.	PowerPoint プレゼンテーションからスライドを読み込みます。
 	Import slides, questions, or packages from another source.	別のソースからスライド、問題、パッケージを読み込みます。
+	Import this file into a course in your LMS, as a Common Cartridge.	このファイルを Common Cartridge として LMS のコースに読み込んでください。
 	Import translation	翻訳を読み込み
+	Import translation…	翻訳を読み込み…
 	Import/	読み込み/
 	Imported player settings (player, theme, labels)	プレイヤー設定（プレイヤー・テーマ・ラベル）を読み込みました
 	Imported player settings; skipped: {items}	プレイヤー設定を読み込みました（スキップ: {items}）
@@ -2045,9 +2250,12 @@
 	Improve this translation	この翻訳を改善する
 	Improve this translation, opens on GitHub	この翻訳を改善する（GitHub で開きます）
 	In	イン
+	In Lite performance mode this object draws plain.	軽量パフォーマンスモードでは、このオブジェクトは装飾なしで描画されます。
 	In my theme packs	マイテーマパック
 	In new window	新しいウィンドウで開く
 	In or out	イン / アウト
+	In the menu panel	メニューパネル内
+	In the picture	画像内
 	In the player bar when there is room.	スペースがあるときにプレイヤーバーに表示します。
 	In this course	このコース内
 	In use	使用中
@@ -2068,6 +2276,7 @@
 	Increase the font size of the selected text by one step.	選択したテキストのフォントサイズを 1 段階大きくします。
 	Increase the indentation level of the selected paragraphs.	選択した段落のインデントレベルを上げます。
 	Indent	インデント
+	Indent a menu entry	メニュー項目を字下げ
 	Info	情報
 	Info circle	情報丸
 	Information action button	情報アクションボタン
@@ -2116,6 +2325,7 @@
 	Insert a scrollable container for tall content.	縦に長いコンテンツ用のスクロールパネルを挿入します。
 	Insert a slider, dial, marker, spotlight or scrolling panel, or open the variables.	スライダー、ダイヤル、マーカー、スポットライト、スクロールパネルを挿入したり、変数を開いたりします。
 	Insert a symbol such as a copyright sign, an arrow or a Greek letter.	著作権記号、矢印、ギリシャ文字などの記号を挿入します。
+	Insert a table from the Insert tab.	[挿入] タブから表を挿入してください。
 	Insert a table with rows and columns onto the slide.	スライドに行と列からなる表を挿入します。
 	Insert a text box onto the slide.	スライドにテキストボックスを挿入します。
 	Insert a text entry field where learners can type an answer.	受講者が回答を入力できるテキスト入力欄を挿入します。
@@ -2142,6 +2352,8 @@
 	Insert below	下に挿入
 	Insert blank	空欄を挿入
 	Insert button	ボタンを挿入
+	Insert component	コンポーネントを挿入
+	Insert copy	コピーを挿入
 	Insert dynamic tokens showing the current slide and total count.	現在のスライド番号と総枚数を自動表示する項目を挿入します。
 	Insert icon	アイコンを挿入
 	Insert image	画像を挿入
@@ -2163,6 +2375,7 @@
 	Insert table row	表の行を挿入
 	Insert text box	テキストボックスを挿入
 	Insert text box / picture	テキストボックス / 画像を挿入
+	Insert the file again from the Insert tab.	[挿入] タブからファイルをもう一度挿入してください。
 	Insert the slide number and the number of slides, such as 3 / 12.	「3 / 12」のようにスライド番号と総スライド数を挿入します。
 	Insert the slide number. It shows the number in the preview and the player.	スライド番号を挿入します。プレビューとプレイヤーで番号が表示されます。
 	Insert trigger	トリガーを挿入
@@ -2172,12 +2385,15 @@
 	Inserted “{src}”.	「{src}」を挿入しました。
 	Insets	内側余白
 	Inside	内側
+	Inside Around	内側（全周）
 	Inside Borders	内側の罫線
 	Inside Horizontal Border	内側の横罫線
+	Inside Top	内側（上）
 	Inside Vertical Border	内側の縦罫線
 	Inside horizontal	内側の横線
 	Inside panel	パネル内
 	Inside vertical	内側の縦線
+	Install a Hunspell dictionary, or pick a folder that holds one in Preferences.	Hunspell 辞書をインストールするか、環境設定で辞書があるフォルダーを選んでください。
 	Install and connect the agent first	先にエージェントをインストールして接続してください
 	Install ffmpeg to record from a webcam.	Web カメラで録画するには ffmpeg をインストールしてください。
 	Installed	インストール済み
@@ -2205,10 +2421,14 @@
 	Invisible to learners; shows a focus ring for keyboard users.	受講者には表示されませんが、キーボード操作時にフォーカス枠が表示されます。
 	Isometric Left	等角図（左）
 	Isometric Right	等角図（右）
+	It does not show while the slide fills the window.	スライドがウィンドウいっぱいのときは表示されません。
 	Italic	斜体
 	Item	項目
 	Items (correct order)	項目（正解の順序）
 	Items in this state	この状態の項目
+	Its buttons open: {items}	ボタンで開くもの: {items}
+	Its captions stay as they are and may no longer match the new sound.	キャプションはそのままなので、新しい音声と合わなくなる場合があります。
+	Its trim, removed parts and split points go: the new sound plays whole.	トリミング、削除した部分、分割点は失われ、新しい音声が全体で再生されます。
 	JPEG	JPEG
 	JSON (*.json)	JSON (*.json)
 	JavaScript cannot be empty	JavaScript は空にできません
@@ -2224,6 +2444,7 @@
 	Keep Source Formatting	元の書式を保持
 	Keep Text Only	テキストのみ保持
 	Keep as is	そのまま維持
+	Keep as notes	ノートとして残す
 	Keep at least one question type selected	問題の種類を 1 つ以上選択したままにしてください
 	Keep both	両方残す
 	Keep each credit line under 200 characters	クレジットの各行は 200 文字未満にしてください
@@ -2231,7 +2452,10 @@
 	Keep other layers visible	他のレイヤーを表示したままにする
 	Keep picture's shape	画像の縦横比を保持
 	Keep proportions while resizing	縦横比を保ってサイズ変更
+	Keep them open	開いたままにする
 	Keep this master from being removed when unused.	未使用のときもこのマスターが削除されないように保護します。
+	Keep this translation for the main text as it is now	この翻訳を現在の本文に対するものとして保持する
+	Keep with the next	次と一緒にする
 	Keeps current object positions and sizes.	現在のオブジェクトの位置とサイズをそのまま維持します。
 	Kept as they are, because you edited them:	編集済みのためそのまま保持されます:
 	Kept for this session only.	このセッション中のみ保持されます。
@@ -2260,13 +2484,18 @@
 	Label	ラベル
 	Label position	ラベルの位置
 	Label width	ラベル幅
+	Labels	ラベル
 	Lagoon	ラグーン
 	Language	言語
+	Languages	言語
+	Languages…	言語…
 	Laptop	ノート PC
 	Large download and slower; rough word times that the helper then sharpens.	ダウンロードサイズが大きく処理も遅め。大まかな単語タイミングを単語タイミング補助で補正します。
 	Large download; fast for its size, with rough word times the helper sharpens.	ダウンロードサイズは大きいものの処理は高速。大まかな単語タイミングを単語タイミング補助で補正します。
 	Large glow	グロー（大）
 	Large media library detected. Consider saving as a project folder or switching Preferences to Lite mode.	大きなメディアライブラリが検出されました。プロジェクトフォルダーとして保存するか、環境設定で軽量モードに切り替えることをおすすめします。
+	Larger of the two (max)	2 つのうち大きい方 (max)
+	Larger text, high contrast, less motion and the list of keys.	大きな文字、高コントラスト、控えめな動き、キーの一覧。
 	Largest download and heaviest memory use; 16 GB of RAM or more is recommended.	ダウンロードサイズとメモリ消費量が最大。16 GB 以上の RAM を推奨します。
 	Last column	最後の列
 	Last visited	直前に表示したスライド
@@ -2274,6 +2503,8 @@
 	Latest answers	最新の回答
 	Launch from an LTI 1.3 platform through your own CourseCraft LTI server.	ご自身の CourseCraft LTI サーバー経由で LTI 1.3 プラットフォームから起動します。
 	Layer	レイヤー
+	Layer is hidden	レイヤーが非表示
+	Layer is shown	レイヤーが表示
 	Layer lengthened to {time} to fit the sound	音声に合わせてレイヤーを {time} に延長しました
 	Layer lengthened to {time} to fit the video	ビデオに合わせてレイヤーを {time} に延長しました
 	Layer not found	レイヤーが見つかりません
@@ -2285,6 +2516,7 @@
 	Layer to show cannot be empty	表示するレイヤーは空にできません
 	Layer {layer} started.	レイヤー {layer} が開始しました。
 	Layer {name}	レイヤー {name}
+	Layer {n}	レイヤー {n}
 	Layer: {name}	レイヤー: {name}
 	Layers	レイヤー
 	Layers show extra content on top of the slide, like popups and feedback.	レイヤーはポップアップやフィードバックなど、スライドの上に重ねる追加コンテンツを表示します。
@@ -2293,6 +2525,7 @@
 	Layout {title}	レイアウト {title}
 	Layouts	レイアウト
 	Layouts in this course	このコースのレイアウト
+	Leading zeros (007)	先頭のゼロ (007)
 	Leads to {target}	移動先: {target}
 	Lean Back	後方傾斜
 	Lean Forward	前方傾斜
@@ -2313,6 +2546,7 @@
 	Learning record store	Learning Record Store (LRS)
 	Least accurate Whisper on test narrations; about 150 ms median word-onset error before sharpening.	テスト音声では Whisper 中最も精度が低く、補正前の単語開始誤差の中央値は約 150 ms です。
 	Leave empty for a local server	ローカルサーバーの場合は空欄にしてください
+	Leave one empty and the player picks it: from Dark or Light, or the theme's Accent 1.	空欄のままにするとプレイヤーが選びます（ダークまたはライト、あるいはテーマのアクセント 1 から）。
 	Leaves the master's objects off this slide; its background still applies	このスライドではマスターのオブジェクトを非表示にします（背景は適用されます）
 	Leaves the slide out of the player's slide menu; it still plays in order	プレイヤーのスライドメニューには表示しません（順番どおり再生はされます）
 	Ledger	Ledger
@@ -2327,6 +2561,7 @@
 	Left line arrow	左線矢印
 	Left of label	ラベルの左
 	Left out of the pack	パックに含まれない項目
+	Left out, because the same question came back: {stem}	同じ問題が再び出たため除外しました: {stem}
 	Left single angle quote	左一重山括弧引用符
 	Left single quote	左一重引用符
 	Left to right	左から右
@@ -2334,11 +2569,12 @@
 	Left-right arrow callout	左右矢印吹き出し
 	Left-right-up arrow	三方向矢印
 	Left-up arrow	左上二方向矢印
-	Legacy course setting; choose Stay at the end or Start over to replace it.	旧コースの設定です。置き換えるには「末尾で維持」または「最初からやり直す」を選んでください。
+	Legend	凡例
 	Less	少なく表示
 	Less than	より小さい
 	Less than or equal to	以下
 	Letters	アルファベット
+	Level {n}	レベル {n}
 	Library	ライブラリ
 	Licence	ライセンス
 	Licence: {licence}	ライセンス: {licence}
@@ -2356,13 +2592,18 @@
 	Lightens and back	明るくなって戻る
 	Lightning bolt	稲妻
 	Likert scale	リッカート尺度
+	Limit the time for this question	この問題の時間を制限する
+	Limit the time to answer	回答時間を制限する
 	Line	直線
 	Line Spacing	行間
 	Line callout	線吹き出し
+	Line ends	線の端
+	Line fill	線の下の塗り
 	Linear	リニア
 	Linear Lesson	基本レッスン
 	Linear gradient	線形グラデーション
 	Lines	線
+	Lines, to show change over time.	時間の経過による変化を示す折れ線。
 	Link	リンク
 	Link Selected	選択項目をリンク
 	Link in “{name}”	「{name}」内のリンク
@@ -2384,10 +2625,13 @@
 	Load the image file first	先に画像ファイルを読み込んでください
 	Loading fonts…	フォントを読み込み中…
 	Loading preview…	プレビューを読み込み中…
+	Loading the spelling dictionary…	スペル辞書を読み込み中…
 	Local HTML, folder, or PDF	ローカルの HTML・フォルダー・PDF
 	Location	場所
 	Location pin	位置ピン
 	Lock	ロック
+	Lock Next until a condition is true	条件が true になるまで [次へ] をロック
+	Lock Previous until a condition is true	条件が true になるまで [前へ] をロック
 	Lock aspect ratio	縦横比を固定する
 	Lock group	グループをロック
 	Lock object	オブジェクトをロック
@@ -2397,6 +2641,7 @@
 	Locked until timeline ends	タイムライン終了までロック
 	Logo	ロゴ
 	Longest side	長辺
+	Look	外観
 	Looking for the Kokoro voice…	Kokoro 音声を検索中…
 	Looking for the voices on this computer…	このコンピューターの音声を検索中…
 	Loop	ループ
@@ -2405,20 +2650,35 @@
 	Lottie animation	Lottie アニメーション
 	Lottie…	Lottie…
 	Low	低
+	Lower it while a sound or video plays	音声や動画の再生中は下げる
+	Lowered volume	下げた音量
 	MP3	MP3
 	MP4	MP4
 	MP4 video (*.mp4)	MP4 ビデオ (*.mp4)
 	Made Up Grotesk	Made Up Grotesk
 	Magnetic disk	磁気ディスク
 	Magnifier	虫眼鏡
+	Make	作成
+	Make Narration Again…	ナレーションを作り直す…
+	Make a menu of your own	独自のメニューを作る
+	Make again…	作り直す…
+	Make all again	すべて作り直す
+	Make all again…	すべて作り直す…
 	Make an edit first	先に編集を行ってください
 	Make button from group	グループからボタンを作成
+	Make everything the same as the component again: the objects deleted from this copy come back, and so do the component's triggers	すべてをコンポーネントと同じに戻します。このコピーから削除したオブジェクトと、コンポーネントのトリガーも元に戻ります
+	Make it again from the objects on the Insert tab.	[挿入] タブのオブジェクトから作り直してください。
+	Make narration again	ナレーションを作り直す
 	Make text and bullets appear when the narration says them.	ナレーションの読み上げに合わせてテキストや箇条書きを表示します。
+	Make the bank again with Question Banks on the Slides tab.	[スライド] タブの [問題バンク] でバンクを作り直してください。
 	Make the clip's captions from its transcript, ready to correct and save.	クリップの文字起こしからキャプションを作成します。修正してそのまま保存できます。
 	Make the light and dark parts of the picture more or less different.	画像の明暗差を強くまたは弱くします。
 	Make the picture lighter or darker; Options… has an exact value.	画像を明るくまたは暗くします。「オプション…」で数値を指定できます。
+	Make the question again with Question on the Slides tab.	[スライド] タブの [問題] で問題を作り直してください。
 	Make the selected buttons a group where choosing one deselects the others.	選択したボタンを、1 つ選ぶと他が解除されるグループにします。
 	Make the slide longer if a bar passes its end	バーがスライド末尾を超える場合はスライドを延長します
+	Make the trigger again in the Triggers panel.	[トリガー] パネルでトリガーを作り直してください。
+	Make this copy ordinary objects that no longer follow the component	このコピーをコンポーネントに追従しない通常のオブジェクトにします
 	Making audio… part {done} of {total}	音声を生成中… パート {done} / {total}
 	Manage Fonts…	フォントを管理…
 	Manage Styles…	スタイルの管理…
@@ -2492,7 +2752,10 @@
 	Media files…	メディアファイル…
 	Media library	メディアライブラリ
 	Media object	メディアオブジェクト
+	Media pauses	メディアが一時停止
 	Media placeholder	メディアプレースホルダー
+	Media reaches	メディアが次の時点に到達
+	Media starts	メディアが開始
 	Medium	中
 	Medium 1	中間 1
 	Medium 2	中間 2
@@ -2501,6 +2764,7 @@
 	Menu	メニュー
 	Menu access	メニューの操作
 	Menu navigation is disabled on this slide.	このスライドではメニュー移動が無効です。
+	Menu text	メニューの文字
 	Merge	結合
 	Merge Cells	セルの結合
 	Merge down	下と結合
@@ -2520,6 +2784,7 @@
 	Milliseconds the learner has spent on the current slide this session, over all visits.	このセッションで受講者が現在のスライドに滞在した累計時間（ミリ秒）。
 	Min	最小
 	Minus	マイナス
+	Minutes and seconds, from milliseconds (01:15)	分と秒（ミリ秒から変換） (01:15)
 	Missing column: {column}	列が不足しています: {column}
 	Missing fonts, not replaced by others: {fonts}	見つからないフォント（他で代替しません）: {fonts}
 	Missing media: {src}	メディアが見つかりません: {src}
@@ -2558,6 +2823,8 @@
 	Mouse cursor	マウスカーソル
 	Move Down	下へ移動
 	Move Up	上へ移動
+	Move a menu entry	メニュー項目を移動
+	Move a player button	プレイヤーボタンを移動
 	Move back to start	開始位置へ戻す
 	Move backward	背面へ移動
 	Move before the jump	ジャンプの前に移動
@@ -2567,9 +2834,14 @@
 	Move forward	前面へ移動
 	Move glossary entry	用語集の項目を移動
 	Move guide	ガイドを移動
+	Move in a level	レベルを下げる
 	Move layer	レイヤーを移動
+	Move layer down	レイヤーを下へ移動
+	Move layer up	レイヤーを上へ移動
 	Move left	左へ移動
+	Move on from there	そこから先に進む
 	Move on path	パスに沿って移動
+	Move out a level	レベルを上げる
 	Move resource	リソースを移動
 	Move right	右へ移動
 	Move slide	スライドを移動
@@ -2578,15 +2850,20 @@
 	Move the playhead inside the clip, not at its start	再生ヘッドをクリップの先頭ではなく内側に移動してください
 	Move the playhead over the selected clip first	先に再生ヘッドを選択したクリップの上に移動してください
 	Move the points of the selected freeform.	選択したフリーフォームの頂点を移動します。
-	Move the selected object along a path.	選択したオブジェクトをパスに沿って動かします。
+	Move the selected object along a path. The arrow lists shapes and Draw Path.	選択したオブジェクトをパスに沿って動かします。矢印から図形と [パスを描画] を選べます。
+	Move the timeline of layer {layer} to {ms}ms	レイヤー {layer} のタイムラインを {ms}ms に移動
+	Move the timeline of layer {layer} to {point}	レイヤー {layer} のタイムラインを {point} に移動
 	Move to Scene	シーンへ移動
 	Move to bank	問題バンクへ移動
+	Move to layer	レイヤーへ移動
 	Move trigger	トリガーを移動
 	Move trigger down	トリガーを下へ移動
 	Move trigger up	トリガーを上へ移動
 	Move up	上へ移動
 	Move {object} along {path}	「{object}」を{path}に沿って移動
 	Move {object} back to start	{object} を開始位置へ戻す
+	Move {timeline} to {ms}ms	{timeline} を {ms}ms に移動
+	Move {timeline} to {point}	{timeline} を {point} に移動
 	Move, tab, float and close the panels. Off keeps them fixed.	パネルの移動、タブ化、フローティング、閉じる操作ができます。オフにすると固定されます。
 	Move/resize object	オブジェクトを移動・サイズ変更
 	Moved and resized objects line up with guides and other objects.	移動やサイズ変更をしたオブジェクトがガイドや他のオブジェクトに揃います。
@@ -2608,6 +2885,9 @@
 	My templates	マイテンプレート
 	Name	名前
 	Name (A–Z)	名前（A–Z）
+	Name learners see	受講者に表示される名前
+	Name of category {number}	項目 {number} の名前
+	Name of series {number}	系列 {number} の名前
 	Narrate…	ナレーション…
 	Narration	ナレーション
 	Narration added	ナレーションを追加しました
@@ -2616,6 +2896,7 @@
 	Narration from text	テキストからナレーション
 	Narration from text…	テキストからナレーション…
 	Narration needs an API endpoint or ElevenLabs	ナレーションの生成には API エンドポイントまたは ElevenLabs が必要です
+	Narration {n} of {total}	ナレーション {n}/{total}
 	Narrow	狭い
 	Native word times near 16-19 ms median error on test narrations, like Nano.	Nano と同様、テスト音声でのネイティブ単語タイミング誤差の中央値は約 16〜19 ms です。
 	Native word times near 35-75 ms median error on test narrations.	テスト音声でのネイティブ単語タイミング誤差の中央値は約 35〜75 ms です。
@@ -2624,7 +2905,9 @@
 	Navigation is blocked while a lightbox is open.	ライトボックスが開いている間は移動できません。
 	Navigation is disabled on this slide.	このスライドではナビゲーションが無効です。
 	Navigation rules tied to variables on “{name}”	「{name}」上の変数に連動するナビゲーションルール
+	Nearest readable shade	最も近い読みやすい色合い
 	Neon	ネオン
+	Never include	含めない
 	New	新規
 	New / Open	新規 / 開く
 	New Question Bank	新しい問題バンク
@@ -2633,16 +2916,22 @@
 	New Style from Selection	選択範囲から新しいスタイルを作成
 	New bank question	新しいバンク問題
 	New blank course	新しい空のコース
+	New button	新しいボタン
 	New comments: {n}	新規コメント: {n}
 	New course with this pack	このパックで新規コースを作成
 	New courses	新規コース
 	New draw	新しい出題
 	New feedback layers start from these. Existing questions change only when you apply a layout.	新しいフィードバックレイヤーはこれらをもとに作成されます。既存の問題はレイアウトを適用したときのみ変更されます。
+	New guides on this slide only	新しいガイドはこのスライドのみ
+	New heading	新しい見出し
 	New layer	新規レイヤー
 	New length unknown until the file is loaded	ファイルを読み込むまで新しい長さは不明です
 	New length {time}	新しい長さ {time}
+	New link	新しいリンク
 	New master	新しいマスター
 	New question bank	新しい問題バンク
+	New questions start with	新しい問題の初期設定
+	New quiz for a results slide	結果スライド用の新しいクイズ
 	New scene	新しいシーン
 	New slide	新しいスライド
 	New slide after	後ろに新しいスライドを追加
@@ -2660,8 +2949,10 @@
 	New variable…	新しい変数…
 	New, open, save, import, export and publish	新規作成、開く、保存、読み込み、書き出し、公開
 	Next	次へ
+	Next and a swipe forward work only while the condition is true.	[次へ] と前方向のスワイプは、条件が true の間だけ使えます。
 	Next slide	次のスライド
 	Next unlocks	「次へ」のロック解除
+	Next, choose how many questions and which types. Nothing is sent yet.	次に、問題の数と種類を選びます。まだ何も送信されません。
 	Night	ナイト
 	No	いいえ
 	No 3-D Rotation	3D 回転なし
@@ -2686,6 +2977,7 @@
 	No audio loaded.	オーディオが読み込まれていません。
 	No audio output device	音声出力デバイスがありません
 	No automated accessibility findings.	自動アクセシビリティチェックの検出項目はありません。
+	No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels.	このコースの言語（{language}）でプレイヤー独自のラベルをすべて描画できるフォントがないため、プレイヤーのラベルは英語で公開されます。その言語のフォントをコースに追加するか、[プレイヤー] › [テキストラベル] にラベルを入力してください。
 	No built-in variable matches the search.	検索に一致する内蔵変数がありません。
 	No bullets to align	揃える箇条書きがありません
 	No bundled font can draw U+{code} ({ch}); it shows as an empty box unless the font is embedded	内蔵フォントでは U+{code}（{ch}）を描画できません。フォントを埋め込まない限り空の四角として表示されます
@@ -2700,6 +2992,7 @@
 	No comments match these filters.	条件に一致するコメントがありません。
 	No comments to export	書き出すコメントがありません
 	No comments yet. Import feedback from reviewers, or publish for review.	コメントはまだありません。レビュアーのフィードバックを読み込むか、レビュー用に公開してください。
+	No components yet.	コンポーネントはまだありません。
 	No condition set.	条件が設定されていません。
 	No control on this slide submits the question: add a Submit button	このスライドに問題を送信するコントロールがありません。「送信」ボタンを追加してください
 	No crop set	切り抜きなし
@@ -2746,18 +3039,21 @@
 	No palette colours yet	パレットの色がまだありません
 	No passing score is set in Course Info, Quiz.	「コース情報」の「クイズ」で合格スコアが設定されていません。
 	No picture is selected	画像が選択されていません
+	No player bar	プレイヤーバーなし
 	No problems	問題なし
 	No recent courses yet	最近のコースはまだありません
 	No recent courses yet.	最近使ったコースはまだありません。
 	No recent files	最近のファイルがありません
 	No recolour	色の変更なし
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	削除された部分はありません。クリップをカットするには、タイムラインで「再生ヘッド位置で分割」してから削除してください。
+	No row matches the filter.	フィルターに一致する行はありません。
 	No saved templates yet.	保存済みのテンプレートはまだありません。
 	No scenes yet.	シーンがまだありません。
 	No selection groups on this layer yet	このレイヤーに選択グループはまだありません
 	No shapes match	一致する図形がありません
 	No slide selected	スライドが選択されていません
 	No slides yet	スライドがまだありません
+	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} のスペル辞書が見つからないため、何もマークされません。
 	No style	スタイルなし
 	No styles yet	スタイルがまだありません
 	No suggestions	候補なし
@@ -2790,6 +3086,7 @@
 	Normal arrow	通常の矢印
 	Not	否定
 	Not a mistake?	間違いではありませんか？
+	Not a number	数値ではありません
 	Not allowed	禁止
 	Not available here	このプラットフォームでは利用不可
 	Not available in Feedback Layouts	フィードバックレイアウトでは使用できません
@@ -2810,6 +3107,7 @@
 	Not now	今はしない
 	Not planned: {reason}	予定外: {reason}
 	Not playing	停止中
+	Not restored, because you went on working. You will be asked again once this course is saved.	作業を続けたため、復元しませんでした。このコースを保存すると、もう一度確認します。
 	Not scored yet	まだ採点されていません
 	Not set	未設定
 	Not shown: an object on the slide draws this answer	非表示: スライド上のオブジェクトがこの回答を描画しています
@@ -2817,6 +3115,7 @@
 	Not supported: {detail}	未対応: {detail}
 	Notched right arrow	切り込み右矢印
 	Notes	ノート
+	Notes added to View › Comments: {n}	[表示] › [コメント] に追加したノート: {n}
 	Nothing copied yet	まだ何もコピーされていません
 	Nothing has been moved	まだ移動されていません
 	Nothing marks this course complete, so an LMS will never show it as finished.	完了条件が設定されていないため、LMS 上でコースが「完了」になりません。
@@ -2832,7 +3131,10 @@
 	Now	現在
 	Nudge / move clip parts (Shift: larger)	微調整 / クリップ部分を移動（Shift: 大きく移動）
 	Number	数値
+	Number format	数値の書式
 	Number of questions	問題数
+	Number options	数値のオプション
+	Number the entries	項目に番号を付ける
 	Number value	数値
 	Numbered	番号付き
 	Numbered comment pins on the slide and marks on the timeline ruler. On by default when the course has open comments.	スライド上の番号付きコメントピンとタイムライン定規のマークです。コースに未解決のコメントがあるときは既定でオンになります。
@@ -2852,7 +3154,9 @@
 	Object properties	オブジェクトのプロパティ
 	Object state	オブジェクトの状態
 	Object that asks the question:	問題を表示するオブジェクト:
+	Object visited	オブジェクトを訪問済み
 	Objectives, tabbed steps and summary	学習目標、タブ形式のステップ、まとめ
+	Objects	オブジェクト
 	Objects intersect	オブジェクトが重なったとき
 	Objects stop intersecting	オブジェクトが重ならなくなったとき
 	Objects you add appear here on the timeline.	追加したオブジェクトがタイムライン上のここに表示されます。
@@ -2862,6 +3166,9 @@
 	Off, learners move only with your own buttons and triggers.	オフにすると、受講者は自分で追加したボタンやトリガーだけで移動します。
 	Off, the map shows the jumps of the selected slide and of the slide under the pointer	オフにすると、選択中のスライドとカーソル下のスライドの移動線だけを表示します
 	Off-page connector	他ページ結合子
+	Off: a guide you add here or drag out of a ruler shows on every slide.	オフ: ここで追加するガイドやルーラーからドラッグしたガイドは、すべてのスライドに表示されます。
+	Off: the learner does not see this question when reviewing the quiz.	オフ: 受講者がクイズを見直すとき、この問題は表示されません。
+	Off: the slide has no number and is left out of totals and progress.	オフ: このスライドには番号がなく、合計と進捗に含まれません。
 	Offline transcription models	オフライン文字起こしモデル
 	Offset X	X 軸オフセット
 	Offset Y	Y 軸オフセット
@@ -2871,26 +3178,38 @@
 	Ollama (on this computer)	Ollama（このコンピューター上）
 	On	オン
 	On Click	クリック時
+	On a phone	スマートフォン
+	On a phone held upright, each slide is one column that scrolls, with text large enough to read.	スマートフォンを縦に持つと、各スライドは読める大きさの文字で縦にスクロールする 1 列になります。
+	On a phone this object and the one after it stay together.	スマートフォンでは、このオブジェクトと次のオブジェクトは離れません。
 	On deleted slides: {n}	削除済みスライド上: {n}
 	On hover	ホバー時
 	On layer {name}	レイヤー「{name}」内
 	On slide	スライド上
+	On the player bar	プレイヤーバー上
 	On the slide	スライド上
 	On this computer	このコンピューター上
 	On this slide	このスライド内
 	On timeline	タイムライン上
 	On touch screens, swipe left for Next and right for Previous.	タッチ画面では、左スワイプで「次へ」、右スワイプで「前へ」に移動します。
 	Once completed, the course stays completed; a failed quiz still records its score.	一度完了するとコースは完了状態のまま維持されます。不合格のクイズもスコアは記録されます。
+	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	一度開くと、接続がなくてもコースは進みます。接続なしでは LMS から開けません。
 	One clean slide ready to author	すぐに作り始められる白紙スライド 1 枚
 	One colour	単色
+	One column	1 列
 	One full turn	1 回転
 	One half	2 分の 1
 	One per target	ドロップ先ごとに 1 つまで
 	One quarter	4 分の 1
+	One way takes {seconds} s	片道 {seconds} 秒
+	Only a relative path can move on: turn Relative on	先に進めるのは相対パスのみです。[相対] をオンにしてください
 	Only available for Tablet or Phone	タブレットまたはスマートフォンのみ利用可能
+	Only if a condition is true	条件が true の場合のみ
 	Only multiple choice and true/false questions have feedback by choice	選択肢ごとのフィードバックは単一選択問題と正誤問題のみ対応しています
-	Only text and button objects without their own click trigger can be answers.	クリック時のトリガーがないテキストとボタンのみ選択肢にできます。
+	Only shapes, buttons, pictures, tables and closed drawings have a shadow inside	内側の影があるのは、図形、ボタン、画像、表、閉じた描画のみです
+	Only texts and buttons can hold one. The learner picks the objects themselves	持てるのはテキストとボタンのみです。受講者はオブジェクトそのものを選びます
 	Only the beginning is shown. Editing this feedback replaces the original with up to 4096 bytes.	先頭部分のみ表示しています。このフィードバックを編集すると、元の内容が最大 4096 バイトで上書きされます。
+	Only the first {n} objects with a blend mode or a backdrop blur on a slide draw it. This one draws plain.	描画モードや背景ぼかしが描画されるのは、スライド上の最初の {n} 個のオブジェクトだけです。これは装飾なしで描画されます。
+	Only with a problem	問題があるときのみ
 	Opacity	不透明度
 	Open	未解決
 	Open AI provider and model settings.	AI プロバイダーとモデルの設定を開きます。
@@ -2906,6 +3225,8 @@
 	Open States tab ({n})	状態タブを開く（{n}）
 	Open URL	URL を開く
 	Open URL {url}	URL「{url}」を開く
+	Open URL {url} in a window of {width} by {height} pixels	URL {url} を {width}×{height} ピクセルのウィンドウで開く
+	Open URL {url} in the same window	URL {url} を同じウィンドウで開く
 	Open a project folder, such as one kept in git	git 管理などに対応したプロジェクトフォルダーを開きます
 	Open a slide first	先にスライドを開いてください
 	Open a slide to draft a question.	問題を作成するにはスライドを開いてください。
@@ -2915,9 +3236,13 @@
 	Open and manage question banks for randomised quizzes.	ランダムクイズ用の問題バンクを開いて管理します。
 	Open arrow	開いた矢印
 	Open as copy	コピーとして開く
+	Open file	ファイルを開く
+	Open file {file}	ファイル {file} を開く
 	Open folder…	フォルダーを開く…
+	Open in a new tab	新しいタブで開く
 	Open in browser	ブラウザで開く
 	Open in browser (preview, no LMS)	ブラウザで開く（プレビュー、LMS なし）
+	Open in full screen	全画面で開く
 	Open in window	別ウィンドウで開く
 	Open latest version	最新バージョンを開く
 	Open on GitHub	GitHub で開く
@@ -2928,6 +3253,7 @@
 	Open the CourseCraft repository on GitHub.	GitHub で CourseCraft のリポジトリを開きます。
 	Open the CourseCraft user guide.	CourseCraft のユーザーガイドを開きます。
 	Open the question's choices, feedback and scoring.	問題の選択肢、フィードバック、採点設定を開きます。
+	Open the side panels used last time	前回使ったサイドパネルを開く
 	Open the slide's notes in the Notes panel	ノートパネルでスライドのノートを開きます
 	Open the start screen and recent projects.	スタート画面と最近のプロジェクトを開きます。
 	Open the translation guide on GitHub	GitHub で翻訳ガイドを開く
@@ -2942,6 +3268,8 @@
 	Opened {name}	{name} を開きました
 	Opening and saving files is desktop-only in this version	このバージョンではファイルの開閉はデスクトップ版のみ対応しています
 	Opening slide	タイトルスライド
+	Opens in	開き方
+	Opens the next slide by itself. An open question or dialog is waited for.	自動で次のスライドを開きます。開いている問題やダイアログがあれば待ちます。
 	Open…	開く…
 	Operator	演算子
 	Opt	Opt
@@ -2972,8 +3300,11 @@
 	Original video file is missing.	元のビデオファイルが見つかりません。
 	Other	その他
 	Other colour	その他の色
+	Other layers	その他のレイヤー
+	Other player colours	プレイヤーのその他の色
 	Our own master	オリジナルマスター
 	Out	アウト
+	Out of date: the notes of the slide changed.	古くなっています: スライドのノートが変更されました。
 	Outer	外側
 	Outer width	外側の幅
 	Outline	アウトライン
@@ -2988,9 +3319,19 @@
 	Oval border	楕円枠
 	Oval callout	円形吹き出し
 	Oval with soft edge	ぼかし楕円
+	Over a video that plays or has played, this object draws plain.	再生中または再生済みの動画の上では、このオブジェクトは装飾なしで描画されます。
+	Over a web object this object draws plain.	Web オブジェクトの上では、このオブジェクトは装飾なしで描画されます。
+	Overlay	オーバーレイ
 	Overridden in “{state}”	「{state}」で上書き中
 	Overshoot	オーバーシュート
 	Overwrite	上書き
+	Own colours	独自の色
+	Own fill	独自の塗り
+	Own look or place	独自の外観または位置
+	Own picture	独自の画像
+	Own text	独自のテキスト
+	Own triggers	独自のトリガー
+	Own visibility	独自の表示状態
 	PDF	PDF
 	PDF (*.pdf)	PDF (*.pdf)
 	PDF for review…	レビュー用 PDF…
@@ -3015,20 +3356,27 @@
 	Part restored	一部を復元しました
 	Part {done} of {total}	パート {done} / {total}
 	Part {index} of {total}, {start} to {end}	パート {index} / {total}、{start}〜{end}
+	Part {part}: {note}	パート {part}: {note}
 	Partial credit	部分点あり
 	Partially downloaded	一部ダウンロード済み
 	Pass	合格
+	Pass by points	ポイントで合否判定
+	Pass mark	合格ライン
 	Passed	合格
 	Passed / Failed	合格 / 不合格
 	Passed / Incomplete	合格 / 未完了
 	Passing score	合格スコア
 	Passing score is {percent}% in Course Info, Quiz.	「コース情報」の「クイズ」での合格スコアは {percent}% です。
+	Passing score is {points} points in Course Info, Quiz.	合格スコアは [コース情報] の [クイズ] にある {points} ポイントです。
 	Paste	貼り付け
 	Paste Special	形式を選択して貼り付け
 	Paste Special…	形式を選択して貼り付け…
 	Paste a document first	先にドキュメントを貼り付けてください
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	アウトラインを貼り付けてください: `#` でシーン、`##` でスライド、`-` で本文行、`>` で発表者ノート、`?` で問題、`[x]` / `[ ]` で選択肢を作成します。
 	Paste as	貼り付け形式
+	Paste cells	セルを貼り付け
+	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	表計算ソフトのセルをどの欄にも貼り付けられます。左上の空欄に貼り付けるとすべてのデータを置き換えます。
+	Paste chart data	グラフのデータを貼り付け
 	Paste clipboard items using the destination theme formatting.	貼り付け先のテーマの書式を使ってクリップボードの項目を貼り付けます。
 	Paste clipboard items while keeping their original formatting.	元の書式を保ったままクリップボードの項目を貼り付けます。
 	Paste copied slides into the selected scene.	コピーしたスライドを選択したシーンに貼り付けます。
@@ -3047,6 +3395,7 @@
 	Pasted 1 trigger onto {objects} objects	{objects} 個のオブジェクトに 1 件のトリガーを貼り付けました
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} 個のオブジェクトに 1 件のトリガーを貼り付けました（貼り付けられない {skipped} 件をスキップ）
 	Pasted as a text box	テキストボックスとして貼り付けました
+	Pasted cells that are not numbers, now empty: {count}	数値でないため空になった貼り付けセル: {count}
 	Pasted layer	レイヤーを貼り付けました
 	Pasted {n} layers	{n} 個のレイヤーを貼り付けました
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} 件のトリガーを貼り付けました（貼り付けられない {skipped} 件をスキップ）
@@ -3089,6 +3438,7 @@
 	Phone	スマートフォン
 	Phone (Landscape)	スマートフォン（横）
 	Phone (Portrait)	スマートフォン（縦）
+	Phone layout	スマートフォン用レイアウト
 	Photo stack	重ね写真
 	Photos	写真
 	Pick a background from the theme colours.	テーマカラーから背景を選びます。
@@ -3124,6 +3474,7 @@
 	Picture Styles	画像のスタイル
 	Picture Tools	画像ツール
 	Picture and text	画像とテキスト
+	Picture around the slide	スライドの周囲の画像
 	Picture edge	端に画像
 	Picture fit	画像のフィット
 	Picture from File…	ファイルから画像を読み込み…
@@ -3135,6 +3486,7 @@
 	Pictures	画像
 	Pictures or media on “{name}” whose file is missing	「{name}」上でファイルが見つからない画像またはメディア
 	Pictures with transparency never become JPEG	透過のある画像は JPEG に変換されません
+	Pictures, sound and video	画像、サウンド、動画
 	Picture…	画像…
 	Pie	扇形
 	Pin	ピン
@@ -3142,6 +3494,7 @@
 	Pixels	ピクセル
 	Place a question answer	問題の回答を配置
 	Place a question prompt	問題文を配置
+	Place on phones	スマートフォンでの配置
 	Place the button icon to the left or right of its label.	ボタンのアイコンをラベルの左または右に配置します。
 	Place the selected icon inside a circular badge.	選択したアイコンを円形のバッジ内に配置します。
 	Place the selected icon inside a rounded square badge.	選択したアイコンを角丸四角形のバッジ内に配置します。
@@ -3149,6 +3502,7 @@
 	Placeholder	プレースホルダー
 	Places	場所
 	Places using this file	このファイルを使用している箇所
+	Plain	書式なし
 	Plain JSON files cannot store imported media; save as a .ccraft project instead.	プレーン JSON ファイルには読み込んだメディアを保存できません。代わりに .ccraft プロジェクトとして保存してください。
 	Plain header	シンプルな見出し
 	Plan narration sync	ナレーションの同期を計画
@@ -3172,8 +3526,11 @@
 	Play/pause media {media}	メディア「{media}」を再生/一時停止
 	Playback speed	再生速度
 	Player	プレイヤー
+	Player accent	プレイヤーのアクセント色
 	Player bar	プレイヤーバー
 	Player bundle is not available in this build	このビルドにはプレイヤーバンドルが含まれていません
+	Player button is pressed	プレイヤーボタンが押された
+	Player colours	プレイヤーの色
 	Player controls	プレイヤーコントロール
 	Player font	プレイヤーフォント
 	Player on this slide	このスライドのプレイヤー
@@ -3183,7 +3540,6 @@
 	Player settings	プレイヤー設定
 	Player settings…	プレイヤー設定…
 	Player text labels	プレイヤーのテキストラベル
-	Playing in the editor is desktop-only	エディターでの再生はデスクトップ版のみです
 	Plays under every slide.	すべてのスライドの背景で再生されます。
 	Plum	プラム
 	Plus	プラス
@@ -3191,6 +3547,7 @@
 	Pointer	ポインター
 	Points	ポイント
 	Points for this answer	この回答の配点
+	Points off when wrong	不正解時の減点
 	Points per answer	回答あたりの配点
 	Pop in	ポップイン
 	Pop out	ポップアウト
@@ -3218,6 +3575,7 @@
 	Preview course	コースをプレビュー
 	Preview from here	ここからプレビュー
 	Preview selected slides	選択したスライドをプレビュー
+	Preview settings	プレビュー設定
 	Preview slide	スライドをプレビュー
 	Preview slide / from here / course	スライド / ここから / コースをプレビュー
 	Preview the course, a scene or the selected slides.	コース全体、シーン、または選択したスライドをプレビューします。
@@ -3231,7 +3589,9 @@
 	Preview whole course	コース全体をプレビュー
 	Previous	前へ
 	Previous and Next buttons	「前へ」「次へ」ボタン
+	Previous and a swipe back work only while the condition is true.	[前へ] と後ろ方向のスワイプは、条件が true の間だけ使えます。
 	Previous slide	前のスライド
+	Print results	結果を印刷
 	Print slide	スライドを印刷
 	Problem	問題あり
 	Problems	問題点
@@ -3260,7 +3620,7 @@
 	Pulse	パルス
 	Punched tape	せん孔テープ
 	Push	プッシュ
-	Put a translated XLIFF file back.	翻訳済みの XLIFF ファイルを取り込みます。
+	Put a translated XLIFF or CSV file back.	翻訳済みの XLIFF または CSV ファイルを戻します。
 	Put every panel back where it starts.	すべてのパネルを初期位置に戻します。
 	Put the question text and the answers back in their places	問題文と回答を元の配置に戻します
 	Put the selected layout back to the built-in design.	選択したレイアウトを内蔵のデザインに戻します。
@@ -3286,8 +3646,10 @@
 	Question:	問題:
 	Questions	問題
 	Questions (*.csv)	問題 (*.csv)
+	Questions and banks	問題と問題バンク
 	Questions from CSV…	CSV から問題を取り込み…
 	Questions from spreadsheet (CSV)…	スプレッドシート（CSV）から問題を取り込み…
+	Questions of the bank with the same group name are drawn together or not at all	同じグループ名を持つバンク内の問題は、まとめて抽選されるか、まったく抽選されません
 	Quick Access Toolbar is already set to defaults	クイックアクセスツールバーはすでに既定の状態です
 	Quick Access Toolbar is full	クイックアクセスツールバーがいっぱいです
 	Quick Knowledge Check	ミニ確認クイズ
@@ -3296,9 +3658,11 @@
 	Quit	終了
 	Quit is desktop-only — close the browser tab to quit	終了はデスクトップ版のみ対応しています。終了するにはブラウザのタブを閉じてください
 	Quiz	クイズ
+	Quiz of a results slide	結果スライドのクイズ
 	Quiz result	クイズ結果
 	Quiz settings	クイズ設定
 	Quiz settings…	クイズ設定…
+	Quizzes with their own results slide	専用の結果スライドがあるクイズ
 	Quote	引用
 	Quotes and numbers	引用と数字
 	R	R
@@ -3307,6 +3671,8 @@
 	Radio buttons	ラジオボタン
 	Random bars	ランダムバー
 	Random range must be two finite numbers	乱数の範囲には有限の数値を 2 つ指定してください
+	Random start value	ランダムな初期値
+	Random {min} to {max}	{min} から {max} のランダム値
 	Range, {start} to {end}	範囲、{start}〜{end}
 	Ratio	比率
 	Raw calls	生の呼び出し
@@ -3360,9 +3726,13 @@
 	Rejected rows: {n}	除外された行: {n}
 	Relative	相対
 	Relative, orient, reverse and play back for the object's motion path.	オブジェクトのモーションパスの相対位置、パスに沿った回転、反転、開始位置へ戻る設定を行います。
+	Remainder (modulo)	余り（剰余）
 	Remove	削除
 	Remove All Cue Points	すべてのキューポイントを削除
 	Remove Icon	アイコンを削除
+	Remove Shadow	影を削除
+	Remove a menu entry	メニュー項目を削除
+	Remove a player button	プレイヤーボタンを削除
 	Remove accepted answer	正解テキストを削除
 	Remove all	すべて削除
 	Remove all cue points?	すべてのキューポイントを削除しますか？
@@ -3371,6 +3741,7 @@
 	Remove answer	回答を削除
 	Remove bank slide	バンクスライドを削除
 	Remove button behaviour	ボタンの動作を解除
+	Remove category	項目を削除
 	Remove character formatting from the selected text while keeping links.	リンクを保ったまま、選択したテキストの文字書式をクリアします。
 	Remove choice	選択肢を削除
 	Remove closed captions from this clip.	このクリップからクローズドキャプションを削除します。
@@ -3387,6 +3758,8 @@
 	Remove hotspot region	ホットスポット領域を削除
 	Remove icon	アイコンを削除
 	Remove item	項目を削除
+	Remove language	言語を削除
+	Remove layer	レイヤーを削除
 	Remove link	リンクを削除
 	Remove match pair	組み合わせペアを削除
 	Remove motion path	モーションパスを削除
@@ -3397,6 +3770,7 @@
 	Remove question	問題を削除
 	Remove region	領域を削除
 	Remove resource	リソースを削除
+	Remove series	系列を削除
 	Remove split point	分割ポイントを削除
 	Remove style	スタイルを解除
 	Remove tab stop	タブ位置を削除
@@ -3406,14 +3780,19 @@
 	Remove the exit animation	終了アニメーションを削除
 	Remove the icon from the selected button.	選択したボタンからアイコンを削除します。
 	Remove the selected part of the clip	クリップの選択部分を削除
+	Remove the sign (absolute)	符号を除く（絶対値）
+	Remove the sign of {variable}	{variable} の符号を除く
 	Remove the slides' own setting so this course setting applies everywhere	各スライドの個別設定を解除して、このコース設定を全体に適用します
 	Remove this colour	この色を削除
 	Remove this emphasis	この強調を削除
 	Remove this guide	このガイドを削除
+	Remove this language and its translations?	この言語とその翻訳を削除しますか？
+	Remove unused translations	未使用の翻訳を削除
 	Remove voice files	音声ファイルを削除
 	Remove word	単語を削除
 	Remove word bank blank	語群の空欄を削除
 	Remove word bank word	語群の単語を削除
+	Remove your menu	独自のメニューを削除
 	Remove {family} ({style})	{family}（{style}）を削除
 	Removed part	削除された部分
 	Removed part end, {time}	削除部分の終了、{time}
@@ -3421,8 +3800,11 @@
 	Removed part, {time}	削除された部分、{time}
 	Removed parts	削除された部分
 	Removed parts, trim and split points that no longer fit the new file were cleared or shortened.	新しいファイルに収まらなくなった削除部分・トリミング・分割位置をクリアまたは短縮しました。
+	Removes your menu and its entries	独自のメニューとその項目を削除します
+	Remove…	削除…
 	Rename	名前を変更
 	Rename built-in state?	内蔵の状態名を変更しますか？
+	Rename component	コンポーネントの名前を変更
 	Rename cue	キューの名前を変更
 	Rename everywhere it is used	使用されているすべての箇所で名前を変更
 	Rename slide or state	スライドまたは状態の名前を変更
@@ -3430,6 +3812,7 @@
 	Rename the selected master or layout.	選択したマスターまたはレイアウトの名前を変更します。
 	Rename timeline cue	タイムラインキューの名前を変更
 	Rename variable	変数の名前を変更
+	Rename, reorder, group and hide entries, and add headings and links, without changing the scenes.	シーンを変えずに、項目の名前変更、並べ替え、グループ化、非表示や、見出しとリンクの追加ができます。
 	Renames this slide when you edit its question text.	問題文を編集すると、このスライドの名前も自動で変更されます。
 	Renames this slide when you edit its title box.	タイトルボックスを編集すると、このスライドの名前も自動で変更されます。
 	Rename…	名前を変更…
@@ -3453,6 +3836,7 @@
 	Replace it	置換する
 	Replace layers	レイヤーを置換
 	Replace my copy	自分のコピーを置換
+	Replace narration	ナレーションを置き換え
 	Replace picture	画像を置換
 	Replace picture cancelled	画像の置換をキャンセルしました
 	Replace the same feedback layer of every question with this layout.	すべての問題の同じフィードバックレイヤーをこのレイアウトで置換します。
@@ -3460,6 +3844,7 @@
 	Replace with Picture…	画像に置換…
 	Replace with picture	画像に置換
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers}をこのレイアウトで置換しますか？現在の内容は上書きされますが、取り消しできます。
+	Replace {name}?	{name} を置き換えますか？
 	Replaced with picture; custom state text or fill formatting could not be kept.	画像に置換しました。カスタム状態のテキストまたは塗りつぶし書式は保持できませんでした。
 	Replaced with picture; text and custom state formatting could not be kept.	画像に置換しました。テキストとカスタム状態の書式は保持できませんでした。
 	Replaced with picture; the object's text could not be kept.	画像に置換しました。オブジェクトのテキストは保持できませんでした。
@@ -3484,6 +3869,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft のバグや不具合を報告します。
 	Report a problem	問題を報告
 	Report a problem…	不具合を報告…
+	Report completion to the LMS when all selected options are met.	選択した条件がすべて満たされたら LMS に完了を報告します。
 	Report completion to the LMS when any selected option is met.	選択した条件のいずれかを満たしたときに LMS へ完了を報告します。
 	Report status as	報告するステータス
 	Reporting to an LMS	LMS への報告
@@ -3504,6 +3890,7 @@
 	Reset crop	切り抜きをリセット
 	Reset feedback layout	フィードバックレイアウトをリセット
 	Reset layout	レイアウトをリセット
+	Reset object states	オブジェクトの状態をリセット
 	Reset overrides	上書きをリセット
 	Reset question layout	問題レイアウトをリセット
 	Reset shape	図形をリセット
@@ -3513,6 +3900,7 @@
 	Reset the default shape.	既定の図形をリセットしました。
 	Reset the slide canvas zoom to 100%.	スライドキャンバスの拡大率を 100% にリセットします。
 	Reset the theme colours, fonts and player bar to the defaults?	テーマカラー、フォント、プレイヤーバーを既定に戻しますか？
+	Reset the whole copy	コピー全体をリセット
 	Reset theme	テーマをリセット
 	Reset this layout first	先にこのレイアウトをリセットしてください
 	Reset timer	タイマーをリセット
@@ -3553,6 +3941,7 @@
 	Resume timeline	タイムラインを再開
 	Resume timeline of layer {layer}	レイヤー「{layer}」のタイムラインを再開
 	Resume where it left off	前回の続きから再開
+	Resume where they left off	中断した場所から再開
 	Resume {timeline}	{timeline}を再開
 	Resumed on slide {restored_slide} with matching variables and answers.	スライド「{restored_slide}」から再開しました（変数と回答も一致しています）。
 	Resumed on the same slide with answers and variables restored.	回答と変数を復元して同じスライドから再開しました。
@@ -3566,6 +3955,7 @@
 	Reveal Effects	表示効果
 	Reveal grid	めくりグリッド
 	Reverse	反転
+	Review	確認
 	Review before inserting	挿入前に確認
 	Review bullet points (one per line)	箇条書きを確認（1 行に 1 項目）
 	Review comments from one or more CSV files.	1 つ以上の CSV ファイルからレビューコメントを取り込みます。
@@ -3606,7 +3996,10 @@
 	Round diagonal	対角を丸めた四角形
 	Round same side	同じ側の角を丸めた四角形
 	Round single corner	1 つの角を丸めた四角形
+	Round to decimals	小数点以下を丸める
 	Round {round}	ラウンド {round}
+	Round {variable} to a whole number	{variable} を整数に丸める
+	Round {variable} to {value} decimals	{variable} を小数点以下 {value} 桁に丸める
 	Rounded	角丸
 	Rounded Rectangle	角丸長方形
 	Rounded Square	角丸四角形
@@ -3639,6 +4032,8 @@
 	SVG files on “{name}” with scripts or outside links	「{name}」上でスクリプトや外部リンクを含む SVG ファイル
 	Same as normal	通常と同じ
 	Same as text	テキストと同じ
+	Same as the component	コンポーネントと同じ
+	Same as the main language	主言語と同じ
 	Same size	サイズを揃える
 	Sample author	サンプル作成者
 	Sample closed caption text	クローズドキャプションのサンプルテキスト
@@ -3662,12 +4057,17 @@
 	Save as…	別名で保存…
 	Save captions as a WebVTT or SRT file.	キャプションを WebVTT または SRT ファイルとして保存します。
 	Save changes to {name}?	{name} への変更を保存しますか？
+	Save component	コンポーネントを保存
 	Save embedded fonts to project	埋め込みフォントをプロジェクトに保存
 	Save failed: the save stopped unexpectedly.	保存に失敗しました: 保存が予期せず停止しました。
+	Save it as a picture in the source file, then insert the picture.	元のファイルで画像として保存してから、その画像を挿入してください。
 	Save report…	レポートを保存…
 	Save the audio file to your computer.	オーディオファイルをコンピューターに保存します。
 	Save the course first to start its history.	履歴を記録するには先にコースを保存してください。
+	Save the picture as PNG or JPEG, then insert it.	PNG または JPEG として画像を保存してから挿入してください。
 	Save the picture file to your computer.	画像ファイルをコンピューターに保存します。
+	Save the selected objects to use again, and place copies that follow the original.	選択したオブジェクトを再利用できるように保存し、元に追従するコピーを配置します。
+	Save the selection as a component	選択範囲をコンポーネントとして保存
 	Save the video file to your computer.	ビデオファイルをコンピューターに保存します。
 	Save theme as pack	テーマをパックとして保存
 	Save theme as pack…	テーマをパックとして保存…
@@ -3685,6 +4085,7 @@
 	Saved template from your shared library.	共有ライブラリに保存されたテンプレート。
 	Saved {path}	{path} を保存しました
 	Saved “{title}” to My library.	「{title}」をマイライブラリに保存しました。
+	Saves the progress, then the page replaces the course. In an LMS it opens in the frame of the course; some sites refuse that.	進捗を保存してから、ページがコースに置き換わります。LMS ではコースのフレーム内に開きます。これを拒否するサイトもあります。
 	Saving and versions	保存とバージョン
 	Saving files is desktop-only in this version	このバージョンではファイルの保存はデスクトップ版のみ対応しています
 	Saving video…	ビデオを保存中…
@@ -3708,12 +4109,15 @@
 	Score	スコア
 	Scoring	採点
 	Scoring and attempts	採点と回答回数
+	Screen	スクリーン
+	Screen readers do not read hover and pressed looks.	スクリーンリーダーは、ポイントしたときや押したときの外観を読み上げません。
 	Screen-reader label	スクリーンリーダー用ラベル
 	Screenshot	スクリーンショット
 	Scribble	フリーハンド
 	Script alignment	スクリプトの位置合わせ
 	Scroll tabs left	タブを左にスクロール
 	Scroll tabs right	タブを右にスクロール
+	Scroll text on overflow	テキストがはみ出すときはスクロール
 	Scrollbar	スクロールバー
 	Scrolling Panel	スクロールパネル
 	Scrolling panel	スクロールパネル
@@ -3722,6 +4126,7 @@
 	Search commands, slides, objects…	コマンド、スライド、オブジェクトを検索…
 	Search comments	コメントを検索
 	Search effects	効果を検索
+	Search field	検索欄
 	Search fonts	フォントを検索
 	Search icons	アイコンを検索
 	Search icons by name	名前でアイコンを検索
@@ -3746,8 +4151,10 @@
 	Select a button to give it a border	枠線を設定するボタンを選択してください
 	Select a cell in a table with at least two columns	2 列以上ある表のセルを選択してください
 	Select a cell in a table with at least two rows	2 行以上ある表のセルを選択してください
+	Select a chart to change its data and look	データと外観を変更するにはグラフを選択してください
 	Select a clip first	先にクリップを選択してください
 	Select a clip on this timeline first	先にこのタイムライン上のクリップを選択してください
+	Select a copy of a component to see what it follows	追従元を確認するにはコンポーネントのコピーを選択してください
 	Select a draw slide to change its bank and count	バンクと出題数を変更する出題スライドを選択してください
 	Select a file to replace	置換するファイルを選択してください
 	Select a file to save	保存するファイルを選択してください
@@ -3829,10 +4236,12 @@
 	Select at least one slide or question to insert	挿入するスライドまたは問題を 1 つ以上選択してください
 	Select at least three objects	オブジェクトを 3 つ以上選択してください
 	Select at least two objects	オブジェクトを 2 つ以上選択してください
+	Select every trigger in the list	一覧のすべてのトリガーを選択
 	Select media {name}	メディア {name} を選択
 	Select one audio clip that has its file	ファイルのあるオーディオクリップを 1 つ選択してください
 	Select one button	ボタンを 1 つ選択してください
 	Select one button with an icon	アイコン付きのボタンを 1 つ選択してください
+	Select one chart	グラフを 1 つ選択
 	Select one clip	クリップを 1 つ選択してください
 	Select one freeform shape	フリーフォーム図形を 1 つ選択してください
 	Select one icon	アイコンを 1 つ選択してください
@@ -3857,7 +4266,10 @@
 	Select path	パスを選択
 	Select something first	先に項目を選択してください
 	Select text or a text object first	先にテキストまたはテキストオブジェクトを選択してください
+	Select the objects on the slide first	先にスライド上のオブジェクトを選択してください
 	Select the objects to light up first	先に強調表示するオブジェクトを選択してください
+	Select this trigger	このトリガーを選択
+	Select triggers first	先にトリガーを選択してください
 	Select two or more cells first	先にセルを 2 つ以上選択してください
 	Select two or more slides to preview them	プレビューするにはスライドを 2 枚以上選択してください
 	Selected	選択済み
@@ -3875,9 +4287,11 @@
 	Sends results to a Learning Record Store.	結果を Learning Record Store に送信します。
 	Sentence	文
 	Sentence case	文頭のみ大文字
+	Separate file (.srt)	別ファイル (.srt)
 	Sepia	セピア
 	Sequence	シーケンス
 	Sequential access	順次アクセス記憶
+	Series {number}	系列 {number}
 	Set Lottie playback	Lottie の再生を設定
 	Set Markers to at least {n}, or the learner can never mark every correct area.	マーカー数を {n} 以上にしないと、受講者がすべての正解領域に印を付けられません。
 	Set an answer picture	回答画像を設定
@@ -3887,9 +4301,13 @@
 	Set as start slide	開始スライドに設定
 	Set autofit	オートフィットを設定
 	Set background audio	BGM を設定
+	Set blend mode and backdrop blur	描画モードと背景ぼかしを設定
 	Set button border	ボタンの枠線を設定
 	Set captions	キャプションを設定
 	Set case sensitive	大文字・小文字の区別を設定
+	Set chart data	グラフのデータを設定
+	Set chart options	グラフのオプションを設定
+	Set chart series	グラフの系列を設定
 	Set comment status	コメントのステータスを設定
 	Set default shape	既定の図形を設定
 	Set drag	ドラッグを設定
@@ -3897,7 +4315,9 @@
 	Set drop targets	ドロップ先を設定
 	Set emphasis	強調を設定
 	Set feedback mode	フィードバックモードを設定
+	Set file for language	言語用のファイルを設定
 	Set fill style	塗りつぶしスタイルを設定
+	Set focus	フォーカスを設定
 	Set glow	グローを設定
 	Set header row	見出し行を設定
 	Set hotspot image	ホットスポット画像を設定
@@ -3910,6 +4330,7 @@
 	Set link	リンクを設定
 	Set marker	マーカーを設定
 	Set media options	メディアオプションを設定
+	Set menu options	メニューのオプションを設定
 	Set object panel	オブジェクトのパネルを設定
 	Set opacity	不透明度を設定
 	Set outline corners	枠線の角を設定
@@ -3920,6 +4341,7 @@
 	Set progress meter	進捗メーターを設定
 	Set question	問題を設定
 	Set question kind	問題の種類を設定
+	Set question options	問題のオプションを設定
 	Set scrolling panel	スクロールパネルを設定
 	Set selection group	選択グループを設定
 	Set shadow	影を設定
@@ -3931,6 +4353,7 @@
 	Set table style options	表スタイルのオプションを設定
 	Set text	テキストを設定
 	Set text box fill	テキストボックスの塗りつぶしを設定
+	Set text by list level	リストレベルごとの文字を設定
 	Set the background audio that plays across the course.	コース全体で流れる BGM を設定します。
 	Set the background fill colour of the selected button.	選択したボタンの背景の塗りつぶし色を設定します。
 	Set the background highlight colour behind the selected text.	選択したテキストの背景にハイライト色を設定します。
@@ -3940,6 +4363,7 @@
 	Set the duration of the entrance animation in seconds.	開始アニメーションの継続時間を秒単位で設定します。
 	Set the duration of the exit animation in seconds.	終了アニメーションの継続時間を秒単位で設定します。
 	Set the extra space around each spotlight cutout in pixels.	各スポットライトの切り抜き周囲の余白をピクセル単位で設定します。
+	Set the focus to {object}	フォーカスを {object} に設定
 	Set the height of the selected icon in pixels.	選択したアイコンの高さをピクセル単位で設定します。
 	Set the height of the selected object in pixels.	選択したオブジェクトの高さをピクセル単位で設定します。
 	Set the height of the selected picture in pixels.	選択した画像の高さをピクセル単位で設定します。
@@ -3975,6 +4399,7 @@
 	Set up by hand	手動で設定
 	Set up the player around the course.	コース周囲のプレイヤーを設定します。
 	Set variable	変数を設定
+	Set variable start options	変数の初期値オプションを設定
 	Set variable value	変数の値を設定
 	Set web source	Web ソースを設定
 	Set web trust	Web の信頼設定を変更
@@ -3987,6 +4412,9 @@
 	Set {variable} - {value}	{variable} から {value} を引く
 	Set {variable} / {value}	{variable} を {value} で割る
 	Set {variable} = {value}	{variable} を {value} に設定
+	Set {variable} to its remainder after dividing by {value}	{variable} を {value} で割った余りにする
+	Set {variable} to the larger of itself and {value}	{variable} を自身と {value} の大きい方にする
+	Set {variable} to the smaller of itself and {value}	{variable} を自身と {value} の小さい方にする
 	Sets the ground around the slide, the menu and matching bar colours.	スライド周囲の背景、メニュー、それに合わせたバーの色を設定します。
 	Settings	設定
 	Settings for all of them…	すべてのレイヤーの設定…
@@ -3996,6 +4424,7 @@
 	Shading	網かけ
 	Shadow	影
 	Shadow and glow around the picture.	画像の周囲に影やグローを付けます。
+	Shadow {n}	影 {n}
 	Shake	揺れ
 	Shakes sideways, for a wrong answer	不正解の演出などに横に振る
 	Shallow	浅い
@@ -4027,6 +4456,7 @@
 	Show Until End	末尾まで表示
 	Show Video	ビデオを表示
 	Show a picture with this answer	この回答と一緒に画像を表示
+	Show a radio button or check mark on each answer	各回答にラジオボタンまたはチェックマークを表示
 	Show all ({n})	すべて表示（{n}）
 	Show all hidden objects	非表示オブジェクトをすべて表示
 	Show all hidden objects on this slide	このスライドの非表示オブジェクトをすべて表示
@@ -4039,11 +4469,16 @@
 	Show guides	ガイドを表示
 	Show here	ここに表示
 	Show in Media Library…	メディアライブラリで表示…
+	Show in answer review	回答の確認に表示
 	Show in folder	フォルダーで表示
 	Show in new window	新しいウィンドウで開く
 	Show layer	レイヤーを表示
 	Show layer {layer}	レイヤー「{layer}」を表示
+	Show layer {layer} and hide the other layers	レイヤー {layer} を表示して他のレイヤーを非表示にする
+	Show layer {layer} and keep the other layers	レイヤー {layer} を表示して他のレイヤーを残す
 	Show objects off the slide	スライド外のオブジェクトを表示
+	Show on the canvas	キャンバスに表示
+	Show only the wrong answers	不正解のみ表示
 	Show only those needing attention	確認が必要な項目のみ表示
 	Show or hide draggable alignment guides.	ドラッグ可能な配置ガイドの表示・非表示を切り替えます。
 	Show or hide jump and link flow arrows in the Scenes panel.	シーンパネルのジャンプやリンクの矢印の表示・非表示を切り替えます。
@@ -4062,13 +4497,16 @@
 	Show scrollbar	スクロールバーを表示
 	Show slide {slide} in a lightbox	スライド「{slide}」をライトボックスで表示
 	Show the choices in a new order each time.	表示するたびに選択肢の順番をシャッフルします。
+	Show the correct answers	正解を表示
 	Show the player bar	プレイヤーバーを表示
+	Show the slide in the source file, then import it again.	元のファイルでスライドを表示してから、もう一度読み込んでください。
 	Show value	値を表示
 	Show warnings	警告を表示
 	Show while this layer shows	このレイヤーの表示中は表示
 	Showing properties for the focused slide.	フォーカス中のスライドのプロパティを表示しています。
 	Showing the first {max} matches.	最初の {max} 件を表示しています。
 	Showing {shown} of {total} comments	{total} 件中 {shown} 件のコメントを表示
+	Showing {shown} of {total} rows. Use the filter to see the others.	全 {total} 行中 {shown} 行を表示中。他の行はフィルターで確認してください。
 	Shown behind the Play button before the published course starts.	公開コースの開始前に再生ボタンの背後に表示されます。
 	Shows a style, font or theme on the slide while the pointer is over it.	スタイル、フォント、テーマにカーソルを合わせたとき、スライド上にプレビュー表示します。
 	Shows where the slide's timeline is.	スライドのタイムラインの再生位置を表示します。
@@ -4079,6 +4517,7 @@
 	Shuffle Answers	回答をシャッフル
 	Shuffle choices	選択肢をシャッフル
 	Shuffled each attempt	挑戦ごとにシャッフル
+	Side menu at the right	右側のサイドメニュー
 	Side title	サイドタイトル
 	Signal	Signal
 	Simpler	シンプルにする
@@ -4097,11 +4536,13 @@
 	Skipped {n} images that changed or no longer exist.	変更されたか存在しなくなった {n} 枚の画像をスキップしました。
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} 個のファイルをスキップしました（状態の上限 {max} に達しました）。
 	Slate	スレート
+	Slices of the first series, to show parts of a whole.	最初の系列の扇形で、全体の内訳を示します。
 	Slide	スライド
 	Slide Base	スライドベース
 	Slide Layer	スライドレイヤー
 	Slide Layers	スライドレイヤー
 	Slide Master	スライドマスター
+	Slide Master: {title}	スライドマスター: {title}
 	Slide Number	スライド番号
 	Slide Size	スライドのサイズ
 	Slide View	スライド表示
@@ -4114,6 +4555,7 @@
 	Slide duration	スライドの継続時間
 	Slide is already at the bottom of this scene	スライドはすでにこのシーンの末尾です
 	Slide is already at the top of this scene	スライドはすでにこのシーンの先頭です
+	Slide is left	スライドを離れた
 	Slide lengthened to {time} to fit the sound	音声に合わせてスライドを {time} に延長しました
 	Slide lengthened to {time} to fit the video	ビデオに合わせてスライドを {time} に延長しました
 	Slide master from this course.	このコースのスライドマスター。
@@ -4140,6 +4582,7 @@
 	Slide title	スライドタイトル
 	Slide transition	スライドの画面切り替え
 	Slide {number}	スライド {number}
+	Slide {n}	スライド {n}
 	Slide {n} of {m}	スライド {n} / {m}
 	Slide {n}: {name}	スライド {n}: {name}
 	Slide {slide} started.	スライド {slide} が開始しました。
@@ -4147,6 +4590,7 @@
 	Slide/	スライド/
 	Slide: {title}	スライド: {title}
 	Slider	スライダー
+	Slider is released	スライダーが離された
 	Sliders & Markers	スライダーとマーカー
 	Slides	スライド
 	Slides can't be pasted as text	スライドはテキストとして貼り付けられません
@@ -4157,11 +4601,13 @@
 	Slides from outline…	アウトラインからスライドを作成…
 	Slides in the menu	メニューに表示するスライド
 	Slides panel	スライドパネル
+	Slides that are not in the menu: {n}	メニューにないスライド: {n}
 	Slides viewed	閲覧したスライド
 	Small caps	小型英大文字
 	Small changes to the course's theme.	コースのテーマに対する小さな変更。
 	Small download; rough word times that the helper then sharpens.	ダウンロードサイズが小さめ。大まかな単語タイミングを単語タイミング補助で補正します。
 	Small glow	グロー（小）
+	Smaller of the two (min)	2 つのうち小さい方 (min)
 	Smiley face	スマイル
 	Snap moved and resized objects to guides and other objects.	移動やサイズ変更をしたオブジェクトをガイドや他のオブジェクトにスナップします。
 	Snap moved and resized objects to the grid.	移動やサイズ変更をしたオブジェクトをグリッドにスナップします。
@@ -4186,10 +4632,13 @@
 	Soft edge 4 px	ぼかし 4 px
 	Soft edge 40 px	ぼかし 40 px
 	Soft edge 80 px	ぼかし 80 px
+	Soft light	ソフトライト
 	Soft-edge rectangle	ぼかし長方形
 	Solid	実線
+	Some captions would have become too long.	一部のキャプションは長くなりすぎます。
 	Some invalid items were skipped ({count}):	無効な項目が一部スキップされました（{count} 件）:
 	Some of these comments were exported from another course. They can still be added to this course: their pins follow slide ids, so a pin whose slide is not here shows as on a deleted slide.	一部のコメントは別のコースから書き出されたものです。このコースにも追加できますが、ピンはスライド ID に紐づくため、存在しないスライドのピンは削除済みスライド上のピンとして表示されます。
+	Some text is hard to read on its background.	一部のテキストは背景の上で読みにくくなっています。
 	Some transcript captions were shortened or left out at the 100-hour caption limit.	100 時間の上限に達したため、文字起こしキャプションの一部が短縮または省略されました。
 	Sort	分類
 	Sort A–Z	A–Z 順に並び替え
@@ -4200,6 +4649,7 @@
 	Sound action button	サウンドアクションボタン
 	Sounds whose channels carry the same signal become mono	左右チャンネルの信号が同じ音声はモノラルに変換します
 	Source	ソース
+	Source document	元のドキュメント
 	Source scenes	元のシーン
 	Source variable cannot be empty	元の変数は空にできません
 	Space + Drag	Space + ドラッグ
@@ -4207,6 +4657,7 @@
 	Space before	段落前の間隔
 	Space between the cell edges and the text.	セルの枠とテキストの間の余白を設定します。
 	Spacing	間隔
+	Speak its words again, with the same voice or another	同じ音声または別の音声で、もう一度読み上げる
 	Special Text	特殊テキスト
 	Specific slide	特定のスライド
 	Specific time (ms)	指定時刻 (ms)
@@ -4220,10 +4671,10 @@
 	Spell check unavailable: {error}	スペルチェックを利用できません: {error}
 	Spelling	スペルチェック
 	Spelling check complete.	スペルチェックが完了しました。
-	Spelling is checked in English only. This course's language is {lang}.	スペルチェックは英語のみ対応しています。このコースの言語は {lang} です。
 	Spin	回転
 	Spin & grow	回転しながら拡大
 	Spin & shrink	回転しながら縮小
+	Spiral	らせん
 	Split	分割
 	Split Cells	セルの分割
 	Split at playhead	再生ヘッド位置で分割
@@ -4239,6 +4690,7 @@
 	Square	四角形
 	Src	ソース
 	Stack	スタック
+	Stacked	積み上げ
 	Standard	標準
 	Standard colours	標準の色
 	Standard layer	通常レイヤー
@@ -4263,8 +4715,10 @@
 	Start time for {name}	{name} の開始時間
 	Start timer	タイマーを開始
 	Start timer {timer}	タイマー「{timer}」を開始
+	Start with the sound off	音声オフで開始
 	Starting camera preview…	カメラプレビューを開始中…
 	Starting in {secs}…	{secs} 秒後に開始…
+	Starts from the scenes and slides	シーンとスライドから開始
 	Starts hidden	非表示で開始
 	Starts with a condition you edit in the Question panel.	初期条件が作成されます。問題パネルで編集できます。
 	State	状態
@@ -4283,11 +4737,16 @@
 	Stay at the end	末尾で維持
 	Stay on slide	このスライドに留まる
 	Step	段
+	Step {num} never ran: an earlier step left the slide, opened a lightbox or ended the course.	ステップ {num} は実行されませんでした。前のステップでスライドを離れたか、ライトボックスを開いたか、コースが終了しました。
+	Step {num} ran: {action}.	ステップ {num} を実行しました: {action}。
+	Step {num} was skipped: {detail}.	ステップ {num} はスキップされました: {detail}。
 	Stepped	段差
 	Steps	手順
 	Steps to reproduce	再現手順
 	Sticker	ステッカー
+	Still right	このままで正しい
 	Stop	停止
+	Stop all media	すべてのメディアを停止
 	Stop media	メディアを停止
 	Stop media {media}	メディア「{media}」を停止
 	Stop playback	再生を停止
@@ -4310,6 +4769,7 @@
 	Style colour	スタイルの色
 	Style text range	テキスト範囲の書式設定
 	Style {n}	スタイル {n}
+	Submit	送信
 	Submit button	「送信」ボタン
 	Submit button on question slides	問題スライドに「送信」ボタンを表示
 	Submit question	問題を送信
@@ -4377,7 +4837,9 @@
 	Tablet (Portrait)	タブレット（縦）
 	Tabs	タブ
 	Tabs, accordions, flip cards and more, built from layers and triggers.	レイヤーとトリガーで作られたタブ、アコーディオン、フリップカードなどを挿入します。
+	Take a colour from the theme	テーマから色を選ぶ
 	Take: {time}	収録時間: {time}
+	Taken off the quiz score for a wrong answer. The score never goes below zero.	不正解のときにクイズのスコアから引かれます。スコアが 0 を下回ることはありません。
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	次回の CourseCraft 起動時から有効になります。ウィンドウがちらつく場合は OpenGL を試してください。
 	Takes the place of Previous and Next until the question is answered.	問題に回答するまで、「前へ」「次へ」の代わりに表示されます。
 	Tall reflection	長い反射
@@ -4415,30 +4877,36 @@
 	Text Styles	テキストスタイル
 	Text and background	テキストと背景
 	Text box	テキストボックス
+	Text by list level	リストレベルごとの文字
 	Text colour	テキストカラー
 	Text content	テキスト内容
 	Text entry	テキスト入力
 	Text entry:	テキスト入力:
+	Text in tables, markers, checkboxes, choice buttons, text entries, timers and progress meters is not checked.	表、マーカー、チェックボックス、選択ボタン、テキスト入力、タイマー、進捗メーター内のテキストはチェックされません。
 	Text is too long (maximum 4,096 bytes). Shorten it before inserting.	テキストが長すぎます（最大 4,096 バイト）。短くしてから挿入してください。
 	Text is too long (maximum 4,096 bytes). Shorten it before replacing.	テキストが長すぎます（最大 4,096 バイト）。短くしてから置換してください。
 	Text is too long ({count} characters, 4096 bytes maximum). Shorten the text, then click away to save it.	テキストが長すぎます（{count} 文字、最大 4096 バイト）。短くしてから別の場所をクリックして保存してください。
 	Text labels	テキストラベル
+	Text on the button	ボタンの文字
+	Text over a picture, a gradient or a control, and text that starts hidden, is not listed and never changes: check it by eye.	画像、グラデーション、コントロールの上のテキストと、最初は非表示のテキストは一覧に含まれず、変更もされません。目で確認してください。
 	Text panel	テキストパネル
 	Text placeholder	テキストプレースホルダー
 	Text shadow	テキストの影
+	Text size	文字サイズ
 	Text size unit	文字サイズの単位
 	Text starts at	テキストの開始位置
 	Text style	テキストスタイル
 	Text style options	テキストスタイルのオプション
 	Text styles	テキストスタイル
 	Text styles apply to text boxes	テキストスタイルはテキストボックスに適用されます
-	Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info.	英語に見えないテキストは除外されました（スペルチェックは英語のみ対応しています）。英語のテキストである場合は、「コース情報」でコースの言語を設定してください。
+	Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language.	英語に見えないテキストは除外しました。コースの言語がない場合、スペルは英語でチェックされます。別の言語をチェックするには、[コース情報] でコースの言語を設定してください。
 	Text to find	検索するテキスト
 	Text to link: {text}	リンクするテキスト: {text}
 	Text value	テキスト値
 	Text-to-Speech…	音声合成…
 	Text-to-speech	音声合成
 	Text-to-speech model	音声合成モデル
+	Texts, buttons, pictures, icons and shapes without their own click trigger can be answers.	独自のクリックトリガーがないテキスト、ボタン、画像、アイコン、図形は回答にできます。
 	That clip cannot hold a transcript.	そのクリップには文字起こしを保持できません。
 	That clipboard payload can't be pasted	このクリップボードデータは貼り付けられません
 	That clipboard payload has no slide	クリップボードのデータにスライドが含まれていません
@@ -4451,34 +4919,46 @@
 	That theme pack is not in the folder any more.	そのテーマパックはフォルダー内にもう存在しません。
 	That version no longer exists.	そのバージョンはすでに存在しません。
 	That's too much text for this model ({characters} of {limit} characters).	このモデルの文字数制限を超えています（{characters} / {limit} 文字）。
+	The .srt file is written beside the video. You are asked before one already there is replaced.	.srt ファイルは動画の横に書き出されます。同名のファイルがある場合は、置き換える前に確認します。
 	The AI reply did not contain a valid question.	AI の応答に有効な問題が含まれていませんでした。
 	The AI returned an empty reply.	AI から空の応答が返されました。
 	The AI returned no summary bullet points.	AI から要約の箇条書きが返されませんでした。
 	The CC button and the caption text size.	CC ボタンとキャプションの文字サイズです。
 	The CLI and the MCP connection run the same commands. If one fails, an agent can use the other. Both need this app open to change the open course.	CLI と MCP 接続は同じコマンドを実行します。一方が失敗しても他方を使えます。どちらも開いているコースを変更するにはこのアプリを起動しておく必要があります。
+	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS はシーンをモジュールに、スライドをページに、問題を独自のクイズに変換します。コースはスライドとしては再生されません。
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS のキーとシークレットは公開パッケージ内に保存されるため、パッケージにアクセスできる人なら誰でも読み取れます。アカウントキーや管理者キーではなく、このコースのステートメント送信のみを許可する書き込み専用キーを使用してください。
 	The address must start with http://, https:// or mailto:	アドレスは http://、https://、または mailto: で始まる必要があります
 	The answers of this kind are edited on the slide. Switch to Slide View.	この種類の回答はスライド上で編集します。スライド表示に切り替えてください。
+	The bar and the menu take the theme's background and text, and change with the theme.	バーとメニューはテーマの背景色と文字色を使い、テーマに合わせて変わります。
+	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	バーはスライドの上に重なり、メニューと各リストのタブがあります。スマートフォンではメニューボタンが表示されます。
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	内蔵プレイヤーの index.html が見つかりません。`cargo xtask build-player` を実行してエディターを再ビルドしてください。
+	The button	ボタン
 	The button has no border	ボタンに枠線がありません
 	The caption file for this clip is missing.	このクリップのキャプションファイルが見つかりません。
+	The clip's first captions are in this language, the course's own.	クリップの最初のキャプションはこの言語（コースの言語）です。
 	The clipboard has nothing of this kind	クリップボードにこの種類のデータがありません
 	The clipboard holds text only, so it has no formatting	クリップボードにはテキストのみが含まれているため、書式はありません
+	The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes.	問題が画面にある間、時計が進みます。時間切れになると、その時点の回答が送信され、問題が閉じます。
+	The clock starts at the first question. When it ends, the quiz is submitted with the answers given so far.	時計は最初の問題で始まります。時間切れになると、それまでの回答でクイズが送信されます。
 	The comment exceeds {n} bytes	コメントが {n} バイトを超えています
 	The copied objects have no text to paste	コピーしたオブジェクトに貼り付けられるテキストがありません
+	The course already has this language	コースにはすでにこの言語があります
 	The course already has {n} comments	このコースにはすでに {n} 件のコメントがあります
 	The course as a video.	コースをビデオとして書き出します。
 	The course changed. Translate again.	コースが変更されました。もう一度翻訳してください。
 	The course changed: a setting that no longer applies was left out.	コースが変更されたため、適用できなくなった設定は除外されました。
 	The course changed; translate again first	コースが変更されました。先に再翻訳してください
 	The course has already started.	コースはすでに開始しています。
+	The course has as many languages as it can hold	コースの言語数が上限に達しています
 	The course has ended.	コースが終了しました。
+	The course has no pictures, sound, video or files.	コースには画像、サウンド、動画、ファイルがありません。
 	The course has no slide master of its own, so the pack gets the standard slide designs in the course's colours.	コースに独自のスライドマスターがないため、コースの色を適用した標準スライドデザインがパックに含まれます。
 	The course has not started yet.	コースはまだ開始していません。
 	The course identifier, as reported to the LMS or LRS.	LMS または LRS に報告されるコース ID。
 	The course itself is not changed.	コース自体は変更されません。
 	The course language code, such as en or it-IT.	コースの言語コード（例: ja、en、it-IT）。
-	The course text as XLIFF for a translator.	翻訳者向けにコースのテキストを XLIFF 形式で書き出します。
+	The course opens on the slide they were on.	コースは前回のスライドで開きます。
+	The course text as XLIFF or CSV for a translator.	翻訳者向けに XLIFF または CSV にしたコースのテキスト。
 	The course title.	コースのタイトル。
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	コースの色がパック固有の色になります。バリエーションを追加すると、その時点のコースの色が保持されます。
 	The course's embedded fonts.	コースに埋め込まれたフォントを管理します。
@@ -4491,9 +4971,13 @@
 	The current slide's scene and slide number, such as 2.3.	現在のスライドのシーン番号とスライド番号（例: 2.3）。
 	The current slide's timeline position in milliseconds.	現在のスライドのタイムライン再生位置（ミリ秒）。
 	The current slide's title.	現在のスライドのタイトル。
-	The document follows the linear path. Questions are shown unanswered.	ドキュメントはスライドの順番どおりに作成されます。問題は未回答の状態で表示されます。
+	The document follows the linear path. Questions are pictured unanswered.	ドキュメントは直線の順路に従います。問題は未回答の状態で掲載されます。
+	The document is long: the questions come from {read} of its {total} parts. Ask for more questions to cover more of it.	ドキュメントが長いため、問題は全 {total} パート中 {read} パートから作成されます。より広い範囲を扱うには、問題を増やしてください。
+	The duration was limited to 60 s, so the path is faster now.	継続時間を 60 秒に制限したため、パスの速度が速くなりました。
+	The end	終了
 	The endpoint returned no usable description.	エンドポイントから有効な説明が返されませんでした。
 	The endpoint returned the wrong kind of answer.	エンドポイントから想定外の形式の応答が返されました。
+	The entry above must be at the same level or deeper	上の項目は、同じかより深いレベルである必要があります
 	The export follows the linear path. Questions are shown unanswered.	書き出しはスライドの順番どおりに行われます。問題は未回答の状態で表示されます。
 	The fewest points that pass.	合格に必要な最低点数。
 	The file could not be read.	ファイルを読み込めませんでした。
@@ -4508,17 +4992,35 @@
 	The image couldn't be prepared.	画像を準備できませんでした。
 	The image couldn't be read.	画像を読み込めませんでした。
 	The image file is missing.	画像ファイルが見つかりません。
+	The language the canvas and Preview show	キャンバスとプレビューに表示する言語
+	The learner gives a whole number from 0, typed or changed with plus and minus buttons	受講者は 0 以上の整数を、直接入力するかプラスとマイナスのボタンで指定します
+	The learner passes with this many points. The passing score in percent is then not used.	受講者はこのポイント数で合格です。パーセントの合格スコアは使われません。
+	The learner picks objects on the slide	受講者がスライド上のオブジェクトを選ぶ
+	The learner picks the place of each item from a list beside it, instead of moving the items	受講者は項目を動かすのではなく、横のリストから各項目の位置を選びます
+	The learner scrolls text that is taller than its box. Text in columns, turned text and a turned or draggable box do not scroll.	ボックスより長いテキストは受講者がスクロールできます。段組み、回転したテキスト、回転またはドラッグできるボックスはスクロールしません。
+	The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address.	受講者のブラウザーは、メディアを含むパッケージ全体をダウンロードして保持します。コースは https アドレスに置く必要があります。
 	The learner's name from the LMS (empty when unknown).	LMS から取得した受講者名（不明な場合は空欄）。
 	The learner's score as a percentage (0 to 100).	受講者のスコア（パーセント、0〜100）。
 	The learner's score in points.	受講者のスコア（点数）。
+	The learner's score in the quiz as a percentage (0 to 100).	クイズでの受講者のスコア（パーセント、0 ～ 100）。
 	The licence for {family} requires the full font.	{family} のライセンスではフルフォントの埋め込みが必要です。
 	The list of slides, with Resources and Glossary beside it.	スライド一覧です。横に「リソース」と「用語集」が表示されます。
+	The main file changed	主ファイルが変更されました
+	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	主言語は {language} です。受講者はコースの言語から選びます。翻訳のないテキストは主言語で表示されます。
 	The menu shows the slides, but none can be opened from it.	メニューにスライドは表示されますが、メニューからは開けません。
+	The menu shows these entries in this order. The slides still play in the order of the scenes.	メニューはこの順で項目を表示します。スライドの再生順はシーンの順のままです。
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	メニューが左側に開いたまま表示され、その隣にスライドが並びます。バーにメニューボタンはありません。スマートフォンや小さいウィンドウではクラシック表示になります。
+	The menu stays open at the right of the slide, or at the left in a right-to-left course.	メニューはスライドの右側（右から左へ書くコースでは左側）に開いたままになります。
 	The most points the quiz can award.	クイズで獲得できる最高点数。
+	The name the learner sees in the player	プレイヤーで受講者に表示される名前
+	The narration was replaced.	ナレーションを置き換えました。
 	The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape.	新しい画像は縦横比が異なります。枠内を埋める範囲をドラッグして選ぶか、画像全体を残して枠の形を合わせてください。
+	The notes of these slides changed after their narration was made. It is made again with the same voice, in one undo step.	ナレーション作成後にこれらのスライドのノートが変更されました。同じ音声で作り直し、取り消しは 1 回で済みます。
+	The object follows the reading order	オブジェクトは読み上げ順に従います
+	The object is on this layer	オブジェクトはこのレイヤーにあります
 	The object stays until the end of the slide, so it has no set duration	スライド終了まで表示されるため、固定の継続時間はありません
 	The object that asks the question cannot also be used as an answer.	問題を表示するオブジェクトは選択肢として使えません。
+	The objects stay on the slide as its first copy. Every copy follows the original, and keeps what you change in it.	オブジェクトは最初のコピーとしてスライドに残ります。すべてのコピーは元に追従し、個別の変更は保持します。
 	The outline has no scenes.	アウトラインにシーンがありません。
 	The pack has a problem that stops it being used: {detail}	問題があるためこのパックを使用できません: {detail}
 	The pack's description cannot be used: {detail}	パックの説明を使用できません: {detail}
@@ -4531,18 +5033,27 @@
 	The picture has no border	この画像には枠線がありません
 	The picture has no style	この画像にはスタイルがありません
 	The picture is gone; nothing was replaced	元の画像がなくなったため、何も置換されませんでした
+	The player has no room for more buttons	プレイヤーにはこれ以上ボタンを追加できません
 	The player uses the theme's Accent 1. Change it under Design › Colours.	プレイヤーはテーマのアクセント 1 を使用します。「デザイン › カラー」で変更できます。
 	The player's Next button	プレイヤーの「次へ」ボタン
+	The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work.	プレイヤー固有のキー: [前へ] と [次へ] の矢印キー、Space、M、C。Tab、Enter、Esc、キートリガーは常に使えます。
 	The player's own words. Change one to match your course or its language.	プレイヤーに表示されるテキストです。コースや言語に合わせて変更できます。
 	The playhead is in a removed part	再生ヘッドが削除された部分の上にあります
 	The playhead is too close to another mark at {edge}	再生ヘッドが {edge} の別のマークに近すぎます
 	The points awarded for the question on the current slide.	現在のスライドの問題で獲得した点数。
+	The points earned in the quiz so far.	クイズでこれまでに獲得したポイント。
 	The preview shows once the course has a slide it can play.	再生できるスライドがコースに追加されると、ここにプレビューが表示されます。
+	The question is a player text: Home › Player › Text labels	この問題はプレイヤーのテキストです: ホーム › プレイヤー › テキストラベル
 	The question is graded by a condition. Edit it in the Question panel after converting.	この問題は条件で採点されます。変換後に問題パネルで編集してください。
 	The question prompt overlaps "{name}". Move it or remove it.	問題文が「{name}」と重なっています。移動するか削除してください。
+	The questions and the results slide stay	問題と結果スライドは残ります
+	The quiz is paused, so its question takes no input.	クイズは一時停止中のため、問題は入力を受け付けません。
 	The reply was shortened to fit the maximum length.	最大文字数に収まるように応答を短縮しました。
 	The rotations differ. The first object's is shown.	回転角度が異なっています。最初のオブジェクトの値を表示しています。
+	The same as the component.	コンポーネントと同じです。
+	The same window	同じウィンドウ
 	The sample course: every feature in one short module	サンプルコース: すべての機能を 1 つの短い教材に集約
+	The screenshot wasn't added: the course it was for is no longer open.	対象のコースが開かれていないため、スクリーンショットは追加されませんでした。
 	The seekbar shows progress, but learners can't move it.	シークバーで進捗は表示されますが、受講者は操作できません。
 	The selected clip has no media file.	選択したクリップにメディアファイルがありません。
 	The selected clip is no longer on this slide.	選択したクリップはこのスライドにもう存在しません。
@@ -4559,9 +5070,17 @@
 	The server didn't return timed captions.	サーバーからタイミング付きキャプションが返されませんでした。
 	The side menu needs the player bar and the slide menu: turn them on.	サイドメニューにはプレイヤーバーとスライドメニューが必要です。両方オンにしてください。
 	The slide fills the player. The menu opens over it from the bar's menu button.	スライドがプレイヤー全体に表示されます。メニューはバーのメニューボタンから重ねて開きます。
-	The strip under the slide. Off, the slide has the whole window.	スライドの下のバーです。オフにすると、スライドがウィンドウいっぱいに広がります。
+	The slide fits the window, and its background goes on to the edges.	スライドはウィンドウに収まり、背景は端まで広がります。
+	The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself.	スライドがウィンドウ全体を使います。各スライドに、ボタン、トリガー、自動進行など先へ進む手段が必要です。
+	The slide is as large as the window lets it.	スライドはウィンドウが許すかぎり大きく表示されます。
+	The slide never grows past its own size. It shrinks in a small window.	スライドは元のサイズより大きくなりません。小さいウィンドウでは縮小されます。
+	The speed was limited to 1–10000 px/s, so the path takes a different time now.	速度を 1 ～ 10000 px/s に制限したため、パスにかかる時間が変わりました。
+	The start screen offers Resume and Start over.	開始画面に [再開] と [最初から] が表示されます。
+	The strip with the controls. Off, the slide has the whole window.	操作ボタンの帯です。オフにすると、スライドがウィンドウ全体を使います。
 	The template “{name}”, which cannot work outside this course	このコースの外では動作しないテンプレート「{name}」
 	The text has no highlight.	テキストにハイライトがありません。
+	The text places of slides follow it until their text is changed.	スライドのテキスト位置は、テキストが変更されるまでこれに従います。
+	The texts went into {language}. The main language stays as it was.	テキストは {language} に入りました。主言語はそのままです。
 	The transcript has too many words to save. The previous transcript was kept.	文字起こしの単語数が多すぎて保存できませんでした。以前の内容を保持しました。
 	The transcript is too large to save (over 4 MB). The previous transcript was kept.	文字起こしが大きすぎて保存できませんでした（4 MB 超）。以前の内容を保持しました。
 	The trigger changed or was removed while the editor was open, so it was not saved. Open it again to edit it.	エディターを開いている間にトリガーが変更または削除されたため、保存されませんでした。もう一度開いて編集してください。
@@ -4590,6 +5109,7 @@
 	These feedback files are too large to import at {file}	フィードバックファイルが大きすぎて読み込めません: {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	「{name}」内の次のファイルが別のアプリやコンピューターで変更されました: {list}、{more}。現在の内容で上書きするか、コピーを保存して両方残してください。
 	These files in {name} were changed by another app or computer: {list}. Overwrite them with what you have here, or keep both by saving a copy.	{name} 内の次のファイルが別のアプリまたはコンピューターによって変更されました: {list}。現在の内容で上書きするか、コピーを保存して両方を残してください。
+	These rows are in the comments already	これらの行はすでにコメントにあります
 	These slides use their own setting: {slides}	独自の個別設定を使っているスライド: {slides}
 	These tools can work on the open course while this app is running.	このアプリを実行している間、これらのツールで開いているコースを操作できます。
 	Thick	太線
@@ -4599,11 +5119,13 @@
 	Third item	3 番目の項目
 	This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.	この SVG にはテキストが含まれており、CourseCraft では図形としてのみ描画されます。描画アプリでテキストをアウトライン化してください。
 	This action has no settings.	このアクションには設定がありません。
+	This browser couldn't autosave: {error}. Save to download a copy.	このブラウザーは自動保存できませんでした: {error}。[保存] でコピーをダウンロードしてください。
 	This build can't find its own location, so see docs/cli.md to connect.	このビルドでは自身の場所を特定できないため、接続方法は docs/cli.md を参照してください。
 	This build doesn't include the player. Run cargo xtask build-player and rebuild.	このビルドにはプレイヤーが含まれていません。cargo xtask build-player を実行して再ビルドしてください。
 	This build has no translations yet, so the interface is in English.	このビルドには翻訳がまだ含まれていないため、インターフェイスは英語で表示されます。
 	This built-in style already has its default look	この内蔵スタイルはすでに既定の見た目です
 	This clip already has as many split points as allowed	このクリップはすでに分割ポイントの上限に達しています
+	This clip already has captions in that language.	このクリップにはすでにその言語のキャプションがあります。
 	This clip changed since the editor opened. Your edits are kept here; close the editor and reopen it to save them.	エディターを開いた後にこのクリップが変更されました。編集内容はここに保持されています。保存するにはエディターを閉じて開き直してください。
 	This clip has removed parts. Applying edits makes those cuts permanent in the new file; the result matches what the timeline showed.	このクリップには削除された部分があります。編集を適用すると、新しいファイルでそのカットが確定します。結果はタイムラインの表示と同じになります。
 	This comment is on a deleted slide	このコメントは削除済みのスライドにあります
@@ -4613,8 +5135,12 @@
 	This course has no masters	このコースにマスターはありません
 	This course has no text to translate	このコースに翻訳するテキストがありません
 	This course has no text to translate.	このコースに翻訳するテキストがありません。
+	This course has no triggers yet.	このコースにはまだトリガーがありません。
+	This course has no true/false variable.	このコースには true/false 変数がありません。
 	This course has {n} problem to fix before publishing.	公開前に修正が必要な問題が {n} 件あります。
 	This course has {n} problems to fix before publishing.	公開前に修正が必要な問題が {n} 件あります。
+	This course is too large to autosave in the browser. Save to download a copy.	このコースは大きすぎてブラウザーに自動保存できません。[保存] でコピーをダウンロードしてください。
+	This deletes every unsaved course kept in this browser, also those of other open tabs. Another open tab stores its course again only after its next change. This can't be undone.	このブラウザーに保持されている未保存のコースをすべて削除します。ほかのタブで開いているものも含まれます。ほかのタブは次の変更後にはじめてコースを再び保存します。この操作は元に戻せません。
 	This design has no place for some of the content	このデザインには一部のコンテンツを配置する場所がありません
 	This effect can't come from this side	この効果はこの方向からは設定できません
 	This effect happens at once, so it has no duration	この効果は瞬時に完了するため、再生時間はありません
@@ -4645,6 +5171,7 @@
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	このプロジェクトはフォルダー形式のため、履歴は Git で管理されます。CourseCraft 自体はバージョンを保存しません。以前の状態を確認・復元するには Git を使用してください。
 	This question is not graded	この問題は採点対象外です
 	This question is not scored	この問題には配点がありません
+	This quiz sends its score to the LMS	このクイズはスコアを LMS に送信します
 	This scene	このシーン
 	This section is not available here yet	このセクションはここではまだ利用できません
 	This sends images and nearby slide text to the AI endpoint.	画像と周辺のスライドテキストを AI エンドポイントに送信します。
@@ -4670,6 +5197,7 @@
 	This slide has no text entry to use.	このスライドには使用できるテキスト入力がありません。
 	This slide has no text to generate a question from.	このスライドには問題を生成できるテキストがありません。
 	This slide is already the start slide of its scene	このスライドはすでにシーンの開始スライドです
+	This slide only	このスライドのみ
 	This slide's master does not exist	このスライドのマスターが存在しません
 	This slot already uses its automatic colour	このスロットはすでに自動の色を使用しています
 	This slot requires a colour	このスロットには色が必要です
@@ -4682,7 +5210,10 @@
 	This timeline has no cue points	このタイムラインにキューポイントはありません
 	This version of the app does not carry the pack's fonts, so its text shows in Inter.	このバージョンのアプリにはパックのフォントが含まれていないため、テキストは Inter で表示されます。
 	This video has no audio track.	このビデオには音声トラックがありません。
+	Those unsaved changes are no longer kept in this browser.	その未保存の変更は、このブラウザーにはもう保持されていません。
+	Those unsaved changes are open in another tab, so they were left there.	その未保存の変更は別のタブで開いているため、そのままにしました。
 	Thought bubble	吹き出し（思考）
+	Thousands separator (1,234.5)	桁区切り (1,234.5)
 	Three cards	3 枚のカード
 	Three cards that turn over when clicked.	クリックすると裏返る 3 枚のカード。
 	Three choices show feedback.	3 つの選択肢ごとにフィードバックを表示します。
@@ -4703,6 +5234,8 @@
 	Tick the objects that are answers, then mark the correct one.	選択肢にするオブジェクトにチェックを入れ、正解を指定してください。
 	Tile	並べて表示
 	Time (ms)	時刻 (ms)
+	Time limit	制限時間
+	Timed by	指定方法
 	Timeline	タイムライン
 	Timeline ends	タイムライン終了時
 	Timeline reaches	タイムラインが到達したとき
@@ -4739,6 +5272,7 @@
 	Tools	ツール
 	Top	上
 	Top Border	上罫線
+	Top bar with tabs	タブ付きの上部バー
 	Top left	左上
 	Top left corner	左上隅
 	Top right	右上
@@ -4767,14 +5301,17 @@
 	Transition to This Slide	このスライドへの画面切り替え
 	Transitions	画面切り替え
 	Translate	翻訳
+	Translate text	テキストを翻訳
 	Translate to	翻訳先
 	Translate with AI	AI で翻訳
 	Translate with AI…	AI で翻訳…
 	Translation	翻訳
 	Translation (XLIFF)…	翻訳（XLIFF）…
+	Translation CSV (*.csv)	翻訳 CSV (*.csv)
 	Translation file saved	翻訳ファイルを保存しました
+	Translation files (*.xlf, *.xliff, *.csv)	翻訳ファイル (*.xlf, *.xliff, *.csv)
 	Translation import report	翻訳の読み込みレポート
-	Translation is not valid UTF-8: {error}	翻訳ファイルが有効な UTF-8 ではありません: {error}
+	Translations inside the course, for learners to choose from.	コース内の翻訳。受講者が選べます。
 	Transparency	透明
 	Trapezoid	台形
 	Triangle	三角形
@@ -4790,6 +5327,7 @@
 	Trigger {n}	トリガー {n}
 	Triggers	トリガー
 	Triggers can't be pasted as text	トリガーはテキストとして貼り付けられません
+	Triggers of the component were changed or deleted in this copy	このコピーではコンポーネントのトリガーが変更または削除されています
 	Triggers of the template “{name}” that reach outside its slide	スライド外を参照するテンプレート「{name}」のトリガー
 	Triggers on this object ({n})	このオブジェクトのトリガー（{n}）
 	Triggers on “{name}”	「{name}」上のトリガー
@@ -4817,8 +5355,10 @@
 	Try Again layer	「もう一度挑戦」レイヤー
 	Try again	もう一度挑戦
 	Turn	ターン
+	Turn off	オフにする
 	Turn on	オンにする
 	Turn on Docked Panels first	先にドッキングパネルをオンにしてください
+	Turn on Phone layout in the Player window first	先に [プレイヤー] ウィンドウで [スマートフォン用レイアウト] をオンにしてください
 	Turn on Show the player bar first	先に「プレイヤーバーを表示」をオンにしてください
 	Turn on Slide menu first	先に「スライドメニュー」をオンにしてください
 	Turn the player bar on to use this	これを使うにはプレイヤーバーをオンにしてください
@@ -4827,12 +5367,14 @@
 	Turquoise	ターコイズ
 	Two cards	2 枚のカード
 	Two columns	2 カラム
+	Two decimals (3.50)	小数点以下 2 桁 (3.50)
 	Two or more items use {target}, but only one item can stay on a target. Turn off One per target or give each item its own target.	複数の項目が {target} をドロップ先にしていますが、1 つのドロップ先に置ける項目は 1 つだけです。「ドロップ先ごとに 1 つまで」をオフにするか、項目ごとに別のドロップ先を指定してください。
 	Two quick beats, for a call to action	注目を引く 2 回の鼓動
 	Two-option statement evaluated as true or false.	正しいか誤りかを 2 択で判定する問題。
 	Type	種類
 	Type %Name% in master text, such as %Slide.Reference% in a footer; each slide shows its own value.	フッターの %Slide.Reference% のようにマスターのテキストに %Name% と入力すると、各スライド自身の値が表示されます。
 	Type a message first	先にメッセージを入力してください
+	Type a name first	先に名前を入力してください
 	Type a name for the group	グループ名を入力してください
 	Type a number of seconds in each field	各欄に秒数を入力してください
 	Type a replacement	置換後のテキストを入力
@@ -4840,6 +5382,7 @@
 	Type at most 50 accepted answers.	正解テキストは 50 個以下にしてください。
 	Type cover	テキストカバー
 	Type here	ここに入力
+	Type or paste the chart's names and numbers in Properties.	グラフの名前と数値は、プロパティで入力または貼り付けます。
 	Type some text first.	先にテキストを入力してください。
 	Type the words to speak	読み上げるテキストを入力
 	Type the words to speak first	先に読み上げるテキストを入力してください
@@ -4878,6 +5421,7 @@
 	Unlock the object first	先にオブジェクトのロックを解除してください
 	Unlock the object to delete it	削除するにはオブジェクトのロックを解除してください
 	Unreachable: nothing leads to this slide	到達不可: このスライドへ移動する経路がありません
+	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	未保存のコースは、ここで保存または削除するまで、このコンピューターのこのブラウザーに保持されます。
 	Until end of slide	スライド終了まで
 	Until slide end	スライド終了まで
 	Untitled slide	無題のスライド
@@ -4909,6 +5453,7 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	フォルダーを任意の Web サーバーにアップロードしてください。結果は LMS に報告されません。
 	Upload this zip to your LMS as a new course.	この ZIP を新しいコースとして LMS にアップロードしてください。
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	この ZIP を LMS にアップロードするか、ホスティングして LRS 情報付きで起動してください。
+	Upright bars, to compare amounts.	量を比較する縦棒。
 	Use	使用
 	Use #RRGGBB	#RRGGBB 形式で入力
 	Use CPU for speech models	音声モデルに CPU を使用
@@ -4937,11 +5482,13 @@
 	Use the light editor appearance.	エディターの外観をライトテーマにします。
 	Use the outlined style for the selected icon.	選択したアイコンにアウトラインスタイルを使用します。
 	Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them.	上のリボンタブを使います。「挿入」でテキスト・図形・メディア・ボタン・問題を追加し、「ホーム」で見た目を整えます。
+	Use the theme's font	テーマのフォントを使う
 	Use the title on the slide	スライド上のタイトルを使用
 	Use theme	テーマを使用
 	Use theme accent	テーマのアクセントを使用
 	Use theme background	テーマ背景を使用
 	Use these captions	このキャプションを使う
+	Use usual corners	通常の角を使う
 	Used as your name on replies in the Comments panel.	コメントパネルの返信時にあなたの名前として表示されます。
 	Used by	使用箇所
 	Used by screen readers. For example en, fr or pt-BR.	スクリーンリーダーで使用されます。例: ja、en、fr、pt-BR。
@@ -4952,6 +5499,7 @@
 	User clicks outside of	外側をクリックしたとき
 	User double-clicks	ダブルクリック時
 	User hovers over	ホバー時
+	User right-clicks	ユーザーが右クリック
 	User selects a choice	選択肢を選んだとき
 	User stops hovering	ホバー解除時
 	User submits	送信時
@@ -4960,6 +5508,7 @@
 	VAlign	縦揃え
 	VP9 (WebM)	VP9（WebM）
 	Value	値
+	Value of category {category}, series {series}	項目 {category}、系列 {series} の値
 	Variable	変数
 	Variable changes	変数が変化したとき
 	Variable name cannot be empty	変数名は空にできません
@@ -5063,13 +5612,17 @@
 	Welcome screen	スタート画面
 	What CourseCraft sends to the LMS when the learner finishes. Match what your LMS expects.	受講者が終了したときに CourseCraft が LMS へ送信する内容です。LMS の仕様に合わせて選んでください。
 	What a screen-reader user hears for this area. Label some incorrect areas too.	この領域でスクリーンリーダーに読み上げられる説明です。不正解の領域にもラベルを付けておくと親切です。
+	What changes in a cartridge	カートリッジで変わる点
 	What happened?	何が起きましたか？
 	What should the summary cover?	要約に含める内容は？
 	What should this text say?	どのような内容にしますか？
+	What the last import left out or changed.	前回の読み込みで除外または変更された内容。
+	What was changed in the Audio Editor, such as the volume of a part, goes.	部分の音量など、オーディオエディターでの変更内容は失われます。
 	What will be graded	採点対象
 	What will happen	変更内容
 	Wheel	ホイール
 	When	タイミング
+	When a learner comes back	受講者が戻ってきたとき
 	When a variable is true	変数が true のとき
 	When clicked or triggered	クリックまたはトリガー時
 	When its timeline ends	タイムライン終了時
@@ -5078,7 +5631,9 @@
 	When shown again	再表示時の動作
 	When started again	再表示時の動作
 	When the course counts as complete is set where you publish it.	コースが完了とみなされる条件は、公開画面で設定します。
+	When the preview opens	プレビューを開いたとき
 	When the timeline ends	タイムライン終了時
+	When the videos have played	動画を再生し終えたとき
 	When {event}	{event}
 	When {event}.	{event} のとき。
 	Where the course goes when this feedback has finished	このフィードバックの終了後に移動する先
@@ -5092,8 +5647,12 @@
 	Whisper models need the word-timing helper (wav2vec2). Download it in Preferences › Transcription to use them.	Whisper モデルには単語タイミング補助（wav2vec2）が必要です。使用するには「環境設定 › 文字起こし」でダウンロードしてください。
 	White	白
 	White border	白枠
+	Who can open this slide from the menu	メニューからこのスライドを開ける人
 	Whole course	コース全体
+	Whole number (3)	整数 (3)
+	Whole seconds left in the quiz (0 without a time limit).	クイズの残り秒数（整数。制限時間がない場合は 0）。
 	Whole seconds left on this slide's timer	このスライドのタイマーの残り秒数（整数）
+	Whole slide	スライド全体
 	Whole table: click an edge to add or remove it	表全体: 辺をクリックして罫線を追加・削除
 	Whole word	単語単位で検索
 	Why?	なぜ？
@@ -5104,11 +5663,14 @@
 	Width must be 100 to 7680 px and height 100 to 4320 px.	幅は 100〜7680 px、高さは 100〜4320 px で入力してください。
 	Will be sent in {count} parts.	{count} 回に分けて送信されます。
 	Window layout	ウィンドウレイアウト
+	Window size	ウィンドウサイズ
 	Wipe	ワイプ
 	Wipe in	ワイプイン
 	Wipe out	ワイプアウト
 	With Test course results	「コースをテスト」の結果を含める
 	Without Test course results	「コースをテスト」の結果を含めない
+	Without a menu panel, the button goes on the player bar	メニューパネルがない場合、ボタンはプレイヤーバーに置かれます
+	Without one, the colour Around the slide shows (Colours).	指定がない場合は、[スライドの周囲] の色が表示されます（色）。
 	Won't fix	対応しない
 	Word	単語
 	Word (.docx)	Word (.docx)
@@ -5123,6 +5685,7 @@
 	Working…	処理中…
 	Workplace Safety Basics	職場の安全基礎
 	Works in almost every LMS. Choose this if you're not sure.	ほとんどの LMS で動作します。迷ったらこれを選んでください。
+	Works offline	オフラインで使える
 	Workspace	ワークスペース
 	Worth checking	確認しておきたい点
 	Worth {n} points	配点 {n} 点
@@ -5142,7 +5705,6 @@
 	X / Y	X / Y
 	XLIFF	XLIFF
 	XLIFF Translation (*.xlf)	XLIFF 翻訳 (*.xlf)
-	XLIFF Translation (*.xlf, *.xliff)	XLIFF 翻訳 (*.xlf, *.xliff)
 	Y	Y
 	Y 	Y 
 	Yellow	イエロー
@@ -5151,6 +5713,7 @@
 	You	あなた
 	You already have a pack named “{name}”	「{name}」という名前のパックはすでにあります
 	You can't edit while the file saves.	ファイルの保存中は編集できません。
+	You clicked Menu.	[メニュー] をクリックしました。
 	You clicked Next.	「次へ」をクリックしました。
 	You clicked Previous.	「前へ」をクリックしました。
 	You clicked Submit.	「送信」をクリックしました。
@@ -5166,14 +5729,19 @@
 	You pressed {key}.	{key} を押しました。
 	You pressed {key}: the focused control handled the key.	{key} を押しました: フォーカス中のコントロールがキーを処理しました。
 	You pressed {key}: {name} handled the key.	{key} を押しました: {name} がキーを処理しました。
+	You right-clicked {name}	{name} を右クリックしました
+	You right-clicked {name}.	{name} を右クリックしました。
 	You stopped hovering over {name}	{name} からホバーを外しました
 	You stopped hovering over {name}.	{name} からホバーを外しました。
 	You swiped to Next.	「次へ」へスワイプしました。
 	You swiped to Previous.	「前へ」へスワイプしました。
 	Your changes will be lost if you don't save them.	保存しないと変更は失われます。
 	Your name	お名前
+	Your own buttons	独自のボタン
+	Your own menu	独自のメニュー
 	Your slides live here. Right-click a slide for more options.	ここにスライドが並びます。右クリックすると他のオプションが表示されます。
 	Your templates	マイテンプレート
+	Your {count} player buttons were replaced	プレイヤーボタン {count} 個を置き換えました
 	Zip archive (*.zip)	ZIP アーカイブ (*.zip)
 	Zoom	ズーム
 	Zoom 100%	100% 表示
@@ -5203,6 +5771,7 @@
 	any()	any()
 	at most	最大
 	background audio	BGM
+	basic:	basic:
 	belongs on	のドロップ先:
 	built in	内蔵
 	builtin:	builtin:
@@ -5229,6 +5798,8 @@
 	effect `{id}` does not allow this `{field}`	効果「{id}」ではこの「{field}」の値は使えません
 	effect `{id}` takes no `{field}`	効果「{id}」には「{field}」を指定できません
 	end	終了
+	ends with	が次で終わる
+	ends with (ignore case)	が次で終わる（大文字と小文字を区別しない）
 	equals (ignore case)	次と一致（大文字・小文字を区別しない）
 	exceeds limit	上限を超えています
 	f-{launch_seq}	f-{launch_seq}
@@ -5238,6 +5809,9 @@
 	from the table style	表スタイルから
 	from the table's inner border	表の内側の罫線から
 	from the table's outer border	表の外枠から
+	give or take	許容誤差
+	has been visited	が訪問済み
+	has not been visited	が未訪問
 	hidden	非表示
 	hover	ホバー
 	https://lrs.example.com/xapi/	https://lrs.example.com/xapi/
@@ -5247,15 +5821,20 @@
 	in progress	進行中
 	in use	使用中
 	is	次と一致
+	is empty	が空
 	is not	次と一致しない
 	it uses a slide master of its own	独自のスライドマスターを使用しているため
 	large text	大きな文字
 	last visited slide	直前に表示したスライド
+	layer {layer} is hidden	レイヤー {layer} が非表示
+	layer {layer} is shown	レイヤー {layer} が表示
 	layout:{slug}	layout:{slug}
 	master:	master:
 	master:{layout_id}	master:{layout_id}
 	master:{master_id}	master:{master_id}
 	media ends on {media}	「{media}」の再生が終わったとき
+	media pauses on {media}	{media} でメディアが一時停止
+	media starts on {media}	{media} でメディアが開始
 	mm:ss	mm:ss
 	motion path {n}	モーションパス {n}
 	narration-{counter}.{extension}	narration-{counter}.{extension}
@@ -5293,6 +5872,8 @@
 	solid	実線
 	special:certificate	special:certificate
 	special:results	special:results
+	starts with	が次で始まる
+	starts with (ignore case)	が次で始まる（大文字と小文字を区別しない）
 	state_card_rename_{state_name}	state_card_rename_{state_name}
 	state_tab_fill_{active_name}	state_tab_fill_{active_name}
 	state_tab_text_{active_name}	state_tab_text_{active_name}
@@ -5301,15 +5882,23 @@
 	text box	テキストボックス
 	text boxes	テキストボックス
 	text is hard to read on the background	背景に対して文字が読みにくい状態です
+	the dictionary stopped responding	辞書が応答しなくなりました
+	the focus arrives on {object}	フォーカスが {object} に移る
+	the focus leaves {object}	フォーカスが {object} から離れる
 	the following	次の内容
+	the learner leaves the slide	受講者がスライドを離れる
+	the learner presses {button} in the player	受講者がプレイヤーで {button} を押す
+	the learner presses {button} in the player (in place of what the button does)	受講者がプレイヤーで {button} を押す（ボタン本来の動作の代わり）
 	the pack has no design with the same name or places	パックに同じ名前または配置のデザインがないため
 	the user clicks outside of {object}	「{object}」の外をクリックしたとき
 	the user clicks {object}	「{object}」をクリックしたとき
 	the user double-clicks {object}	「{object}」をダブルクリックしたとき
 	the user hovers over {object}	「{object}」にカーソルを合わせたとき
 	the user hovers over {object} (restore when the mouse leaves)	「{object}」にカーソルを合わせたとき（外れると元に戻す）
+	the user lets go of {object}	ユーザーが {object} を放す
 	the user presses key '{key}'	{key} キーを押したとき
 	the user presses key '{key}' on {object}	「{object}」で {key} キーを押したとき
+	the user right-clicks {object}	ユーザーが {object} を右クリック
 	the user selects a choice	いずれかの選択肢を選んだとき
 	the user selects the choice "{choice}"	選択肢「{choice}」を選んだとき
 	the user stops hovering over {object}	「{object}」からカーソルが外れたとき
@@ -5325,6 +5914,7 @@
 	timeline starts on layer {layer}	レイヤー「{layer}」のタイムラインが始まったとき
 	timeline target	タイムラインの対象
 	timer {timer} ends	タイマー「{timer}」が終了したとき
+	to	～
 	true	true
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	訪問済み
@@ -5332,10 +5922,12 @@
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
 	x²	x²
+	{BASIC}{slug}	{BASIC}{slug}
 	{action} when {when}	{when}、{action}
 	{action} when {when} if {condition}	{when}、{action}（条件: {condition}）
 	{action}: {name}	{action}: {name}
 	{audit_errors} accessibility findings. You can still publish.	アクセシビリティの検出項目が {audit_errors} 件あります。このまま公開できます。
+	{bank}: {title}	{bank}: {title}
 	{base} ({formatted})	{base} ({formatted})
 	{base}-item	{base}-item
 	{base}-{n}	{base}-{n}
@@ -5351,6 +5943,7 @@
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{done} / {total}
 	{done} of {total} MB	{done} / {total} MB
+	{done} of {total} texts translated	{total} 件中 {done} 件のテキストを翻訳済み
 	{edge}: none	{edge}: なし
 	{edge}: {width} px {color}, {dash}	{edge}: {width} px {color}、{dash}
 	{element} — {message}	{element} — {message}
@@ -5401,6 +5994,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides}で {matches}
 	{mb} MB	{mb} MB
+	{media} reaches {ms}ms	{media} が {ms}ms に到達
 	{name}   ({kind})	{name}   （{kind}）
 	{name}   ({kind}, {builtin})	{name}   （{kind}、{builtin}）
 	{name} (button group)	{name}（ボタングループ）
@@ -5422,15 +6016,20 @@
 	{name} was changed by another app or computer. Overwrite it with what you have here, or keep both by saving a copy.	{name} は別のアプリまたはコンピューターによって変更されました。現在の内容で上書きするか、コピーを保存して両方を残してください。
 	{name} · {category}	{name} · {category}
 	{name} — bullet {number}	{name} — 箇条書き {number}
+	{name}*	{name}*
 	{name}: correct	{name}: 正解
 	{name}: wrong	{name}: 不正解
 	{name}\n{help_line}	{name}\n{help_line}
 	{name}\n{reason}	{name}\n{reason}
-	{name}{dirty_marker}	{name}{dirty_marker}
 	{number}.	{number}.
+	{number}. {title}	{number}. {title}
 	{n}	{n}
+	{n} character	{n} 文字
+	{n} characters	{n} 文字
 	{n} clipped ({n} objects will extend past an edge)	はみ出し {n} 件（{n} 個のオブジェクトが端からはみ出します）
 	{n} comments. Activate to cycle through them.	{n} 件のコメントがあります。操作すると順番に表示します。
+	{n} connector end no longer follows its object, which is on another layer.	コネクタの端 {n} 個は、オブジェクトが別のレイヤーにあるため追従しなくなりました。
+	{n} connector ends no longer follow their objects, which are on another layer.	コネクタの端 {n} 個は、オブジェクトが別のレイヤーにあるため追従しなくなりました。
 	{n} design is added.	{n} 件のデザインが追加されます。
 	{n} design is updated.	{n} 件のデザインが更新されます。
 	{n} design nothing uses is removed.	未使用のデザイン {n} 件が削除されます。
@@ -5449,6 +6048,7 @@
 	{n} media file the look does not use	このデザインで使用されていないメディアファイル {n} 件
 	{n} media files the look does not use	このデザインで使用されていないメディアファイル {n} 件
 	{n} min	{n} 分
+	{n} narrations were made again.	ナレーション {n} 件を作り直しました。
 	{n} need attention	要確認 {n} 件
 	{n} object selected	{n} 個のオブジェクトを選択中
 	{n} objects selected	{n} 個のオブジェクトを選択中
@@ -5459,10 +6059,13 @@
 	{n} pictures, this design has room for {room}	画像が {n} 枚ありますが、このデザインでは {room} 枚までです
 	{n} px	{n} px
 	{n} question	{n} 問
+	{n} question more than asked for was left out.	指定数を超えた {n} 問を除外しました。
 	{n} questions	{n} 問
+	{n} questions more than asked for were left out.	指定数を超えた {n} 問を除外しました。
 	{n} s	{n} 秒
 	{n} scene	{n} 件のシーン
 	{n} scenes	{n} 件のシーン
+	{n} selected	{n} 個選択中
 	{n} slide	{n} 枚のスライド
 	{n} slide keeps its layout:	{n} 枚のスライドは現在のレイアウトを維持します:
 	{n} slide moves to a design of the pack.	{n} 枚のスライドにこのパックのデザインが適用されます。
@@ -5481,6 +6084,10 @@
 	{n} text boxes, this design has room for {room}	テキストボックスが {n} 個ありますが、このデザインでは {room} 個までです
 	{n} text changes colour so it stays readable.	読みやすさを保つため、{n} 件のテキストの色が変わります。
 	{n} texts change colour so they stay readable.	読みやすさを保つため、{n} 件のテキストの色が変わります。
+	{n} thing to check	確認事項 {n} 件
+	{n} things to check	確認事項 {n} 件
+	{n} trigger	トリガー {n} 個
+	{n} triggers	トリガー {n} 個
 	{n} triggers on this layer need attention	このレイヤーに確認が必要なトリガーが {n} 件あります
 	{n} triggers on this slide need attention	このスライドに確認が必要なトリガーが {n} 件あります
 	{n} triggers point at objects not on this slide	{n} 件のトリガーがこのスライドにないオブジェクトを参照しています
@@ -5494,6 +6101,8 @@
 	{n}× slide	スライドの {n} 倍
 	{object} closes	「{object}」が閉じたとき
 	{object} finishes moving along {path}	「{object}」が{path}に沿って移動し終えたとき
+	{object} has been visited	{object} が訪問済み
+	{object} has not been visited	{object} が未訪問
 	{object} is dropped on {target}	「{object}」を「{target}」にドロップしたとき
 	{object} is not {state}	「{object}」の状態が「{state}」ではない
 	{object} is {state}	「{object}」の状態が「{state}」
@@ -5504,10 +6113,15 @@
 	{para_text}\n	{para_text}\n
 	{path} — {message}	{path} — {message}
 	{path}/	{path}/
+	{path}/layers/{i}	{path}/layers/{i}
+	{path}/triggers/{index}	{path}/triggers/{index}
 	{percent} %	{percent} %
 	{percent}%	{percent}%
+	{place} › Captions at {time}	{place} › {time} のキャプション
 	{place} › {label}	{place} › {label}
 	{place} › {layer} › {label}	{place} › {layer} › {label}
+	{place}\n{sentence}	{place}\n{sentence}
+	{points} points	{points} ポイント
 	{prefix} {command}	{prefix}: {command}
 	{prefix}/{idx}	{prefix}/{idx}
 	{prefix}{n}	{prefix}{n}
@@ -5523,11 +6137,14 @@
 	{size} MB	{size} MB
 	{slide_path}/layers/{lyi}/triggers	{slide_path}/layers/{lyi}/triggers
 	{slide_path}/triggers	{slide_path}/triggers
+	{slide} › {layer}	{slide} › {layer}
 	{start} – {end} (drag to move the whole group)	{start} – {end}（ドラッグでグループ全体を移動）
 	{step} of 3	{step} / 3
+	{summary}. {line}	{summary}。{line}
 	{s}	{s}
 	{tag} · {n} used	{tag} · {n} 回使用
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} はインタラクティブグループ内にあるため、そこにドロップされた項目は集計されません。グループを解除するか、グループのインタラクティブ機能をオフにしてください。
+	{text} on {background}	{background} 上の {text}
 	{timeline} reaches {cue}	{timeline}が{cue}に達したとき
 	{timeline} reaches {ms}ms	{timeline}が {ms} ms に達したとき
 	{title} ({id})	{title}（{id}）
@@ -5545,8 +6162,13 @@
 	{variable} contains (ignore case) {value}	{variable} が {value} を含む［大文字・小文字を区別しない］
 	{variable} contains {value}	{variable} が {value} を含む
 	{variable} does not equal {value}	{variable} が {value} と等しくない
+	{variable} ends with (ignore case) {value}	{variable} が {value} で終わる（大文字と小文字を区別しない）
+	{variable} ends with {value}	{variable} が {value} で終わる
 	{variable} equals (ignore case) {value}	{variable} が {value} と一致［大文字・小文字を区別しない］
 	{variable} equals {value}	{variable} が {value} と等しい
+	{variable} is empty	{variable} が空
+	{variable} starts with (ignore case) {value}	{variable} が {value} で始まる（大文字と小文字を区別しない）
+	{variable} starts with {value}	{variable} が {value} で始まる
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}（クリップの長さ不明）
 	{what}; clip length {length}	{what}（クリップの長さ {length}）
@@ -5555,11 +6177,13 @@
 	{w} px	{w} px
 	{zoom_pct}%	{zoom_pct}%
 	{{{t}}}	{{{t}}}
+	“{name}” has unsaved changes from {time}, kept in this browser.	「{name}」には {time} からの未保存の変更があり、このブラウザーに保持されています。
 	“{name}” was {from_w}×{from_h} px, more than CourseCraft shows; scaled it to {to_w}×{to_h} px	「{name}」は {from_w}×{from_h} px で CourseCraft の表示上限を超えていたため、{to_w}×{to_h} px に縮小しました
 	“{src}” has no file to save	「{src}」には保存するファイルがありません
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ プレースホルダーが不足しています: {tokens}
 @id	animation.effects	アニメーション効果一覧
@@ -5573,6 +6197,10 @@
 @id	button.set_icon	ボタンアイコンの書式設定
 @id	button.set_outline	ボタンの枠線を設定
 @id	certificate.insert	証明書スライド
+@id	chart.paste	グラフのデータを貼り付け
+@id	chart.set_data	グラフのデータを設定
+@id	chart.set_options	グラフのオプションを設定
+@id	chart.set_series	グラフの系列を設定
 @id	comment.add	コメントを追加
 @id	comment.delete	コメントを削除
 @id	comment.reply	コメントに返信
@@ -5580,6 +6208,12 @@
 @id	comment.update	コメントを更新
 @id	comments.export_csv	レビューコメントを書き出し
 @id	comments.import_csv	レビューコメントを読み込み
+@id	component.create	コンポーネントを作成
+@id	component.delete	コンポーネントを削除
+@id	component.detach	コンポーネントから切り離す
+@id	component.insert	コンポーネントを挿入
+@id	component.rename	コンポーネントの名前を変更
+@id	component.reset	コンポーネントと同じ
 @id	course.add_finish_button	「完了」ボタンを追加
 @id	course.add_font	フォントを追加
 @id	course.audit	アクセシビリティチェック
@@ -5587,6 +6221,7 @@
 @id	course.export_player	プレイヤー設定を書き出し
 @id	course.export_xliff	翻訳を書き出し
 @id	course.find	検索と置換
+@id	course.fix_contrast	読みにくい色を修正
 @id	course.import_outline	アウトラインからスライドを作成
 @id	course.import_player	プレイヤー設定を読み込み
 @id	course.import_xliff	翻訳を読み込み
@@ -5599,6 +6234,7 @@
 @id	course.set_default_shape	既定の図形を設定
 @id	course.set_player	プレイヤー設定
 @id	course.set_publish_settings	公開設定
+@id	course.set_question_defaults	新しい問題の既定値
 @id	course.set_quiz	クイズ設定
 @id	course.set_slide_size	スライドのサイズ
 @id	course.set_strings	プレイヤーのテキストラベル
@@ -5628,7 +6264,14 @@
 @id	icon.set	アイコンの書式設定
 @id	image.set_style	画像のスタイルを設定
 @id	interaction.insert	インタラクション
+@id	language.add	言語を追加
 @id	language.name	日本語
+@id	language.remove	言語を削除
+@id	language.remove_unused	未使用の翻訳を削除
+@id	language.report	言語
+@id	language.set_file	言語用のファイルを設定
+@id	language.set_text	テキストを翻訳
+@id	language.update	言語を変更
 @id	layer.add	新規レイヤー
 @id	layer.delete	レイヤーを削除
 @id	layer.duplicate	レイヤーを複製
@@ -5642,6 +6285,7 @@
 @id	master.delete	マスターを削除
 @id	master.delete_unused	未使用のマスターを削除
 @id	master.duplicate_layout	スライドレイアウトを複製
+@id	master.set_text_levels	リストレベルごとの文字を設定
 @id	master.set_title_placeholder	マスタータイトルプレースホルダー
 @id	master.update	マスターを更新
 @id	media.apply_edits	メディアの編集を適用
@@ -5653,6 +6297,15 @@
 @id	media.set_cut	削除された部分を変更
 @id	media.set_trim	トリミングを設定
 @id	media.split	再生ヘッド位置で分割
+@id	menu.add_missing	不足しているスライドをメニューに追加
+@id	menu.create	独自のメニューを作る
+@id	menu.entry_add	メニュー項目を追加
+@id	menu.entry_indent	メニュー項目を字下げ
+@id	menu.entry_move	メニュー項目を移動
+@id	menu.entry_remove	メニュー項目を削除
+@id	menu.entry_update	メニュー項目を編集
+@id	menu.remove	独自のメニューを削除
+@id	menu.set	メニューのオプションを設定
 @id	object.add	オブジェクトを挿入
 @id	object.add_emphasis	強調を追加
 @id	object.add_motion_path	モーションパスを追加
@@ -5670,6 +6323,7 @@
 @id	object.hide_in_editor	エディターでオブジェクトを非表示
 @id	object.lock	オブジェクトをロック
 @id	object.match_size	サイズを揃える
+@id	object.move_to_layer	レイヤーへ移動
 @id	object.paste	貼り付け
 @id	object.patch_state	状態を編集
 @id	object.regroup	再グループ化
@@ -5681,6 +6335,7 @@
 @id	object.replace_with_picture	画像に置換
 @id	object.set_animation	アニメーションを設定
 @id	object.set_autofit	オートフィットを設定
+@id	object.set_backdrop	描画モードと背景ぼかしを設定
 @id	object.set_button_set	選択グループを設定
 @id	object.set_captions	キャプションを設定
 @id	object.set_crop	画像を切り抜き
@@ -5716,6 +6371,23 @@
 @id	object.update	オブジェクトのプロパティ
 @id	object.update_motion_path	モーションパスを更新
 @id	object.update_state	状態を更新
+@id	panel.Ai	AI
+@id	panel.Canvas	キャンバス
+@id	panel.Comments	コメント
+@id	panel.GridGuides	グリッドとガイド
+@id	panel.Layers	スライドレイヤー
+@id	panel.Notes	ノート
+@id	panel.Properties	プロパティ
+@id	panel.Question	問題
+@id	panel.Slides	スライド
+@id	panel.States	状態
+@id	panel.Timeline	タイムライン
+@id	panel.Triggers	トリガー
+@id	panel.Variables	変数
+@id	player.button_add	プレイヤーボタンを追加
+@id	player.button_move	プレイヤーボタンを移動
+@id	player.button_remove	プレイヤーボタンを削除
+@id	player.button_update	プレイヤーボタンを編集
 @id	question.add_accepted	正解テキストを追加
 @id	question.add_drag_item	ドラッグ項目を追加
 @id	question.add_feedback_layers	フィードバックレイヤーを追加
@@ -5750,6 +6422,7 @@
 @id	question.set_hotspot_image	ホットスポット画像を設定
 @id	question.set_kind	問題の種類を設定
 @id	question.set_markers	ホットスポットマーカーを設定
+@id	question.set_options	問題のオプションを設定
 @id	question.set_prompt_frame	問題文を配置
 @id	question.set_word_bank_reuse	語群の再利用を設定
 @id	question.set_word_bank_text	語群の文を設定
@@ -5760,6 +6433,9 @@
 @id	question.update_region	ホットスポット領域を更新
 @id	question.update_word_bank_blank	語群の空欄を更新
 @id	question.update_word_bank_distractor	語群の単語を更新
+@id	quiz.delete	クイズを削除
+@id	quiz.insert	結果スライド用の新しいクイズ
+@id	quiz.update	結果スライドのクイズ
 @id	resource.add	リソースを追加
 @id	resource.move	リソースを移動
 @id	resource.remove	リソースを削除
@@ -5834,6 +6510,7 @@
 @id	transcript.to_webvtt	ナレーションのキャプション
 @id	trigger.add	新しいトリガー
 @id	trigger.delete	トリガーを削除
+@id	trigger.edit_many	トリガーを編集
 @id	trigger.move	トリガーを移動
 @id	trigger.update	トリガーを更新
 @id	variable.add	新しい変数
@@ -5841,6 +6518,7 @@
 @id	variable.delete	変数を削除
 @id	variable.duplicate	変数を複製
 @id	variable.rename	変数の名前を変更
+@id	variable.set_options	変数の初期値オプションを設定
 @id	variable.set_value	変数の値を設定
 @id	video.add_cue	キューポイントを追加
 @id	video.add_question_cue	キュー位置に問題を追加
@@ -5926,6 +6604,7 @@
 @plural	+ {n} more warning|+ {n} more warnings	ほか {n} 件の警告
 @plural	Add its {n} slide template|Add its {n} slide templates	スライドテンプレート（{n} 件）を追加
 @plural	Applied {n} unit.|Applied {n} units.	{n} 件の項目を適用しました。
+@plural	Changed the colour of {n} text.|Changed the colour of {n} texts.	{n} 件のテキストの色を変更しました。
 @plural	Copied {n} object|Copied {n} objects	{n} 個のオブジェクトをコピーしました
 @plural	Copied {n} slide|Copied {n} slides	{n} 枚のスライドをコピーしました
 @plural	Cut {n} object|Cut {n} objects	{n} 個のオブジェクトを切り取りました
@@ -5942,9 +6621,11 @@
 @plural	Pasted {slides} slides; skipped {n} trigger|Pasted {slides} slides; skipped {n} triggers	{slides} 枚のスライドを貼り付けました（{n} 件のトリガーをスキップ）
 @plural	Pasted, but {n} media file could not be copied from the other project|Pasted, but {n} media files could not be copied from the other project	貼り付けましたが、別のプロジェクトから {n} 件のメディアファイルをコピーできませんでした
 @plural	Pasted; skipped {n} trigger|Pasted; skipped {n} triggers	貼り付けました（{n} 件のトリガーをスキップ）
+@plural	Pasted; {n} copy of a component became ordinary objects|Pasted; {n} copies of components became ordinary objects	貼り付けました。コンポーネントのコピー {n} 個は通常のオブジェクトになりました
 @plural	Previewing this slide only|Previewing {n} slides only	{n} 枚のスライドのみプレビュー中
 @plural	Replaced {n}.|Replaced {n}.	{n} 件を置換しました。
 @plural	Replay slide|Replay slides	スライドを最初から再生
+@plural	Skipped {n} caption match cut by formatting or in a speaker's name.|Skipped {n} caption matches cut by formatting or in a speaker's name.	書式または話者名で分断されたキャプションの一致 {n} 件をスキップしました。
 @plural	Skipped {n} image that changed or no longer exists.|Skipped {n} images that changed or no longer exist.	変更されたか削除されたため、{n} 枚の画像をスキップしました。
 @plural	Skipped {n} inside a variable reference.|Skipped {n} inside variable references.	変数参照内の {n} 件をスキップしました。
 @plural	Skipped {n} text that would be left empty, such as a glossary term or a title.|Skipped {n} texts that would be left empty, such as a glossary term or a title.	用語集の語句やタイトルなど、空になってしまう {n} 件のテキストをスキップしました。
@@ -5954,14 +6635,19 @@
 @plural	and {n} more|and {n} more	ほか {n} 件
 @plural	{n} character|{n} characters	{n} 文字
 @plural	{n} clipped ({n} objects will extend past an edge)|{n} clipped ({n} objects will extend past an edge)	はみ出し {n} 件（{n} 個のオブジェクトが端からはみ出します）
+@plural	{n} connector end no longer follows its object, which is on another layer.|{n} connector ends no longer follow their objects, which are on another layer.	コネクタの端 {n} 個は、オブジェクトが別のレイヤーにあるため追従しなくなりました。
+@plural	{n} copy|{n} copies	コピー {n} 個
 @plural	{n} cue|{n} cues	{n} 件のキュー
 @plural	{n} design is added.|{n} designs are added.	{n} 件のデザインが追加されます。
 @plural	{n} design is updated.|{n} designs are updated.	{n} 件のデザインが更新されます。
 @plural	{n} design nothing uses is removed.|{n} designs nothing uses are removed.	未使用のデザイン {n} 件が削除されます。
 @plural	{n} existing {kind} layer|{n} existing {kind} layers	既存の「{kind}」レイヤー（{n} 件）
 @plural	{n} file|{n} files	{n} 件のファイル
+@plural	{n} has a background that cannot be measured: check it by eye.|{n} have a background that cannot be measured: check them by eye.	{n} 件は背景を測定できません。目で確認してください。
 @plural	{n} image has no file yet.|{n} images have no file yet.	{n} 枚の画像にはまだファイルがありません。
 @plural	{n} image|{n} images	{n} 枚の画像
+@plural	{n} is still hard to read.|{n} are still hard to read.	{n} 件はまだ読みにくいままです。
+@plural	{n} kept its colour, because the new one is hard to read in another state or on another slide.|{n} kept their colour, because the new one is hard to read in another state or on another slide.	{n} 件は、新しい色が別の状態やスライドで読みにくくなるため、元の色のままです。
 @plural	{n} match|{n} matches	{n} 件一致
 @plural	{n} media file the look does not use|{n} media files the look does not use	このデザインで使用されていないメディアファイル {n} 件
 @plural	{n} more|{n} more	ほか {n} 件
@@ -5971,8 +6657,11 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	選択した {total} 枚中 {n} 枚のスライドは収まりません: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	範囲外 {n} 件（{n} 個のオブジェクトがスライドの外に出ます）
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	画像が {n} 枚ありますが、このデザインでは {room} 枚までです
+@plural	{n} place|{n} places	{n} か所
+@plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	指定数を超えた {n} 問を除外しました。
 @plural	{n} question|{n} questions	{n} 問
 @plural	{n} scene|{n} scenes	{n} 件のシーン
+@plural	{n} selected|{n} selected	{n} 個選択中
 @plural	{n} slide keeps its layout:|{n} slides keep their layout:	{n} 枚のスライドは現在のレイアウトを維持します:
 @plural	{n} slide moves to a design of the pack.|{n} slides move to a design of the pack.	{n} 枚のスライドにこのパックのデザインが適用されます。
 @plural	{n} slide template is added.|{n} slide templates are added.	{n} 件のスライドテンプレートが追加されます。
@@ -5985,6 +6674,7 @@
 @plural	{n} trigger|{n} triggers	{n} 件のトリガー
 @plural	{n} video, this design has room for {room}|{n} videos, this design has room for {room}	ビデオが {n} 本ありますが、このデザインでは {room} 本までです
 @plural	{n} warning. You can still publish.|{n} warnings. You can still publish.	警告が {n} 件あります。このまま公開できます。
+@plural	{status}; {n} copy of a component became ordinary objects|{status}; {n} copies of components became ordinary objects	{status}。コンポーネントのコピー {n} 個は通常のオブジェクトになりました
 colour	Black	黒
 colour	Blue	青
 colour	Green	緑
@@ -6027,9 +6717,10 @@ sentence separator	 	​
 spacing	Normal	標準
 theme	Light	ライト
 timeline	Cue	キュー
+timeline target	its end	終了位置
 timeline target	slide timeline	スライドのタイムライン
 timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6017
+# end-of-catalog 6712
