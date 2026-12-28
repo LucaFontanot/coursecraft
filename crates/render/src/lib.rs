@@ -219,6 +219,8 @@ mod u19_state_hover_tests;
 mod u23_hand_pointer_tests;
 #[cfg(test)]
 mod uiux_player_tests;
+#[cfg(test)]
+mod word_bank_flow_tests;
 
 pub use access::{
     ANSWER_REQUIRED_ANNOUNCEMENT, AccessNode, AccessRole, AccessTree, DomKeyAction,

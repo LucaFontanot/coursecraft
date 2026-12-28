@@ -810,6 +810,7 @@ impl Course {
         let body = self.slide_body_placeholder(slide);
         let title_free = title.is_none_or(|o| !slide.place_is_filled(&o.id));
         let body_free = body.is_none_or(|o| !slide.place_is_filled(&o.id));
+        let above_submit = body.and_then(|o| question_layout::clear_of_submit(slide, o.frame));
         let Some(q) = &mut slide.question else { return };
         if reset {
             q.frame = None;
@@ -829,11 +830,16 @@ impl Course {
         }
         if body_free {
             if body.is_none() || q.frame.is_none() {
-                q.answers_frame = body.map(|o| o.frame);
+                q.answers_frame = body.map(|o| above_submit.unwrap_or(o.frame));
             }
             q.answer_style = body.and_then(style);
             if let Some(place) = body.map(|o| o.frame) {
-                question_layout::move_objects_into(slide, place);
+                // Clear of the Submit button when there is room.
+                if above_submit
+                    .is_none_or(|clear| !question_layout::move_objects_into(slide, clear))
+                {
+                    question_layout::move_objects_into(slide, place);
+                }
             }
         }
     }

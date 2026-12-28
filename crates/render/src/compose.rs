@@ -4610,28 +4610,8 @@ enum WordBankToken {
     Blank(usize),
 }
 
-/// Lay out a word bank question: the sentence with its blanks inline, then
-/// the bank words in their shuffled order. Widths are estimated for the
-/// 22 px answer font the painter uses; each token paints at its own rect, so
-/// only a token's own length can be off, never the blanks after it by more
-/// than the accumulated estimate.
-fn push_word_bank(
-    view: &QuestionCompose<'_>,
-    items: &mut Vec<DrawItem>,
-    grid: &coursecraft_course::question_layout::QuestionGrid,
-) {
-    let question = view.question;
-    let bank_words = question.word_bank_words();
-    let blanks = question.word_bank_blanks();
-    if blanks.is_empty() {
-        // An invalid sentence (validation refuses it): draw the text plainly.
-        return;
-    }
-    const CHAR_W: f32 = 12.5;
-    const SPACE_W: f32 = 8.0;
-    const LINE_H: f32 = 48.0;
-    let est = |text: &str| (text.chars().count() as f32 * CHAR_W).max(1.0);
-
+/// The sentence of a word bank question as flow tokens.
+fn word_bank_tokens(question: &Question) -> Vec<WordBankToken> {
     let mut tokens: Vec<WordBankToken> = Vec::new();
     let mut blank_index = 0usize;
     let segments =
@@ -4669,6 +4649,31 @@ fn push_word_bank(
             }
         }
     }
+    tokens
+}
+
+/// Lay out a word bank question: the sentence with its blanks inline, then
+/// the bank words in their shuffled order. Widths are estimates here, where no
+/// font is at hand; [`flow_word_bank`] lays the tokens out by their real widths
+/// before anything is drawn or hit.
+fn push_word_bank(
+    view: &QuestionCompose<'_>,
+    items: &mut Vec<DrawItem>,
+    grid: &coursecraft_course::question_layout::QuestionGrid,
+) {
+    let question = view.question;
+    let bank_words = question.word_bank_words();
+    let blanks = question.word_bank_blanks();
+    if blanks.is_empty() {
+        // An invalid sentence (validation refuses it): draw the text plainly.
+        return;
+    }
+    const CHAR_W: f32 = 12.5;
+    const SPACE_W: f32 = 8.0;
+    const LINE_H: f32 = 48.0;
+    let est = |text: &str| (text.chars().count() as f32 * CHAR_W).max(1.0);
+
+    let tokens = word_bank_tokens(question);
 
     let filled_word = |blank: usize| -> Option<String> {
         view.word_bank_fills
@@ -4907,6 +4912,8 @@ fn correct_answer_rect(rect: egui::Rect, row_h: f32) -> egui::Rect {
 
 /// Grow an auto-placed question prompt to fit its real wrapped text height and
 /// shift unplaced answer rows down so they never overlap the prompt.
+///
+/// The words of a word bank then flow by their measured widths.
 pub fn adjust_question_prompt_layout(
     ctx: &egui::Context,
     items: &mut [DrawItem],
@@ -4914,28 +4921,189 @@ pub fn adjust_question_prompt_layout(
     theme: Option<&coursecraft_course::Theme>,
     slide_size: coursecraft_course::Size,
 ) {
-    let Some(question) = slide.question.as_ref() else {
+    let row_top = grow_question_prompt(ctx, items, slide, theme, slide_size);
+    flow_word_bank(ctx, items, slide, theme, slide_size, row_top);
+}
+
+/// Lay out the sentence and the words of a word bank question by the width each has in the
+/// font it is painted with, so no word breaks in two. `row_top` is where the answers start
+/// when a long prompt moved them down.
+fn flow_word_bank(
+    ctx: &egui::Context,
+    items: &mut [DrawItem],
+    slide: &Slide,
+    theme: Option<&coursecraft_course::Theme>,
+    slide_size: coursecraft_course::Size,
+    row_top: Option<f32>,
+) {
+    let Some(question) = slide
+        .question
+        .as_ref()
+        .filter(|q| q.kind == QuestionKind::WordBank)
+    else {
         return;
+    };
+    let Some(layout) = question_layout(slide, slide_size.w as f32, slide_size.h as f32, &[]) else {
+        return;
+    };
+    let font =
+        crate::font::question_label_font(ctx, theme, question.answer_style.as_ref(), false, 1.0);
+    let left = layout.grid.row_x;
+    let width = layout.grid.row_w.max(1.0);
+    let measure = |text: &str, inset: f32| -> egui::Vec2 {
+        crate::font::ensure_family_coverage(ctx, &font.family, text);
+        let mut job = egui::text::LayoutJob::simple(
+            text.to_owned(),
+            font.clone(),
+            egui::Color32::WHITE,
+            (width - 2.0 * inset).max(1.0),
+        );
+        crate::text_layout::apply_text_language(ctx, &mut job);
+        let size = ctx.fonts_mut(|f| f.layout_job(job)).size();
+        // The painter lays the word out again at the screen's scale, a hair wider at times.
+        egui::vec2((size.x * 1.02 + 2.0 + 2.0 * inset).min(width), size.y + 8.0)
+    };
+    let space = (font.size * 0.36).max(1.0);
+    let mut flow = WordFlow {
+        width,
+        y: row_top.unwrap_or(layout.grid.row_top),
+        ..WordFlow::default()
+    };
+    let mut sentence = String::new();
+    let mut pieces = items
+        .iter()
+        .enumerate()
+        .filter_map(|(i, it)| match &it.visual {
+            Visual::WordBankText { text, .. } => Some((i, Some(text.clone()))),
+            Visual::WordBankBlank { word, .. } => Some((i, word.clone())),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .into_iter();
+    for token in word_bank_tokens(question) {
+        match token {
+            WordBankToken::Newline => flow.new_line(0.0),
+            WordBankToken::Space => flow.space(space),
+            WordBankToken::Word(_) => {
+                let Some((i, text)) = pieces.next() else {
+                    break;
+                };
+                let text = text.unwrap_or_default();
+                let size = measure(&text, 0.0);
+                sentence.push_str(&text);
+                sentence.push(' ');
+                flow.put(i, egui::vec2(size.x, size.y.max(40.0)), 0.0);
+            }
+            WordBankToken::Blank(_) => {
+                let Some((i, word)) = pieces.next() else {
+                    break;
+                };
+                let size = word.map_or(egui::vec2(110.0, 40.0), |word| measure(&word, 12.0));
+                let size = egui::vec2(size.x.clamp(90.0_f32.min(width), width), size.y.max(40.0));
+                flow.put(i, size, 0.0);
+            }
+        }
+    }
+    flow.new_line(16.0);
+    for (i, item) in items.iter().enumerate() {
+        if let Visual::WordBankWord { word, .. } = &item.visual {
+            let size = measure(word, 14.0);
+            flow.put(i, egui::vec2(size.x, size.y.max(44.0)), 4.0);
+            flow.space(12.0);
+        }
+    }
+    flow.new_line(0.0);
+    // A right-to-left sentence starts at the right edge.
+    let rtl =
+        craft_text::bidi::Paragraph::new(&sentence, craft_text::bidi::Direction::Auto).is_rtl();
+    for (i, rect) in flow.placed {
+        let Some(item) = items.get_mut(i) else {
+            continue;
+        };
+        let x = if rtl { width - rect.max.x } else { rect.min.x };
+        item.rect = egui::Rect::from_min_size(egui::pos2(left + x, rect.min.y), rect.size());
+    }
+}
+
+/// Words and blanks set in lines, from x = 0.
+#[derive(Default)]
+struct WordFlow {
+    width: f32,
+    x: f32,
+    y: f32,
+    line_height: f32,
+    line: Vec<(usize, egui::Rect)>,
+    placed: Vec<(usize, egui::Rect)>,
+}
+
+impl WordFlow {
+    fn space(&mut self, width: f32) {
+        if !self.line.is_empty() {
+            self.x += width;
+        }
+    }
+
+    /// Put piece `i` on the line, or on the next when it does not fit. `gap` is added to the
+    /// room between this line and the next.
+    fn put(&mut self, i: usize, size: egui::Vec2, gap: f32) {
+        if !self.line.is_empty() && self.x + size.x > self.width {
+            self.new_line(gap);
+        }
+        self.line.push((
+            i,
+            egui::Rect::from_min_size(egui::pos2(self.x, self.y), size),
+        ));
+        self.x += size.x;
+        self.line_height = self.line_height.max(size.y);
+    }
+
+    /// End the line, with its pieces centred on each other. An empty line keeps its height.
+    fn new_line(&mut self, gap: f32) {
+        let height = if self.line.is_empty() {
+            40.0
+        } else {
+            self.line_height
+        };
+        for (i, rect) in self.line.drain(..) {
+            let dy = (height - rect.height()) * 0.5;
+            self.placed.push((i, rect.translate(egui::vec2(0.0, dy))));
+        }
+        self.x = 0.0;
+        self.y += height + 8.0 + gap;
+        self.line_height = 0.0;
+    }
+}
+
+/// Grow the prompt; the new top of the answers when they moved down for it.
+fn grow_question_prompt(
+    ctx: &egui::Context,
+    items: &mut [DrawItem],
+    slide: &Slide,
+    theme: Option<&coursecraft_course::Theme>,
+    slide_size: coursecraft_course::Size,
+) -> Option<f32> {
+    let Some(question) = slide.question.as_ref() else {
+        return None;
     };
     if coursecraft_course::question_layout::has_own_prompt(question)
         || question.prompt_frame.is_some()
     {
-        return;
+        return None;
     }
     let Some(prompt_idx) = items
         .iter()
         .position(|it| matches!(it.visual, Visual::Prompt { .. }))
     else {
-        return;
+        return None;
     };
     let prompt_rect = items[prompt_idx].rect;
     let prompt_text = match &items[prompt_idx].visual {
         Visual::Prompt { text, .. } => text.clone(),
-        _ => return,
+        _ => return None,
     };
     let style = match &items[prompt_idx].visual {
         Visual::Prompt { style, .. } => style.as_ref(),
-        _ => return,
+        _ => return None,
     };
     let font_id = crate::font::question_label_font(ctx, theme, style, true, 1.0);
     let insets = style.and_then(|s| s.insets).unwrap_or_default();
@@ -4957,29 +5125,29 @@ pub fn adjust_question_prompt_layout(
     let galley = ctx.fonts_mut(|f| f.layout_job(job));
     let measured_h = galley.size().y + inset_top + inset_bottom;
     if !measured_h.is_finite() || measured_h <= prompt_rect.height() {
-        return;
+        return None;
     }
     let (slide_w, slide_h) = finite_slide(slide_size.w as f32, slide_size.h as f32);
     let Some(layout) = question_layout(slide, slide_w, slide_h, &[]) else {
-        return;
+        return None;
     };
     let old_row_top = layout.grid.row_top;
     let max_prompt_bottom = (layout.grid.bottom - 64.0).max(prompt_rect.max.y);
     let new_prompt_bottom = (prompt_rect.min.y + measured_h).min(max_prompt_bottom);
     if !new_prompt_bottom.is_finite() || new_prompt_bottom <= prompt_rect.max.y {
-        return;
+        return None;
     }
     items[prompt_idx].rect.max.y = new_prompt_bottom;
     if coursecraft_course::question_layout::placed_rows(question).is_some() {
-        return;
+        return None;
     }
 
     if new_prompt_bottom + 12.0 <= old_row_top {
-        return;
+        return None;
     }
     let new_row_top = (new_prompt_bottom + 20.0).min(layout.grid.bottom);
     if new_row_top <= old_row_top {
-        return;
+        return None;
     }
     let new_grid = QuestionGrid {
         row_top: new_row_top,
@@ -4991,6 +5159,7 @@ pub fn adjust_question_prompt_layout(
     adjust_unplaced_choices(items, &layout.choices, &new_grid);
     adjust_fill_in_and_sequence(items, &new_grid);
     adjust_matching_and_word_bank(items, &new_grid, delta_y);
+    Some(new_row_top)
 }
 
 fn adjust_unplaced_choices(

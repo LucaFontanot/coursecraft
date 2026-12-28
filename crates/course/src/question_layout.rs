@@ -293,14 +293,45 @@ pub fn has_own_prompt(question: &Question) -> bool {
     question.prompt_object.is_some() || question.prompt.trim().is_empty()
 }
 
+/// The part of `place` above the slide's Submit button, when the button sits in the lower part
+/// of it. The answers are drawn over the slide's objects, so they would cover the button and
+/// take its clicks. `None` when nothing has to give way or too little would be left.
+#[must_use]
+pub fn clear_of_submit(slide: &Slide, place: Rect) -> Option<Rect> {
+    const GAP: f32 = 12.0;
+    const LEAST: f32 = 96.0;
+    let place = usable_frame(Some(&place))?;
+    let top = slide
+        .triggers
+        .iter()
+        .filter(|t| !t.disabled && matches!(t.action, crate::Action::SubmitQuestion))
+        .filter_map(|t| match &t.when {
+            crate::Event::Click { object } => slide.objects.iter().find(|o| &o.id == object),
+            _ => None,
+        })
+        .filter_map(|o| usable_frame(Some(&o.frame)))
+        .filter(|f| {
+            f.x < place.x + place.w
+                && place.x < f.x + f.w
+                && f.y < place.y + place.h
+                && place.y < f.y + f.h
+        })
+        .map(|f| f.y)
+        .reduce(f32::min)?;
+    let h = top - GAP - place.y;
+    (h >= LEAST).then_some(Rect { h, ..place })
+}
+
 /// Move what a drag and drop or hotspot question is answered with (its objects, the labels
-/// that sit on them, its regions) into `place`, as one block and without resizing it. Nothing
-/// moves when the block is inside already, does not fit, or holds an object that is locked,
-/// grouped or on a motion path.
-pub fn move_objects_into(slide: &mut Slide, place: Rect) {
+/// that sit on them, its regions) into `place`, as one block. A drag block keeps its size; a
+/// hotspot picture and its regions shrink together when they are too large. Returns whether the
+/// block is inside `place` now: it stays where it was when it does not fit, or when one of its
+/// objects is locked, grouped or on a motion path.
+pub fn move_objects_into(slide: &mut Slide, place: Rect) -> bool {
     let Some(q) = slide.question.as_ref() else {
-        return;
+        return false;
     };
+    let hotspot = q.kind == QuestionKind::Hotspot;
     let mut ids: BTreeSet<String> = match q.kind {
         QuestionKind::DragDrop => q
             .drag_items
@@ -309,10 +340,10 @@ pub fn move_objects_into(slide: &mut Slide, place: Rect) {
             .chain(q.drop_targets.iter().cloned())
             .collect(),
         QuestionKind::Hotspot => q.hotspot_image.iter().cloned().collect(),
-        _ => return,
+        _ => return false,
     };
     let Some(place) = usable_frame(Some(&place)) else {
-        return;
+        return false;
     };
     let frames: Vec<Rect> = slide
         .objects
@@ -321,7 +352,7 @@ pub fn move_objects_into(slide: &mut Slide, place: Rect) {
         .map(|o| o.frame)
         .collect();
     if frames.len() != ids.len() || frames.is_empty() {
-        return;
+        return false;
     }
     let within =
         |f: &Rect, x: f32, y: f32| x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h;
@@ -347,7 +378,7 @@ pub fn move_objects_into(slide: &mut Slide, place: Rect) {
             || !o.motion_paths.is_empty()
             || usable_frame(Some(&o.frame)).is_none()
     }) {
-        return;
+        return false;
     }
     let edge = |f: &dyn Fn(&Rect) -> f32, pick: fn(f32, f32) -> f32| {
         block.iter().map(|o| f(&o.frame)).reduce(pick)
@@ -358,31 +389,47 @@ pub fn move_objects_into(slide: &mut Slide, place: Rect) {
         edge(&|f| f.x + f.w, f32::max),
         edge(&|f| f.y + f.h, f32::max),
     ) else {
-        return;
+        return false;
     };
-    let (w, h) = (right - left, bottom - top);
-    let inside = left >= place.x
+    if left >= place.x
         && top >= place.y
         && right <= place.x + place.w
-        && bottom <= place.y + place.h;
-    if inside || w > place.w || h > place.h {
-        return;
+        && bottom <= place.y + place.h
+    {
+        return true;
     }
-    let dx = (place.x + (place.w - w) * 0.5 - left).round();
-    let dy = (place.y + (place.h - h) * 0.5 - top).round();
-    if !dx.is_finite() || !dy.is_finite() {
-        return;
+    let (w, h) = (right - left, bottom - top);
+    let fit = (place.w / w).min(place.h / h).min(1.0);
+    if !fit.is_finite() || (fit < 1.0 && !hotspot) {
+        return false;
     }
+    let x = place.x + (place.w - w * fit) * 0.5;
+    let y = place.y + (place.h - h * fit) * 0.5;
+    // Whole pixels, unless the picture shrinks with its regions.
+    let (x, y) = if fit < 1.0 {
+        (x, y)
+    } else {
+        (left + (x - left).round(), top + (y - top).round())
+    };
+    if !x.is_finite() || !y.is_finite() {
+        return false;
+    }
+    let project = |fx: &mut f32, fy: &mut f32, fw: &mut f32, fh: &mut f32| {
+        *fx = x + (*fx - left) * fit;
+        *fy = y + (*fy - top) * fit;
+        *fw *= fit;
+        *fh *= fit;
+    };
     for o in slide.objects.iter_mut().filter(|o| ids.contains(&o.id)) {
-        o.frame.x += dx;
-        o.frame.y += dy;
+        let f = &mut o.frame;
+        project(&mut f.x, &mut f.y, &mut f.w, &mut f.h);
     }
     if let Some(q) = slide.question.as_mut() {
-        for region in &mut q.regions {
-            region.x += dx;
-            region.y += dy;
+        for r in &mut q.regions {
+            project(&mut r.x, &mut r.y, &mut r.w, &mut r.h);
         }
     }
+    true
 }
 
 /// Resolve where `slide`'s question puts its prompt and answer rows.

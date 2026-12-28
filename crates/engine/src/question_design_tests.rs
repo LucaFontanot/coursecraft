@@ -81,3 +81,62 @@ fn a_locked_drag_block_stays_where_the_author_put_it() {
     design(&mut s, "text-panel");
     assert_eq!(frames(&s), before);
 }
+
+fn overlap(a: coursecraft_course::Rect, b: coursecraft_course::Rect) -> bool {
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+}
+
+#[test]
+fn answers_never_cover_the_submit_button_of_a_design() {
+    for kind in ["essay", "likert", "drag_drop", "hotspot"] {
+        for name in ["text-panel", "picture-top"] {
+            let mut s = session(kind);
+            design(&mut s, name);
+            let slide = slide(&s);
+            let submit = slide
+                .objects
+                .iter()
+                .find(|o| o.name == "Submit")
+                .expect("submit")
+                .frame;
+            let q = slide.question.as_ref().expect("question");
+            let answers = q.answers_frame.expect("answers place");
+            assert!(!overlap(answers, submit), "{kind} {name}: {answers:?}");
+            for o in slide.objects.iter().filter(|o| o.name != "Submit") {
+                assert!(!overlap(o.frame, submit), "{kind} {name}: {}", o.name);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_hotspot_picture_shrinks_into_the_design_with_its_regions() {
+    let mut s = session("hotspot");
+    s.execute(
+        "question.add_region",
+        &json!({ "slide": "q", "x": 340, "y": 270, "w": 80, "h": 36, "correct": true }),
+    )
+    .expect("region");
+    let relative = |s: &Session| -> [f32; 4] {
+        let slide = slide(s);
+        let q = slide.question.as_ref().expect("question");
+        let image = q.hotspot_image.as_deref().expect("image");
+        let f = slide.object(image).expect("image object").0.frame;
+        let r = q.regions.last().expect("region");
+        [(r.x - f.x) / f.w, (r.y - f.y) / f.h, r.w / f.w, r.h / f.h]
+    };
+    let before = relative(&s);
+    design(&mut s, "picture-top");
+    for (a, b) in before.iter().zip(relative(&s)) {
+        assert!((a - b).abs() < 1e-3, "{before:?}");
+    }
+    let slide = slide(&s);
+    let q = slide.question.as_ref().expect("question");
+    let image = slide
+        .object(q.hotspot_image.as_deref().expect("image"))
+        .expect("object")
+        .0
+        .frame;
+    let place = q.answers_frame.expect("place");
+    assert!(image.y >= place.y - 0.1 && image.y + image.h <= place.y + place.h + 0.1);
+}
