@@ -138,9 +138,10 @@ class Studio:
             return None
         return pid if mine else None
 
-    def spawn(self, name, *line):
+    def spawn(self, name, *line, keep=()):
         with open(self.dir / f'{name}.log', 'w') as log:
-            p = sp.Popen([str(a) for a in line], env=self.env, stdout=log, stderr=log, stdin=sp.DEVNULL, start_new_session=True)
+            p = sp.Popen([str(a) for a in line], env=self.env, stdout=log, stderr=log, stdin=sp.DEVNULL, start_new_session=True,
+                         pass_fds=keep)
         (self.dir / f'{name}.pid').write_text(str(p.pid))
         return p
 
@@ -162,8 +163,17 @@ class Studio:
             self.cookie.unlink(missing_ok=True)
             self.cookie.touch(mode=0o600)
             sp.run(['xauth', '-q', '-f', self.cookie], input=f'add {self.display} . {secrets.token_hex(16)}\n', text=True, check=True)
-            self.spawn('screen', 'Xvfb', self.display, '-auth', self.cookie, '-nolisten', 'tcp', '-screen', '0', f'{W * SCALE}x{H * SCALE}x24', '+extension', 'GLX')
-            time.sleep(1)
+            # The screen itself says when it listens and on which number. If the number is taken it says nothing and
+            # ends, and the app must not open on a screen that belongs to someone else.
+            ready, tell = os.pipe()
+            self.spawn('screen', 'Xvfb', self.display, '-displayfd', tell, '-auth', self.cookie, '-nolisten', 'tcp',
+                       '-screen', '0', f'{W * SCALE}x{H * SCALE}x24', '+extension', 'GLX', keep=(tell,))
+            os.close(tell)
+            with open(ready) as says:
+                number = says.readline().strip()
+            if f':{number}' != self.display:
+                self.stop('screen')
+                fail(f'the screen {self.display} did not start, perhaps because it is in use: see {self.dir}/screen.log')
             self.spawn('wm', 'metacity')
             time.sleep(0.5)
         self.stop('app')
@@ -193,6 +203,7 @@ class Studio:
         time.sleep(1.5)
 
     def connect(self):
+        self.running('screen') or fail('this studio is not open: use start')
         from Xlib import display
         os.environ['XAUTHORITY'] = str(self.cookie)
         self.x = display.Display(self.display)
