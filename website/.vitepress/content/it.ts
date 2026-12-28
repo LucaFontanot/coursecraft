@@ -47,7 +47,7 @@ export const it: Content = {
       { title: 'Parti da quello che hai', text: 'Importa una presentazione PowerPoint con master, layout e immagini, un documento Word o un pacchetto SCORM. Oppure inizia da una slide vuota.', alt: 'L’editor di CourseCraft con il tema scuro: una slide, la timeline e i livelli' },
       { title: 'Disegna le slide', text: 'Usa gli schemi diapositiva, venti modelli di slide e sei temi già pronti. Cambi il tema e tutte le slide lo seguono. L’editor è chiaro o scuro, come preferisci.', alt: 'Una slide con tre schede nell’editor chiaro' },
       { title: 'Falle reagire', text: 'Aggiungi livelli, stati, variabili e animazioni. Un trigger si legge come una frase e il pannello Why? spiega perché è scattato o no.', alt: 'La finestra per creare un trigger, con il riepilogo scritto come una frase' },
-      { title: 'Fai domande', text: 'Scegli tra tredici tipi di domanda, con feedback, banche di domande e slide dei risultati. Ogni slide può diventare una domanda valutata.', alt: 'L’editor delle domande' },
+      { title: 'Fai domande', text: 'Scegli tra quattordici tipi di domanda, con feedback, banche di domande e slide dei risultati. Ogni slide può diventare una domanda valutata.', alt: 'L’editor delle domande' },
       { title: 'Controlla e pubblica', text: 'Prima CourseCraft cerca errori e problemi di accessibilità. Guarda l’anteprima su computer, tablet o telefono, poi pubblica.', alt: 'La finestra di pubblicazione con i formati per LMS' },
     ],
   },

@@ -45,7 +45,7 @@ export const en = {
       { title: 'Bring what you have', text: 'Import a PowerPoint deck with its masters, layouts and pictures, a Word document or a SCORM package. Or start from an empty slide.', alt: 'The CourseCraft editor in its dark theme, with a slide, its timeline and its layers' },
       { title: 'Design the slides', text: 'Use slide masters, twenty slide designs and six built-in themes. Change the theme and every slide follows. Work in the light or the dark editor.', alt: 'A slide with three cards being designed in the light editor' },
       { title: 'Make them respond', text: 'Add layers, states, variables and animation. A trigger reads as a plain sentence, and the Why? panel tells you why it did or didn’t run.', alt: 'The New trigger window, with its summary written as a sentence' },
-      { title: 'Ask questions', text: 'Choose from thirteen question types, with feedback, question banks and results slides. Any slide can become a graded question.', alt: 'The question editor' },
+      { title: 'Ask questions', text: 'Choose from fourteen question types, with feedback, question banks and results slides. Any slide can become a graded question.', alt: 'The question editor' },
       { title: 'Check and publish', text: 'CourseCraft checks the course for mistakes and accessibility problems first. Preview it at desktop, tablet or phone size, then publish.', alt: 'The Publish course window with its list of LMS formats' },
     ],
   },
