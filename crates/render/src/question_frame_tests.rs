@@ -386,3 +386,71 @@ fn a_hotspot_marker_is_drawn_under_the_feedback_layer() {
         .expect("card");
     assert!(marker < card, "marker {marker} over card {card}");
 }
+
+/// A question slide answered wrong, then looked at in review.
+fn reviewed(question: serde_json::Value, answer: &[coursecraft_logic::Input]) -> Vec<DrawItem> {
+    use coursecraft_logic::{Input, Player};
+    let buttons = ["send", "look"].map(|id| {
+        serde_json::json!({ "id": id, "name": id,
+            "frame": { "x": 0, "y": 0, "w": 10, "h": 10 },
+            "kind": { "type": "button", "label": id } })
+    });
+    let course: coursecraft_course::Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1, "id": "review", "title": "Review",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "q", "title": "Question", "duration_ms": 5000, "question": question,
+              "objects": buttons,
+              "triggers": [
+                { "when": { "event": "click", "object": "send" },
+                  "action": { "action": "submit_question" } },
+                { "when": { "event": "click", "object": "look" },
+                  "action": { "action": "review_quiz" } }] }
+        ] }]
+    }))
+    .expect("course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    for input in answer {
+        player.handle(input);
+    }
+    player.handle(&Input::Click {
+        object: "send".into(),
+    });
+    player.handle(&Input::Click {
+        object: "look".into(),
+    });
+    assert!(player.is_reviewing(), "{:?}", player.state().answers);
+    crate::compose(&player)
+}
+
+#[test]
+fn the_right_answer_in_review_never_runs_into_the_next_row() {
+    let pairs: Vec<_> = (1..=4)
+        .map(|i| serde_json::json!({ "id": format!("p{i}"), "left": format!("L{i}"), "right": format!("R{i}") }))
+        .collect();
+    let answers: Vec<_> = (1..=4)
+        .map(|i| coursecraft_logic::Input::MatchSelected {
+            left: format!("p{i}"),
+            right: Some(format!("p{}", i % 4 + 1)),
+        })
+        .collect();
+    let items = reviewed(
+        serde_json::json!({ "kind": "matching", "prompt": "Match", "choices": [], "pairs": pairs }),
+        &answers,
+    );
+    let rows: Vec<_> = items
+        .iter()
+        .filter(|i| matches!(i.visual, Visual::MatchRow { .. }))
+        .collect();
+    let lines: Vec<_> = items
+        .iter()
+        .filter(|i| matches!(i.visual, Visual::CorrectAnswer { .. }))
+        .collect();
+    assert_eq!((rows.len(), lines.len()), (4, 4));
+    for line in &lines {
+        for row in &rows {
+            let shared = row.rect.intersect(line.rect);
+            assert!(shared.height() <= 0.5, "{:?} {:?}", row.rect, line.rect);
+        }
+    }
+}

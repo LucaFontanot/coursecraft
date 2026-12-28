@@ -3821,21 +3821,11 @@ fn author_face_chars(
                     _ => {}
                 }
             }
-            if is_target(theme_body)
-                && matches!(
-                    q.kind,
-                    QuestionKind::FillIn
-                        | QuestionKind::Numeric
-                        | QuestionKind::Matching
-                        | QuestionKind::WordBank
-                )
-            {
-                seen.extend(course.chrome_string("correctAnswer").chars());
-                if q.kind == QuestionKind::Numeric {
-                    for ans in &q.numeric_answers {
-                        seen.extend(ans.shown().chars());
-                    }
-                }
+            if is_target(theme_body) {
+                let texts = right_answer_text(course, slide, q);
+                // A variable in an answer can hold any text.
+                unbounded |= texts.contains('%');
+                seen.extend(texts.chars().filter(|ch| !ch.is_control()));
             }
         }
     }
@@ -3853,6 +3843,49 @@ fn author_face_chars(
         }
     }
     Some(seen.into_iter().collect())
+}
+
+/// Everything the lines with the right answer can show in answer review. They use the theme's
+/// body font, whatever font the answers themselves are in.
+fn right_answer_text(
+    course: &Course,
+    slide: &coursecraft_course::Slide,
+    q: &coursecraft_course::Question,
+) -> String {
+    use coursecraft_course::QuestionKind;
+    let mut out = String::new();
+    match q.kind {
+        QuestionKind::FillIn => out.extend(q.accepted.iter().map(String::as_str)),
+        QuestionKind::Numeric => {
+            out.push(',');
+            for answer in &q.numeric_answers {
+                out.push_str(&answer.shown());
+            }
+        }
+        QuestionKind::Matching => out.extend(q.pairs.iter().map(|pair| pair.right.as_str())),
+        QuestionKind::Sequence => out.extend(q.choices.iter().map(|c| c.text.as_str())),
+        QuestionKind::WordBank => out.extend(q.word_bank_blanks()),
+        QuestionKind::DragDrop => {
+            out.push_str("\u{2192};");
+            let ids = q
+                .drag_items
+                .iter()
+                .flat_map(|drag| [Some(&drag.item), drag.target.as_ref()])
+                .flatten();
+            for (object, _) in ids.filter_map(|id| slide.object(id)) {
+                out.push_str(&object.name);
+                out.extend(object.description.as_deref());
+                out.extend(coursecraft_course::object_text_plain(&object.kind));
+                if let coursecraft_course::ObjectKind::Image { alt, .. } = &object.kind {
+                    out.push_str(alt);
+                }
+            }
+        }
+        _ => return out,
+    }
+    out.push_str("0123456789. ");
+    out.push_str(course.chrome_string("correctAnswer"));
+    out
 }
 
 fn be_u16(bytes: &[u8], offset: usize) -> Option<u16> {

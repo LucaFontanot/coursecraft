@@ -1048,11 +1048,8 @@ fn push_question_nodes(
         submitted = crate::focus::answer_targets(player, slide)
             .into_iter()
             .filter(|target| {
-                // Objects of the slide, and words that were not used, are no answer.
-                !matches!(
-                    target,
-                    FocusTarget::DragItem(_) | FocusTarget::Hotspot | FocusTarget::WordBankWord(_)
-                )
+                // Words that were not used are no answer.
+                !matches!(target, FocusTarget::WordBankWord(_))
             })
             .collect::<Vec<_>>();
         submitted.as_slice()
@@ -1088,6 +1085,58 @@ fn push_question_nodes(
                 node.disabled = true;
             }
         }
+    }
+    if player.is_reviewing() {
+        push_review_text_nodes(player, slide, items, nodes);
+    }
+}
+
+/// In answer review: the rows of a sequence, which have no controls then, in the order the
+/// learner left them, and each line that gives the right answer.
+fn push_review_text_nodes(
+    player: &Player<'_>,
+    slide: &Slide,
+    items: &[DrawItem],
+    nodes: &mut Vec<AccessNode>,
+) {
+    let mut row = 0usize;
+    let mut line = 0usize;
+    for item in items {
+        let (key, label) = match &item.visual {
+            Visual::SequenceRow { id, text, mark, .. } => {
+                row = row.saturating_add(1);
+                let mark = mark_value(player, *mark).map_or(String::new(), |m| format!(", {m}"));
+                (
+                    format!("sequence-row:{}:{id}", slide.id),
+                    format!("{row}. {text}{mark}"),
+                )
+            }
+            Visual::CorrectAnswer { text } => {
+                line = line.saturating_add(1);
+                (format!("correct-answer:{}:{line}", slide.id), text.clone())
+            }
+            _ => continue,
+        };
+        nodes.push(AccessNode {
+            key,
+            role: AccessRole::Text,
+            label,
+            value: None,
+            options: Vec::new(),
+            checked: None,
+            pressed: None,
+            expanded: None,
+            hint: None,
+            parent: None,
+            labelled_by: None,
+            described_by: None,
+            radio_group: None,
+            disabled: false,
+            current: false,
+            target: None,
+            rect: item.rect,
+            screen: false,
+        });
     }
 }
 
@@ -2155,6 +2204,17 @@ fn content_node(
                 ],
             )
         }
+        // What was typed in a box that takes no more text.
+        ObjectKind::TextEntry { variable, .. } => (
+            player
+                .reviewed_input_text(&object.id)
+                .map(str::to_owned)
+                .or_else(|| match player.variable(variable) {
+                    Some(Value::Text(text)) => Some(text.clone()),
+                    _ => None,
+                }),
+            Vec::new(),
+        ),
         // A disabled radio group still lists its options, so a screen reader
         // finds them as disabled radios and not as an empty group.
         ObjectKind::RadioGroup { variable, options } => (
@@ -2715,8 +2775,12 @@ fn input_access_node(
             } else {
                 AccessRole::TextBox
             };
-            node.value = match player.variable(variable) {
-                Some(Value::Text(text)) => Some(text.clone()),
+            node.value = match (
+                player.reviewed_input_text(&object.id),
+                player.variable(variable),
+            ) {
+                (Some(submitted), _) => Some(submitted.to_owned()),
+                (None, Some(Value::Text(text))) => Some(text.clone()),
                 _ => Some(String::new()),
             };
         }
@@ -2825,8 +2889,24 @@ fn push_marker_card(
     });
 }
 
-#[allow(clippy::cognitive_complexity)]
 fn target_node(
+    player: &Player<'_>,
+    frame: &PlayerFrame,
+    items: &[DrawItem],
+    slide: &Slide,
+    target: &FocusTarget,
+) -> Option<AccessNode> {
+    let mut node = live_target_node(player, frame, items, slide, target)?;
+    // An answer that is final can be read, not changed.
+    if is_question_control(target) && player.question_locked() {
+        node.disabled = true;
+        node.hint = None;
+    }
+    Some(node)
+}
+
+#[allow(clippy::cognitive_complexity)]
+fn live_target_node(
     player: &Player<'_>,
     frame: &PlayerFrame,
     items: &[DrawItem],
@@ -3139,7 +3219,7 @@ fn target_node(
                 } else {
                     AccessRole::TextBox
                 },
-                label: player.display_text(&question.prompt),
+                label: displayed_prompt(player, slide, question),
                 // The mark is a description: the answer stays the value.
                 value: Some(player.text_entry().to_owned()),
                 options: Vec::new(),

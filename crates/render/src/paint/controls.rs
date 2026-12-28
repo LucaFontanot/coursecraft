@@ -307,15 +307,19 @@ pub(super) fn paint_answer_visual(
             paint_inset_label(painter, screen_rect, scale, 14.0, word, font, color);
         }
         Visual::CorrectAnswer { text } => {
+            // On a light plate, so it reads on any slide.
             let color = apply_dim(
-                crate::design::palette(painter.ctx()).text_secondary,
+                to_ink(coursecraft_course::legible_ink(
+                    rgba(colors.0),
+                    rgba(RESTING_FILL),
+                )),
                 dimmed,
                 opacity,
             );
             let font_size = (22.0 * 0.85 * scale).max(1.0);
             let font_id = crate::font::question_body_font(painter.ctx(), theme, font_size);
             let x = screen_rect.min.x + 12.0 * scale;
-            let width = (screen_rect.max.x - x).max(0.0);
+            let width = (screen_rect.max.x - x - 8.0 * scale).max(0.0);
             let galley = crate::text_layout::layout_with_text_language(
                 painter,
                 text.clone(),
@@ -323,7 +327,14 @@ pub(super) fn paint_answer_visual(
                 color,
                 width,
             );
-            let y = screen_rect.center().y - galley.size().y * 0.5;
+            let y = (screen_rect.center().y - galley.size().y * 0.5).max(screen_rect.min.y);
+            let plate = Rect::from_min_size(pos2(x, y), galley.size())
+                .expand2(vec2(8.0 * scale, 2.0 * scale));
+            painter.rect_filled(
+                plate,
+                CornerRadius::same((4.0 * scale).clamp(0.0, 255.0) as u8),
+                apply_dim(RESTING_FILL, dimmed, opacity),
+            );
             painter.galley(pos2(x, y), galley, color);
         }
         _ => {}
@@ -347,6 +358,9 @@ fn review_mark_color(ctx: &egui::Context, mark: ReviewMark) -> Color32 {
     }
 }
 
+/// The largest badge, however tall the field or item it marks.
+const MAX_MARK_RADIUS: f32 = 17.0;
+
 /// The filled badge at a row's right edge: a tick, a cross, or an outlined
 /// tick for a missed correct answer.
 pub(super) fn paint_review_mark(
@@ -360,7 +374,7 @@ pub(super) fn paint_review_mark(
     let Some(mark) = mark else {
         return;
     };
-    let radius = (rect.height() * 0.3).max(0.0);
+    let radius = (rect.height() * 0.3).min(MAX_MARK_RADIUS * scale).max(0.0);
     if radius <= 0.0 {
         return;
     }
@@ -415,7 +429,9 @@ pub(super) fn paint_drag_mark(
     dimmed: bool,
     opacity: f32,
 ) {
-    let radius = (rect.height().min(rect.width()) * 0.3).max(0.0);
+    let radius = (rect.height().min(rect.width()) * 0.3)
+        .min(MAX_MARK_RADIUS * scale)
+        .max(0.0);
     if radius <= 0.0 {
         return;
     }

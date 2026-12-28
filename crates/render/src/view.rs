@@ -1888,6 +1888,16 @@ impl SlideView {
         self.keyboard_drag = drag;
     }
 
+    /// Whether the learner is holding an answer: dragging an item, or with a word picked up.
+    /// Escape puts it back.
+    #[must_use]
+    pub fn holds_answer(&self) -> bool {
+        self.pointer.drag.is_some()
+            || self.pointer.word_bank_pick.is_some()
+            || self.keyboard_drag.is_some()
+            || self.keyboard_word_bank_pick.is_some()
+    }
+
     /// Tell the view which word bank word the keyboard has picked up, so
     /// it paints picked up like a pointer-picked word.
     pub fn set_keyboard_word_bank_pick(&mut self, pick: Option<usize>) {
@@ -3165,6 +3175,7 @@ impl SlideView {
             let response = host.put(
                 screen,
                 edit.id(id)
+                    .interactive(!player.input_locked(object))
                     .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(pad_x, pad_y)))
                     .hint_text(hint)
                     .text_color(text)
@@ -3579,6 +3590,10 @@ pub(crate) fn widget_inert(player: &Player<'_>, items: &[DrawItem], item: &DrawI
         Visual::FillIn { .. } | Visual::MatchRow { .. } | Visual::TextEntry { .. }
     ) {
         return false;
+    }
+    if player.is_reviewing() && matches!(item.visual, Visual::MatchRow { .. }) {
+        // The painted row shows the answer and its mark; a list would cover the mark.
+        return true;
     }
     let Some(slide) = player.current_slide() else {
         return false;

@@ -213,7 +213,18 @@ impl<'c> Player<'c> {
                 map
             });
         if slide.revisit == RevisitMode::Reset {
+            // Answer review shows the marks the items got when the answer was submitted.
+            let marks: Vec<(String, String)> = if self.st.reviewing_from.is_some() {
+                states
+                    .iter()
+                    .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                    .map(|(object, state)| (object.clone(), state.clone()))
+                    .collect()
+            } else {
+                Vec::new()
+            };
             seed_slide_states(slide, states);
+            states.extend(marks);
             let slide_id = slide.id.clone();
             self.clear_slide_video_first_clickable(&slide_id);
         }

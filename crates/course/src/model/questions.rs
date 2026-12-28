@@ -298,13 +298,13 @@ impl NumericAnswer {
         }
     }
 
-    /// How this answer reads in answer review (for example `= 42`, `10–20`,
+    /// How this answer reads in answer review (for example `42`, `10–20`,
     /// `> 5`). Numbers use plain decimal notation.
     #[must_use]
     pub fn shown(&self) -> String {
         let value = format_numeric_value(self.value);
         match self.condition {
-            NumericCondition::EqualTo => format!("= {value}"),
+            NumericCondition::EqualTo => value,
             NumericCondition::Between => match self.upper {
                 Some(upper) => format!("{value}\u{2013}{}", format_numeric_value(upper)),
                 None => value,

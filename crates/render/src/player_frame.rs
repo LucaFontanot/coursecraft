@@ -1005,6 +1005,13 @@ impl PlayerFrame {
         } else {
             stage
         };
+        // The review bar stays up for the whole review, so the slide starts under it.
+        let slide_area = match review_banner_rect {
+            Some(bar) if bar.max.y > slide_area.min.y && bar.max.y < slide_area.max.y => {
+                Rect::from_min_max(Pos2::new(slide_area.min.x, bar.max.y), slide_area.max)
+            }
+            _ => slide_area,
+        };
         let slide_rect = if valid_rect(slide_area) {
             slide_rect(slide_area, player)
         } else {
@@ -2016,6 +2023,10 @@ pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
         course.chrome_string("reviewQuestion"),
         &[("n", &position.to_string()), ("total", &total.to_string())],
     );
+    if question.is_survey() {
+        // A survey answer is neither right nor wrong, and earns no points.
+        return Some(format!("{} · {}", course.chrome_string("reviewing"), place));
+    }
     let result = if answer.correct {
         course.chrome_string("reviewCorrect")
     } else {

@@ -640,13 +640,14 @@ fn check_choice_pictures(cx: &mut Ctx<'_>, q: &crate::Question, placeable: bool)
     }
 }
 
-/// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
-fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
-    use crate::Rect;
-    use crate::question_layout::{
-        kind_has_answer_block, kind_has_placeable_choices, question_layout,
-    };
-    let frame_ok = |f: &Rect| coord_ok(f.x) && coord_ok(f.y) && extent_ok(f.w) && extent_ok(f.h);
+/// Whether a placed frame has usable numbers.
+fn frame_ok(f: &crate::Rect) -> bool {
+    coord_ok(f.x) && coord_ok(f.y) && extent_ok(f.w) && extent_ok(f.h)
+}
+
+/// The frames and text styles of the question as a whole.
+fn check_question_frames(course: &Course, cx: &mut Ctx<'_>, q: &crate::Question) {
+    use crate::question_layout::kind_has_answer_block;
     for (name, frame) in [
         ("layout_prompt_frame", q.layout_prompt_frame),
         ("answers_frame", q.answers_frame),
@@ -669,12 +670,6 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
             super::objects::check_text_style_extras(cx, style, s);
         }
     }
-    let placeable = kind_has_placeable_choices(q.kind);
-    check_choice_pictures(cx, q, placeable);
-    let any_choice_layout = q
-        .choices
-        .iter()
-        .any(|c| c.frame.is_some() || c.object.is_some());
     for (name, frame) in [
         ("prompt_frame", &q.prompt_frame),
         ("rows_frame", &q.rows_frame),
@@ -703,6 +698,18 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
             }
         }
     }
+}
+
+/// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
+fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
+    use crate::question_layout::{kind_has_placeable_choices, question_layout};
+    check_question_frames(course, cx, q);
+    let placeable = kind_has_placeable_choices(q.kind);
+    check_choice_pictures(cx, q, placeable);
+    let any_choice_layout = q
+        .choices
+        .iter()
+        .any(|c| c.frame.is_some() || c.object.is_some());
     if !placeable {
         if any_choice_layout {
             cx.err(

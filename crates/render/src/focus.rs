@@ -861,6 +861,10 @@ pub(crate) fn answer_targets(player: &Player<'_>, slide: &Slide) -> Vec<FocusTar
                 };
             let used: std::collections::BTreeSet<usize> =
                 player.word_bank_fills().iter().copied().flatten().collect();
+            if player.is_reviewing() {
+                // The words left over cannot be picked up any more.
+                return controls;
+            }
             controls.extend(
                 order
                     .iter()

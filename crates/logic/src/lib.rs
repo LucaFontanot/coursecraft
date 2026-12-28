@@ -3560,6 +3560,31 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// What the learner submitted in the text box `object`, while answers are reviewed and a
+    /// fill-in is typed there. Its variable may hold something else by then.
+    #[must_use]
+    pub fn reviewed_input_text(&self, object: &str) -> Option<&str> {
+        let slide = self.current_slide()?;
+        let question = slide.question.as_ref()?;
+        (self.is_reviewing()
+            && question.kind == QuestionKind::FillIn
+            && question.input_object.as_deref() == Some(object)
+            && self.st.review_answers.contains_key(&slide.id))
+        .then_some(self.st.text_entry.as_str())
+    }
+
+    /// Whether the text box `object` is where a fill-in that is final is typed.
+    #[must_use]
+    pub fn input_locked(&self, object: &str) -> bool {
+        self.question_locked()
+            && self
+                .current_slide()
+                .and_then(|slide| slide.question.as_ref())
+                .is_some_and(|q| {
+                    q.kind == QuestionKind::FillIn && q.input_object.as_deref() == Some(object)
+                })
+    }
+
     /// Whether the current slide's question is answered or out of attempts.
     #[must_use]
     pub fn question_locked(&self) -> bool {

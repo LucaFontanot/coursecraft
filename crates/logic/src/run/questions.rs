@@ -548,6 +548,7 @@ impl<'c> Player<'c> {
         let object_states: std::collections::BTreeMap<String, String> =
             freeform_answer_objects(question)
                 .into_iter()
+                .chain(freeform_options(slide, question))
                 .filter_map(|object| {
                     let state = self.st.object_states.get(&slide_id)?.get(&object)?.clone();
                     Some((object, state))
@@ -864,25 +865,16 @@ impl<'c> Player<'c> {
             let Some(question) = slide.question.as_ref() else {
                 continue;
             };
-            let starts: Vec<(String, String)> = freeform_answer_objects(question)
-                .into_iter()
-                .map(|object| {
-                    let start = slide
-                        .object(&object)
-                        .map_or("normal", |(obj, _)| obj.start_state())
-                        .to_owned();
-                    (object, start)
-                })
-                .collect();
             let Some(states) = self.st.object_states.get_mut(&slide.id) else {
                 continue;
             };
+            let starts = freeform_starts(slide, question, states);
             for drag in &question.drag_items {
                 if matches!(
                     states.get(&drag.item).map(String::as_str),
                     Some("drop_correct" | "drop_incorrect")
                 ) {
-                    states.insert(drag.item.clone(), "normal".to_owned());
+                    states.insert(drag.item.clone(), start_state(slide, &drag.item).to_owned());
                 }
             }
             for (object, start) in starts {
@@ -1051,6 +1043,63 @@ pub(super) fn freeform_answer_objects(question: &coursecraft_course::Question) -
     out
 }
 
+/// Everything on a freeform slide that a click selects: the objects and groups with a
+/// `selected` state. A wrong option is often named nowhere in the question.
+pub(super) fn freeform_options(
+    slide: &Slide,
+    question: &coursecraft_course::Question,
+) -> Vec<String> {
+    if question.kind != QuestionKind::Freeform {
+        return Vec::new();
+    }
+    let mut out: Vec<String> = Vec::new();
+    for object in slide
+        .objects
+        .iter()
+        .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
+        .filter(|object| object.states.iter().any(|state| state.name == "selected"))
+    {
+        let unit = slide
+            .interactive_group_of_object(&object.id)
+            .map_or(&object.id, |(group, _)| &group.id);
+        if !out.contains(unit) {
+            out.push(unit.clone());
+        }
+    }
+    out
+}
+
+/// The state `id`, an object or an interactive group, starts in.
+pub(super) fn start_state<'s>(slide: &'s Slide, id: &str) -> &'s str {
+    if let Some((group, _)) = slide.interactive_group(id) {
+        return slide.group_start_state(group);
+    }
+    slide
+        .object(id)
+        .map_or("normal", |(object, _)| object.start_state())
+}
+
+/// What clearing a freeform answer sets: the objects the question names, and every other
+/// option that is `selected`, back to their start states.
+pub(super) fn freeform_starts(
+    slide: &Slide,
+    question: &coursecraft_course::Question,
+    states: &std::collections::BTreeMap<String, String>,
+) -> Vec<(String, String)> {
+    let mut out = freeform_answer_objects(question);
+    for option in freeform_options(slide, question) {
+        if states.get(&option).map(String::as_str) == Some("selected") && !out.contains(&option) {
+            out.push(option);
+        }
+    }
+    out.into_iter()
+        .map(|id| {
+            let start = start_state(slide, &id).to_owned();
+            (id, start)
+        })
+        .collect()
+}
+
 fn collect_condition_objects(condition: &coursecraft_course::Condition, out: &mut Vec<String>) {
     match condition {
         coursecraft_course::Condition::All(list) | coursecraft_course::Condition::Any(list) => {
@@ -1209,10 +1258,16 @@ enum GradeCheck {
 }
 
 fn answers_equal(entry: &str, accepted: &str, case_sensitive: bool) -> bool {
+    let (entry, accepted) = (
+        super::accents::decompose(entry),
+        super::accents::decompose(accepted),
+    );
     if case_sensitive {
         entry == accepted
     } else {
+        // Some letters only match in capitals, where one becomes two.
         entry.to_lowercase() == accepted.to_lowercase()
+            || entry.to_uppercase() == accepted.to_uppercase()
     }
 }
 

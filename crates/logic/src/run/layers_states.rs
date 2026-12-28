@@ -281,11 +281,9 @@ impl<'c> Player<'c> {
                     .collect();
                 reset.sort();
                 for object in reset.iter().cloned() {
-                    states.insert(object.clone(), "normal".to_owned());
-                    out.push(Effect::StateChanged {
-                        object,
-                        state: "normal".to_owned(),
-                    });
+                    let state = super::questions::start_state(slide, &object).to_owned();
+                    states.insert(object.clone(), state.clone());
+                    out.push(Effect::StateChanged { object, state });
                 }
                 for object in reset {
                     self.invalidate_hover_restore(&object);
@@ -300,20 +298,10 @@ impl<'c> Player<'c> {
             {
                 let question = slide.question.as_ref().cloned();
                 if let Some(question) = question {
-                    let starts: Vec<(String, String)> =
-                        super::questions::freeform_answer_objects(&question)
-                            .into_iter()
-                            .map(|object| {
-                                let start = slide
-                                    .object(&object)
-                                    .map_or("normal", |(obj, _)| obj.start_state())
-                                    .to_owned();
-                                (object, start)
-                            })
-                            .collect();
                     let mut changed: Vec<(String, String)> = Vec::new();
                     {
                         let states = self.st.object_states.entry(slide_id).or_default();
+                        let starts = super::questions::freeform_starts(slide, &question, states);
                         for (object, start) in starts {
                             if states.get(&object).map(String::as_str) != Some(start.as_str()) {
                                 states.insert(object.clone(), start.clone());

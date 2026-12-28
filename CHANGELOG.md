@@ -17,7 +17,13 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Try Again, resume and review:** a Fill In linked to a text box can be answered again, an answer is no longer graded against a question that was changed in an update, and Review shows the learner's own pick on every type.
 - **Copies and resizing:** a copied Fill In keeps its own text box, and changing the slide size scales the question's text too.
 - **Find and replace, review documents and spreadsheet import** now include the Word Bank sentence, and an imported Word Bank slide's title no longer gives the answers away.
-- **Screen readers** can read the learner's answer after a question is locked.
+- **Keyboard and screen readers:** Freeform options can be reached and picked with the keyboard, the learner's answer is read after a question is locked and in review, and a sequence's rows are read in review.
+- **Review shows the right answer** for Sequence, Word Bank and Drag and Drop too, on a light plate that reads on any slide. Answers can no longer be changed by clicking or typing during review.
+- **The review bar** no longer covers the top of the slide, survey questions are no longer called correct there, and the marks no longer hide an answer.
+- **Typed answers** match however an accent was entered, so `café` is never marked wrong because of the keyboard it was typed on.
+- **Try Again** puts every picked Freeform option back, and a drag item goes back to the state it started in.
+- **LMS reports:** the learner's and the right answer always use the same names, lines of an essay no longer run together, long lists end on a whole item, and a question whose text is a text box on the slide is reported with that text.
+- **Preview:** Escape while dragging an item, or with a Word Bank word picked up, puts it back instead of closing Preview.
 
 ## 0.22.0
 

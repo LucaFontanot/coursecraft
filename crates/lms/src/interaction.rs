@@ -117,18 +117,16 @@ pub fn interaction_record(
     } else {
         learner
     };
+    let (learner, correct) = readable(question, learner, correct, &id_map);
 
     Some(InteractionRecord {
         id: format!("{}_a{}", sanitize_identifier(&slide.id), answer.attempts),
         question_id: sanitize_identifier(&slide.id),
         attempt: answer.attempts,
         kind: kind_of(question.kind),
-        description: question.prompt.clone(),
-        learner: readable(question, learner, &id_map),
-        correct: correct
-            .into_iter()
-            .map(|r| readable(question, r, &id_map))
-            .collect(),
+        description: question_text(slide, question),
+        learner,
+        correct,
         // Only a fill-in question's own case rule is reported: case never
         // matters for a number, and a word bank's words are picked verbatim
         // from the bank, so its patterns carry no `{case_matters=true}`
@@ -141,6 +139,31 @@ pub fn interaction_record(
         survey: question.is_survey(),
         objective: label_of(&course.title),
     })
+}
+
+/// The question as the learner reads it: the text of its prompt object, when it has one.
+/// Variable references stay as written, so the question is the same for every learner.
+fn question_text(slide: &coursecraft_course::Slide, question: &Question) -> String {
+    question
+        .prompt_object
+        .as_deref()
+        .and_then(|id| slide.object(id))
+        .and_then(|(object, _)| coursecraft_course::object_text_plain(&object.kind))
+        .filter(|text| !text.trim().is_empty())
+        .unwrap_or_else(|| question.prompt.clone())
+}
+
+/// `value` on one line: a line break or tab is a space, other control characters go.
+pub(crate) fn one_line(value: &str) -> String {
+    value
+        .replace("\r\n", " ")
+        .chars()
+        .filter_map(|c| match c {
+            '\n' | '\r' | '\t' => Some(' '),
+            c if c.is_control() => None,
+            c => Some(c),
+        })
+        .collect()
 }
 
 /// SCORM 2004 `short_identifier_type` smallest permitted maximum (UTF-16 code units).
@@ -341,7 +364,7 @@ pub(crate) fn format_response_2004(
         Response::Words(words) => words
             .iter()
             .map(|word| {
-                let text: String = word.chars().filter(|c| !c.is_control()).collect();
+                let text = one_line(word);
                 let text = text.replace("[,]", ",").replace("[.]", ".");
                 truncate_utf16(&text, 250)
             })
@@ -353,7 +376,7 @@ pub(crate) fn format_response_2004(
             .collect::<Vec<_>>()
             .join("[,]"),
         Response::Text(text) => {
-            let text: String = text.chars().filter(|c| !c.is_control()).collect();
+            let text = one_line(text);
             let mut value = text.replace("[,]", ",").replace("[.]", ".");
             if correct && case_sensitive {
                 value = format!("{{case_matters=true}}{value}");
@@ -584,14 +607,27 @@ fn correct_responses(question: &Question, id_map: &mut QuestionIds) -> Vec<Respo
 /// report reads the answer itself (`Saldo_positivo_ma...`) instead of `c1`.
 /// Ids whose text gives no identifier, or the same one as another choice,
 /// stay as they are. Hotspot regions and drag items keep their ids.
-fn readable(question: &Question, response: Response, id_map: &QuestionIds) -> Response {
-    let labelled = labelled(question, response.clone(), id_map);
-    // SCORM 1.2 caps every interaction value at 255 characters; a response
-    // whose labels would not fit keeps its ids rather than lose its end.
-    if response_len(&labelled) > MAX_READABLE_CHARS {
-        response
+///
+/// SCORM 1.2 caps every interaction value at 255 characters. When the labels of one response
+/// would not fit, the learner's and every correct one keep their ids, so they still compare.
+fn readable(
+    question: &Question,
+    learner: Response,
+    correct: Vec<Response>,
+    id_map: &QuestionIds,
+) -> (Response, Vec<Response>) {
+    let learner_labels = labelled(question, learner.clone(), id_map);
+    let correct_labels: Vec<Response> = correct
+        .iter()
+        .map(|response| labelled(question, response.clone(), id_map))
+        .collect();
+    if std::iter::once(&learner_labels)
+        .chain(&correct_labels)
+        .any(|response| response_len(response) > MAX_READABLE_CHARS)
+    {
+        (learner, correct)
     } else {
-        labelled
+        (learner_labels, correct_labels)
     }
 }
 

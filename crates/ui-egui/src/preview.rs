@@ -1506,6 +1506,7 @@ impl Preview {
         let mut frame_effects = Vec::new();
         let mut post_paint_dispatched = false;
         let drawer_was_open = self.frame.drawer_open();
+        let answer_was_held = self.view.holds_answer();
         let mut dialog_was_open = false;
         let text_edit_was_focused = self.had_text_focus || ctx.egui_wants_keyboard_input();
         let screen_rect = ctx.content_rect();
@@ -2451,6 +2452,7 @@ impl Preview {
         } else if escape
             && !drawer_was_open
             && !dialog_was_open
+            && !answer_was_held
             && !popup_was_open
             && !egui::Popup::is_any_open(ctx)
         {

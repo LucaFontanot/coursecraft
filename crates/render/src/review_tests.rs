@@ -795,3 +795,105 @@ fn a_hotspot_image_is_not_a_second_focus_stop_in_review() {
     );
     assert!(list.contains(&FocusTarget::Hotspot), "{list:?}");
 }
+
+#[test]
+fn a_survey_answer_is_not_called_correct_in_review() {
+    let mut player = review_player(vec![question_slide(
+        "q1",
+        json!({ "kind": "short_answer", "prompt": "Why?", "choices": [] }),
+    )]);
+    player.handle(&Input::TextEntered {
+        text: "Because".to_owned(),
+    });
+    enter_review(&mut player);
+    assert_eq!(
+        review_banner_text(&player).as_deref(),
+        Some("Reviewing answers · Question 1 of 1")
+    );
+}
+
+#[test]
+fn the_review_bar_covers_nothing_of_the_slide() {
+    let mut player = review_player(vec![question_slide("q1", multiple_response())]);
+    player.handle(&Input::SelectChoice {
+        choice: "a".to_owned(),
+    });
+    enter_review(&mut player);
+    for (w, h) in [(1280.0, 720.0), (400.0, 800.0), (800.0, 360.0)] {
+        let mut harness = Harness::new(w, h);
+        harness.run(&player, Vec::new());
+        let bar = harness.frame.review_rect().expect("review bar");
+        let slide = harness.frame.slide_rect().expect("slide");
+        assert!(slide.top() >= bar.bottom() - 0.5, "{bar:?} {slide:?}");
+        assert!(slide.width() > 100.0, "{slide:?}");
+    }
+}
+
+/// Every text the frame paints, wherever it is.
+fn painted_text(harness: &mut Harness, player: &Player<'_>) -> String {
+    fn walk(shape: &egui::Shape, out: &mut String) {
+        match shape {
+            egui::Shape::Text(text) => {
+                out.push_str(text.galley.text());
+                out.push('\n');
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| walk(shape, out)),
+            _ => {}
+        }
+    }
+    harness.time += 0.1;
+    let raw = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), harness.size)),
+        time: Some(harness.time),
+        ..Default::default()
+    };
+    let (frame, view) = (&mut harness.frame, &mut harness.view);
+    let full = harness.ctx.run_ui(raw, |ui| {
+        frame.show(ui, player, view, None);
+    });
+    let mut out = String::new();
+    for clipped in &full.shapes {
+        walk(&clipped.shape, &mut out);
+    }
+    full.drop_without_applying_deltas();
+    out
+}
+
+#[test]
+fn a_matching_answer_and_a_typed_one_stay_readable_in_review() {
+    let mut player = review_player(vec![
+        question_slide(
+            "q1",
+            json!({ "kind": "matching", "prompt": "Match", "choices": [], "pairs": [
+                { "id": "p1", "left": "Left 1", "right": "Right 1" },
+                { "id": "p2", "left": "Left 2", "right": "Right 2" }
+            ] }),
+        ),
+        question_slide(
+            "q2",
+            json!({ "kind": "fill_in", "prompt": "Type", "choices": [], "accepted": ["one"] }),
+        ),
+    ]);
+    for (left, right) in [("p1", "p2"), ("p2", "p1")] {
+        player.handle(&Input::MatchSelected {
+            left: left.to_owned(),
+            right: Some(right.to_owned()),
+        });
+    }
+    player.handle(&click("btn-submit"));
+    player.handle(&Input::Next);
+    player.handle(&Input::TextEntered {
+        text: "two".to_owned(),
+    });
+    enter_review(&mut player);
+    assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("q1"));
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let text = painted_text(&mut harness, &player);
+    assert_eq!(text.matches("Right 1").count(), 2, "{text}");
+    assert_eq!(text.matches("Right 2").count(), 2, "{text}");
+    player.handle(&Input::Next);
+    harness.run(&player, Vec::new());
+    let text = painted_text(&mut harness, &player);
+    assert!(text.lines().any(|line| line == "two"), "{text}");
+}
