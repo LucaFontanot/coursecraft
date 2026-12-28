@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const es: Content = {
   skip: 'Ir al contenido',
-  nav: { features: 'Funciones', download: 'Descargar', source: 'GitHub', language: 'Idioma' },
+  nav: { features: 'Funciones', docs: 'Documentación', download: 'Descargar', source: 'GitHub', language: 'Idioma' },
   hero: {
     title: 'Cursos que responden',
     text: 'CourseCraft es la herramienta gratuita y de código abierto para crear cursos eLearning en macOS, Windows y Linux. Diseña diapositivas interactivas y publícalas en tu LMS.',
@@ -118,7 +118,7 @@ export const es: Content = {
       title: 'La primera vez que lo abras',
       macos: ['Arrastra CourseCraft a Aplicaciones y ábrelo. macOS dirá que no puede comprobar la app. Cierra el aviso.', 'Abre Ajustes del Sistema y ve a Privacidad y seguridad. Baja hasta el mensaje sobre CourseCraft y haz clic en Abrir igualmente.'],
       windows: ['Si SmartScreen avisa de un editor desconocido, elige Más información y luego Ejecutar de todas formas.', 'La versión portátil no se instala: descomprímela y ejecuta coursecraft.exe.'],
-      linux: ['Haz ejecutable el AppImage con chmod +x y ábrelo.', 'O descomprime el .tar.gz y ejecuta bin/coursecraft. Ambos necesitan GTK 3.'],
+      linux: ['Haz ejecutable el AppImage con chmod +x y ábrelo.', 'O descomprime el .tar.gz y ejecuta bin/coursecraft.'],
     },
     all: {
       title: 'Versiones anteriores',

@@ -1,6 +1,6 @@
 export const en = {
   skip: 'Skip to content',
-  nav: { features: 'Features', download: 'Download', source: 'GitHub', language: 'Language' },
+  nav: { features: 'Features', docs: 'Docs', download: 'Download', source: 'GitHub', language: 'Language' },
   hero: {
     title: 'Courses that answer back',
     text: 'CourseCraft is the free, open-source eLearning authoring tool for macOS, Windows and Linux. Build interactive slides, then publish them to your LMS.',
@@ -117,7 +117,7 @@ export const en = {
       title: 'The first time you open it',
       macos: ['Drag CourseCraft to Applications and open it. macOS says it can’t check the app: click Done.', 'Open System Settings, then Privacy & Security. Scroll to the CourseCraft message and click Open Anyway.'],
       windows: ['If SmartScreen warns about an unknown publisher, choose More info, then Run anyway.', 'The portable version needs no installation: unzip it and run coursecraft.exe.'],
-      linux: ['Make the AppImage executable with chmod +x, then run it.', 'Or unpack the .tar.gz and run bin/coursecraft. Both need GTK 3.'],
+      linux: ['Make the AppImage executable with chmod +x, then run it.', 'Or unpack the .tar.gz and run bin/coursecraft.'],
     },
     all: {
       title: 'Earlier versions',

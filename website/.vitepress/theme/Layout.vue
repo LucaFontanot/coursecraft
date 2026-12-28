@@ -2,12 +2,14 @@
 import { useData } from 'vitepress'
 import { defineAsyncComponent } from 'vue'
 import { useContent } from '../content'
+import { isDocs } from '../docs'
 import Landing from './Landing.vue'
 import SiteFooter from './SiteFooter.vue'
 import SiteHeader from './SiteHeader.vue'
 
-// Loaded on its own page only: it carries the list of every release.
+// Each is loaded on its own pages only.
 const Download = defineAsyncComponent(() => import('./Download.vue'))
+const Docs = defineAsyncComponent(() => import('./Docs.vue'))
 const Features = defineAsyncComponent(() => import('./Features.vue'))
 
 const { page, frontmatter } = useData()
@@ -26,6 +28,7 @@ const t = useContent()
     <Landing v-else-if="frontmatter.layout === 'landing'" />
     <Download v-else-if="frontmatter.layout === 'download'" />
     <Features v-else-if="frontmatter.layout === 'features'" />
+    <Docs v-else-if="isDocs(page.relativePath)" />
     <Content v-else class="wrap" />
   </main>
   <SiteFooter />

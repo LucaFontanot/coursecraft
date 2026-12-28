@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const ja: Content = {
   skip: '本文へ移動',
-  nav: { features: '機能', download: 'ダウンロード', source: 'GitHub', language: '言語' },
+  nav: { features: '機能', docs: 'ドキュメント', download: 'ダウンロード', source: 'GitHub', language: '言語' },
   hero: {
     title: '応えてくれるコースを',
     text: 'CourseCraftは、macOS、Windows、Linuxで使える無料のオープンソースeラーニング教材作成ツールです。インタラクティブなスライドを作って、お使いのLMSに公開できます。',
@@ -118,7 +118,7 @@ export const ja: Content = {
       title: '初めて開くとき',
       macos: ['CourseCraftを「アプリケーション」にドラッグして開きます。アプリを検証できないと表示されたら、「完了」をクリックします。', '「システム設定」を開き、「プライバシーとセキュリティ」に進みます。CourseCraftに関するメッセージまでスクロールし、「このまま開く」をクリックします。'],
       windows: ['SmartScreenで発行元が不明だと警告されたら、「詳細情報」を選び、「実行」をクリックします。', 'ポータブル版はインストール不要です。zipを展開してcoursecraft.exeを実行します。'],
-      linux: ['chmod +xでAppImageに実行権限を付けてから、実行します。', 'または、.tar.gzを展開してbin/coursecraftを実行します。どちらもGTK 3が必要です。'],
+      linux: ['chmod +xでAppImageに実行権限を付けてから、実行します。', 'または、.tar.gzを展開してbin/coursecraftを実行します。'],
     },
     all: {
       title: '以前のバージョン',

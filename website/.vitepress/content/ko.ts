@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const ko: Content = {
   skip: '본문으로 건너뛰기',
-  nav: { features: '기능', download: '다운로드', source: 'GitHub', language: '언어' },
+  nav: { features: '기능', docs: '문서', download: '다운로드', source: 'GitHub', language: '언어' },
   hero: {
     title: '학습자에게 답하는 과정',
     text: 'CourseCraft는 macOS, Windows, Linux에서 쓰는 무료 오픈 소스 이러닝 저작 도구입니다. 상호작용이 있는 슬라이드를 만들고 LMS에 게시하세요.',
@@ -118,7 +118,7 @@ export const ko: Content = {
       title: '처음 열 때',
       macos: ['CourseCraft를 응용 프로그램 폴더로 드래그한 다음 여세요. macOS가 앱을 확인할 수 없다고 하면 ‘완료’를 클릭하세요.', '시스템 설정을 열고 ‘개인정보 보호 및 보안’으로 이동하세요. CourseCraft 메시지까지 스크롤한 다음 ‘그래도 열기’를 클릭하세요.'],
       windows: ['SmartScreen이 알 수 없는 게시자라고 경고하면 ‘추가 정보’를 선택한 다음 ‘실행’을 선택하세요.', '무설치 버전은 압축을 풀고 coursecraft.exe를 실행하기만 하면 됩니다.'],
-      linux: ['chmod +x로 AppImage에 실행 권한을 준 다음 실행하세요.', '또는 .tar.gz의 압축을 풀고 bin/coursecraft를 실행하세요. 둘 다 GTK 3이 필요합니다.'],
+      linux: ['chmod +x로 AppImage에 실행 권한을 준 다음 실행하세요.', '또는 .tar.gz의 압축을 풀고 bin/coursecraft를 실행하세요.'],
     },
     all: {
       title: '이전 버전',

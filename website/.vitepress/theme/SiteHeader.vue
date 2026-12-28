@@ -2,11 +2,15 @@
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useContent } from '../content'
+import { isDocs } from '../docs'
 import { CHOICE, LOCALES, REPO, splitPath, type LocaleKey } from '../site'
 
 const { localeIndex, page } = useData()
 const t = useContent()
 const current = computed(() => LOCALES[localeIndex.value as LocaleKey])
+const docs = computed(() => isDocs(page.value.relativePath))
+/** The documentation is in English only. Leaving it loads the page anew, so that it opens in the visitor's language. */
+const target = computed(() => (docs.value ? '_self' : undefined))
 /** The same page in the other languages. */
 const path = computed(() => (page.value.isNotFound ? '' : splitPath(page.value.relativePath)[1]))
 
@@ -41,13 +45,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOutside))
 <template>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" :href="current.path"><img src="/logo.svg" alt="" width="36" height="36" />CourseCraft</a>
+      <a class="brand" :href="current.path" :target="target"><img src="/logo.svg" alt="" width="36" height="36" />CourseCraft</a>
       <nav>
-        <a :href="`${current.path}features`">{{ t.nav.features }}</a>
-        <a :href="`${current.path}download`">{{ t.nav.download }}</a>
+        <a :href="`${current.path}features`" :target="target">{{ t.nav.features }}</a>
+        <a href="/docs/" hreflang="en" :aria-current="docs ? 'true' : undefined">{{ t.nav.docs }}</a>
+        <a :href="`${current.path}download`" :target="target">{{ t.nav.download }}</a>
         <a :href="REPO">{{ t.nav.source }}</a>
       </nav>
-      <details ref="languages" class="languages" @keydown.esc="escape" @focusout="leave">
+      <details v-if="!docs" ref="languages" class="languages" @keydown.esc="escape" @focusout="leave">
         <summary :aria-label="`${t.nav.language}: ${current.label}`">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18" /></svg>
           {{ current.label }}

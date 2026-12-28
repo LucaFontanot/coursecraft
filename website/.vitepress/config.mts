@@ -1,5 +1,6 @@
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { texts } from './content/all'
+import { findDoc, isDocs } from './docs'
 import { latestOf, loadReleases } from './releases'
 import { languageRedirect, LOCALES, REPO, SITE, splitPath, type LocaleKey } from './site'
 
@@ -11,6 +12,15 @@ export default defineConfig({
   cleanUrls: true,
   appearance: false,
   srcExclude: ['README.md'],
+  markdown: {
+    headers: { level: [2, 2] },
+    theme: 'github-light',
+    container: { tipLabel: 'Tip', warningLabel: 'Careful' },
+  },
+  themeConfig: {
+    // The index of the documentation: DocsSearch.vue has the search itself.
+    search: { provider: 'local', options: { miniSearch: { options: { fields: ['title', 'titles', 'text'], storeFields: ['title', 'titles', 'text'] } } } },
+  },
   sitemap: { hostname: SITE },
   locales: Object.fromEntries(locales.map(([key, l]) => [key, { label: l.label, lang: l.lang }])),
   head: [
@@ -28,12 +38,11 @@ export default defineConfig({
   async transformHead({ pageData, title, description }): Promise<HeadConfig[]> {
     if (pageData.isNotFound) return [['meta', { name: 'robots', content: 'noindex' }]]
     const [locale, path] = splitPath(pageData.relativePath)
+    const docs = isDocs(pageData.relativePath)
     const url = SITE + LOCALES[locale].path + path
     const head: HeadConfig[] = [
       ['link', { rel: 'canonical', href: url }],
-      ...locales.map(([, l]): HeadConfig => ['link', { rel: 'alternate', hreflang: l.lang, href: SITE + l.path + path }]),
-      ['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE}/${path}` }],
-      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:type', content: docs ? 'article' : 'website' }],
       ['meta', { property: 'og:site_name', content: 'CourseCraft' }],
       ['meta', { property: 'og:locale', content: LOCALES[locale].lang }],
       ['meta', { property: 'og:url', content: url }],
@@ -44,6 +53,21 @@ export default defineConfig({
       ['meta', { property: 'og:image:height', content: '630' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ]
+    if (docs) {
+      const { page } = findDoc(`/${path}`)
+      const trail = [{ name: 'Documentation', item: `${SITE}/docs/` }]
+      if (path !== 'docs/') trail.push({ name: page.title, item: url })
+      head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, ...t })),
+      })])
+      return head
+    }
+    head.push(
+      ...locales.map(([, l]): HeadConfig => ['link', { rel: 'alternate', hreflang: l.lang, href: SITE + l.path + path }]),
+      ['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE}/${path}` }],
+    )
     if (locale === 'root') head.unshift(['script', {}, languageRedirect(path)])
     if (['landing', 'features', 'download'].includes(pageData.frontmatter.layout)) {
       const latest = latestOf(await loadReleases())

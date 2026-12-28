@@ -20,6 +20,14 @@ pnpm build    # writes .vitepress/dist
 - Pictures and films: `.vitepress/theme/images/features/`, always the editor in English and the light theme, on `examples/feature-tour`. A still is `<name>-900.webp` and `<name>-1800.webp` (1800 × 1092); a film is `<name>.mp4` (H.264, no sound) with `<name>-1800.webp` as its poster.
 - Comparison: `compare.ts` holds the answers, by kind of tool and never by name. They come from public documentation read in December 2026. Write `unknown` when you find nothing about a feature, never `no`. When you check them again, update the date in the note of every language.
 
+## The documentation
+
+- Pages: Markdown files in `docs/`, in English only for now. `title` and `description` in the front matter are for search engines; the page's own title is its `#` heading.
+- Menu: `.vitepress/docs.ts` sets the groups, the order and the previous and next links. A page missing from it stops the build.
+- In a page: `::: tip`, `::: warning` and `::: details Title` make boxes, and `<DownloadFiles system="macos" />` lists the newest files for a system. Write `*` for the version in commands, so they don't age.
+- Search: VitePress builds the index from the pages, and `DocsSearch.vue` shows it. It opens with `/` or Ctrl+K.
+- Check each statement in the code or in the packages before you write it, and use the names the app shows.
+
 ## The download page
 
 `.vitepress/releases.ts` reads every release from the GitHub API during the build, so the page needs no request in the visitor's browser. If the API does not answer, the build stops and the site online stays as it is. Set `GITHUB_TOKEN` if you build often: without it GitHub allows 60 requests an hour.

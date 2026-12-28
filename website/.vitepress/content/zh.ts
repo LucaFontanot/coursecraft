@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const zh: Content = {
   skip: '跳到正文',
-  nav: { features: '功能', download: '下载', source: 'GitHub', language: '语言' },
+  nav: { features: '功能', docs: '文档', download: '下载', source: 'GitHub', language: '语言' },
   hero: {
     title: '会回应你的课程',
     text: 'CourseCraft 是一款免费开源的 eLearning 课件制作工具，支持 macOS、Windows 和 Linux。制作交互式幻灯片，然后发布到你的 LMS。',
@@ -118,7 +118,7 @@ export const zh: Content = {
       title: '首次打开时',
       macos: ['把 CourseCraft 拖到“应用程序”文件夹并打开。macOS 会提示无法检查此 App，请点按“完成”。', '打开“系统设置”，然后进入“隐私与安全性”。向下滚动到关于 CourseCraft 的提示，点按“仍要打开”。'],
       windows: ['如果 SmartScreen 警告发布者未知，请选择“更多信息”，再选择“仍要运行”。', '便携版无需安装：解压后运行 coursecraft.exe 即可。'],
-      linux: ['用 chmod +x 为 AppImage 添加可执行权限，然后运行。', '也可以解压 .tar.gz 并运行 bin/coursecraft。两种方式都需要 GTK 3。'],
+      linux: ['用 chmod +x 为 AppImage 添加可执行权限，然后运行。', '也可以解压 .tar.gz 并运行 bin/coursecraft。'],
     },
     all: {
       title: '早期版本',
