@@ -4,6 +4,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 0.22.1
+
+Every question type, checked from end to end: in the editor, in Preview and in the published course. The question text can now be placed freely on all 14 types, Review shows the right answer everywhere, and dozens of smaller faults in answering, retrying and reporting are fixed.
+
 - **Move the question text on every question type:** it can now be selected, moved and resized on Fill In, Word Bank, Matching, Drag and Drop and all the others, as on Multiple Choice. The answers of the types that draw them as one block can be moved and resized too, and **Reset layout** puts everything back. Thanks to nexariusol.
 - **Slide designs on Drag and Drop and Hotspot questions:** the question text takes the title place, a "Drop here" label stays with its target, and the items and targets, or the hotspot picture with its regions, move into the design's content area together. Thanks to nexariusol.
 - **Word Bank:** short words no longer break onto two lines, and sentences in right-to-left languages run from the right.
