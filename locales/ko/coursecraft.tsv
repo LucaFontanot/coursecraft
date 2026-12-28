@@ -5901,6 +5901,7 @@
 @id	question.set_kind	문제 유형 설정
 @id	question.set_markers	핫스폿 마커 설정
 @id	question.set_prompt_frame	문제 문구 배치
+@id	question.set_rows_frame	문제 답안 영역 배치
 @id	question.set_word_bank_reuse	단어 은행 재사용 설정
 @id	question.set_word_bank_text	단어 은행 문장 설정
 @id	question.update_accepted	정답 업데이트

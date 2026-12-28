@@ -5901,6 +5901,7 @@
 @id	question.set_kind	問題の種類を設定
 @id	question.set_markers	ホットスポットマーカーを設定
 @id	question.set_prompt_frame	問題文を配置
+@id	question.set_rows_frame	問題の回答欄をまとめて配置
 @id	question.set_word_bank_reuse	語群の再利用を設定
 @id	question.set_word_bank_text	語群の文を設定
 @id	question.update_accepted	正解テキストを更新

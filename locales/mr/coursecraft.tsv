@@ -5901,6 +5901,7 @@
 @id	question.set_kind	प्रश्नाचा प्रकार सेट करा
 @id	question.set_markers	हॉटस्पॉट मार्कर्स सेट करा
 @id	question.set_prompt_frame	प्रश्नाचा मजकूर ठेवा
+@id	question.set_rows_frame	प्रश्नाची उत्तरे ठेवा
 @id	question.set_word_bank_reuse	शब्द बँक पुनर्वापर सेट करा
 @id	question.set_word_bank_text	शब्द बँक वाक्य सेट करा
 @id	question.update_accepted	मान्य उत्तर अपडेट करा

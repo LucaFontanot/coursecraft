@@ -81,6 +81,7 @@ pub fn default_multiple_choice_question() -> Question {
         prompt_object: None,
         input_object: None,
         prompt_frame: None,
+        rows_frame: None,
         layout_prompt_frame: None,
         answers_frame: None,
         prompt_style: None,
@@ -1301,7 +1302,12 @@ pub fn apply_question_kind(
     if !crate::question_layout::kind_has_placeable_choices(kind) {
         for choice in &mut q.choices {
             choice.picture = None;
+            choice.frame = None;
+            choice.object = None;
         }
+    }
+    if !crate::question_layout::kind_has_answer_block(kind) {
+        q.rows_frame = None;
     }
     // Reset scoring if it is no longer allowed for the new kind.
     match q.scoring {

@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Vraagtype instellen
 @id	question.set_markers	Hotspotmarkers instellen
 @id	question.set_prompt_frame	Vraagtekst plaatsen
+@id	question.set_rows_frame	Vraagantwoorden plaatsen
 @id	question.set_word_bank_reuse	Hergebruik woordenbank instellen
 @id	question.set_word_bank_text	Zin voor woordenbank instellen
 @id	question.update_accepted	Geaccepteerd antwoord bijwerken

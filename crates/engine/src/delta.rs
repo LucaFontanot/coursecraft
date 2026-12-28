@@ -4008,6 +4008,7 @@ mod tests {
                 prompt_object: None,
                 input_object: None,
                 prompt_frame: None,
+                rows_frame: None,
                 layout_prompt_frame: None,
                 answers_frame: None,
                 prompt_style: None,

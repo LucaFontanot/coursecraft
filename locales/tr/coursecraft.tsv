@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Soru türünü ayarla
 @id	question.set_markers	Etkin alan işaretçilerini ayarla
 @id	question.set_prompt_frame	Bir soru metni yerleştir
+@id	question.set_rows_frame	Bir sorunun yanıtlarını yerleştir
 @id	question.set_word_bank_reuse	Sözcük bankası yeniden kullanımını ayarla
 @id	question.set_word_bank_text	Sözcük bankası cümlesini ayarla
 @id	question.update_accepted	Kabul edilen yanıtı güncelle

@@ -5901,6 +5901,7 @@
 @id	question.set_kind	ପ୍ରଶ୍ନ ପ୍ରକାର ସେଟ କରନ୍ତୁ
 @id	question.set_markers	ହଟସ୍ପଟ ମାର୍କର ସେଟ କରନ୍ତୁ
 @id	question.set_prompt_frame	ଏକ ପ୍ରଶ୍ନ ପ୍ରମ୍ପ୍ଟ ରଖନ୍ତୁ
+@id	question.set_rows_frame	ପ୍ରଶ୍ନର ଉତ୍ତରଗୁଡ଼ିକ ରଖନ୍ତୁ
 @id	question.set_word_bank_reuse	ଶବ୍ଦ ବ୍ୟାଙ୍କ ପୁନଃବ୍ୟବହାର ସେଟ କରନ୍ତୁ
 @id	question.set_word_bank_text	ଶବ୍ଦ ବ୍ୟାଙ୍କ ବାକ୍ୟ ସେଟ କରନ୍ତୁ
 @id	question.update_accepted	ଗ୍ରହଣୀୟ ଉତ୍ତର ଅପଡେଟ କରନ୍ତୁ

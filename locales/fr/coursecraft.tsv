@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Définir le type de question
 @id	question.set_markers	Définir les marqueurs de zone cliquable
 @id	question.set_prompt_frame	Placer un énoncé de question
+@id	question.set_rows_frame	Placer les réponses d’une question
 @id	question.set_word_bank_reuse	Définir la réutilisation des mots
 @id	question.set_word_bank_text	Définir la phrase à compléter
 @id	question.update_accepted	Mettre à jour la réponse acceptée

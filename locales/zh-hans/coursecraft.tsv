@@ -5901,6 +5901,7 @@
 @id	question.set_kind	设置题型
 @id	question.set_markers	设置热区标记
 @id	question.set_prompt_frame	放置题干
+@id	question.set_rows_frame	放置题目的作答区域
 @id	question.set_word_bank_reuse	设置词库复用
 @id	question.set_word_bank_text	设置词库句子
 @id	question.update_accepted	更新可接受答案

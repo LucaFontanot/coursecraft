@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Atur jenis pertanyaan
 @id	question.set_markers	Atur penanda hotspot
 @id	question.set_prompt_frame	Letakkan teks pertanyaan
+@id	question.set_rows_frame	Letakkan semua jawaban pertanyaan
 @id	question.set_word_bank_reuse	Atur pemakaian ulang bank kata
 @id	question.set_word_bank_text	Atur kalimat bank kata
 @id	question.update_accepted	Perbarui jawaban diterima

@@ -242,12 +242,16 @@ them.
 | View | Form View, Slide View | T×2 | `ui:question.form_view` (session setting, not in the course) | ✅ | pressed for the current view; also the Form View \| Slide View buttons in the Question panel |
 | Question | Edit Question | L | `ContextOp::QuestionPanel` | ✅ | opens the Question panel; the group is called Question in the ribbon. Insert Question has no ribbon control (⛔, not drawn) |
 
-**Question panel, placing text and answers (multiple choice, multiple response, true/false, likert).**
-On the canvas the drawn question text and each answer row are items: click one to pick it
+**Question panel, placing text and answers.**
+On the canvas the drawn question text of every kind of question is an item, and so are its answers:
+each row for multiple choice, multiple response, true/false and likert, the whole block for fill in,
+numeric, short answer, essay, sequence, matching and word bank. An object over an item keeps the
+click when it is the smaller of the two. On an item: click one to pick it
 (a dashed outline shows on all of them while no object is selected), drag to move it, drag a
-handle to resize it; each drag ends in one undo step (`question.set_prompt_frame` or
-`question.set_choice_frame`). The Question panel's Choices line has **Reset layout**
-(`question.reset_layout`), disabled with "Nothing has been moved" until something was placed, and
+handle to resize it; each drag ends in one undo step (`question.set_prompt_frame`,
+`question.set_choice_frame` or `question.set_rows_frame`). The Question panel's Choices line has
+**Reset layout** (`question.reset_layout`), disabled with "Nothing has been moved" until something was
+placed (the kinds without choices show it under their answers once something was moved), and
 each answer has a **Use text box…** picker (`question.set_choice_object`) listing the base-layer
 text and button objects that are free (no click trigger, not draggable, not used by another answer
 or as the prompt object) plus None; while the slide has nothing to offer, one disabled line under the

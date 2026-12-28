@@ -1112,9 +1112,28 @@ pub(super) fn question_set_prompt_frame(s: &mut Session, p: &Json) -> Result<Jso
     let sid: String = req(C, p, "slide")?;
     let frame = layout_frame(C, p, "frame")?;
     {
+        question_of(s, &sid)?.prompt_frame = frame;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+pub(super) fn question_set_rows_frame(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "question.set_rows_frame";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let frame = layout_frame(C, p, "frame")?;
+    {
         let q = question_of(s, &sid)?;
-        require_placeable(q, C)?;
-        q.prompt_frame = frame;
+        if !coursecraft_course::question_layout::kind_has_answer_block(q.kind) {
+            return Err(bad(
+                C,
+                format!(
+                    "{C} only applies to fill in, numeric, short answer, essay, sequence, matching and word bank questions"
+                ),
+            ));
+        }
+        q.rows_frame = frame;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -1168,6 +1187,7 @@ pub(super) fn question_reset_layout(s: &mut Session, p: &Json) -> Result<Json> {
     {
         let q = question_of(s, &sid)?;
         q.prompt_frame = None;
+        q.rows_frame = None;
         for choice in &mut q.choices {
             choice.frame = None;
             choice.object = None;

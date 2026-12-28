@@ -127,6 +127,7 @@ pub struct QuestionState {
     pub input_object: Option<String>,
     /// Where the drawn prompt was moved to, kept as authored; the canvas edits it.
     pub prompt_frame: Option<coursecraft_course::Rect>,
+    pub rows_frame: Option<coursecraft_course::Rect>,
     pub layout_prompt_frame: Option<coursecraft_course::Rect>,
     pub answers_frame: Option<coursecraft_course::Rect>,
     pub prompt_style: Option<coursecraft_course::TextStyle>,
@@ -199,6 +200,7 @@ impl Default for QuestionState {
             prompt_object: None,
             input_object: None,
             prompt_frame: None,
+            rows_frame: None,
             layout_prompt_frame: None,
             answers_frame: None,
             prompt_style: None,
@@ -280,6 +282,7 @@ impl QuestionState {
             self.prompt_object.clone_from(&q.prompt_object);
             self.input_object.clone_from(&q.input_object);
             self.prompt_frame = q.prompt_frame;
+            self.rows_frame = q.rows_frame;
             self.layout_prompt_frame = q.layout_prompt_frame;
             self.answers_frame = q.answers_frame;
             self.prompt_style = q.prompt_style.clone();
@@ -334,6 +337,7 @@ impl QuestionState {
             self.prompt_object = None;
             self.input_object = None;
             self.prompt_frame = None;
+            self.rows_frame = None;
             self.layout_prompt_frame = None;
             self.answers_frame = None;
             self.prompt_style = None;
@@ -383,6 +387,7 @@ impl QuestionState {
             prompt_object: self.prompt_object.clone(),
             input_object: self.input_object.clone(),
             prompt_frame: self.prompt_frame,
+            rows_frame: self.rows_frame,
             layout_prompt_frame: self.layout_prompt_frame,
             answers_frame: self.answers_frame,
             prompt_style: self.prompt_style.clone(),
@@ -1196,6 +1201,26 @@ fn show_prompt_and_choices(
         }
         QuestionKind::Freeform => show_freeform(editor, ui, slide, &mut committed),
     }
+    // The kinds with answer choices offer it beside their choices.
+    if !coursecraft_course::question_layout::kind_has_placeable_choices(editor.ui.question.kind)
+        && slide.question.as_ref().is_some_and(layout_is_changed)
+        && crate::quiet_button_enabled(
+            ui,
+            crate::tl!("Reset layout"),
+            crate::QuietTone::Secondary,
+            true,
+            crate::tl!("Nothing has been moved"),
+        )
+        .on_hover_text(crate::tl!(
+            "Put the question text and the answers back in their places"
+        ))
+        .clicked()
+    {
+        structural.push((
+            "question.reset_layout",
+            serde_json::json!({ "slide": slide.id }),
+        ));
+    }
     *committed_out |= committed;
 }
 
@@ -1630,6 +1655,7 @@ fn show_choice_text_boxes(
 /// Whether any prompt or answer of `question` has been moved off its automatic place.
 pub(crate) fn layout_is_changed(question: &Question) -> bool {
     question.prompt_frame.is_some()
+        || question.rows_frame.is_some()
         || question
             .choices
             .iter()

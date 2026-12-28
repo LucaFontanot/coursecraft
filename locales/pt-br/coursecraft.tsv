@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Definir tipo de pergunta
 @id	question.set_markers	Definir marcadores da área clicável
 @id	question.set_prompt_frame	Posicionar o enunciado da pergunta
+@id	question.set_rows_frame	Posicionar as respostas da pergunta
 @id	question.set_word_bank_reuse	Definir reuso do banco de palavras
 @id	question.set_word_bank_text	Definir frase do banco de palavras
 @id	question.update_accepted	Atualizar resposta aceita

@@ -5901,6 +5901,7 @@
 @id	question.set_kind	સવાલનો પ્રકાર સેટ કરો
 @id	question.set_markers	હૉટસ્પૉટ માર્કર સેટ કરો
 @id	question.set_prompt_frame	સવાલનું લખાણ મૂકો
+@id	question.set_rows_frame	સવાલના જવાબો મૂકો
 @id	question.set_word_bank_reuse	શબ્દ બેંકનો ફરી ઉપયોગ સેટ કરો
 @id	question.set_word_bank_text	શબ્દ બેંકનું વાક્ય સેટ કરો
 @id	question.update_accepted	સ્વીકાર્ય જવાબ અપડેટ કરો

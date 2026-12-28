@@ -5901,6 +5901,7 @@
 @id	question.set_kind	سوال کی قسم سیٹ کریں
 @id	question.set_markers	ہاٹ اسپاٹ مارکرز سیٹ کریں
 @id	question.set_prompt_frame	سوال کا ٹیکسٹ رکھیں
+@id	question.set_rows_frame	سوال کے جوابات رکھیں
 @id	question.set_word_bank_reuse	ورڈ بینک کا دوبارہ استعمال سیٹ کریں
 @id	question.set_word_bank_text	ورڈ بینک جملہ سیٹ کریں
 @id	question.update_accepted	قابل قبول جواب اپ ڈیٹ کریں

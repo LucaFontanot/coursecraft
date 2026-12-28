@@ -1480,7 +1480,8 @@ pub(super) fn handle_canvas_click(
             }
         }
         if !editor.is_editing_custom_state() {
-            if let Some((key, _)) = super::question_items::hit(editor, items, slide_pos) {
+            if let Some((key, _)) = super::question_items::hit(editor, items, slide_pos, t.scale())
+            {
                 editor.ui.question.selected_item = Some(key);
                 editor.selection.clear_objects();
                 return;

@@ -3067,6 +3067,17 @@ static REGISTRY: &[Command] = &[
         run: question::question_set_prompt_frame,
     },
     Command {
+        id: "question.set_rows_frame",
+        label: "Place the answers of a question",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "frame": {x,y,w,h}|null}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: false,
+        run: question::question_set_rows_frame,
+    },
+    Command {
         id: "question.set_choice_object",
         label: "Use a text box for an answer",
         menu: "",

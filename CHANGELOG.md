@@ -4,6 +4,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **Move the question text on every question type:** it can now be selected, moved and resized on Fill In, Word Bank, Matching, Drag and Drop and all the others, as on Multiple Choice. The answers of the types that draw them as one block can be moved and resized too, and **Reset layout** puts everything back. Thanks to nexariusol.
+- **Slide designs on Drag and Drop and Hotspot questions:** the question text takes the title place, a "Drop here" label stays with its target, and the items and targets move into the design's content area together. Thanks to nexariusol.
+
 ## 0.22.0
 
 Show your numbers in charts you can edit, or bring them in from PowerPoint, and decide exactly when a course counts as complete: any or all of slides viewed, a quiz result and a variable. Next can wait until the videos on a slide have been watched. A deliberate attempt to break it all found 22 bugs before release, and all of them are handled.

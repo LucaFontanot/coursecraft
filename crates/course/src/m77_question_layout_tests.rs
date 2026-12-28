@@ -211,7 +211,8 @@ fn valid_layouts_pass_and_each_rule_errors_with_a_plain_message() {
                     q["kind"] = json!("fill_in");
                     q["choices"] = json!([]);
                     q["accepted"] = json!(["x"]);
-                    q["prompt_frame"] = json!({ "x": 0, "y": 0, "w": 10, "h": 10 });
+                    q["choices"] = json!([{ "id": "a", "text": "A", "correct": true,
+                        "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } }]);
                 },
                 json!([]),
             ),

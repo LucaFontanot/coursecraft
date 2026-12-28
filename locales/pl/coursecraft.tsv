@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Ustaw rodzaj pytania
 @id	question.set_markers	Ustaw znaczniki obszaru aktywnego
 @id	question.set_prompt_frame	Umieść treść pytania
+@id	question.set_rows_frame	Umieść odpowiedzi na pytanie
 @id	question.set_word_bank_reuse	Ustaw ponowne użycie słów z banku
 @id	question.set_word_bank_text	Ustaw zdanie banku słów
 @id	question.update_accepted	Zaktualizuj akceptowaną odpowiedź

@@ -5901,6 +5901,7 @@
 @id	question.set_kind	सवाल का प्रकार सेट करें
 @id	question.set_markers	हॉटस्पॉट मार्कर सेट करें
 @id	question.set_prompt_frame	सवाल का टेक्स्ट रखें
+@id	question.set_rows_frame	सवाल के जवाब रखें
 @id	question.set_word_bank_reuse	शब्द बैंक का दोबारा इस्तेमाल सेट करें
 @id	question.set_word_bank_text	शब्द बैंक का वाक्य सेट करें
 @id	question.update_accepted	मान्य जवाब अपडेट करें

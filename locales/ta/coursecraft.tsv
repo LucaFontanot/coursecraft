@@ -5901,6 +5901,7 @@
 @id	question.set_kind	கேள்வி வகையை அமை
 @id	question.set_markers	ஹாட்ஸ்பாட் மார்க்கர்களை அமை
 @id	question.set_prompt_frame	கேள்வி வாசகத்தை வை
+@id	question.set_rows_frame	கேள்விப் பதில்களை வை
 @id	question.set_word_bank_reuse	சொல் வங்கி மறுபயன்பாட்டை அமை
 @id	question.set_word_bank_text	சொல் வங்கி வாக்கியத்தை அமை
 @id	question.update_accepted	ஏற்கும் பதிலைப் புதுப்பி

@@ -4381,7 +4381,10 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
             let (row_h, stride) = row_metrics(&grid, 1);
             let multiline = question.kind == QuestionKind::Essay;
             let mut rect = row_rect(&grid, 0, row_h, stride);
-            if multiline {
+            if let Some(placed) = coursecraft_course::question_layout::placed_rows(question) {
+                // The author sized the field itself.
+                rect = to_egui_rect(placed);
+            } else if multiline {
                 let height = (row_h * 4.0).min((grid.bottom - rect.min.y).max(0.0));
                 rect = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), height));
             }
@@ -4967,6 +4970,9 @@ pub fn adjust_question_prompt_layout(
         return;
     }
     items[prompt_idx].rect.max.y = new_prompt_bottom;
+    if coursecraft_course::question_layout::placed_rows(question).is_some() {
+        return;
+    }
 
     if new_prompt_bottom + 12.0 <= old_row_top {
         return;
@@ -5877,6 +5883,7 @@ fn push_question_items(
         );
         // Rows the author placed elsewhere animate with the block, so the block spans them.
         let placed = question.prompt_frame.is_some()
+            || question.rows_frame.is_some()
             || question
                 .choices
                 .iter()

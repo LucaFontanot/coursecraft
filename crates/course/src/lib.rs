@@ -814,6 +814,7 @@ impl Course {
         if reset {
             q.frame = None;
             q.prompt_frame = None;
+            q.rows_frame = None;
             for choice in &mut q.choices {
                 choice.frame = None;
             }
@@ -831,6 +832,9 @@ impl Course {
                 q.answers_frame = body.map(|o| o.frame);
             }
             q.answer_style = body.and_then(style);
+            if let Some(place) = body.map(|o| o.frame) {
+                question_layout::move_objects_into(slide, place);
+            }
         }
     }
 

@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Definir tipo de pregunta
 @id	question.set_markers	Definir marcadores de zonas activas
 @id	question.set_prompt_frame	Colocar un enunciado de pregunta
+@id	question.set_rows_frame	Colocar las respuestas de una pregunta
 @id	question.set_word_bank_reuse	Definir reutilización del banco de palabras
 @id	question.set_word_bank_text	Definir frase del banco de palabras
 @id	question.update_accepted	Actualizar respuesta aceptada

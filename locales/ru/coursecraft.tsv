@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Задать тип вопроса
 @id	question.set_markers	Задать маркеры активной области
 @id	question.set_prompt_frame	Разместить текст вопроса
+@id	question.set_rows_frame	Разместить ответы на вопрос
 @id	question.set_word_bank_reuse	Настроить повтор слов банка
 @id	question.set_word_bank_text	Задать предложение банка слов
 @id	question.update_accepted	Обновить допустимый ответ

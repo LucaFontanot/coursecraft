@@ -643,7 +643,9 @@ fn check_choice_pictures(cx: &mut Ctx<'_>, q: &crate::Question, placeable: bool)
 /// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
 fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
     use crate::Rect;
-    use crate::question_layout::{kind_has_placeable_choices, question_layout};
+    use crate::question_layout::{
+        kind_has_answer_block, kind_has_placeable_choices, question_layout,
+    };
     let frame_ok = |f: &Rect| coord_ok(f.x) && coord_ok(f.y) && extent_ok(f.w) && extent_ok(f.h);
     for (name, frame) in [
         ("layout_prompt_frame", q.layout_prompt_frame),
@@ -673,20 +675,28 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
         .choices
         .iter()
         .any(|c| c.frame.is_some() || c.object.is_some());
+    for (name, frame) in [
+        ("prompt_frame", &q.prompt_frame),
+        ("rows_frame", &q.rows_frame),
+    ] {
+        if frame.as_ref().is_some_and(|f| !frame_ok(f)) {
+            cx.err(format!(
+                "{name} must be finite, x and y within ±100000, and w and h greater than 0 and at most 100000"
+            ));
+        }
+    }
+    if q.rows_frame.is_some() && !kind_has_answer_block(q.kind) {
+        cx.err(
+            "rows_frame only applies to fill in, numeric, short answer, essay, sequence, matching and word bank questions",
+        );
+    }
     if !placeable {
-        if q.prompt_frame.is_some() || any_choice_layout {
+        if any_choice_layout {
             cx.err(
-                "prompt_frame, choice frame and choice object only apply to multiple choice, multiple response, true/false and likert questions",
+                "choice frame and choice object only apply to multiple choice, multiple response, true/false and likert questions",
             );
         }
         return;
-    }
-    if let Some(f) = &q.prompt_frame
-        && !frame_ok(f)
-    {
-        cx.err(
-            "prompt_frame must be finite, x and y within ±100000, and w and h greater than 0 and at most 100000",
-        );
     }
     let mut used = BTreeSet::new();
     for choice in &q.choices {

@@ -121,10 +121,14 @@ pub struct Question {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_object: Option<String>,
     /// Where the drawn prompt sits, when the author moved it off its automatic place.
-    /// Ignored when `prompt_object` shows the prompt. Only for the kinds with answer
-    /// choices. Omitted when unset.
+    /// Ignored when `prompt_object` shows the prompt. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_frame: Option<Rect>,
+    /// Where the block of drawn answers sits, when the author moved it off its automatic
+    /// place. Only for the kinds that draw one block: fill in, numeric, short answer, essay,
+    /// sequence, matching and word bank. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows_frame: Option<Rect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout_prompt_frame: Option<crate::Rect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

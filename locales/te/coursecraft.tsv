@@ -5901,6 +5901,7 @@
 @id	question.set_kind	ప్రశ్న రకం సెట్ చేయి
 @id	question.set_markers	హాట్‌స్పాట్ మార్కర్‌లు సెట్ చేయి
 @id	question.set_prompt_frame	ప్రశ్న టెక్స్ట్ పెట్టు
+@id	question.set_rows_frame	ప్రశ్న జవాబులు పెట్టు
 @id	question.set_word_bank_reuse	పదాల బ్యాంక్ మళ్లీ వాడకం సెట్ చేయి
 @id	question.set_word_bank_text	పదాల బ్యాంక్ వాక్యం సెట్ చేయి
 @id	question.update_accepted	అంగీకరించే జవాబు అప్‌డేట్ చేయి

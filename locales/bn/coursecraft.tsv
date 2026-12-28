@@ -5901,6 +5901,7 @@
 @id	question.set_kind	প্রশ্নের ধরন সেট করুন
 @id	question.set_markers	হটস্পট মার্কার সেট করুন
 @id	question.set_prompt_frame	প্রশ্নের লেখা বসান
+@id	question.set_rows_frame	প্রশ্নের উত্তরগুলো বসান
 @id	question.set_word_bank_reuse	শব্দ ব্যাঙ্কের শব্দ আবার ব্যবহার সেট করুন
 @id	question.set_word_bank_text	শব্দ ব্যাঙ্কের বাক্য সেট করুন
 @id	question.update_accepted	মেনে নেওয়া উত্তর আপডেট করুন

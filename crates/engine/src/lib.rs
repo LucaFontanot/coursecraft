@@ -1307,6 +1307,8 @@ mod m98_triggers_batch_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
+mod question_design_tests;
+#[cfg(test)]
 mod slide_uid_tests;
 #[cfg(test)]
 mod spotlight_tests;

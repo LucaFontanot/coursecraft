@@ -5901,6 +5901,7 @@
 @id	question.set_kind	Imposta tipo di domanda
 @id	question.set_markers	Imposta marcatori hotspot
 @id	question.set_prompt_frame	Posiziona la domanda
+@id	question.set_rows_frame	Posiziona le risposte di una domanda
 @id	question.set_word_bank_reuse	Imposta riuso delle parole
 @id	question.set_word_bank_text	Imposta frase con spazi
 @id	question.update_accepted	Aggiorna risposta accettata

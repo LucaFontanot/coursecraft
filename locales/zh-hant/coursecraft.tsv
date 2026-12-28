@@ -5901,6 +5901,7 @@
 @id	question.set_kind	設定題目類型
 @id	question.set_markers	設定熱點標記
 @id	question.set_prompt_frame	放置題目文字
+@id	question.set_rows_frame	放置題目的作答區域
 @id	question.set_word_bank_reuse	設定字庫重複使用
 @id	question.set_word_bank_text	設定字庫句子
 @id	question.update_accepted	更新可接受答案

@@ -197,6 +197,7 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         prompt_object: None,
         input_object: None,
         prompt_frame: None,
+        rows_frame: None,
         layout_prompt_frame: None,
         answers_frame: None,
         prompt_style: None,
@@ -2287,6 +2288,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "question.set_prompt_frame",
             json!({ "slide": "slide_q_mc", "frame": { "x": 100.0, "y": 40.0, "w": 600.0, "h": 80.0 } }),
+        ),
+        (
+            "question.set_rows_frame",
+            json!({ "slide": "slide_q_match", "frame": { "x": 100.0, "y": 240.0, "w": 600.0, "h": 200.0 } }),
         ),
         (
             "question.set_choice_object",

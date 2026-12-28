@@ -5901,6 +5901,7 @@
 @id	question.set_kind	ضبط نوع السؤال
 @id	question.set_markers	ضبط علامات النقطة التفاعلية
 @id	question.set_prompt_frame	وضع نص سؤال
+@id	question.set_rows_frame	وضع إجابات سؤال
 @id	question.set_word_bank_reuse	ضبط إعادة استخدام بنك الكلمات
 @id	question.set_word_bank_text	ضبط جملة بنك الكلمات
 @id	question.update_accepted	تحديث الإجابة المقبولة

@@ -541,6 +541,7 @@ fn scale_slide(slide: &mut Slide, m: Map) {
         }
         for frame in [
             &mut question.prompt_frame,
+            &mut question.rows_frame,
             &mut question.layout_prompt_frame,
             &mut question.answers_frame,
         ]

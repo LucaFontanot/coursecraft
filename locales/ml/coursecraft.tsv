@@ -5901,6 +5901,7 @@
 @id	question.set_kind	ചോദ്യ തരം സെറ്റ് ചെയ്യുക
 @id	question.set_markers	ഹോട്ട്സ്പോട്ട് മാർക്കറുകൾ സെറ്റ് ചെയ്യുക
 @id	question.set_prompt_frame	ചോദ്യ ടെക്‌സ്റ്റ് വയ്ക്കുക
+@id	question.set_rows_frame	ചോദ്യത്തിന്റെ ഉത്തരങ്ങൾ വയ്ക്കുക
 @id	question.set_word_bank_reuse	വാക്ക് ബാങ്ക് പുനരുപയോഗം സെറ്റ് ചെയ്യുക
 @id	question.set_word_bank_text	വാക്ക് ബാങ്ക് വാക്യം സെറ്റ് ചെയ്യുക
 @id	question.update_accepted	സ്വീകാര്യ ഉത്തരം അപ്ഡേറ്റ് ചെയ്യുക

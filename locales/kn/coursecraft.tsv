@@ -5901,6 +5901,7 @@
 @id	question.set_kind	ಪ್ರಶ್ನೆಯ ಪ್ರಕಾರ ಸೆಟ್ ಮಾಡಿ
 @id	question.set_markers	ಹಾಟ್‌ಸ್ಪಾಟ್ ಮಾರ್ಕರ್‌ಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 @id	question.set_prompt_frame	ಪ್ರಶ್ನೆಯ ವಾಕ್ಯ ಇರಿಸಿ
+@id	question.set_rows_frame	ಪ್ರಶ್ನೆಯ ಉತ್ತರಗಳನ್ನು ಇರಿಸಿ
 @id	question.set_word_bank_reuse	ಪದಪಟ್ಟಿ ಮರುಬಳಕೆ ಸೆಟ್ ಮಾಡಿ
 @id	question.set_word_bank_text	ಪದಪಟ್ಟಿ ವಾಕ್ಯ ಸೆಟ್ ಮಾಡಿ
 @id	question.update_accepted	ಒಪ್ಪುವ ಉತ್ತರ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ
