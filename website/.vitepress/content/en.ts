@@ -1,0 +1,105 @@
+export const en = {
+  skip: 'Skip to content',
+  nav: { how: 'How it works', publish: 'Publishing', questions: 'Questions', source: 'GitHub', language: 'Language' },
+  hero: {
+    title: 'Courses that answer back',
+    text: 'CourseCraft is the free, open-source eLearning authoring tool for macOS, Windows and Linux. Build interactive slides, then publish them to your LMS.',
+    download: 'Download CourseCraft',
+    source: 'See the source on GitHub',
+  },
+  demo: {
+    label: 'Try a trigger',
+    slideTitle: 'Three small habits, one better day',
+    cards: {
+      move: { name: 'Move', text: 'Change position every 30 minutes.', object: 'the Move card', more: 'Stand up when you take a call. Two minutes on your feet is enough to count.' },
+      breathe: { name: 'Breathe', text: 'Reset between two tasks.', object: 'the Breathe card', more: 'Breathe in for four seconds, out for six. Do it five times before the next task.' },
+      connect: { name: 'Connect', text: 'Swap one meeting for a walk.', object: 'the Connect card', more: 'Pick one meeting this week that needs no screen, and take it outside.' },
+    },
+    actions: { layer: 'Show a layer', state: 'Mark as visited', jump: 'Jump to the lesson' },
+    actionLabel: 'What happens',
+    joiner: 'when the learner',
+    events: { click: 'clicks', hover: 'hovers over' },
+    eventLabel: 'What the learner does',
+    objectLabel: 'Which object',
+    lesson: 'Lesson:',
+    close: 'Close',
+    back: 'Back to the slide',
+    reset: 'Reset',
+    hint: 'Your turn. Change the sentence, then try it on the slide.',
+    ran: 'The trigger ran.',
+    nothing: 'This card has no trigger. Choose it in the sentence.',
+  },
+  inside: {
+    title: 'Look inside a slide',
+    parts: [
+      { name: 'The slide', text: 'Pictures, text, video and narration, each with its place on the timeline.' },
+      { name: 'The objects', text: 'Every object has states: one look at rest, another on hover, another once it has been visited.' },
+      { name: 'The layers', text: 'A hint, some feedback, a whole second scene. It waits out of sight until a trigger calls it.' },
+      { name: 'The player', text: 'The editor’s preview and the published course run the same player. What you test is what learners get.' },
+    ],
+    slide: { title: 'Take the stairs', button: 'How much is enough?', layer: 'Ten floors a day', layerText: 'Spread them out. Two here and two there count just as much.' },
+  },
+  tour: {
+    title: 'From a slide deck to a published course',
+    steps: [
+      { title: 'Bring what you have', text: 'Import a PowerPoint deck with its masters, layouts and pictures, a Word document or a SCORM package. Or start from an empty slide.', alt: 'The CourseCraft editor in its dark theme, with a slide, its timeline and its layers' },
+      { title: 'Design the slides', text: 'Use slide masters, twenty slide designs and six built-in themes. Change the theme and every slide follows. Work in the light or the dark editor.', alt: 'A slide with three cards being designed in the light editor' },
+      { title: 'Make them respond', text: 'Add layers, states, variables and animation. A trigger reads as a plain sentence, and the Why? panel tells you why it did or didn’t run.', alt: 'The New trigger window, with its summary written as a sentence' },
+      { title: 'Ask questions', text: 'Choose from thirteen question types, with feedback, question banks and results slides. Any slide can become a graded question.', alt: 'The question editor' },
+      { title: 'Check and publish', text: 'CourseCraft checks the course for mistakes and accessibility problems first. Preview it at desktop, tablet or phone size, then publish.', alt: 'The Publish course window with its list of LMS formats' },
+    ],
+  },
+  learner: {
+    title: 'A calm player for learners',
+    text: 'The course fills the screen and the controls stay out of the way.',
+    points: ['Works from the keyboard and with screen readers', 'Closed captions, with a size the learner can change', 'Fits phones, tablets and desktops, with swipe to move on', 'Can resume where the learner stopped'],
+    alt: 'A quiz question in the CourseCraft learner player',
+  },
+  publish: {
+    title: 'Publish in the format your LMS asks for',
+    text: 'Not sure which one? Choose SCORM 1.2: it works in almost every LMS.',
+    formats: [
+      { name: 'SCORM 1.2', text: 'The safe choice when nobody told you which one.' },
+      { name: 'SCORM 2004', text: '4th edition, for an LMS that asks for it.' },
+      { name: 'cmi5', text: 'The modern standard built on xAPI.' },
+      { name: 'xAPI', text: 'Sends results to a Learning Record Store.' },
+      { name: 'LTI 1.3', text: 'Launches from your platform through your own CourseCraft server.' },
+      { name: 'Web', text: 'A folder to put on any website.' },
+      { name: 'MP4 video', text: 'The course as a film, for places with no LMS.' },
+      { name: 'Word and PDF', text: 'For reviewers who want to read it on paper.' },
+    ],
+  },
+  different: {
+    title: 'If you come from other authoring tools',
+    items: [
+      { title: 'There is nothing to subscribe to', text: 'No account, no licence key, no trial. The code is under the MIT and Apache 2.0 licences.' },
+      { title: 'Your courses stay with you', text: 'A course is a file on your computer. Keep it as a folder in git and read what changed in plain words.' },
+      { title: 'Everything can be automated', text: 'Each edit is a named command. Run a script over a hundred courses, or let an AI agent drive the editor with the same commands you use.' },
+      { title: 'AI is optional', text: 'It is off until you turn it on. Use a model on your own computer or a provider you choose, and review everything before it goes in.' },
+    ],
+  },
+  faq: {
+    title: 'Questions',
+    items: [
+      { q: 'Is CourseCraft ready for real courses?', a: 'It is early software that changes often. You can build and publish a complete course today, but it has been tested against local LMS servers and not yet certified with commercial ones. Try a package in your LMS before you rely on it.' },
+      { q: 'Can I use it for paid work?', a: 'Yes. The licences allow commercial use, and the courses you make are yours.' },
+      { q: 'Can I open projects made with other tools?', a: 'You can import PowerPoint, Word and SCORM packages. Importing project files from other authoring tools is experimental: expect to fix some things by hand.' },
+      { q: 'Which languages does the editor speak?', a: 'English and 26 more, including right-to-left Arabic and Urdu. Courses can be translated too, through XLIFF files.' },
+      { q: 'Why does my computer warn me when I open it?', a: 'CourseCraft is not signed with paid Apple or Microsoft certificates. Download it only from the GitHub releases page, and follow the steps in the README the first time you open it.' },
+    ],
+  },
+  download: {
+    title: 'Download CourseCraft',
+    text: 'All files are on the GitHub releases page. Each release lists what changed.',
+    button: 'Go to the latest release',
+    systems: [
+      { name: 'macOS', text: 'A .dmg for Apple silicon or Intel' },
+      { name: 'Windows', text: 'An installer or a portable .zip, for x64 or Arm' },
+      { name: 'Linux', text: 'An .AppImage or a .tar.gz, for x86-64' },
+    ],
+  },
+  footer: { licence: 'Open source under MIT or Apache 2.0', issues: 'Report a problem', changelog: 'What changed' },
+  notFound: { title: 'This page does not exist', text: 'The address may be wrong, or the page has moved.', home: 'Go to the home page' },
+}
+
+export type Content = typeof en
