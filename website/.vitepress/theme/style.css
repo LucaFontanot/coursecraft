@@ -269,7 +269,8 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .inside { height: auto; padding: 5rem 0; }
-  .pinned { position: static; height: auto; }
+  .pinned { position: static; height: auto; overflow: visible; }
   .stack { --open: 1; }
+  .plane { opacity: 1; }
   .parts li { opacity: 1; }
 }
