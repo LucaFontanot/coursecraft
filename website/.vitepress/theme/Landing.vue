@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useContent } from '../content'
-import { RELEASES, REPO } from '../site'
+import { REPO } from '../site'
+import { data as version } from '../latest.data'
 import player900 from './images/player-quiz-900.webp'
 import player1600 from './images/player-quiz-1600.webp'
 import InsideSlide from './InsideSlide.vue'
@@ -17,7 +18,7 @@ const t = useContent()
     <div class="pitch">
       <p>{{ t.hero.text }}</p>
       <div class="actions">
-        <a class="button" href="#download">{{ t.hero.download }}</a>
+        <a class="button" href="./download">{{ t.hero.download }}</a>
         <a class="link" :href="REPO">{{ t.hero.source }}</a>
       </div>
     </div>
@@ -81,7 +82,7 @@ const t = useContent()
       <div>
         <h2>{{ t.download.title }}</h2>
         <p>{{ t.download.text }}</p>
-        <a class="button" :href="RELEASES">{{ t.download.button }}</a>
+        <a class="button" href="./download">{{ t.download.button }} {{ version }}</a>
       </div>
       <dl>
         <div v-for="system in t.download.systems" :key="system.name">

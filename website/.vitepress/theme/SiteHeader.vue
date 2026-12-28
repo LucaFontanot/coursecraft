@@ -2,11 +2,13 @@
 import { useData } from 'vitepress'
 import { computed } from 'vue'
 import { useContent } from '../content'
-import { LOCALES, REPO, type LocaleKey } from '../site'
+import { LOCALES, REPO, splitPath, type LocaleKey } from '../site'
 
-const { localeIndex } = useData()
+const { localeIndex, page } = useData()
 const t = useContent()
 const home = computed(() => LOCALES[localeIndex.value as LocaleKey].path)
+/** The same page in the other languages. */
+const path = computed(() => (page.value.isNotFound ? '' : splitPath(page.value.relativePath)[1]))
 </script>
 
 <template>
@@ -17,10 +19,11 @@ const home = computed(() => LOCALES[localeIndex.value as LocaleKey].path)
         <a class="wide" :href="`${home}#how`">{{ t.nav.how }}</a>
         <a class="wide" :href="`${home}#publish`">{{ t.nav.publish }}</a>
         <a class="wide" :href="`${home}#questions`">{{ t.nav.questions }}</a>
-        <a :href="REPO">{{ t.nav.source }}</a>
+        <a :href="`${home}download`">{{ t.nav.download }}</a>
+        <a class="wide" :href="REPO">{{ t.nav.source }}</a>
       </nav>
       <nav class="languages" :aria-label="t.nav.language">
-        <a v-for="(l, key) in LOCALES" :key="key" :href="l.path" :hreflang="l.lang" :lang="l.lang"
+        <a v-for="(l, key) in LOCALES" :key="key" :href="l.path + path" :hreflang="l.lang" :lang="l.lang"
           :aria-label="l.label" :aria-current="key === localeIndex ? 'true' : undefined">{{ l.lang }}</a>
       </nav>
     </div>

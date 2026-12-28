@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const it: Content = {
   skip: 'Vai al contenuto',
-  nav: { how: 'Come funziona', publish: 'Pubblicazione', questions: 'Domande', source: 'GitHub', language: 'Lingua' },
+  nav: { how: 'Come funziona', publish: 'Pubblicazione', questions: 'Domande', download: 'Download', source: 'GitHub', language: 'Lingua' },
   hero: {
     title: 'Corsi che rispondono',
     text: 'CourseCraft è il software gratuito e open source per creare corsi eLearning su macOS, Windows e Linux. Costruisci slide interattive e pubblicale nel tuo LMS.',
@@ -87,18 +87,43 @@ export const it: Content = {
       { q: 'Posso usarlo per lavoro?', a: 'Sì. Le licenze permettono l’uso commerciale e i corsi che crei sono tuoi.' },
       { q: 'Posso aprire progetti fatti con altri strumenti?', a: 'Puoi importare PowerPoint, Word e pacchetti SCORM. L’importazione dei file di progetto di altri strumenti è sperimentale: qualcosa andrà sistemato a mano.' },
       { q: 'In quali lingue è l’editor?', a: 'Inglese e altre 26, italiano compreso. Anche i corsi si possono tradurre, con file XLIFF.' },
-      { q: 'Perché il computer mi avvisa quando lo apro?', a: 'CourseCraft non è firmato con i certificati a pagamento di Apple o Microsoft. Scaricalo solo dalla pagina delle release su GitHub e segui i passaggi del README la prima volta che lo apri.' },
+      { q: 'Perché il computer mi avvisa quando lo apro?', a: 'CourseCraft non è firmato con i certificati a pagamento di Apple o Microsoft. Scaricalo solo da questo sito o da GitHub e segui i passaggi nella pagina di download la prima volta che lo apri.' },
     ],
   },
   download: {
     title: 'Scarica CourseCraft',
-    text: 'Tutti i file sono nella pagina delle release su GitHub, con le novità di ogni versione.',
-    button: 'Vai all’ultima versione',
+    text: 'Gratis per macOS, Windows e Linux. Non serve un account.',
+    button: 'Scarica la versione',
     systems: [
       { name: 'macOS', text: 'Un .dmg per Apple silicon o Intel' },
       { name: 'Windows', text: 'Un installer o uno .zip portatile, per x64 o Arm' },
       { name: 'Linux', text: 'Un .AppImage o un .tar.gz, per x86-64' },
     ],
+  },
+  versions: {
+    title: 'Scarica CourseCraft',
+    released: 'Versione {version}, pubblicata il {date}',
+    notes: 'Novità',
+    checksums: 'Checksum SHA-256',
+    yours: 'Sembra il tuo sistema',
+    get: 'Scarica',
+    otherFiles: 'Altri file',
+    names: {
+      arch: { macos: { arm64: 'Apple silicon', x64: 'Intel' }, windows: { arm64: 'Arm', x64: 'x64' }, linux: { arm64: 'Arm', x64: 'x86-64' } },
+      kind: { dmg: '', setup: 'installer', portable: 'portatile', exe: 'app', appimage: 'AppImage', tar: '.tar.gz' },
+    },
+    first: {
+      title: 'La prima volta che lo apri',
+      macos: ['Trascina CourseCraft in Applicazioni e aprilo. macOS avvisa che non può verificare l’app: fai clic su Fine.', 'Apri Impostazioni di Sistema, poi Privacy e sicurezza. Scorri fino al messaggio su CourseCraft e fai clic su Apri comunque.'],
+      windows: ['Se SmartScreen segnala un autore sconosciuto, scegli Ulteriori informazioni, poi Esegui comunque.', 'La versione portatile non si installa: estrai lo zip e avvia coursecraft.exe.'],
+      linux: ['Rendi eseguibile l’AppImage con chmod +x, poi avviala.', 'Oppure estrai il .tar.gz e avvia bin/coursecraft. Entrambi richiedono GTK 3.'],
+    },
+    all: {
+      title: 'Versioni precedenti',
+      text: 'Un progetto si apre sempre in una versione più nuova di quella che l’ha salvato. Il contrario potrebbe non funzionare: fai una copia prima di tornare indietro.',
+      version: 'Versione', date: 'Data', preview: 'Anteprima',
+      more: 'Mostra altre {count} versioni precedenti',
+    },
   },
   footer: { licence: 'Open source con licenza MIT o Apache 2.0', issues: 'Segnala un problema', changelog: 'Novità' },
   notFound: { title: 'Questa pagina non esiste', text: 'L’indirizzo potrebbe essere sbagliato, o la pagina è stata spostata.', home: 'Vai alla home' },

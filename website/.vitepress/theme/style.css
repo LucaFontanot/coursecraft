@@ -220,6 +220,38 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
 .download dl > div + div { border-top: 1px solid rgb(255 255 255 / 0.2); }
 .download dt { font: 700 1.5rem/1.2 var(--display); }
 
+/* Download page */
+.downloads { padding: clamp(1.5rem, 4vh, 3rem) 0 6rem; }
+.released { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1.5rem; font-size: 1.1875rem; color: var(--ink-soft); }
+.released a { color: var(--ink); }
+.systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3.5rem; border-block: 1px solid var(--line); }
+.systems section { padding: 2.25rem 2.25rem 2.5rem; }
+.systems section:first-child { padding-left: 0; }
+.systems section:last-child { padding-right: 0; }
+.systems section + section { border-left: 1px solid var(--line); }
+.systems h2 { font-size: 2.25rem; }
+.systems .hint { min-height: 1.7rem; margin-top: 0.25rem; color: var(--teal-deep); font-size: 1rem; }
+.systems .button { display: block; margin-top: 1rem; background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.systems .button span { display: block; font-size: 0.9375rem; font-weight: 400; }
+.systems .yours .button, .systems .button:hover { background: var(--ink); color: #fff; }
+.systems ul { min-height: 7.5rem; margin-top: 1rem; }
+.systems li { padding: 0.2rem 0; }
+.systems li span { color: var(--ink-soft); }
+.systems h3 { margin-top: 1.5rem; font-size: 1.125rem; }
+.systems section > p:not(.hint) { margin-top: 0.5rem; font-size: 0.9375rem; color: var(--ink-soft); }
+.every { padding-top: 5.5rem; }
+.every > p { max-width: 42rem; margin: 1rem 0 2.5rem; color: var(--ink-soft); }
+.versions { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+.versions :is(th, td) { padding: 0.9rem 1.5rem 0.9rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.versions thead th { font-weight: 600; }
+.versions tbody th { font-weight: 400; }
+.versions tbody th a { font: 700 1.375rem/1.2 var(--display); }
+.versions time { display: block; font-size: 0.9375rem; color: var(--ink-soft); }
+.versions .preview { margin-left: 0.6rem; font-size: 0.9375rem; color: var(--ink-soft); }
+.versions td a { display: block; width: fit-content; }
+.every summary { width: fit-content; margin-top: 2rem; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.every details[open] summary { margin-bottom: 1.5rem; }
+
 .site-footer { background: var(--night); border-top: 1px solid rgb(255 255 255 / 0.2); color: #fff; font-size: 0.9375rem; --focus: #fff; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; padding: 2rem 0; }
 .site-footer span { margin-right: auto; }
@@ -237,6 +269,11 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   .tour button { pointer-events: none; }
   .tour .shot { margin-top: 1.25rem; }
   .publish dl { grid-template-columns: 1fr 1fr; }
+  .systems { grid-template-columns: minmax(0, 1fr); }
+  .systems section { padding: 2rem 0; }
+  .systems section + section { border-left: 0; border-top: 1px solid var(--line); }
+  .systems ul { min-height: 0; }
+  .systems .hint:empty { display: none; }
   .pinned .wrap { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .scene { order: -1; margin-bottom: 3rem; }
   .parts ol { display: grid; margin-top: 1.25rem; }
@@ -260,7 +297,15 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   .lesson strong { font-size: 9cqw; }
   .lesson img { object-position: 78% 50%; }
   [data-step='5'] .cursor, [data-step='6'] .cursor { top: 34%; left: 48%; }
-  .site-header .wrap { gap: 1rem; }
+  .site-header .wrap { gap: 0.75rem; }
+  .site-header .brand { font-size: 1.1875rem; }
+  .site-header .brand img { width: 30px; height: 30px; }
+  .versions, .versions :is(tbody, tr, th, td) { display: block; }
+  .versions thead { display: none; }
+  .versions tr { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+  .versions tbody :is(th, td) { padding: 0; border: 0; }
+  .versions td:not(:empty) { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin-top: 0.6rem; }
+  .versions td:not(:empty)::before { content: attr(data-system); width: 100%; font-weight: 600; }
   .reasons { grid-template-columns: 1fr; gap: 2rem; }
   .publish dl { gap: 2rem 1.5rem; }
   .publish dt { font-size: 1.5rem; }
@@ -273,4 +318,7 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   .stack { --open: 1; }
   .plane { opacity: 1; }
   .parts li { opacity: 1; }
+}
+@media (max-width: 22.5rem) {
+  .site-header .brand { font-size: 0; }
 }

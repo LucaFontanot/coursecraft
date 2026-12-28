@@ -2,6 +2,7 @@
   "name": "coursecraft-website",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.12.4",
   "scripts": {
     "dev": "vitepress dev --port 5180",
     "build": "vitepress build",

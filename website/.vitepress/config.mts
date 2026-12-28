@@ -1,14 +1,8 @@
 import { defineConfig, type HeadConfig } from 'vitepress'
-import { LOCALES, RELEASES, REPO, SITE, type LocaleKey } from './site'
+import { latestOf, loadReleases } from './releases'
+import { LOCALES, REPO, SITE, splitPath, type LocaleKey } from './site'
 
 const locales = Object.entries(LOCALES) as [LocaleKey, (typeof LOCALES)[LocaleKey]][]
-
-/** `it/index.md` becomes `['it', '']`: the locale and the path below it. */
-function split(relativePath: string): [LocaleKey, string] {
-  const path = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
-  const found = locales.find(([key]) => key !== 'root' && path.startsWith(`${key}/`))
-  return found ? [found[0], path.slice(found[0].length + 1)] : ['root', path]
-}
 
 export default defineConfig({
   title: 'CourseCraft',
@@ -25,9 +19,9 @@ export default defineConfig({
     // Hides the opening scene before the first paint, only where it is going to play.
     ['script', {}, "matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.add('motion')"],
   ],
-  transformHead({ pageData, title, description }): HeadConfig[] {
+  async transformHead({ pageData, title, description }): Promise<HeadConfig[]> {
     if (pageData.isNotFound) return [['meta', { name: 'robots', content: 'noindex' }]]
-    const [locale, path] = split(pageData.relativePath)
+    const [locale, path] = splitPath(pageData.relativePath)
     const url = SITE + LOCALES[locale].path + path
     const head: HeadConfig[] = [
       ['link', { rel: 'canonical', href: url }],
@@ -44,7 +38,8 @@ export default defineConfig({
       ['meta', { property: 'og:image:height', content: '630' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ]
-    if (pageData.frontmatter.layout === 'landing') {
+    if (['landing', 'download'].includes(pageData.frontmatter.layout)) {
+      const latest = latestOf(await loadReleases())
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
@@ -55,7 +50,9 @@ export default defineConfig({
         image: `${SITE}/og.jpg`,
         applicationCategory: 'EducationalApplication',
         operatingSystem: 'macOS, Windows, Linux',
-        downloadUrl: RELEASES,
+        softwareVersion: latest.version,
+        dateModified: latest.date,
+        downloadUrl: `${SITE}${LOCALES[locale].path}download`,
         sameAs: REPO,
         license: 'https://opensource.org/license/mit',
         offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
