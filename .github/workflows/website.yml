@@ -76,6 +76,11 @@ jobs:
       - name: Commit the site to gh-pages
         working-directory: branch
         run: |
+          # The site was built with packages from npm: it must not bring its own git settings or links.
+          if [ -n "$(find ../site \( -iname '.git*' -o -type l \) -print -quit)" ]; then
+            echo "::error::The built site holds a .git entry or a symbolic link. Nothing was published."
+            exit 1
+          fi
           if git ls-remote --exit-code --heads origin gh-pages; then
             git fetch --depth 1 origin gh-pages
             git checkout --quiet -B gh-pages FETCH_HEAD
