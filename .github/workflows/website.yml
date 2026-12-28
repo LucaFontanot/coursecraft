@@ -1,9 +1,11 @@
 name: Website
 
-# Builds website/ and publishes it on GitHub Pages (getcoursecraft.org). The download page lists the
-# releases as they are at build time, so a release that is published, edited or removed builds the
-# site again. Pages accepts a deployment only from main, and a release event runs on its tag: that
-# event therefore starts a new run on main instead of deploying itself.
+# Builds website/ and commits the result to the gh-pages branch, which GitHub Pages serves at
+# getcoursecraft.org (Settings > Pages > Deploy from a branch > gh-pages, / (root)).
+#
+# The download page lists the releases as they are at build time, so a release that is published,
+# edited or removed builds the site again. A release event runs on its tag: it therefore starts a
+# new run on main instead of publishing the site as it was at that tag.
 on:
   push:
     branches: [main]
@@ -44,24 +46,61 @@ jobs:
         working-directory: website
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:
+          name: website
           path: website/.vitepress/dist
+          if-no-files-found: error
+          retention-days: 7
 
-  deploy:
+  # Apart from the build, so that no package from npm runs with a token that can write.
+  publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'ad1-kamath/coursecraft'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
-      group: pages
+      group: website
       cancel-in-progress: false
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+        with:
+          path: branch
+      - uses: actions/download-artifact@v8
+        with:
+          name: website
+          path: site
+      - name: Commit the site to gh-pages
+        working-directory: branch
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages; then
+            git fetch --depth 1 origin gh-pages
+            git checkout --quiet -B gh-pages FETCH_HEAD
+          else
+            git checkout --quiet --orphan gh-pages
+          fi
+          git rm -r --force --quiet --ignore-unmatch .
+          cp -R ../site/. .
+          touch .nojekyll # Serve the files as they are, without Jekyll.
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The site has not changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --message "Website from $GITHUB_SHA"
+          git push origin gh-pages
+      # A push made with the workflow's own token doesn't start a Pages build, so ask for one.
+      - name: Ask GitHub Pages to serve it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "::notice::gh-pages is up to date. To put it online, choose it in Settings > Pages."
+          elif ! gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent; then
+            echo "::warning::gh-pages is up to date, but the Pages build could not be requested. Check Settings > Pages."
+          fi

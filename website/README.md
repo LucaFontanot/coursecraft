@@ -34,9 +34,12 @@ pnpm build    # writes .vitepress/dist
 
 ## Publishing
 
-`.github/workflows/website.yml` builds the site and publishes it on GitHub Pages when `website/` changes on `main`, and again when a release is published, edited or removed. A pull request only builds it.
+`.github/workflows/website.yml` builds the site and commits the result to the `gh-pages` branch when `website/` changes on `main`, and again when a release is published, edited or removed. A pull request only builds it. To publish by hand, run the workflow on `main` from the Actions tab. Don't edit `gh-pages`: every run replaces its files.
 
-It needs, once, from an admin of the repository: Settings > Pages > Source set to **GitHub Actions**, and the custom domain `getcoursecraft.org`.
+An admin of the repository sets this up once, after the first run has made the branch, in Settings > Pages:
+
+1. Source: **Deploy from a branch**, then `gh-pages` and `/ (root)`.
+2. Custom domain: `getcoursecraft.org`. `public/CNAME` holds the same name, so that a new publication keeps it.
 
 ## Add a language
 
