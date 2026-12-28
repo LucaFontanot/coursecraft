@@ -224,3 +224,32 @@ fn m110_s6_a_review_copy_keeps_a_design_with_a_comment_on_it() {
     assert_eq!(published_view(&course, true, &media).masters.len(), 4);
     assert_eq!(published_view(&course, false, &media).masters.len(), 3);
 }
+
+/// Answer review writes the right answer in the theme's body font, even when the answers
+/// themselves use another, so an embedded body font needs those characters.
+#[test]
+fn right_answers_keep_their_characters_in_the_body_font() {
+    let course: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1, "id": "c", "title": "C",
+        "theme": { "font": "Body Face" },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "typed", "title": "Typed", "question": {
+                "kind": "word_bank", "prompt": "P", "choices": [],
+                "answer_style": { "font": "Other Face" },
+                "word_bank_text": "x {Ψ} y" } },
+            { "id": "drag", "title": "Drag", "question": {
+                "kind": "drag_drop", "prompt": "P", "choices": [],
+                "drag_items": [{ "item": "a", "target": "b" }], "drop_targets": ["b"] },
+              "objects": [
+                { "id": "a", "name": "Ж", "frame": { "x": 0, "y": 0, "w": 9, "h": 9 },
+                  "kind": { "type": "shape", "shape": "rectangle", "fill": "#ffffff" } },
+                { "id": "b", "name": "Њ", "frame": { "x": 0, "y": 0, "w": 9, "h": 9 },
+                  "kind": { "type": "shape", "shape": "rectangle", "fill": "#ffffff" } }] }
+        ] }]
+    }))
+    .unwrap();
+    let chars = crate::author_face_chars(&course, "Body Face", &[], &[]).unwrap();
+    for ch in ['Ψ', 'Ж', 'Њ', '\u{2192}', ';', '1', '.'] {
+        assert!(chars.contains(&ch), "{ch}");
+    }
+}

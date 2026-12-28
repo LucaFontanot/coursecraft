@@ -870,6 +870,12 @@ impl Editor {
             }
             return;
         }
+        if self.selection.object.is_none() && self.ui.question.selected_item.is_some() {
+            let by = egui::vec2(dx, dy);
+            let nudge = &mut self.ui.question.pending_nudge;
+            *nudge = Some(nudge.map_or(by, |earlier| earlier + by));
+            return;
+        }
         let Some(slide) = self.session.course.slide(&self.selection.slide) else {
             return;
         };
@@ -1403,6 +1409,23 @@ impl Editor {
         }
     }
 
+    /// Nudge what is selected for the arrow keys pressed: left, right, up, down.
+    fn nudge_by_arrows(&mut self, ui: &Ui, step: f32, [left, right, up, down]: [bool; 4]) {
+        let (dx, dy) = if left {
+            (-step, 0.0)
+        } else if right {
+            (step, 0.0)
+        } else if up {
+            (0.0, -step)
+        } else if down {
+            (0.0, step)
+        } else {
+            return;
+        };
+        self.nudge_selection(dx, dy);
+        ui.ctx().request_repaint();
+    }
+
     fn handle_canvas_keys(&mut self, ui: &mut Ui, preview_has_focus: bool) {
         // Also bind Delete / Backspace (when no text field has focus) to object.delete
         if !preview_has_focus
@@ -1569,15 +1592,7 @@ impl Editor {
                 && !self.ui.story_view
                 && !slide_list_keys
                 && ui.input_mut(|i| i.consume_key(nudge_mods, Key::ArrowDown));
-            if left {
-                self.nudge_selection(-step, 0.0);
-            } else if right {
-                self.nudge_selection(step, 0.0);
-            } else if up {
-                self.nudge_selection(0.0, -step);
-            } else if down {
-                self.nudge_selection(0.0, step);
-            }
+            self.nudge_by_arrows(ui, step, [left, right, up, down]);
 
             let fit_pressed = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Num0));
             let in_pressed = ui.input_mut(|i| {

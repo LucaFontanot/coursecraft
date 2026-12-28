@@ -5296,6 +5296,7 @@
 	This pack is already in your theme packs	हा पॅक आधीच तुमच्या थीम पॅक्समध्ये आहे
 	This part is already removed; Restore it instead	हा भाग आधीच काढलेला आहे; त्याऐवजी रीस्टोर करा वापरा
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	हा प्रोजेक्ट एक फोल्डर आहे, त्यामुळे git हीच त्याची हिस्ट्री आहे. CourseCraft याची व्हर्जन्स ठेवत नाही. आधीच्या स्टेट्स पाहण्यासाठी किंवा रीस्टोर करण्यासाठी git वापरा.
+	This question has no answers to shuffle	या प्रश्नात शफल करण्यासाठी उत्तरे नाहीत
 	This question is not graded	या प्रश्नाला गुण नाहीत
 	This question is not scored	या प्रश्नाचा स्कोअर मोजला जात नाही
 	This quiz sends its score to the LMS	ही क्विझ तिचा स्कोअर LMS ला पाठवते
@@ -6584,6 +6585,7 @@
 @id	question.set_markers	हॉटस्पॉट मार्कर्स सेट करा
 @id	question.set_options	प्रश्न पर्याय सेट करा
 @id	question.set_prompt_frame	प्रश्नाचा मजकूर ठेवा
+@id	question.set_rows_frame	प्रश्नाची उत्तरे ठेवा
 @id	question.set_word_bank_reuse	शब्द बँक पुनर्वापर सेट करा
 @id	question.set_word_bank_text	शब्द बँक वाक्य सेट करा
 @id	question.update_accepted	मान्य उत्तर अपडेट करा

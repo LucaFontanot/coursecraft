@@ -233,8 +233,19 @@ impl<'c> Player<'c> {
                 map
             });
         if slide.revisit == RevisitMode::Reset {
+            // Answer review shows the marks the items got when the answer was submitted.
+            let marks: Vec<(String, String)> = if self.st.reviewing_from.is_some() {
+                states
+                    .iter()
+                    .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                    .map(|(object, state)| (object.clone(), state.clone()))
+                    .collect()
+            } else {
+                Vec::new()
+            };
             seed_slide_states(slide, states);
             self.st.visited_objects.remove(&slide.id);
+            states.extend(marks);
             let slide_id = slide.id.clone();
             self.clear_slide_video_first_clickable(&slide_id);
         }
@@ -286,6 +297,13 @@ impl<'c> Player<'c> {
                 self.st.word_bank_order = snapshot.word_bank_order;
                 self.st.hotspot_markers = snapshot.hotspot_markers;
                 self.st.drops = snapshot.drops;
+                if !snapshot.object_states.is_empty() {
+                    self.st
+                        .object_states
+                        .entry(slide.id.clone())
+                        .or_default()
+                        .extend(snapshot.object_states);
+                }
                 // Items dropped freely rest where the learner left them.
                 for (item, offset) in snapshot.drop_offsets {
                     self.st.object_offsets.insert(item, offset);

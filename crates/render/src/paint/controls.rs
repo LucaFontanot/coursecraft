@@ -21,6 +21,15 @@ pub(crate) struct RowColors {
     pub indicator: Color32,
 }
 
+/// Fill of an answer box nobody is pointing at.
+const RESTING_FILL: Color32 = Color32::from_rgb(247, 248, 250);
+
+/// `ink`, or a colour that reads in a light box when `ink` does not.
+pub(crate) fn box_ink(ink: Color32) -> Color32 {
+    let legible = coursecraft_course::legible_ink(rgba(ink), rgba(RESTING_FILL));
+    Color32::from_rgba_unmultiplied(legible.r, legible.g, legible.b, legible.a)
+}
+
 fn rgba(c: Color32) -> Rgba {
     let [r, g, b, a] = c.to_srgba_unmultiplied();
     Rgba { r, g, b, a }
@@ -67,11 +76,7 @@ pub(crate) fn question_row_colors(
     let base = mix(bg, surface, 0.15);
     // Existing boxed rows must retain their original resting pixels.
     let (fill, edge, width) = if state == RowState::default() {
-        (
-            Color32::from_rgb(247, 248, 250),
-            Color32::from_rgb(208, 212, 220),
-            1.0,
-        )
+        (RESTING_FILL, Color32::from_rgb(208, 212, 220), 1.0)
     } else {
         let tint = if state.pressed {
             0.26
@@ -135,6 +140,16 @@ pub(super) fn paint_answer_visual(
     let text_color = style
         .and_then(|s| crate::color::parse_color(&s.color))
         .unwrap_or(text_color);
+    let to_ink = |c: Rgba| Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a);
+    let text_color = if let Visual::WordBankText { ink, .. } = visual {
+        ink.map_or(text_color, to_ink)
+    } else {
+        // Resting answer boxes are light on every theme.
+        to_ink(coursecraft_course::legible_ink(
+            rgba(text_color),
+            rgba(RESTING_FILL),
+        ))
+    };
     let state = match visual {
         Visual::FillIn { state, .. }
         | Visual::MatchRow { state, .. }
@@ -298,23 +313,48 @@ pub(super) fn paint_answer_visual(
             paint_inset_label(painter, screen_rect, scale, 14.0, word, font, color);
         }
         Visual::CorrectAnswer { text } => {
-            let color = apply_dim(
-                crate::design::palette(painter.ctx()).text_secondary,
-                dimmed,
-                opacity,
+            // On a light plate, so it reads on any slide.
+            let color = apply_dim(box_ink(colors.0), dimmed, opacity);
+            let inset = 12.0 * scale;
+            let width = (screen_rect.width() - inset - 8.0 * scale).max(0.0);
+            let rtl = crate::text_layout::text_language(painter.ctx())
+                .as_deref()
+                .and_then(coursecraft_course::normalize_language_tag)
+                .as_deref()
+                .is_some_and(coursecraft_course::language_is_right_to_left);
+            // A long answer gets smaller rather than run over what is around it.
+            let smallest = (9.0 * scale).max(1.0);
+            let mut font_size = (22.0 * 0.85 * scale).max(1.0);
+            let galley = loop {
+                let galley = crate::text_layout::layout_with_text_language_rtl(
+                    painter,
+                    text.clone(),
+                    crate::font::question_body_font(painter.ctx(), theme, font_size),
+                    color,
+                    width,
+                    rtl,
+                );
+                if galley.size().y <= screen_rect.height() || font_size <= smallest {
+                    break galley;
+                }
+                font_size = (font_size * 0.88).max(smallest);
+            };
+            let x = if rtl {
+                screen_rect.max.x - inset - galley.size().x
+            } else {
+                screen_rect.min.x + inset
+            };
+            // Next to the row it belongs to, not in the middle of its room.
+            let y = (screen_rect.center().y - galley.size().y * 0.5)
+                .min(screen_rect.min.y + 4.0 * scale)
+                .max(screen_rect.min.y);
+            let plate = Rect::from_min_size(pos2(x, y), galley.size())
+                .expand2(vec2(8.0 * scale, 2.0 * scale));
+            painter.rect_filled(
+                plate,
+                CornerRadius::same((4.0 * scale).clamp(0.0, 255.0) as u8),
+                apply_dim(RESTING_FILL, dimmed, opacity),
             );
-            let font_size = (22.0 * 0.85 * scale).max(1.0);
-            let font_id = crate::font::question_body_font(painter.ctx(), theme, font_size);
-            let x = screen_rect.min.x + 12.0 * scale;
-            let width = (screen_rect.max.x - x).max(0.0);
-            let galley = crate::text_layout::layout_with_text_language(
-                painter,
-                text.clone(),
-                font_id,
-                color,
-                width,
-            );
-            let y = screen_rect.center().y - galley.size().y * 0.5;
             painter.galley(pos2(x, y), galley, color);
         }
         _ => {}
@@ -338,6 +378,9 @@ fn review_mark_color(ctx: &egui::Context, mark: ReviewMark) -> Color32 {
     }
 }
 
+/// The largest badge, however tall the field or item it marks.
+const MAX_MARK_RADIUS: f32 = 17.0;
+
 /// The filled badge at a row's right edge: a tick, a cross, or an outlined
 /// tick for a missed correct answer.
 pub(super) fn paint_review_mark(
@@ -351,7 +394,7 @@ pub(super) fn paint_review_mark(
     let Some(mark) = mark else {
         return;
     };
-    let radius = (rect.height() * 0.3).max(0.0);
+    let radius = (rect.height() * 0.3).min(MAX_MARK_RADIUS * scale).max(0.0);
     if radius <= 0.0 {
         return;
     }
@@ -406,7 +449,9 @@ pub(super) fn paint_drag_mark(
     dimmed: bool,
     opacity: f32,
 ) {
-    let radius = (rect.height().min(rect.width()) * 0.3).max(0.0);
+    let radius = (rect.height().min(rect.width()) * 0.3)
+        .min(MAX_MARK_RADIUS * scale)
+        .max(0.0);
     if radius <= 0.0 {
         return;
     }
@@ -812,7 +857,11 @@ pub(super) fn paint_input_visual(
                 return;
             }
             let shown = if text.is_empty() { placeholder } else { text };
-            let color = if text.is_empty() { muted } else { text_color };
+            let color = if text.is_empty() {
+                muted
+            } else {
+                apply_dim(box_ink(colors.0), dimmed, opacity)
+            };
             let font_size = (22.0 * scale).max(1.0);
             let font = crate::font::question_body_font(painter.ctx(), theme, font_size);
             let wrap = if *multiline {

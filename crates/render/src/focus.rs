@@ -948,11 +948,11 @@ fn is_control_object(player: &Player<'_>, slide: &Slide, id: &str) -> bool {
         return false;
     };
     if player.question_locked() {
-        // While reviewing, the hotspot question still offers its own stop
-        // (`question_controls`), so the image must not be a second one.
-        return player.is_reviewing()
-            && question.kind == QuestionKind::Hotspot
-            && question.hotspot_image.as_deref() == Some(id);
+        // While reviewing, the question still offers its own stops (`question_controls`),
+        // so the hotspot image or a drag item must not be a second one.
+        if !player.is_reviewing() {
+            return false;
+        }
     }
     match question.kind {
         QuestionKind::Hotspot => question.hotspot_image.as_deref() == Some(id),
@@ -1074,6 +1074,10 @@ pub(crate) fn answer_targets(player: &Player<'_>, slide: &Slide) -> Vec<FocusTar
                 };
             let used: std::collections::BTreeSet<usize> =
                 player.word_bank_fills().iter().copied().flatten().collect();
+            if player.is_reviewing() {
+                // The words left over cannot be picked up any more.
+                return controls;
+            }
             controls.extend(
                 order
                     .iter()
@@ -1105,7 +1109,11 @@ pub(crate) fn answer_targets(player: &Player<'_>, slide: &Slide) -> Vec<FocusTar
             .filter(|d| player.object_state(&d.item) != Some("disabled"))
             .map(|d| FocusTarget::DragItem(d.item.clone()))
             .collect(),
-        QuestionKind::Freeform => Vec::new(),
+        QuestionKind::Freeform => player
+            .final_options()
+            .into_iter()
+            .map(FocusTarget::Object)
+            .collect(),
     }
 }
 

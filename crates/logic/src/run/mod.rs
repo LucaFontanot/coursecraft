@@ -1,5 +1,6 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
+mod accents;
 mod custom_buttons;
 mod duck;
 mod follow_ups;
@@ -26,7 +27,7 @@ pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
-pub(crate) use questions::{seed_for, shuffled_ids};
+pub(crate) use questions::{freeform_units, seed_for, shuffled_ids};
 use quiz::acts_on_slide;
 pub use results_report::{ReportedQuestion, ResultsReport};
 pub(crate) use slide_actions::PendingSeek;
@@ -4372,12 +4373,24 @@ impl<'c> Player<'c> {
                     .slide_cache
                     .pointer_trigger_objects
                     .contains(obj.id.as_str())
+                // A click selects it or marks it visited, so the keyboard must too.
+                || self.click_changes_state(obj)
         };
+        // The box a locked fill-in is typed into takes no more text.
+        let locked_input = slide
+            .question
+            .as_ref()
+            .filter(|q| {
+                q.kind == coursecraft_course::QuestionKind::FillIn
+                    && self.question_locked_on_slide(slide)
+            })
+            .and_then(|q| q.input_object.as_deref());
         let mut out = Vec::new();
         let mut seen_groups: std::collections::HashSet<&str> = std::collections::HashSet::new();
         let mut consider = |obj: &coursecraft_course::Object| {
             if let Some((group, _)) = slide.interactive_group_of_object(&obj.id) {
                 if seen_groups.insert(group.id.as_str())
+                    && !self.option_is_final(&group.id)
                     && matches!(self.click_check(&group.id), ClickCheck::ReachesGroup { .. })
                     && slide
                         .group_members(&group.id)
@@ -4389,6 +4402,8 @@ impl<'c> Player<'c> {
                 return;
             }
             if is_candidate(obj)
+                && !self.option_is_final(&obj.id)
+                && locked_input != Some(obj.id.as_str())
                 && matches!(self.click_check(&obj.id), ClickCheck::Reaches { .. })
                 && self.object_in_panel_viewport(&obj.id)
             {
@@ -4613,6 +4628,107 @@ impl<'c> Player<'c> {
                     !t.disabled && matches!(&t.when, Event::Click { object } if object == target_id)
                 })
         })
+    }
+
+    /// The built-in state a click puts `unit` in, from `before`, given which it defines.
+    fn clicked_state(
+        &self,
+        unit: &str,
+        before: Option<&str>,
+        selectable: bool,
+        visitable: bool,
+    ) -> Option<&'static str> {
+        if selectable {
+            if self.freeform_locked(unit) {
+                None
+            } else if before != Some("selected") {
+                Some("selected")
+            } else {
+                // A button set never toggles its selected member off.
+                (!self.in_button_set(unit)).then_some("normal")
+            }
+        } else {
+            (visitable && before != Some("visited")).then_some("visited")
+        }
+    }
+
+    /// Whether `unit` belongs to a freeform answer that is final, so a click no longer picks
+    /// it. What a feedback layer brings along stays as it is.
+    fn freeform_locked(&self, unit: &str) -> bool {
+        self.slide().is_some_and(|slide| {
+            let on_layer = slide
+                .interactive_group(unit)
+                .map(|(_, layer)| layer)
+                .or_else(|| slide.object(unit).map(|(_, layer)| layer))
+                .flatten()
+                .is_some();
+            slide.question.as_ref().is_some_and(|q| {
+                q.kind == coursecraft_course::QuestionKind::Freeform
+                    && (!on_layer
+                        || questions::freeform_answer_objects(slide, q)
+                            .iter()
+                            .any(|id| id == unit))
+            }) && self.question_locked_on_slide(slide)
+        })
+    }
+
+    /// The options of a freeform question that is final or under review, for reading: the ones
+    /// a click does nothing to any more. The keyboard no longer stops on them by itself.
+    #[must_use]
+    pub fn final_options(&self) -> Vec<String> {
+        let Some(slide) = self.slide() else {
+            return Vec::new();
+        };
+        let Some(question) = &slide.question else {
+            return Vec::new();
+        };
+        questions::freeform_options(slide, question)
+            .into_iter()
+            .filter(|unit| self.option_is_final(unit))
+            .filter(|unit| {
+                matches!(
+                    self.click_check(unit),
+                    ClickCheck::Reaches { .. } | ClickCheck::ReachesGroup { .. }
+                )
+            })
+            .collect()
+    }
+
+    fn option_is_final(&self, unit: &str) -> bool {
+        self.freeform_locked(unit)
+            && !self.slide_cache.pointer_trigger_objects.contains(unit)
+            && self.slide().is_some_and(|slide| {
+                slide.interactive_group(unit).is_some()
+                    || slide.object(unit).is_some_and(|(object, _)| {
+                        object.drag.is_none()
+                            && matches!(
+                                object.kind,
+                                ObjectKind::Shape { .. }
+                                    | ObjectKind::Text { .. }
+                                    | ObjectKind::Button { .. }
+                                    | ObjectKind::Path { .. }
+                                    | ObjectKind::Icon { .. }
+                                    | ObjectKind::Image {
+                                        zoomable: false,
+                                        ..
+                                    }
+                            )
+                    })
+            })
+    }
+
+    /// Whether a click changes `object`'s own state: it selects it or marks it visited.
+    #[must_use]
+    pub fn click_changes_state(&self, object: &coursecraft_course::Object) -> bool {
+        let has = |name: &str| object.states.iter().any(|state| state.name == name);
+        !object.decorative
+            && (has("selected") || has("visited"))
+            && !(has("selected") && self.freeform_locked(&object.id))
+            // An item of a drag and drop question has its own stop.
+            && !self.slide().and_then(|slide| slide.question.as_ref()).is_some_and(|q| {
+                q.kind == coursecraft_course::QuestionKind::DragDrop
+                    && q.drag_items.iter().any(|drag| drag.item == object.id)
+            })
     }
 
     fn click(&mut self, id: &str, out: &mut Vec<Effect>, mut trace: Option<&mut TraceSink<'_>>) {
@@ -4948,19 +5064,12 @@ impl<'c> Player<'c> {
                 }
                 let members = self.group_members(&group_id);
                 let has = |n: &str| members.iter().any(|m| m.states.iter().any(|s| s.name == n));
-                let in_set = self.in_button_set(&group_id);
-                let next = if has("selected") {
-                    if before.as_deref() == Some("selected") {
-                        // A button set never toggles its selected member off.
-                        (!in_set).then_some("normal")
-                    } else {
-                        Some("selected")
-                    }
-                } else if has("visited") && before.as_deref() != Some("visited") {
-                    Some("visited")
-                } else {
-                    None
-                };
+                let next = self.clicked_state(
+                    &group_id,
+                    before.as_deref(),
+                    has("selected"),
+                    has("visited"),
+                );
                 if let Some(state) = next {
                     self.set_state(&group_id, state, &mut q, out);
                     if state == "selected" {
@@ -5043,18 +5152,7 @@ impl<'c> Player<'c> {
             return ClickOutcome::reached_if(self.st.epoch == epoch && !self.st.exited);
         }
         let has = |n: &str| obj.states.iter().any(|s| s.name == n);
-        let in_set = self.in_button_set(id);
-        let next = if has("selected") {
-            if before.as_deref() == Some("selected") {
-                (!in_set).then_some("normal")
-            } else {
-                Some("selected")
-            }
-        } else if has("visited") && before.as_deref() != Some("visited") {
-            Some("visited")
-        } else {
-            None
-        };
+        let next = self.clicked_state(id, before.as_deref(), has("selected"), has("visited"));
         if let Some(state) = next {
             self.set_state(id, state, &mut q, out);
             if state == "selected" {

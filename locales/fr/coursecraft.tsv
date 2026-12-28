@@ -5296,6 +5296,7 @@
 	This pack is already in your theme packs	Ce pack est déjà dans vos packs de thème
 	This part is already removed; Restore it instead	Cette partie est déjà supprimée ; restaurez-la plutôt
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Ce projet est un dossier, donc son historique est géré par git. CourseCraft n’en conserve pas de versions. Utilisez git pour voir ou restaurer des versions antérieures.
+	This question has no answers to shuffle	Cette question n'a pas de réponses à mélanger
 	This question is not graded	Cette question n’est pas notée
 	This question is not scored	Cette question ne rapporte pas de points
 	This quiz sends its score to the LMS	Ce quiz envoie son score au LMS
@@ -6584,6 +6585,7 @@
 @id	question.set_markers	Définir les marqueurs de zone cliquable
 @id	question.set_options	Définir les options de la question
 @id	question.set_prompt_frame	Placer un énoncé de question
+@id	question.set_rows_frame	Placer les réponses d’une question
 @id	question.set_word_bank_reuse	Définir la réutilisation des mots
 @id	question.set_word_bank_text	Définir la phrase à compléter
 @id	question.update_accepted	Mettre à jour la réponse acceptée

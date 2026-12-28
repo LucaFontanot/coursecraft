@@ -569,11 +569,18 @@ fn scale_slide(slide: &mut Slide, m: Map) {
         }
     }
     if let Some(question) = slide.question.as_mut() {
+        for style in [&mut question.prompt_style, &mut question.answer_style]
+            .into_iter()
+            .flatten()
+        {
+            scale_text_style(style, m);
+        }
         if let Some(frame) = question.frame.as_mut() {
             *frame = m.project_frame(*frame);
         }
         for frame in [
             &mut question.prompt_frame,
+            &mut question.rows_frame,
             &mut question.layout_prompt_frame,
             &mut question.answers_frame,
         ]

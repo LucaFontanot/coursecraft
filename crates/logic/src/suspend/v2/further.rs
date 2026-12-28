@@ -162,7 +162,7 @@ fn question_clocks(slides: &[&Slide], st: &PlayerState) -> Vec<SavedClock> {
             let answered = st.answers.get(&slide.id).is_some_and(|a| {
                 a.correct || (question.attempts != 0 && a.attempts >= question.attempts)
             });
-            (!answered).then_some((i, question_key(question), *clock))
+            (!answered).then_some((i, question_key(slide, question), *clock))
         })
         .collect()
 }
@@ -311,7 +311,7 @@ fn apply_question_clocks(
         let limit = mapped(*i).and_then(|j| slides.get(j)).and_then(|slide| {
             let question = slide.question.as_ref()?;
             let limit_s = question.time_limit_s?;
-            (question_key(question) == *key).then_some((slide, limit_s))
+            (question_key(slide, question) == *key).then_some((slide, limit_s))
         });
         match limit {
             Some((slide, limit_s)) => {

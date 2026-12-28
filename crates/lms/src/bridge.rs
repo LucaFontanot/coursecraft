@@ -9,7 +9,7 @@ use coursecraft_scorm::{LessonStatus, Standard};
 use crate::api::CmiApi;
 use crate::interaction::{
     InteractionKind, InteractionRecord, Response, cap_fill_in_items, deduplicate_id_list,
-    deduplicate_pair_list, interaction_record, truncate_utf16, unique_sanitized_id,
+    deduplicate_pair_list, interaction_record, one_line, truncate_utf16, unique_sanitized_id,
 };
 use crate::time::{WallClock, format_scaled_score, format_session_time, format_session_time_iso};
 
@@ -370,12 +370,23 @@ impl CmiMapping {
             record.learner.clone()
         };
         let learner = self.interaction_value(&learner_capped, false, record.case_sensitive);
-        set_cmi(
-            api,
-            &format!("{base}.{}", self.interaction.learner_key),
-            &learner,
-            warnings,
-        );
+        // SCORM 2004 takes only a number as the answer to a numeric question. Anything else
+        // is refused, so the wrong answer is reported by its result alone.
+        let refused = self.standard == Standard::Scorm2004
+            && record.kind == InteractionKind::Numeric
+            && !(learner.parse::<f64>().is_ok_and(f64::is_finite)
+                // Plain decimals only: no exponent.
+                && learner
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+')));
+        if !refused {
+            set_cmi(
+                api,
+                &format!("{base}.{}", self.interaction.learner_key),
+                &learner,
+                warnings,
+            );
+        }
         let result = if record.survey {
             "neutral"
         } else if record.is_correct {
@@ -415,6 +426,54 @@ impl CmiMapping {
         true
     }
 
+    /// `items` joined by `separator`: only as many as fit whole in the standard's limit, so
+    /// the end is never half an item. One item longer than the limit is cut.
+    fn join_whole(&self, items: &[String], separator: &str) -> String {
+        let limit = self.interaction.value_limit.unwrap_or(usize::MAX);
+        let units = |text: &str| text.encode_utf16().count();
+        let mut out = String::new();
+        let mut len = 0usize;
+        for (i, item) in items.iter().enumerate() {
+            let gap = if i == 0 { 0 } else { units(separator) };
+            let next = len.saturating_add(gap).saturating_add(units(item));
+            if i > 0 && next > limit {
+                break;
+            }
+            if i > 0 {
+                out.push_str(separator);
+            }
+            out.push_str(item);
+            len = next;
+        }
+        out
+    }
+
+    /// One matching pair. Two ids too long for the standard's limit are cut by the same
+    /// amount, so both sides stay in the report.
+    fn fit_pair(&self, left: &str, right: &str) -> String {
+        let separator = self.interaction.pair_separator;
+        let limit = self.interaction.value_limit.unwrap_or(usize::MAX);
+        let units = |text: &str| text.encode_utf16().count();
+        let room = limit.saturating_sub(units(separator));
+        let (l, r) = (units(left), units(right));
+        if l.saturating_add(r) <= room {
+            return format!("{left}{separator}{right}");
+        }
+        let half = room / 2;
+        let (l, r) = if l <= half {
+            (l, room - l)
+        } else if r <= half {
+            (room - r, r)
+        } else {
+            (half, half)
+        };
+        format!(
+            "{}{separator}{}",
+            truncate_utf16(left, l),
+            truncate_utf16(right, r)
+        )
+    }
+
     fn interaction_value(
         &self,
         response: &Response,
@@ -432,8 +491,8 @@ impl CmiMapping {
                 (text.to_owned(), false)
             }
             Response::Ids(ids) => {
-                let joined = deduplicate_id_list(ids).join(mapping.id_separator);
-                (joined, false)
+                let items = deduplicate_id_list(ids);
+                (self.join_whole(&items, mapping.id_separator), false)
             }
             // Word bank blanks: the words themselves, one item per blank
             // with duplicates kept. Each item is sanitized like text and
@@ -455,15 +514,14 @@ impl CmiMapping {
                         }
                     })
                     .collect();
-                (items.join(mapping.id_separator), false)
+                (self.join_whole(&items, mapping.id_separator), false)
             }
             Response::Pairs(pairs) => {
-                let joined = deduplicate_pair_list(pairs)
+                let items: Vec<String> = deduplicate_pair_list(pairs)
                     .into_iter()
-                    .map(|(left, right)| format!("{left}{}{right}", mapping.pair_separator))
-                    .collect::<Vec<_>>()
-                    .join(mapping.pairs_separator);
-                (joined, false)
+                    .map(|(left, right)| self.fit_pair(&left, &right))
+                    .collect();
+                (self.join_whole(&items, mapping.pairs_separator), false)
             }
             Response::Text(text) => {
                 let mut value = sanitize_text(text, mapping.escape_text);
@@ -485,7 +543,7 @@ impl CmiMapping {
 }
 
 fn sanitize_text(value: &str, escape_sequences: bool) -> String {
-    let text: String = value.chars().filter(|c| !c.is_control()).collect();
+    let text = one_line(value);
     if escape_sequences {
         text.replace("[,]", ",").replace("[.]", ".")
     } else {

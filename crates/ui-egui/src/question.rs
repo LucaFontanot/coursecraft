@@ -139,6 +139,7 @@ pub struct QuestionState {
     pub input_object: Option<String>,
     /// Where the drawn prompt was moved to, kept as authored; the canvas edits it.
     pub prompt_frame: Option<coursecraft_course::Rect>,
+    pub rows_frame: Option<coursecraft_course::Rect>,
     pub layout_prompt_frame: Option<coursecraft_course::Rect>,
     pub answers_frame: Option<coursecraft_course::Rect>,
     pub prompt_style: Option<coursecraft_course::TextStyle>,
@@ -150,6 +151,10 @@ pub struct QuestionState {
     pub selected_region: Option<String>,
     /// The prompt or answer row picked on the canvas (see `canvas::question_items`).
     pub selected_item: Option<String>,
+    /// The slide `selected_item` was picked on.
+    pub item_slide: String,
+    /// Arrow keys pressed while an item is picked, for the next canvas frame.
+    pub pending_nudge: Option<egui::Vec2>,
     /// Buffered per-region screen-reader label edits keyed by region id.
     pub region_label_edits: std::collections::BTreeMap<String, String>,
 
@@ -217,6 +222,7 @@ impl Default for QuestionState {
             prompt_object: None,
             input_object: None,
             prompt_frame: None,
+            rows_frame: None,
             layout_prompt_frame: None,
             answers_frame: None,
             prompt_style: None,
@@ -225,6 +231,8 @@ impl Default for QuestionState {
             entrance: None,
             selected_region: None,
             selected_item: None,
+            item_slide: String::new(),
+            pending_nudge: None,
             region_label_edits: std::collections::BTreeMap::new(),
             prompt_edit_rect: None,
             numeric_value_rects: Vec::new(),
@@ -304,6 +312,7 @@ impl QuestionState {
             self.prompt_object.clone_from(&q.prompt_object);
             self.input_object.clone_from(&q.input_object);
             self.prompt_frame = q.prompt_frame;
+            self.rows_frame = q.rows_frame;
             self.layout_prompt_frame = q.layout_prompt_frame;
             self.answers_frame = q.answers_frame;
             self.prompt_style = q.prompt_style.clone();
@@ -364,6 +373,7 @@ impl QuestionState {
             self.prompt_object = None;
             self.input_object = None;
             self.prompt_frame = None;
+            self.rows_frame = None;
             self.layout_prompt_frame = None;
             self.answers_frame = None;
             self.prompt_style = None;
@@ -419,6 +429,7 @@ impl QuestionState {
             prompt_object: self.prompt_object.clone(),
             input_object: self.input_object.clone(),
             prompt_frame: self.prompt_frame,
+            rows_frame: self.rows_frame,
             layout_prompt_frame: self.layout_prompt_frame,
             answers_frame: self.answers_frame,
             prompt_style: self.prompt_style.clone(),
@@ -496,6 +507,13 @@ pub(crate) fn prompt_overlap_names(
     course: &coursecraft_course::Course,
     slide: &Slide,
 ) -> Vec<String> {
+    if slide
+        .question
+        .as_ref()
+        .is_none_or(coursecraft_course::question_layout::has_own_prompt)
+    {
+        return Vec::new();
+    }
     let Some(layout) = coursecraft_course::question_layout::question_layout(
         slide,
         course.slide_size.w as f32,
@@ -1232,6 +1250,26 @@ fn show_prompt_and_choices(
         }
         QuestionKind::Freeform => show_freeform(editor, ui, slide, &mut committed),
     }
+    // The kinds with answer choices offer it beside their choices.
+    if !coursecraft_course::question_layout::kind_has_placeable_choices(editor.ui.question.kind)
+        && slide.question.as_ref().is_some_and(layout_is_changed)
+        && crate::quiet_button_enabled(
+            ui,
+            crate::tl!("Reset layout"),
+            crate::QuietTone::Secondary,
+            true,
+            crate::tl!("Nothing has been moved"),
+        )
+        .on_hover_text(crate::tl!(
+            "Put the question text and the answers back in their places"
+        ))
+        .clicked()
+    {
+        structural.push((
+            "question.reset_layout",
+            serde_json::json!({ "slide": slide.id }),
+        ));
+    }
     *committed_out |= committed;
 }
 
@@ -1703,6 +1741,7 @@ fn show_choice_text_boxes(
 /// Whether any prompt or answer of `question` has been moved off its automatic place.
 pub(crate) fn layout_is_changed(question: &Question) -> bool {
     question.prompt_frame.is_some()
+        || question.rows_frame.is_some()
         || question
             .choices
             .iter()
@@ -3760,7 +3799,9 @@ fn show_settings(
         ui.label(RichText::new(crate::tl!("Feedback")).strong());
         ui.add_space(4.0);
         feedback_rows(editor, ui, slide, committed, true);
-        if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+        if !is_survey
+            && (editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some())
+        {
             ui.horizontal(|ui| {
                 let q = &mut editor.ui.question;
                 layer_picker(
@@ -3816,7 +3857,9 @@ fn show_settings(
     ui.horizontal_wrapped(|ui| {
         crate::quiz_ui::question_options_ui(editor, ui, slide, committed);
     });
-    if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+    if !is_survey
+        && (editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some())
+    {
         ui.horizontal(|ui| {
             let q = &mut editor.ui.question;
             layer_picker(
@@ -3832,8 +3875,9 @@ fn show_settings(
     let show_feedback = !by_choice_feedback(&editor.ui.question)
         && editor.ui.question.correct_layer.is_none()
         && editor.ui.question.incorrect_layer.is_none();
-    let show_try_again =
-        editor.ui.question.attempts != 1 && editor.ui.question.try_again_layer.is_none();
+    let show_try_again = !is_survey
+        && editor.ui.question.attempts != 1
+        && editor.ui.question.try_again_layer.is_none();
     if show_feedback || show_try_again {
         ui.horizontal(|ui| {
             add_feedback_button(editor, ui, slide, structural);
@@ -3994,7 +4038,10 @@ pub(crate) fn add_try_again_button(
     slide: &Slide,
     structural: &mut Vec<(&'static str, Json)>,
 ) {
-    if editor.ui.question.attempts == 1 || editor.ui.question.try_again_layer.is_some() {
+    if editor.ui.question.attempts == 1
+        || editor.ui.question.try_again_layer.is_some()
+        || editor.ui.question.to_question().is_survey()
+    {
         return;
     }
     if crate::quiet_primary_button(ui, crate::tl!("Add Try Again layer")).clicked() {

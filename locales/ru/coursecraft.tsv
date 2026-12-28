@@ -5296,6 +5296,7 @@
 	This pack is already in your theme packs	Этот набор уже есть в ваших наборах тем
 	This part is already removed; Restore it instead	Этот фрагмент уже удалён; используйте «Восстановить»
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Этот проект — папка, поэтому его история хранится в git. CourseCraft не сохраняет отдельные версии. Используйте git, чтобы посмотреть или восстановить прежние состояния.
+	This question has no answers to shuffle	В этом вопросе нет ответов для перемешивания
 	This question is not graded	Этот вопрос не оценивается
 	This question is not scored	За этот вопрос не начисляются баллы
 	This quiz sends its score to the LMS	Этот тест отправляет свой результат в LMS
@@ -6584,6 +6585,7 @@
 @id	question.set_markers	Задать маркеры активной области
 @id	question.set_options	Задать параметры вопроса
 @id	question.set_prompt_frame	Разместить текст вопроса
+@id	question.set_rows_frame	Разместить ответы на вопрос
 @id	question.set_word_bank_reuse	Настроить повтор слов банка
 @id	question.set_word_bank_text	Задать предложение банка слов
 @id	question.update_accepted	Обновить допустимый ответ

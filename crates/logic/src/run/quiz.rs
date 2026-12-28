@@ -13,7 +13,9 @@ use coursecraft_course::{
 };
 
 use super::Queue;
-use super::questions::{TEXT_CAP, cap_chars, freeform_answer_objects, seed_for, sequence_order};
+use super::questions::{
+    TEXT_CAP, cap_chars, freeform_units, seed_for, sequence_order, start_state,
+};
 use crate::{Effect, HeldQuiz, Input, Player, PlayerState, QuizClock, QuizTimeLeft};
 
 /// The questions a quiz covers.
@@ -551,10 +553,8 @@ impl<'c> Player<'c> {
                 self.st.sequence != sequence_order(&ids, seed_for(&slide.id, attempt))
             }
             QuestionKind::Freeform => {
-                let touched = freeform_answer_objects(question).iter().any(|object| {
-                    let start = slide
-                        .object(object)
-                        .map_or("normal", |(obj, _)| obj.start_state());
+                let touched = freeform_units(slide, question).iter().any(|object| {
+                    let start = start_state(slide, object);
                     self.st
                         .object_states
                         .get(&slide.id)
@@ -605,7 +605,7 @@ impl<'c> Player<'c> {
         question: &Question,
     ) -> BTreeMap<String, String> {
         let states = self.st.object_states.get(&slide.id);
-        freeform_answer_objects(question)
+        freeform_units(slide, question)
             .into_iter()
             .filter_map(|object| {
                 let state = states?.get(&object)?.clone();

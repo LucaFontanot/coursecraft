@@ -176,8 +176,8 @@ pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
     LARGE_BOLD_PX, LARGE_CONTRAST, LARGE_TEXT_PX, MANUAL_CHECKS, MIN_TARGET_PX, MIN_TEXT_PX,
     NORMAL_CONTRAST, Rgba, button_default_style, button_label_color, check_selection_contrast,
-    contrast_passes, contrast_ratio, effective_slide_background, is_large_text, parse_color,
-    relative_luminance,
+    contrast_passes, contrast_ratio, effective_slide_background, is_large_text, legible_ink,
+    parse_color, relative_luminance, word_bank_sentence_ink,
 };
 
 pub use contrast_fix::{
@@ -269,7 +269,7 @@ pub use model::{
     table_cell_is_visible, table_cell_owners, table_fraction_offsets,
     timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
     video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
-    youtube_embed_id,
+    word_bank_text_with_gaps, youtube_embed_id,
 };
 pub use model::{
     CourseLanguage, LanguageFile, LanguagePart, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES,
@@ -364,6 +364,26 @@ pub fn object_text_plain(kind: &ObjectKind) -> Option<String> {
         ObjectKind::Chart { title, .. } => title.clone(),
         _ => None,
     }
+}
+
+/// The words an object shows, whatever its kind: [`object_text_plain`], and the text in a
+/// shape or drawing, or on a button. Returns `None` when it has none.
+#[must_use]
+pub fn object_words(kind: &ObjectKind) -> Option<String> {
+    let text = match kind {
+        ObjectKind::Shape { text, .. } => text.as_ref(),
+        ObjectKind::Path { path } => path.text.as_ref(),
+        _ => None,
+    };
+    let words = match kind {
+        ObjectKind::Button { label, .. } => Some(label.clone()),
+        _ => match text {
+            Some(text) if text.runs.is_empty() => Some(text.text.clone()),
+            Some(text) => Some(text.runs.iter().map(|run| run.text.as_str()).collect()),
+            None => object_text_plain(kind),
+        },
+    };
+    words.filter(|words| !words.trim().is_empty())
 }
 
 /// Normalise `raw` text for use as a slide title: collapses line breaks and runs
@@ -944,10 +964,12 @@ impl Course {
         let body = self.slide_body_placeholder(slide);
         let title_free = title.is_none_or(|o| !slide.place_is_filled(&o.id));
         let body_free = body.is_none_or(|o| !slide.place_is_filled(&o.id));
+        let above_submit = body.and_then(|o| question_layout::clear_of_submit(slide, o.frame));
         let Some(q) = &mut slide.question else { return };
         if reset {
             q.frame = None;
             q.prompt_frame = None;
+            q.rows_frame = None;
             for choice in &mut q.choices {
                 choice.frame = None;
             }
@@ -962,9 +984,17 @@ impl Course {
         }
         if body_free {
             if body.is_none() || q.frame.is_none() {
-                q.answers_frame = body.map(|o| o.frame);
+                q.answers_frame = body.map(|o| above_submit.unwrap_or(o.frame));
             }
             q.answer_style = body.and_then(style);
+            if let Some(place) = body.map(|o| o.frame) {
+                // Clear of the Submit button when there is room.
+                if above_submit
+                    .is_none_or(|clear| !question_layout::move_objects_into(slide, clear))
+                {
+                    question_layout::move_objects_into(slide, place);
+                }
+            }
         }
     }
 

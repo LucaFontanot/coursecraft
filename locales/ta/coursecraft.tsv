@@ -5296,6 +5296,7 @@
 	This pack is already in your theme packs	இந்தப் பேக் ஏற்கனவே உங்கள் தீம் பேக்குகளில் உள்ளது
 	This part is already removed; Restore it instead	இந்தப் பகுதி ஏற்கனவே நீக்கப்பட்டது; பதிலாக அதை மீட்டெடுக்கவும்
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	இந்த ப்ராஜெக்ட் ஒரு ஃபோல்டர் என்பதால் git-தான் இதன் வரலாறு. CourseCraft இதன் பதிப்புகளைத் தனியாகச் சேமிக்காது. முந்தைய நிலைகளைப் பார்க்கவோ மீட்டெடுக்கவோ git-ஐப் பயன்படுத்தவும்.
+	This question has no answers to shuffle	இந்தக் கேள்வியில் கலைக்க பதில்கள் இல்லை
 	This question is not graded	இந்தக் கேள்விக்கு கிரேடு இல்லை
 	This question is not scored	இந்தக் கேள்விக்கு ஸ்கோர் இல்லை
 	This quiz sends its score to the LMS	இந்த க்விஸ் தன் ஸ்கோரை LMS-க்கு அனுப்பும்
@@ -6584,6 +6585,7 @@
 @id	question.set_markers	ஹாட்ஸ்பாட் மார்க்கர்களை அமை
 @id	question.set_options	கேள்வி விருப்பங்களை அமை
 @id	question.set_prompt_frame	கேள்வி வாசகத்தை வை
+@id	question.set_rows_frame	கேள்விப் பதில்களை வை
 @id	question.set_word_bank_reuse	சொல் வங்கி மறுபயன்பாட்டை அமை
 @id	question.set_word_bank_text	சொல் வங்கி வாக்கியத்தை அமை
 @id	question.update_accepted	ஏற்கும் பதிலைப் புதுப்பி

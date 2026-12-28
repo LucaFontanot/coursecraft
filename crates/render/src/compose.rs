@@ -809,6 +809,8 @@ pub enum Visual {
     WordBankText {
         answer_style: Option<coursecraft_course::TextStyle>,
         text: String,
+        /// Drawn in this colour instead, as the style's cannot be read on the slide.
+        ink: Option<coursecraft_course::Rgba>,
     },
     /// One blank in a word bank sentence. `word` is the bank word the
     /// learner put in it, or `None` while it is empty; `bank_word` is
@@ -4410,6 +4412,8 @@ struct QuestionCompose<'a> {
     slide_w: f32,
     slide_h: f32,
     question: &'a Question,
+    /// Word bank: the sentence's colour when the answer style's cannot be read.
+    sentence_ink: Option<coursecraft_course::Rgba>,
     selected: &'a BTreeSet<String>,
     /// Objects of answers that need no ring while picked: they show their `selected` state,
     /// or are hidden.
@@ -4642,75 +4646,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
         | QuestionKind::Numeric
         | QuestionKind::ShortAnswer
         | QuestionKind::Essay => {
-            let (row_h, stride) = row_metrics(&grid, 1);
-            let multiline = question.kind == QuestionKind::Essay;
-            let mut rect = row_rect(&grid, 0, row_h, stride);
-            if multiline {
-                let height = (row_h * 4.0).min((grid.bottom - rect.min.y).max(0.0));
-                rect = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), height));
-            }
-            let mark = if view.reviewing
-                && matches!(question.kind, QuestionKind::FillIn | QuestionKind::Numeric)
-            {
-                view.answer_correct.map(|correct| {
-                    if correct {
-                        ReviewMark::Correct
-                    } else {
-                        ReviewMark::Incorrect
-                    }
-                })
-            } else {
-                None
-            };
-            // A fill-in bound to a text entry object draws no row of its own:
-            // the learner types in the object itself. In review the mark (and
-            // a wrong answer's correct text) sits on that object instead.
-            let bound_object = (question.kind == QuestionKind::FillIn)
-                .then_some(question.input_object.as_deref())
-                .flatten();
-            if let (Some(input_id), Some(mark)) = (bound_object, mark) {
-                mark_bound_input(view, question, items, input_id, mark);
-            }
-            if bound_object.is_none() {
-                push_item(
-                    items,
-                    Hit::QuestionChrome("fill-in".to_owned()),
-                    rect,
-                    Visual::FillIn {
-                        state: RowState {
-                            locked: view.locked,
-                            ..RowState::default()
-                        },
-                        answer_style: question.answer_style.clone(),
-                        text: view.text_entry.to_owned(),
-                        placeholder: view.fill_placeholder.to_owned(),
-                        multiline,
-                        mark,
-                    },
-                    view.dimmed,
-                );
-            }
-            let shown_answer = if question.kind == QuestionKind::Numeric {
-                question
-                    .numeric_answers
-                    .first()
-                    .map(|a| a.shown_in(view.decimal_comma))
-            } else {
-                question.accepted.first().cloned()
-            };
-            if bound_object.is_none()
-                && mark == Some(ReviewMark::Incorrect)
-                && let Some(accepted) = shown_answer.as_deref()
-            {
-                let text = coursecraft_course::fill(view.correct_answer, &[("answer", accepted)]);
-                push_item(
-                    items,
-                    Hit::None,
-                    correct_answer_rect(rect, row_h),
-                    Visual::CorrectAnswer { text },
-                    view.dimmed,
-                );
-            }
+            push_typed_answer(view, items, &grid);
         }
         QuestionKind::Sequence if !question.drop_downs => {
             let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
@@ -4719,6 +4655,8 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
             } else {
                 authored
             };
+            let right_order = right_order(view, &order);
+            let grid = room_for_line(&grid, right_order.as_deref(), view.slide_h);
             let (row_h, stride) = row_metrics(&grid, order.len());
             let last = order.len().saturating_sub(1);
             for (i, id) in order.iter().enumerate() {
@@ -4806,11 +4744,20 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                     view.dimmed,
                 );
             }
+            if let Some(text) = right_order {
+                push_right_line(view, items, &grid, text);
+            }
         }
         QuestionKind::Matching | QuestionKind::Sequence => push_list_rows(view, items, &grid),
-        QuestionKind::WordBank => push_word_bank(view, items, &grid),
+        QuestionKind::WordBank => {
+            push_word_bank(view, items, &grid);
+            push_right_words(view, items, &grid);
+        }
         QuestionKind::Hotspot => push_hotspot_outlines(view, items),
-        QuestionKind::DragDrop => mark_drag_items(view, items),
+        QuestionKind::DragDrop => {
+            mark_drag_items(view, items);
+            push_correct_targets(view, items);
+        }
         QuestionKind::Freeform => {}
     }
 }
@@ -4844,7 +4791,11 @@ fn push_list_rows(
                 ReviewMark::Incorrect
             }
         });
-        let rect = row_rect(grid, i, row_h, stride);
+        let mut rect = row_rect(grid, i, row_h, stride);
+        let mut line = rect;
+        if view.reviewing {
+            (rect, line) = reviewed_match_rects(rect, stride, view.slide_h);
+        }
         push_item(
             items,
             Hit::QuestionChrome(pair.id.clone()),
@@ -4869,7 +4820,7 @@ fn push_list_rows(
             push_item(
                 items,
                 Hit::None,
-                correct_answer_rect(rect, row_h),
+                line,
                 Visual::CorrectAnswer { text },
                 view.dimmed,
             );
@@ -4923,28 +4874,8 @@ enum WordBankToken {
     Blank(usize),
 }
 
-/// Lay out a word bank question: the sentence with its blanks inline, then
-/// the bank words in their shuffled order. Widths are estimated for the
-/// 22 px answer font the painter uses; each token paints at its own rect, so
-/// only a token's own length can be off, never the blanks after it by more
-/// than the accumulated estimate.
-fn push_word_bank(
-    view: &QuestionCompose<'_>,
-    items: &mut Vec<DrawItem>,
-    grid: &coursecraft_course::question_layout::QuestionGrid,
-) {
-    let question = view.question;
-    let bank_words = question.word_bank_words();
-    let blanks = question.word_bank_blanks();
-    if blanks.is_empty() {
-        // An invalid sentence (validation refuses it): draw the text plainly.
-        return;
-    }
-    const CHAR_W: f32 = 12.5;
-    const SPACE_W: f32 = 8.0;
-    const LINE_H: f32 = 48.0;
-    let est = |text: &str| (text.chars().count() as f32 * CHAR_W).max(1.0);
-
+/// The sentence of a word bank question as flow tokens.
+fn word_bank_tokens(question: &Question) -> Vec<WordBankToken> {
     let mut tokens: Vec<WordBankToken> = Vec::new();
     let mut blank_index = 0usize;
     let segments =
@@ -4982,6 +4913,31 @@ fn push_word_bank(
             }
         }
     }
+    tokens
+}
+
+/// Lay out a word bank question: the sentence with its blanks inline, then
+/// the bank words in their shuffled order. Widths are estimates here, where no
+/// font is at hand; [`flow_word_bank`] lays the tokens out by their real widths
+/// before anything is drawn or hit.
+fn push_word_bank(
+    view: &QuestionCompose<'_>,
+    items: &mut Vec<DrawItem>,
+    grid: &coursecraft_course::question_layout::QuestionGrid,
+) {
+    let question = view.question;
+    let bank_words = question.word_bank_words();
+    let blanks = question.word_bank_blanks();
+    if blanks.is_empty() {
+        // An invalid sentence (validation refuses it): draw the text plainly.
+        return;
+    }
+    const CHAR_W: f32 = 12.5;
+    const SPACE_W: f32 = 8.0;
+    const LINE_H: f32 = 48.0;
+    let est = |text: &str| (text.chars().count() as f32 * CHAR_W).max(1.0);
+
+    let tokens = word_bank_tokens(question);
 
     let filled_word = |blank: usize| -> Option<String> {
         view.word_bank_fills
@@ -5028,6 +4984,7 @@ fn push_word_bank(
                     Visual::WordBankText {
                         answer_style: question.answer_style.clone(),
                         text: word.clone(),
+                        ink: view.sentence_ink,
                     },
                     view.dimmed,
                 );
@@ -5184,7 +5141,7 @@ fn mark_bound_input(
         push_item(
             items,
             Hit::None,
-            correct_answer_rect(object_rect, object_rect.height()),
+            correct_answer_rect(object_rect, view.slide_h),
             Visual::CorrectAnswer { text },
             view.dimmed,
         );
@@ -5210,16 +5167,307 @@ fn mark_drag_items(view: &QuestionCompose<'_>, items: &mut [DrawItem]) {
     }
 }
 
-/// The rect of the accepted-answer line written directly under a wrong row.
-fn correct_answer_rect(rect: egui::Rect, row_h: f32) -> egui::Rect {
+/// Under a word bank with a wrong blank in review: the right words.
+fn push_right_words(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>, grid: &QuestionGrid) {
+    let question = view.question;
+    let wrong = view.reviewing
+        && question
+            .word_bank_blanks()
+            .iter()
+            .enumerate()
+            .any(|(i, right)| {
+                let filled = view.word_bank_fills.get(i).copied().flatten();
+                filled
+                    .and_then(|w| question.word_bank_words().get(w).cloned())
+                    .as_ref()
+                    != Some(right)
+            });
+    if wrong {
+        let text = right_line(view, &question.word_bank_blanks());
+        push_right_line(view, items, grid, text);
+    }
+}
+
+/// The line under a sequence that is wrong in review: the right order.
+fn right_order(view: &QuestionCompose<'_>, order: &[String]) -> Option<String> {
+    let choices = &view.question.choices;
+    if !view.reviewing || order.iter().eq(choices.iter().map(|c| &c.id)) {
+        return None;
+    }
+    let right: Vec<String> = choices.iter().map(|c| c.text.clone()).collect();
+    Some(right_line(view, &right))
+}
+
+/// A numeric question's first accepted answer, as the course's language writes it.
+fn shown_number(view: &QuestionCompose<'_>) -> Option<String> {
+    let answer = view.question.numeric_answers.first()?;
+    Some(answer.shown_in(view.decimal_comma))
+}
+
+/// The one field of a question the learner types an answer to, and in review its mark.
+fn push_typed_answer(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>, grid: &QuestionGrid) {
+    let question = view.question;
+    let (row_h, stride) = row_metrics(grid, 1);
+    let multiline = question.kind == QuestionKind::Essay;
+    let mut rect = row_rect(grid, 0, row_h, stride);
+    if let Some(placed) = coursecraft_course::question_layout::placed_rows(question) {
+        // The author sized the field itself.
+        rect = to_egui_rect(placed);
+    } else if multiline {
+        let height = (row_h * 4.0).min((grid.bottom - rect.min.y).max(0.0));
+        rect = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), height));
+    }
+    let mark = if view.reviewing
+        && matches!(question.kind, QuestionKind::FillIn | QuestionKind::Numeric)
+    {
+        view.answer_correct.map(|correct| {
+            if correct {
+                ReviewMark::Correct
+            } else {
+                ReviewMark::Incorrect
+            }
+        })
+    } else {
+        None
+    };
+    // A fill-in bound to a text entry object draws no row of its own:
+    // the learner types in the object itself. In review the mark (and
+    // a wrong answer's correct text) sits on that object instead.
+    let bound_object = (question.kind == QuestionKind::FillIn)
+        .then_some(question.input_object.as_deref())
+        .flatten();
+    if let (Some(input_id), Some(mark)) = (bound_object, mark) {
+        mark_bound_input(view, question, items, input_id, mark);
+    }
+    if bound_object.is_none() {
+        push_item(
+            items,
+            Hit::QuestionChrome("fill-in".to_owned()),
+            rect,
+            Visual::FillIn {
+                state: RowState {
+                    locked: view.locked,
+                    ..RowState::default()
+                },
+                answer_style: question.answer_style.clone(),
+                text: view.text_entry.to_owned(),
+                placeholder: view.fill_placeholder.to_owned(),
+                multiline,
+                mark,
+            },
+            view.dimmed,
+        );
+    }
+    let shown_answer = if question.kind == QuestionKind::Numeric {
+        shown_number(view)
+    } else {
+        question.accepted.first().cloned()
+    };
+    if bound_object.is_none()
+        && mark == Some(ReviewMark::Incorrect)
+        && let Some(accepted) = shown_answer.as_deref()
+    {
+        let text = coursecraft_course::fill(view.correct_answer, &[("answer", accepted)]);
+        push_item(
+            items,
+            Hit::None,
+            correct_answer_rect(rect, view.slide_h),
+            Visual::CorrectAnswer { text },
+            view.dimmed,
+        );
+    }
+}
+
+/// Room for the accepted-answer line under a row.
+const CORRECT_LINE_H: f32 = 28.0;
+
+/// Room for `text` on lines of `width`. An estimate: the painter shrinks what does not fit.
+fn line_height(text: &str, width: f32) -> f32 {
+    let lines = (text.chars().count() as f32 * 10.0 / width.max(1.0)).ceil();
+    lines.clamp(1.0, 6.0) * CORRECT_LINE_H
+}
+
+/// `grid` with its rows kept high enough for the line `text` to fit under them on the slide.
+fn room_for_line(grid: &QuestionGrid, text: Option<&str>, slide_h: f32) -> QuestionGrid {
+    let Some(text) = text else {
+        return *grid;
+    };
+    keep_free_below(grid, line_height(text, grid.row_w), slide_h)
+}
+
+fn keep_free_below(grid: &QuestionGrid, height: f32, slide_h: f32) -> QuestionGrid {
+    let bottom = grid
+        .bottom
+        .min(slide_h - height - 12.0)
+        .max(grid.row_top.min(grid.bottom));
+    QuestionGrid {
+        bottom,
+        available: (bottom - grid.row_top).max(0.0),
+        ..*grid
+    }
+}
+
+/// A matching row in review and the place of its right answer: under it, or beside it when
+/// the rows are too close together for that.
+fn reviewed_match_rects(row: egui::Rect, stride: f32, slide_h: f32) -> (egui::Rect, egui::Rect) {
+    if stride >= 2.0 * CORRECT_LINE_H {
+        let height = row.height().min(stride - CORRECT_LINE_H);
+        let row = egui::Rect::from_min_size(row.min, egui::vec2(row.width(), height));
+        return (row, correct_answer_rect(row, slide_h));
+    }
+    let split = row.min.x + row.width() * 0.6;
+    (
+        row.with_max_x(split),
+        row.with_min_x((split + 8.0).min(row.max.x)),
+    )
+}
+
+/// The right answers in one line, numbered in order when there are several.
+fn right_line(view: &QuestionCompose<'_>, answers: &[String]) -> String {
+    let listed = match answers {
+        [only] => only.clone(),
+        _ => answers
+            .iter()
+            .enumerate()
+            .map(|(i, answer)| format!("{}. {answer}", i.saturating_add(1)))
+            .collect::<Vec<_>>()
+            .join("   "),
+    };
+    coursecraft_course::fill(view.correct_answer, &[("answer", listed.as_str())])
+}
+
+/// Under the answers drawn last: the line with every right answer.
+fn push_right_line(
+    view: &QuestionCompose<'_>,
+    items: &mut Vec<DrawItem>,
+    grid: &QuestionGrid,
+    text: String,
+) {
+    let width = grid.row_w.max(0.0);
+    push_item(
+        items,
+        Hit::None,
+        egui::Rect::from_min_size(
+            egui::pos2(grid.row_x, grid.row_top),
+            egui::vec2(width, line_height(&text, width)),
+        ),
+        Visual::CorrectAnswer { text },
+        view.dimmed,
+    );
+    place_correct_answers(items, view.slide_h);
+}
+
+/// Put the line with a sequence's or word bank's right answers under all of its rows, on the
+/// slide.
+fn place_correct_answers(items: &mut [DrawItem], slide_h: f32) {
+    let bottom = items
+        .iter()
+        .filter(|it| {
+            matches!(
+                it.visual,
+                Visual::SequenceRow { .. }
+                    | Visual::WordBankText { .. }
+                    | Visual::WordBankBlank { .. }
+                    | Visual::WordBankWord { .. }
+            )
+        })
+        .map(|it| it.rect.max.y)
+        .fold(f32::NEG_INFINITY, f32::max);
+    if !bottom.is_finite() {
+        return;
+    }
+    for item in items.iter_mut() {
+        if matches!(item.visual, Visual::CorrectAnswer { .. }) {
+            let top = (bottom + 8.0)
+                .min(slide_h - item.rect.height() - 4.0)
+                .max(0.0);
+            let dy = top - item.rect.min.y;
+            item.rect = item.rect.translate(egui::vec2(0.0, dy));
+        }
+    }
+}
+
+/// What a learner would call `id`: its text, else its description, else its name.
+fn spoken_name(slide: &Slide, id: &str) -> Option<String> {
+    let (object, _) = slide.object(id)?;
+    let alt = match &object.kind {
+        ObjectKind::Image { alt, .. } => Some(alt.clone()),
+        _ => None,
+    };
+    [
+        coursecraft_course::object_words(&object.kind),
+        alt,
+        object.description.clone(),
+        Some(object.name.clone()),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|name| name.split_whitespace().collect::<Vec<_>>().join(" "))
+    .find(|name| !name.is_empty())
+}
+
+/// At the foot of a drag and drop slide in review: where each item belongs, unless all of
+/// them are there.
+fn push_correct_targets(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
+    let Some(drops) = view.drops else {
+        return;
+    };
+    let drags = &view.question.drag_items;
+    if drags
+        .iter()
+        .all(|drag| drag.is_right_on(drops.get(&drag.item).map(String::as_str)))
+    {
+        return;
+    }
+    let listed = drags
+        .iter()
+        .filter_map(|drag| {
+            let item = spoken_name(view.slide, &drag.item)?;
+            let target = spoken_name(view.slide, drag.target.as_deref()?)?;
+            Some(format!("{item} \u{2192} {target}"))
+        })
+        .collect::<Vec<_>>()
+        .join(";   ");
+    if listed.is_empty() {
+        return;
+    }
+    let text = coursecraft_course::fill(view.correct_answer, &[("answer", listed.as_str())]);
+    let width = (view.slide_w - 2.0 * 40.0).max(1.0);
+    // An estimate: the painter wraps the line and starts it at the top of this rect.
+    let lines = (text.chars().count() as f32 * 9.5 / width)
+        .ceil()
+        .clamp(1.0, 6.0);
+    let height = lines * CORRECT_LINE_H;
+    push_item(
+        items,
+        Hit::None,
+        egui::Rect::from_min_size(
+            egui::pos2(40.0, (view.slide_h - 8.0 - height).max(0.0)),
+            egui::vec2(width, height),
+        ),
+        Visual::CorrectAnswer { text },
+        view.dimmed,
+    );
+}
+
+/// The rect of the accepted-answer line written directly under a wrong row, or above it at
+/// the foot of the slide.
+fn correct_answer_rect(rect: egui::Rect, slide_h: f32) -> egui::Rect {
+    let top = if rect.max.y + CORRECT_LINE_H > slide_h {
+        (rect.min.y - CORRECT_LINE_H).max(0.0)
+    } else {
+        rect.max.y
+    };
     egui::Rect::from_min_size(
-        egui::pos2(rect.min.x, rect.max.y),
-        egui::vec2(rect.width(), (row_h * 0.6).max(0.0)),
+        egui::pos2(rect.min.x, top),
+        egui::vec2(rect.width(), CORRECT_LINE_H),
     )
 }
 
 /// Grow an auto-placed question prompt to fit its real wrapped text height and
 /// shift unplaced answer rows down so they never overlap the prompt.
+///
+/// The words of a word bank then flow by their measured widths.
 pub fn adjust_question_prompt_layout(
     ctx: &egui::Context,
     items: &mut [DrawItem],
@@ -5227,28 +5475,189 @@ pub fn adjust_question_prompt_layout(
     theme: Option<&coursecraft_course::Theme>,
     slide_size: coursecraft_course::Size,
 ) {
-    let Some(question) = slide.question.as_ref() else {
-        return;
-    };
-    if coursecraft_course::question_layout::has_own_prompt(question)
-        || question.prompt_frame.is_some()
-    {
-        return;
-    }
-    let Some(prompt_idx) = items
-        .iter()
-        .position(|it| matches!(it.visual, Visual::Prompt { .. }))
+    let row_top = grow_question_prompt(ctx, items, slide, theme, slide_size);
+    flow_word_bank(ctx, items, slide, theme, slide_size, row_top);
+}
+
+/// Lay out the sentence and the words of a word bank question by the width each has in the
+/// font it is painted with, so no word breaks in two. `row_top` is where the answers start
+/// when a long prompt moved them down.
+fn flow_word_bank(
+    ctx: &egui::Context,
+    items: &mut [DrawItem],
+    slide: &Slide,
+    theme: Option<&coursecraft_course::Theme>,
+    slide_size: coursecraft_course::Size,
+    row_top: Option<f32>,
+) {
+    let Some(question) = slide
+        .question
+        .as_ref()
+        .filter(|q| q.kind == QuestionKind::WordBank)
     else {
         return;
     };
+    let Some(layout) = question_layout(slide, slide_size.w as f32, slide_size.h as f32, &[]) else {
+        return;
+    };
+    let font =
+        crate::font::question_label_font(ctx, theme, question.answer_style.as_ref(), false, 1.0);
+    let left = layout.grid.row_x;
+    let width = layout.grid.row_w.max(1.0);
+    let measure = |text: &str, inset: f32| -> egui::Vec2 {
+        crate::font::ensure_family_coverage(ctx, &font.family, text);
+        let mut job = egui::text::LayoutJob::simple(
+            text.to_owned(),
+            font.clone(),
+            egui::Color32::WHITE,
+            (width - 2.0 * inset).max(1.0),
+        );
+        crate::text_layout::apply_text_language(ctx, &mut job);
+        let size = ctx.fonts_mut(|f| f.layout_job(job)).size();
+        // The painter lays the word out again at the screen's scale, a hair wider at times.
+        egui::vec2((size.x * 1.02 + 2.0 + 2.0 * inset).min(width), size.y + 8.0)
+    };
+    let space = (font.size * 0.36).max(1.0);
+    let mut flow = WordFlow {
+        width,
+        y: row_top.unwrap_or(layout.grid.row_top),
+        ..WordFlow::default()
+    };
+    let right_words = question.word_bank_blanks();
+    let mut sentence = String::new();
+    let mut pieces = items
+        .iter()
+        .enumerate()
+        .filter_map(|(i, it)| match &it.visual {
+            Visual::WordBankText { text, .. } => Some((i, Some(text.clone()))),
+            Visual::WordBankBlank { word, .. } => Some((i, word.clone())),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .into_iter();
+    for token in word_bank_tokens(question) {
+        match token {
+            WordBankToken::Newline => flow.new_line(0.0),
+            WordBankToken::Space => flow.space(space),
+            WordBankToken::Word(_) => {
+                let Some((i, text)) = pieces.next() else {
+                    break;
+                };
+                let text = text.unwrap_or_default();
+                let size = measure(&text, 0.0);
+                sentence.push_str(&text);
+                sentence.push(' ');
+                flow.put(i, egui::vec2(size.x, size.y.max(40.0)), 0.0);
+            }
+            WordBankToken::Blank(blank) => {
+                // The right word tells the direction of a sentence that is all blanks.
+                sentence.extend(right_words.get(blank).map(String::as_str));
+                sentence.push(' ');
+                let Some((i, word)) = pieces.next() else {
+                    break;
+                };
+                let size = word.map_or(egui::vec2(110.0, 40.0), |word| measure(&word, 12.0));
+                let size = egui::vec2(size.x.clamp(90.0_f32.min(width), width), size.y.max(40.0));
+                flow.put(i, size, 0.0);
+            }
+        }
+    }
+    flow.new_line(16.0);
+    for (i, item) in items.iter().enumerate() {
+        if let Visual::WordBankWord { word, .. } = &item.visual {
+            let size = measure(word, 14.0);
+            flow.put(i, egui::vec2(size.x, size.y.max(44.0)), 4.0);
+            flow.space(12.0);
+        }
+    }
+    flow.new_line(0.0);
+    // A right-to-left sentence starts at the right edge.
+    let rtl =
+        craft_text::bidi::Paragraph::new(&sentence, craft_text::bidi::Direction::Auto).is_rtl();
+    for (i, rect) in flow.placed {
+        let Some(item) = items.get_mut(i) else {
+            continue;
+        };
+        let x = if rtl { width - rect.max.x } else { rect.min.x };
+        item.rect = egui::Rect::from_min_size(egui::pos2(left + x, rect.min.y), rect.size());
+    }
+    place_correct_answers(items, slide_size.h as f32);
+}
+
+/// Words and blanks set in lines, from x = 0.
+#[derive(Default)]
+struct WordFlow {
+    width: f32,
+    x: f32,
+    y: f32,
+    line_height: f32,
+    line: Vec<(usize, egui::Rect)>,
+    placed: Vec<(usize, egui::Rect)>,
+}
+
+impl WordFlow {
+    fn space(&mut self, width: f32) {
+        if !self.line.is_empty() {
+            self.x += width;
+        }
+    }
+
+    /// Put piece `i` on the line, or on the next when it does not fit. `gap` is added to the
+    /// room between this line and the next.
+    fn put(&mut self, i: usize, size: egui::Vec2, gap: f32) {
+        if !self.line.is_empty() && self.x + size.x > self.width {
+            self.new_line(gap);
+        }
+        self.line.push((
+            i,
+            egui::Rect::from_min_size(egui::pos2(self.x, self.y), size),
+        ));
+        self.x += size.x;
+        self.line_height = self.line_height.max(size.y);
+    }
+
+    /// End the line, with its pieces centred on each other. An empty line keeps its height.
+    fn new_line(&mut self, gap: f32) {
+        let height = if self.line.is_empty() {
+            40.0
+        } else {
+            self.line_height
+        };
+        for (i, rect) in self.line.drain(..) {
+            let dy = (height - rect.height()) * 0.5;
+            self.placed.push((i, rect.translate(egui::vec2(0.0, dy))));
+        }
+        self.x = 0.0;
+        self.y += height + 8.0 + gap;
+        self.line_height = 0.0;
+    }
+}
+
+/// Grow the prompt; the new top of the answers when they moved down for it.
+fn grow_question_prompt(
+    ctx: &egui::Context,
+    items: &mut [DrawItem],
+    slide: &Slide,
+    theme: Option<&coursecraft_course::Theme>,
+    slide_size: coursecraft_course::Size,
+) -> Option<f32> {
+    let question = slide.question.as_ref()?;
+    if coursecraft_course::question_layout::has_own_prompt(question)
+        || question.prompt_frame.is_some()
+    {
+        return None;
+    }
+    let prompt_idx = items
+        .iter()
+        .position(|it| matches!(it.visual, Visual::Prompt { .. }))?;
     let prompt_rect = items[prompt_idx].rect;
     let prompt_text = match &items[prompt_idx].visual {
         Visual::Prompt { text, .. } => text.clone(),
-        _ => return,
+        _ => return None,
     };
     let style = match &items[prompt_idx].visual {
         Visual::Prompt { style, .. } => style.as_ref(),
-        _ => return,
+        _ => return None,
     };
     let font_id = crate::font::question_label_font(ctx, theme, style, true, 1.0);
     let insets = style.and_then(|s| s.insets).unwrap_or_default();
@@ -5270,26 +5679,27 @@ pub fn adjust_question_prompt_layout(
     let galley = ctx.fonts_mut(|f| f.layout_job(job));
     let measured_h = galley.size().y + inset_top + inset_bottom;
     if !measured_h.is_finite() || measured_h <= prompt_rect.height() {
-        return;
+        return None;
     }
     let (slide_w, slide_h) = finite_slide(slide_size.w as f32, slide_size.h as f32);
-    let Some(layout) = question_layout(slide, slide_w, slide_h, &[]) else {
-        return;
-    };
+    let layout = question_layout(slide, slide_w, slide_h, &[])?;
     let old_row_top = layout.grid.row_top;
     let max_prompt_bottom = (layout.grid.bottom - 64.0).max(prompt_rect.max.y);
     let new_prompt_bottom = (prompt_rect.min.y + measured_h).min(max_prompt_bottom);
     if !new_prompt_bottom.is_finite() || new_prompt_bottom <= prompt_rect.max.y {
-        return;
+        return None;
     }
     items[prompt_idx].rect.max.y = new_prompt_bottom;
+    if coursecraft_course::question_layout::placed_rows(question).is_some() {
+        return None;
+    }
 
     if new_prompt_bottom + 12.0 <= old_row_top {
-        return;
+        return None;
     }
     let new_row_top = (new_prompt_bottom + 20.0).min(layout.grid.bottom);
     if new_row_top <= old_row_top {
-        return;
+        return None;
     }
     let new_grid = QuestionGrid {
         row_top: new_row_top,
@@ -5298,14 +5708,16 @@ pub fn adjust_question_prompt_layout(
     };
     let delta_y = (new_row_top - old_row_top).max(0.0);
 
-    adjust_unplaced_choices(items, &layout.choices, &new_grid);
-    adjust_fill_in_and_sequence(items, &new_grid);
-    adjust_matching_and_word_bank(items, &new_grid, delta_y);
+    adjust_unplaced_choices(items, &layout.choices, &layout.grid, &new_grid);
+    adjust_fill_in_and_sequence(items, &new_grid, slide_h);
+    adjust_matching_and_word_bank(items, &new_grid, delta_y, slide_h);
+    Some(new_row_top)
 }
 
 fn adjust_unplaced_choices(
     items: &mut [DrawItem],
     choices: &[coursecraft_course::question_layout::ChoiceSlot],
+    old_grid: &QuestionGrid,
     new_grid: &QuestionGrid,
 ) {
     let unplaced_ids: std::collections::HashSet<&str> = choices
@@ -5316,8 +5728,9 @@ fn adjust_unplaced_choices(
     if unplaced_ids.is_empty() {
         return;
     }
-    let (row_h, stride) = row_metrics(new_grid, unplaced_ids.len());
-    let mut unplaced_idx = 0usize;
+    // A choice keeps its row: the rows of the placed ones stay free, as they were.
+    let (_, old_stride) = row_metrics(old_grid, choices.len());
+    let (row_h, stride) = row_metrics(new_grid, choices.len());
     let mut i = 0usize;
     while i < items.len() {
         let is_unplaced_choice = matches!(&items[i].visual, Visual::ChoiceRow { .. })
@@ -5327,9 +5740,9 @@ fn adjust_unplaced_choices(
             };
         if is_unplaced_choice {
             let old_rect = items[i].rect;
-            let new_rect = row_rect(new_grid, unplaced_idx, row_h, stride);
+            let row = ((old_rect.min.y - old_grid.row_top) / old_stride.max(1.0)).round();
+            let new_rect = row_rect(new_grid, row.max(0.0) as usize, row_h, stride);
             items[i].rect = new_rect;
-            unplaced_idx += 1;
             if i + 1 < items.len()
                 && items[i + 1].hit == Hit::None
                 && matches!(items[i + 1].visual, Visual::Image { .. })
@@ -5350,7 +5763,7 @@ fn adjust_unplaced_choices(
     }
 }
 
-fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) {
+fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid, slide_h: f32) {
     if let Some(fill_idx) = items
         .iter()
         .position(|it| matches!(it.visual, Visual::FillIn { .. }))
@@ -5373,7 +5786,7 @@ fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) 
         if fill_idx + 1 < items.len()
             && matches!(items[fill_idx + 1].visual, Visual::CorrectAnswer { .. })
         {
-            items[fill_idx + 1].rect = correct_answer_rect(new_rect, row_h);
+            items[fill_idx + 1].rect = correct_answer_rect(new_rect, slide_h);
         }
     }
 
@@ -5382,6 +5795,11 @@ fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) 
         .filter(|it| matches!(it.visual, Visual::SequenceRow { .. }))
         .count();
     if seq_count > 0 {
+        let line = items
+            .iter()
+            .find(|it| matches!(it.visual, Visual::CorrectAnswer { .. }))
+            .map(|it| it.rect.height());
+        let new_grid = &line.map_or(*new_grid, |line| keep_free_below(new_grid, line, slide_h));
         let (row_h, stride) = row_metrics(new_grid, seq_count);
         let mut seq_idx = 0usize;
         let mut i = 0usize;
@@ -5407,27 +5825,40 @@ fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) 
             }
             i += 1;
         }
+        place_correct_answers(items, slide_h);
     }
 }
 
-fn adjust_matching_and_word_bank(items: &mut [DrawItem], new_grid: &QuestionGrid, delta_y: f32) {
+fn adjust_matching_and_word_bank(
+    items: &mut [DrawItem],
+    new_grid: &QuestionGrid,
+    delta_y: f32,
+    slide_h: f32,
+) {
     let match_count = items
         .iter()
         .filter(|it| matches!(it.visual, Visual::MatchRow { .. }))
         .count();
     if match_count > 0 {
         let (row_h, stride) = row_metrics(new_grid, match_count);
+        let reviewing = items
+            .iter()
+            .any(|it| matches!(it.visual, Visual::MatchRow { mark: Some(_), .. }));
         let mut match_idx = 0usize;
         let mut i = 0usize;
         while i < items.len() {
             if matches!(items[i].visual, Visual::MatchRow { .. }) {
-                let new_rect = row_rect(new_grid, match_idx, row_h, stride);
+                let mut new_rect = row_rect(new_grid, match_idx, row_h, stride);
+                let mut line = new_rect;
+                if reviewing {
+                    (new_rect, line) = reviewed_match_rects(new_rect, stride, slide_h);
+                }
                 items[i].rect = new_rect;
                 match_idx += 1;
                 if i + 1 < items.len()
                     && matches!(items[i + 1].visual, Visual::CorrectAnswer { .. })
                 {
-                    items[i + 1].rect = correct_answer_rect(new_rect, row_h);
+                    items[i + 1].rect = line;
                 }
             }
             i += 1;
@@ -6201,6 +6632,7 @@ fn push_question_items(
         );
         // Rows the author placed elsewhere animate with the block, so the block spans them.
         let placed = question.prompt_frame.is_some()
+            || question.rows_frame.is_some()
             || question
                 .choices
                 .iter()
@@ -6246,6 +6678,9 @@ fn push_resting_question_items(
             slide_w: player.course().slide_size.w as f32,
             slide_h: player.course().slide_size.h as f32,
             question,
+            sentence_ink: (question.kind == QuestionKind::WordBank)
+                .then(|| coursecraft_course::word_bank_sentence_ink(player.course(), slide))
+                .flatten(),
             selected: &player.state().selected,
             no_ring: &no_ring,
             choice_order: &choice_order,
@@ -6644,7 +7079,7 @@ fn compose_inner(
     push_question_items(player, slide, base_hidden, &mut items);
 
     // 3. Visible layers in order (or only the requested layers when forced)
-    let layers_start = items.len();
+    let mut layers_start = items.len();
     push_layer_items(
         player,
         slide,
@@ -6669,7 +7104,7 @@ fn compose_inner(
     retarget_review_hits(player, &mut items);
     retarget_locked_answer_hits(player, &mut items);
     if !base_hidden {
-        push_hotspot_markers(player, &mut items);
+        layers_start = push_hotspot_markers(player, &mut items, layers_start);
     }
     // Before `apply_panels`, which may insert scrollbar copies and so move the
     // index where the layer items start.
@@ -6721,6 +7156,14 @@ fn raise_dropped_drag_items(
 /// Replace `%Name%` tokens in every text a draw item carries with the variable's value.
 fn fill_item_variables(player: &Player<'_>, item: &mut DrawItem) {
     match &mut item.visual {
+        // Answer review shows what was submitted, whatever the variable holds now.
+        Visual::TextEntry { text, .. } => {
+            if let Hit::Object(id) = &item.hit
+                && let Some(submitted) = player.reviewed_input_text(id)
+            {
+                *text = submitted.to_owned();
+            }
+        }
         Visual::Text { runs, .. } => {
             for run in runs {
                 run.text = player.display_text(&run.text);
@@ -6786,7 +7229,17 @@ fn fill_item_variables(player: &Player<'_>, item: &mut DrawItem) {
         Visual::Prompt { text, .. } => *text = player.display_text(text),
         Visual::ChoiceRow { text, .. } => *text = player.display_text(text),
         Visual::SequenceRow { text, .. } => *text = player.display_text(text),
-        Visual::CorrectAnswer { text } => *text = player.display_text(text),
+        // A fill-in's accepted answers are compared as written, so they are shown so.
+        Visual::CorrectAnswer { text }
+            if !player.current_slide().is_some_and(|slide| {
+                slide
+                    .question
+                    .as_ref()
+                    .is_some_and(|q| q.kind == QuestionKind::FillIn)
+            }) =>
+        {
+            *text = player.display_text(text);
+        }
         Visual::Marker { title, body, .. } => {
             *title = player.display_text(title);
             for run in body {
@@ -7166,16 +7619,24 @@ fn retarget_locked_answer_hits(player: &Player<'_>, items: &mut [DrawItem]) {
     }
 }
 
-fn push_hotspot_markers(player: &Player<'_>, items: &mut Vec<DrawItem>) {
+/// Put the learner's hotspot markers on the slide, under its layers, which start at
+/// `layers_start`. Returns where the layers start now.
+fn push_hotspot_markers(
+    player: &Player<'_>,
+    items: &mut Vec<DrawItem>,
+    layers_start: usize,
+) -> usize {
     let Some(slide) = player.current_slide() else {
-        return;
+        return layers_start;
     };
     let Some(question) = slide.question.as_ref() else {
-        return;
+        return layers_start;
     };
     if question.kind != QuestionKind::Hotspot {
-        return;
+        return layers_start;
     }
+    let start = layers_start.min(items.len());
+    let layers = items.split_off(start);
     for (x, y) in &player.state().hotspot_markers {
         if !x.is_finite() || !y.is_finite() {
             continue;
@@ -7193,6 +7654,9 @@ fn push_hotspot_markers(player: &Player<'_>, items: &mut Vec<DrawItem>) {
             marker.owner = ItemOwner::Object(image.clone());
         }
     }
+    let layers_start = items.len();
+    items.extend(layers);
+    layers_start
 }
 
 /// Compose the draw items for authoring a slide.
@@ -7492,6 +7956,9 @@ pub fn compose_authoring_layers_with_override(
                 slide_w: course.slide_size.w as f32,
                 slide_h: course.slide_size.h as f32,
                 question: q,
+                sentence_ink: (q.kind == QuestionKind::WordBank)
+                    .then(|| coursecraft_course::word_bank_sentence_ink(course, slide))
+                    .flatten(),
                 selected: &no_selection,
                 no_ring: &no_selection,
                 choice_order: &authored,

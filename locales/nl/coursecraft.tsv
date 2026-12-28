@@ -5296,6 +5296,7 @@
 	This pack is already in your theme packs	Dit pakket staat al in je themapakketten
 	This part is already removed; Restore it instead	Dit deel is al verwijderd; gebruik in plaats daarvan Herstellen
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Dit project is een map, dus git is de geschiedenis ervan. CourseCraft bewaart er geen versies van. Gebruik git om eerdere versies te bekijken of te herstellen.
+	This question has no answers to shuffle	Deze vraag heeft geen antwoorden om te schudden
 	This question is not graded	Deze vraag wordt niet beoordeeld
 	This question is not scored	Deze vraag krijgt geen score
 	This quiz sends its score to the LMS	Deze quiz stuurt zijn score naar het LMS
@@ -6584,6 +6585,7 @@
 @id	question.set_markers	Hotspotmarkers instellen
 @id	question.set_options	Vraagopties instellen
 @id	question.set_prompt_frame	Vraagtekst plaatsen
+@id	question.set_rows_frame	Vraagantwoorden plaatsen
 @id	question.set_word_bank_reuse	Hergebruik woordenbank instellen
 @id	question.set_word_bank_text	Zin voor woordenbank instellen
 @id	question.update_accepted	Geaccepteerd antwoord bijwerken

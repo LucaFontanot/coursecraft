@@ -2954,14 +2954,21 @@ fn question_matching_pair_edits_undo_one_step_at_a_time() {
 fn question_hotspot_lifecycle_and_undo() {
     use coursecraft_course::QuestionKind;
     let mut s = mc_session();
-    // Cannot switch to hotspot without an image on the slide
-    assert!(
-        s.execute(
-            "question.set_kind",
-            &json!({ "slide": "slide1", "kind": "hotspot" })
-        )
-        .is_err()
+    // Without an image on the slide, a placeholder picture is added.
+    ok(
+        &mut s,
+        "question.set_kind",
+        json!({ "slide": "slide1", "kind": "hotspot" }),
     );
+    let placeholder = quiz(&s).hotspot_image.expect("placeholder");
+    assert!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&placeholder)
+            .is_some()
+    );
+    ok(&mut s, "edit.undo", json!({}));
 
     // Add an image object to the slide
     let img_id = ok(
@@ -12763,7 +12770,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 329, "unexpected registry command count");
+    assert_eq!(cmds.len(), 330, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14287,7 +14294,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 329);
+    assert_eq!(reg.len(), 330);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14851,6 +14858,12 @@ fn r5_01_registry_golden_lock() {
         ),
         (
             "question.set_prompt_frame",
+            true,
+            UndoScope::SingleSlide,
+            false,
+        ),
+        (
+            "question.set_rows_frame",
             true,
             UndoScope::SingleSlide,
             false,

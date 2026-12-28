@@ -35,6 +35,31 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Review documents and video:** PDF and Word can list triggers, answers, alternative text and narration; a video can carry its captions as a file or in the picture.
 - **For scripts and agents:** `check-package` says whether a published zip is ready for an LMS, `render.contact_sheet` draws the whole course on one picture, and slides can be rendered at the phone size.
 
+## 0.22.1
+
+Every question type, checked from end to end: in the editor, in Preview and in the published course. The question text can now be placed freely on all 14 types, Review shows the right answer everywhere, and dozens of smaller faults in answering, retrying and reporting are fixed.
+
+- **Move the question text on every question type:** it can now be selected, moved and resized on Fill In, Word Bank, Matching, Drag and Drop and all the others, as on Multiple Choice. The answers of the types that draw them as one block can be moved and resized too, and **Reset layout** puts everything back. Thanks to nexariusol.
+- **Slide designs on Drag and Drop and Hotspot questions:** the question text takes the title place, a "Drop here" label stays with its target, and the items and targets, or the hotspot picture with its regions, move into the design's content area together. Thanks to nexariusol.
+- **Word Bank:** short words no longer break onto two lines, and sentences in right-to-left languages run from the right.
+- **Survey questions and essays** no longer tell the learner "Correct!": new ones say "Thank you! Your answer has been saved."
+- **Hotspot markers** no longer show through the feedback box.
+- **Submit stays clickable:** answers no longer cover the Submit button in slide designs with a low content area, and a question added to a bank no longer gets a second Submit button.
+- **Readable answers:** what the learner types or picks, text inside the light answer boxes, and Word Bank sentences on dark slides, stay readable whatever the theme.
+- **Changing the question type** clears what the new type cannot use, such as per-answer feedback, a Try Again layer on a survey, or triggers that wait for a deleted answer. Changing to Hotspot adds a placeholder picture instead of failing.
+- **Edit questions with the keyboard:** arrow keys move the picked question text, answers or hotspot region, Escape lets go of it and Delete removes a hotspot region. Double-clicking the question text opens the Question panel instead of editing what lies behind it.
+- **Right controls for each type:** Shuffle and Score in the ribbon offer only what the question type can do.
+- **Try Again, resume and review:** a Fill In linked to a text box can be answered again, an answer is no longer graded against a question that was changed in an update, and Review shows the learner's own pick on every type.
+- **Copies and resizing:** a copied Fill In keeps its own text box, and changing the slide size scales the question's text too.
+- **Find and replace, review documents and spreadsheet import** now include the Word Bank sentence, and an imported Word Bank slide's title no longer gives the answers away.
+- **Keyboard and screen readers:** Freeform options can be reached and picked with the keyboard, the learner's answer is read after a question is locked and in review, and a sequence's rows are read in review.
+- **Review shows the right answer** for Sequence, Word Bank and Drag and Drop too, on a light plate that reads on any slide. Answers can no longer be changed by clicking or typing during review.
+- **The review bar** no longer covers the top of the slide, survey questions are no longer called correct there, and the marks no longer hide an answer.
+- **Typed answers** match however an accent was entered, so `café` is never marked wrong because of the keyboard it was typed on.
+- **Try Again** puts every picked Freeform option back, and a drag item goes back to the state it started in.
+- **LMS reports:** the learner's and the right answer always use the same names, lines of an essay no longer run together, long lists end on a whole item, and a question whose text is a text box on the slide is reported with that text.
+- **Preview:** Escape while dragging an item, or with a Word Bank word picked up, puts it back instead of closing Preview.
+
 ## 0.22.0
 
 Show your numbers in charts you can edit, or bring them in from PowerPoint, and decide exactly when a course counts as complete: any or all of slides viewed, a quiz result and a variable. Next can wait until the videos on a slide have been watched. A deliberate attempt to break it all found 22 bugs before release, and all of them are handled.

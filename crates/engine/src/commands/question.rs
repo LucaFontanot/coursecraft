@@ -416,6 +416,7 @@ pub(super) fn question_set(s: &mut Session, p: &Json) -> Result<Json> {
     let creating = slide_mut(s, &sid)?.question.is_none();
     let slide = slide_mut(s, &sid)?;
     slide.question = Some(question);
+    coursecraft_course::scaffold::match_feedback_wording(slide);
     let graded = slide
         .triggers
         .iter()
@@ -497,6 +498,7 @@ pub(super) fn question_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
     let freeform_default = freeform_default_condition(&s.course);
     let theme = s.course.theme.clone();
     let slide = slide_mut(s, &sid)?;
+    let same_kind = slide.question.as_ref().is_some_and(|q| q.kind == kind);
     let switching_to_drag = slide
         .question
         .as_ref()
@@ -514,15 +516,42 @@ pub(super) fn question_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
             ensure_question_support(slide, kind, &theme);
         }
     }
+    if kind == QuestionKind::Hotspot && !same_kind {
+        // Adds the placeholder picture when the slide has none.
+        ensure_question_support(slide, kind, &theme);
+    }
     let excluded = drag_excluded(slide);
     let q = slide
         .question
         .as_mut()
         .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} has no question")))?;
     apply_question_kind(&slide.objects, &excluded, q, kind)?;
-    if kind == QuestionKind::Freeform {
+    // Triggers that wait for an answer the new kind does not have.
+    let answers: BTreeSet<String> = q.choices.iter().map(|c| c.id.clone()).collect();
+    let picks_answers = !answers.is_empty()
+        && matches!(
+            kind,
+            QuestionKind::MultipleChoice
+                | QuestionKind::MultipleResponse
+                | QuestionKind::TrueFalse
+                | QuestionKind::Likert
+        );
+    let waits_for_gone = |t: &Trigger| {
+        matches!(&t.when, Event::ChoiceSelected { choice }
+            if !picks_answers || choice.as_ref().is_some_and(|id| !answers.contains(id)))
+    };
+    slide.triggers.retain(|t| !waits_for_gone(t));
+    for layer in &mut slide.layers {
+        layer.triggers.retain(|t| !waits_for_gone(t));
+    }
+    let q = slide
+        .question
+        .as_mut()
+        .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} has no question")))?;
+    if kind == QuestionKind::Freeform && !same_kind {
         q.correct_when = Some(freeform_default);
     }
+    coursecraft_course::scaffold::match_feedback_wording(slide);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
@@ -1239,9 +1268,34 @@ pub(super) fn question_set_prompt_frame(s: &mut Session, p: &Json) -> Result<Jso
     let sid: String = req(C, p, "slide")?;
     let frame = layout_frame(C, p, "frame")?;
     {
+        question_of(s, &sid)?.prompt_frame = frame;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+pub(super) fn question_set_rows_frame(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "question.set_rows_frame";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let frame = layout_frame(C, p, "frame")?;
+    {
         let q = question_of(s, &sid)?;
-        require_placeable(q, C)?;
-        q.prompt_frame = frame;
+        if !coursecraft_course::question_layout::kind_has_answer_block(q.kind) {
+            return Err(bad(
+                C,
+                format!(
+                    "{C} only applies to fill in, numeric, short answer, essay, sequence, matching and word bank questions"
+                ),
+            ));
+        }
+        if frame.is_some() && q.input_object.is_some() {
+            return Err(bad(
+                C,
+                "the answer is typed in a text entry on the slide: move that object instead",
+            ));
+        }
+        q.rows_frame = frame;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -1302,6 +1356,7 @@ pub(super) fn question_reset_layout(s: &mut Session, p: &Json) -> Result<Json> {
     {
         let q = question_of(s, &sid)?;
         q.prompt_frame = None;
+        q.rows_frame = None;
         for choice in &mut q.choices {
             choice.frame = None;
             choice.object = None;
@@ -1759,7 +1814,8 @@ pub(super) fn question_set_drag_options(s: &mut Session, p: &Json) -> Result<Jso
 /// Validation rejects `submit_question` on a slide without a question, and a
 /// `submit` event can never fire once the question is gone.
 fn trigger_needs_question(t: &Trigger) -> bool {
-    t.action == Action::SubmitQuestion || t.when == Event::Submit
+    t.action == Action::SubmitQuestion
+        || matches!(t.when, Event::Submit | Event::ChoiceSelected { .. })
 }
 
 /// The object id a trigger's event fires from, when the event has one.
@@ -1885,6 +1941,14 @@ pub(super) fn question_delete(s: &mut Session, p: &Json) -> Result<Json> {
                     matches!(&t.action, Action::ShowLayer { layer, .. } if layer == id)
                         || matches!(&t.action, Action::HideLayer { layer: Some(layer) } if layer == id)
                         || matches!(
+                            &t.action,
+                            Action::PauseTimeline {
+                                timeline: Some(coursecraft_course::TimelineTarget::Layer(layer)),
+                            } | Action::ResumeTimeline {
+                                timeline: Some(coursecraft_course::TimelineTarget::Layer(layer)),
+                            } if layer == id
+                        )
+                        || matches!(
                             &t.when,
                             Event::TimelineStarts { layer: Some(layer) }
                                 | Event::TimelineEnds { layer: Some(layer) }
@@ -1914,6 +1978,9 @@ fn is_untouched_feedback_layer(
     else {
         return false;
     };
+    let mut graded = layer.clone();
+    coursecraft_course::scaffold::set_feedback_wording(&mut graded, false);
+    let layer = &graded;
     if course
         .feedback_layout(*kind)
         .into_iter()
