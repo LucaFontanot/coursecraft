@@ -1,6 +1,6 @@
 export const en = {
   skip: 'Skip to content',
-  nav: { how: 'How it works', features: 'Features', publish: 'Publishing', questions: 'Questions', download: 'Download', source: 'GitHub', language: 'Language' },
+  nav: { features: 'Features', download: 'Download', source: 'GitHub', language: 'Language' },
   hero: {
     title: 'Courses that answer back',
     text: 'CourseCraft is the free, open-source eLearning authoring tool for macOS, Windows and Linux. Build interactive slides, then publish them to your LMS.',
@@ -16,6 +16,8 @@ export const en = {
       connect: { name: 'Connect', text: 'Swap one meeting for a walk.', object: 'the Connect card', more: 'Pick one meeting this week that needs no screen, and take it outside.' },
     },
     actions: { layer: 'Show a layer', state: 'Mark as visited', jump: 'Jump to the lesson' },
+    /** The order of the parts in the sentence. */
+    order: ['action', 'joiner', 'event', 'object'] as ('action' | 'joiner' | 'event' | 'object')[],
     actionLabel: 'What happens',
     joiner: 'when the learner',
     events: { click: 'clicks', hover: 'hovers over' },
@@ -85,7 +87,7 @@ export const en = {
       { q: 'Is CourseCraft ready for real courses?', a: 'It is early software that changes often. You can build and publish a complete course today, but it has been tested against local LMS servers and not yet certified with commercial ones. Try a package in your LMS before you rely on it.' },
       { q: 'Can I use it for paid work?', a: 'Yes. The licences allow commercial use, and the courses you make are yours.' },
       { q: 'Can I open projects made with other tools?', a: 'You can import PowerPoint, Word and SCORM packages. Importing project files from other authoring tools is experimental: expect to fix some things by hand.' },
-      { q: 'Which languages does the editor speak?', a: 'English and 26 more, including right-to-left Arabic and Urdu. Courses can be translated too, through XLIFF files.' },
+      { q: 'Which languages does the editor speak?', a: 'English and 26 more, including right-to-left Arabic and Urdu. A course can hold several languages too, and learners choose theirs.' },
       { q: 'Why does my computer warn me when I open it?', a: 'CourseCraft is not signed with paid Apple or Microsoft certificates. Download it only from this site or from GitHub, and follow the steps on the download page the first time you open it.' },
     ],
   },

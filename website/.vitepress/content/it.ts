@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const it: Content = {
   skip: 'Vai al contenuto',
-  nav: { how: 'Come funziona', features: 'Funzionalità', publish: 'Pubblicazione', questions: 'Domande', download: 'Download', source: 'GitHub', language: 'Lingua' },
+  nav: { features: 'Funzionalità', download: 'Download', source: 'GitHub', language: 'Lingua' },
   hero: {
     title: 'Corsi che rispondono',
     text: 'CourseCraft è il software gratuito e open source per creare corsi eLearning su macOS, Windows e Linux. Costruisci slide interattive e pubblicale nel tuo LMS.',
@@ -18,6 +18,7 @@ export const it: Content = {
       connect: { name: 'Incontra', text: 'Una passeggiata al posto di una riunione.', object: 'la scheda Incontra', more: 'Scegli una riunione che non richiede uno schermo e falla all’aperto.' },
     },
     actions: { layer: 'Mostra un livello', state: 'Segna come visitata', jump: 'Vai alla lezione' },
+    order: ['action', 'joiner', 'event', 'object'],
     actionLabel: 'Cosa succede',
     joiner: 'quando chi studia',
     events: { click: 'fa clic su', hover: 'passa sopra' },
@@ -87,7 +88,7 @@ export const it: Content = {
       { q: 'CourseCraft è pronto per corsi veri?', a: 'È un software giovane e cambia spesso. Oggi puoi creare e pubblicare un corso completo, ma è stato provato con server LMS locali e non è ancora certificato con quelli commerciali. Prova un pacchetto nel tuo LMS prima di farci affidamento.' },
       { q: 'Posso usarlo per lavoro?', a: 'Sì. Le licenze permettono l’uso commerciale e i corsi che crei sono tuoi.' },
       { q: 'Posso aprire progetti fatti con altri strumenti?', a: 'Puoi importare PowerPoint, Word e pacchetti SCORM. L’importazione dei file di progetto di altri strumenti è sperimentale: qualcosa andrà sistemato a mano.' },
-      { q: 'In quali lingue è l’editor?', a: 'Inglese e altre 26, italiano compreso. Anche i corsi si possono tradurre, con file XLIFF.' },
+      { q: 'In quali lingue è l’editor?', a: 'Inglese e altre 26, italiano compreso. Anche un corso può averne più di una, e chi studia sceglie la sua.' },
       { q: 'Perché il computer mi avvisa quando lo apro?', a: 'CourseCraft non è firmato con i certificati a pagamento di Apple o Microsoft. Scaricalo solo da questo sito o da GitHub e segui i passaggi nella pagina di download la prima volta che lo apri.' },
     ],
   },

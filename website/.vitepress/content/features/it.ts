@@ -4,7 +4,6 @@ export const it: Features = {
   title: 'Tutto quello che c’è dentro',
   text: 'È tutto gratis e funziona sul tuo computer. Immagini e filmati mostrano l’app vera, in inglese, mentre modifica il corso dimostrativo che trovi insieme al codice.',
   contents: 'In questa pagina',
-  coming: 'Nella prossima versione',
   play: 'Avvia il filmato',
   pause: 'Metti in pausa il filmato',
   chapters: [
@@ -26,7 +25,7 @@ export const it: Features = {
       text: 'Passa sopra un effetto e l’oggetto sulla slide lo esegue. Ci sono 26 modi per entrare, validi anche per uscire, 12 per attirare l’attenzione e 15 transizioni tra le slide.',
       media: [
         { name: 'effects', alt: 'Il puntatore passa sugli effetti di entrata e il pulsante Next sulla slide li esegue uno a uno', caption: 'Il pulsante selezionato esegue ogni effetto al passaggio del puntatore.' },
-        { name: 'path', alt: 'Un percorso curvo viene disegnato a mano sulla slide e una stella lo segue', caption: 'Disegni un percorso a mano e la stella lo segue.', since: '0.23.0' },
+        { name: 'path', alt: 'Un percorso curvo viene disegnato a mano sulla slide e una stella lo segue', caption: 'Disegni un percorso a mano e la stella lo segue.' },
       ],
       items: [
         { name: 'Testi animati', text: 'Tutti insieme, un paragrafo alla volta o lettera per lettera.' },
@@ -46,9 +45,9 @@ export const it: Features = {
       items: [
         { name: 'Livelli', text: 'Feedback, suggerimenti e scene intere che aspettano di essere chiamati da un trigger.' },
         { name: 'Stati', text: 'Al passaggio, premuto, visitato, selezionato e quelli che crei tu, ognuno con testi, immagini e colori suoi.' },
-        { name: 'Variabili', text: 'Le tue, più 41 già pronte per punteggi, avanzamento, tempo e dati di chi studia.' },
+        { name: 'Variabili', text: 'Le tue, più 44 già pronte per punteggi, avanzamento, tempo e dati di chi studia.' },
         { name: 'Condizioni', text: 'Un trigger scatta solo quando sono vere. CourseCraft ti avvisa se la logica non può funzionare.' },
-        { name: 'Componenti', text: 'Cambi l’originale e tutte le copie nel corso lo seguono.', since: '0.23.0' },
+        { name: 'Componenti', text: 'Cambi l’originale e tutte le copie nel corso lo seguono.' },
       ],
     },
     {
@@ -76,7 +75,7 @@ export const it: Features = {
         { name: 'Pacchetti tema', text: 'Colori, font e modelli in un file da condividere. Sei sono già inclusi.' },
         { name: 'Il tuo player', text: 'Scegli layout, colori, menu, glossario ed etichette accanto a un’anteprima dal vivo.' },
         { name: 'Ogni formato', text: 'Panoramico, quadrato, verticale o su misura. I contenuti si adattano da soli.' },
-        { name: 'Effetti sovrapposti', text: 'Metodi di fusione, sfondi sfocati e più ombre sullo stesso oggetto.', since: '0.23.0' },
+        { name: 'Effetti sovrapposti', text: 'Metodi di fusione, sfondi sfocati e più ombre sullo stesso oggetto.' },
       ],
     },
     {
@@ -102,12 +101,12 @@ export const it: Features = {
         { name: 'Sottotitoli', text: 'Riempili con la trascrizione, poi correggili ascoltando l’audio.' },
         { name: 'Registrazione', text: 'Dal microfono o dalla webcam direttamente sulla slide.' },
         { name: 'Domande dentro un video', text: 'Il video si ferma, fa la domanda e riprende dopo la risposta.' },
-        { name: 'Sottofondo', text: 'Una musica che si abbassa da sola mentre parla la narrazione.', since: '0.23.0' },
+        { name: 'Sottofondo', text: 'Una musica che si abbassa da sola mentre parla la narrazione.' },
       ],
     },
     {
       id: 'languages', name: 'Lingue', title: 'Un solo corso, tutte le lingue',
-      text: 'Tieni le traduzioni nello stesso corso. Le vedi direttamente sulle slide e chi studia sceglie la sua.', since: '0.23.0',
+      text: 'Tieni le traduzioni nello stesso corso. Le vedi direttamente sulle slide e chi studia sceglie la sua.',
       media: [{ name: 'translations', alt: 'La finestra Translations sopra una slide in italiano, con i testi ancora da tradurre', caption: 'La slide in italiano e l’elenco di quello che manca.' }],
       items: [
         { name: 'XLIFF', text: 'Manda i testi a un traduttore e riportali nel corso.' },
@@ -139,8 +138,8 @@ export const it: Features = {
         { name: 'Completamento', text: 'In base a slide viste, risultato del quiz, una variabile o un trigger, da soli o insieme.' },
         { name: 'Ripresa', text: 'Chi studia può ripartire da dove si era fermato.' },
         { name: 'Tastiera e screen reader', text: 'Il player funziona con entrambi.' },
-        { name: 'Senza connessione', text: 'Un corso pubblicato che continua anche offline.', since: '0.23.0' },
-        { name: 'Common Cartridge', text: 'Per le piattaforme che importano corsi interi.', since: '0.23.0' },
+        { name: 'Senza connessione', text: 'Un corso pubblicato che continua anche offline.' },
+        { name: 'Common Cartridge', text: 'Per le piattaforme che importano corsi interi.' },
       ],
     },
     {
@@ -162,7 +161,7 @@ export const it: Features = {
   compare: {
     name: 'Confronto',
     title: 'Accanto alle alternative',
-    text: 'Abbiamo letto la documentazione pubblica degli strumenti più conosciuti e li abbiamo raggruppati per tipo. L’ultima parte della tabella è quello che loro hanno e CourseCraft no.',
+    text: 'Abbiamo letto la documentazione pubblica degli strumenti più conosciuti e li abbiamo raggruppati per tipo. L’ultima parte della tabella è quello che loro hanno e CourseCraft per ora no.',
     feature: 'Funzionalità',
     columns: ['CourseCraft', 'Programmi a pagamento', 'Strumenti online', 'Altri open source'],
     verdicts: { yes: 'Sì', most: 'Quasi tutti', some: 'Alcuni', no: 'No', unknown: 'Non trovato' },
@@ -196,7 +195,7 @@ export const it: Features = {
         rows: { script: 'Riga di comando o API', agent: 'Agenti AI che modificano il corso, con MCP', model: 'Un fornitore AI a tua scelta o un modello locale' },
       },
       missing: {
-        title: 'Quello che CourseCraft non ha',
+        title: 'Quello che per ora CourseCraft non ha',
         rows: {
           stock: 'Una raccolta di immagini e personaggi', recording: 'Registrazione dello schermo e simulazioni software', panorama: 'Immagini a 360°', review: 'Revisione online su un servizio ospitato', together: 'Più autori nello stesso corso insieme', support: 'Assistenza a pagamento',
         },

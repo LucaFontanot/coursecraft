@@ -87,17 +87,19 @@ async function leave() {
     @pointerdown="finish" @keydown="finish" @focusin="finish">
     <div class="sentence">
       <p>
-        <select v-model="trigger.action" class="word w1" :aria-label="t.demo.actionLabel">
-          <option v-for="(name, key) in t.demo.actions" :key="key" :value="key">{{ name }}</option>
-        </select>
-        {{ ' ' }}<span class="word w2">{{ t.demo.joiner }}</span>{{ ' ' }}
-        <select v-model="trigger.event" class="word w2" :aria-label="t.demo.eventLabel">
-          <option v-for="(name, key) in t.demo.events" :key="key" :value="key">{{ name }}</option>
-        </select>
-        {{ ' ' }}
-        <select v-model="trigger.object" class="word w3" :aria-label="t.demo.objectLabel">
-          <option v-for="card in cards" :key="card" :value="card">{{ t.demo.cards[card].object }}</option>
-        </select>
+        <template v-for="part in t.demo.order" :key="part">
+          <select v-if="part === 'action'" v-model="trigger.action" class="word w1" :aria-label="t.demo.actionLabel">
+            <option v-for="(name, key) in t.demo.actions" :key="key" :value="key">{{ name }}</option>
+          </select>
+          <span v-else-if="part === 'joiner'" class="word w2">{{ t.demo.joiner }}</span>
+          <select v-else-if="part === 'event'" v-model="trigger.event" class="word w2" :aria-label="t.demo.eventLabel">
+            <option v-for="(name, key) in t.demo.events" :key="key" :value="key">{{ name }}</option>
+          </select>
+          <select v-else v-model="trigger.object" class="word w3" :aria-label="t.demo.objectLabel">
+            <option v-for="card in cards" :key="card" :value="card">{{ t.demo.cards[card].object }}</option>
+          </select>
+          {{ ' ' }}
+        </template>
       </p>
     </div>
     <div ref="slide" class="slide">

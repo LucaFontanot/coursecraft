@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useFeatures } from '../content/features'
+import { useFeatures } from '../content'
 
 const props = defineProps<{ name: string; alt: string }>()
 const f = useFeatures()

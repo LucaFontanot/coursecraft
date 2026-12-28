@@ -1,15 +1,13 @@
 import type { CompareNames, Verdict } from './compare'
 
-/** `since` is the first version that has the feature, given only when it is newer than 0.22.1. */
-interface Item { name: string; text: string; since?: string }
-interface Picture { name: string; alt: string; caption: string; since?: string }
-interface Chapter { id: string; name: string; title: string; text: string; since?: string; media: Picture[]; items: Item[] }
+interface Item { name: string; text: string }
+interface Picture { name: string; alt: string; caption: string }
+interface Chapter { id: string; name: string; title: string; text: string; media: Picture[]; items: Item[] }
 
 export interface Features {
   title: string
   text: string
   contents: string
-  coming: string
   play: string
   pause: string
   chapters: Chapter[]
@@ -30,7 +28,6 @@ export const en: Features = {
   title: 'Everything in the box',
   text: 'All of it is free and works on your own computer. The pictures and films show the app itself, editing the feature tour course that comes with its source.',
   contents: 'On this page',
-  coming: 'In the next version',
   play: 'Play the film',
   pause: 'Pause the film',
   chapters: [
@@ -52,7 +49,7 @@ export const en: Features = {
       text: 'Hover over an effect and the object on your slide plays it. There are 26 ways to come in, each of them also a way to leave, 12 ways to draw attention and 15 slide transitions.',
       media: [
         { name: 'effects', alt: 'The pointer moves over the entrance effects and the Next button on the slide plays each one', caption: 'Each effect plays on the selected button as the pointer passes.' },
-        { name: 'path', alt: 'A curved path is drawn by hand on the slide and a star travels along it', caption: 'Draw a path by hand and the star follows it.', since: '0.23.0' },
+        { name: 'path', alt: 'A curved path is drawn by hand on the slide and a star travels along it', caption: 'Draw a path by hand and the star follows it.' },
       ],
       items: [
         { name: 'Text in motion', text: 'As one, paragraph by paragraph or letter by letter.' },
@@ -72,9 +69,9 @@ export const en: Features = {
       items: [
         { name: 'Layers', text: 'Feedback, hints and whole scenes that wait until a trigger calls them.' },
         { name: 'States', text: 'Hover, pressed, visited, selected and your own, each with its own text, pictures and colours.' },
-        { name: 'Variables', text: 'Yours, plus 41 built in for scores, progress, time and the learner.' },
+        { name: 'Variables', text: 'Yours, plus 44 built in for scores, progress, time and the learner.' },
         { name: 'Conditions', text: 'Run a trigger only when they hold, and let CourseCraft warn you about logic that can’t work.' },
-        { name: 'Components', text: 'Change the original and every copy in the course follows.', since: '0.23.0' },
+        { name: 'Components', text: 'Change the original and every copy in the course follows.' },
       ],
     },
     {
@@ -102,7 +99,7 @@ export const en: Features = {
         { name: 'Theme packs', text: 'Colours, fonts and designs in one file you can share. Six are included.' },
         { name: 'Your player', text: 'Choose its layout, colours, menu, glossary and labels beside a live preview.' },
         { name: 'Any size', text: 'Widescreen, square, portrait or your own. The content is fitted for you.' },
-        { name: 'Layered effects', text: 'Blend modes, blurred backdrops and several shadows on one object.', since: '0.23.0' },
+        { name: 'Layered effects', text: 'Blend modes, blurred backdrops and several shadows on one object.' },
       ],
     },
     {
@@ -128,12 +125,12 @@ export const en: Features = {
         { name: 'Captions', text: 'Fill them from the transcript, then correct them against the sound.' },
         { name: 'Record', text: 'Your microphone or webcam, straight onto the slide.' },
         { name: 'Questions inside a video', text: 'Pause at a point, ask, and go on when the learner has answered.' },
-        { name: 'Background sound', text: 'Music that lowers itself while the narration speaks.', since: '0.23.0' },
+        { name: 'Background sound', text: 'Music that lowers itself while the narration speaks.' },
       ],
     },
     {
       id: 'languages', name: 'Languages', title: 'One course, every language',
-      text: 'Keep all the translations in the same course. The slides show each one in place, and learners choose theirs.', since: '0.23.0',
+      text: 'Keep all the translations in the same course. The slides show each one in place, and learners choose theirs.',
       media: [{ name: 'translations', alt: 'The Translations window over a slide shown in Italian, with the texts still to translate', caption: 'The slide in Italian, with a list of what is still to translate.' }],
       items: [
         { name: 'XLIFF', text: 'Send the texts to a translator and bring them back into the course.' },
@@ -165,8 +162,8 @@ export const en: Features = {
         { name: 'Completion', text: 'By slides seen, quiz result, a variable or a trigger, alone or together.' },
         { name: 'Resume', text: 'Learners can pick up where they stopped.' },
         { name: 'Keyboard and screen readers', text: 'The player works with both.' },
-        { name: 'Works offline', text: 'A published course that goes on without a connection.', since: '0.23.0' },
-        { name: 'Common Cartridge', text: 'For learning platforms that import whole courses.', since: '0.23.0' },
+        { name: 'Works offline', text: 'A published course that goes on without a connection.' },
+        { name: 'Common Cartridge', text: 'For learning platforms that import whole courses.' },
       ],
     },
     {
@@ -188,7 +185,7 @@ export const en: Features = {
   compare: {
     name: 'Comparison',
     title: 'Next to the alternatives',
-    text: 'We read the public documentation of the best-known tools and grouped them by kind. The last part of the table is what they have and CourseCraft doesn’t.',
+    text: 'We read the public documentation of the best-known tools and grouped them by kind. The last part of the table is what they have and CourseCraft doesn’t, for now.',
     feature: 'Feature',
     columns: ['CourseCraft', 'Paid desktop tools', 'Online tools', 'Other open-source tools'],
     verdicts: { yes: 'Yes', most: 'Most', some: 'Some', no: 'No', unknown: 'None found' },
@@ -222,7 +219,7 @@ export const en: Features = {
         rows: { script: 'Command line or API', agent: 'Course editing by AI agents, through MCP', model: 'Your own AI provider or a local model' },
       },
       missing: {
-        title: 'What CourseCraft doesn’t have',
+        title: 'What CourseCraft doesn’t have, for now',
         rows: {
           stock: 'A library of stock pictures and characters', recording: 'Screen recording and software simulations', panorama: '360° pictures', review: 'Online review on a hosted service', together: 'Several authors in one course at the same time', support: 'Paid support',
         },

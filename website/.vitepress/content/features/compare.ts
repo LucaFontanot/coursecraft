@@ -4,14 +4,8 @@
  */
 export type Verdict = 'yes' | 'most' | 'some' | 'no' | 'unknown'
 
-interface Row {
-  /** CourseCraft, paid desktop tools, online tools, other open-source tools. */
-  verdicts: [Verdict, Verdict, Verdict, Verdict]
-  /** The first CourseCraft version that has it, when it is newer than 0.22.1. */
-  since?: string
-}
-
-const row = (us: Verdict, desktop: Verdict, online: Verdict, open: Verdict, since?: string): Row => ({ verdicts: [us, desktop, online, open], since })
+/** CourseCraft, paid desktop tools, online tools, other open-source tools. */
+const row = (...verdicts: [Verdict, Verdict, Verdict, Verdict]) => verdicts
 
 export const COMPARE = {
   own: {
@@ -29,14 +23,14 @@ export const COMPARE = {
     paths: row('yes', 'some', 'unknown', 'unknown'),
     charts: row('yes', 'some', 'some', 'some'),
     banks: row('yes', 'most', 'most', 'some'),
-    linked: row('yes', 'some', 'unknown', 'unknown', '0.23.0'),
+    linked: row('yes', 'some', 'unknown', 'unknown'),
   },
   speak: {
     narration: row('yes', 'yes', 'yes', 'some'),
     offlineVoice: row('yes', 'some', 'unknown', 'unknown'),
     captions: row('yes', 'some', 'some', 'some'),
     transcription: row('yes', 'unknown', 'unknown', 'unknown'),
-    languages: row('yes', 'some', 'most', 'some', '0.23.0'),
+    languages: row('yes', 'some', 'most', 'some'),
     xliff: row('yes', 'most', 'most', 'unknown'),
     accessibility: row('yes', 'some', 'some', 'some'),
   },
@@ -62,7 +56,7 @@ export const COMPARE = {
     together: row('no', 'some', 'most', 'some'),
     support: row('no', 'yes', 'yes', 'unknown'),
   },
-} satisfies Record<string, Record<string, Row>>
+} satisfies Record<string, Record<string, Verdict[]>>
 
 export type GroupKey = keyof typeof COMPARE
 /** A name for every group and every row. */

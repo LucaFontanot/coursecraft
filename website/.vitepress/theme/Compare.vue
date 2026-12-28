@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useFeatures } from '../content/features'
+import { useFeatures } from '../content'
 import { COMPARE, type Verdict } from '../content/features/compare'
-import { data as latest } from '../latest.data'
 import { REPO } from '../site'
-import { isComing } from './coming'
 
 const f = useFeatures()
 
@@ -13,7 +11,7 @@ const groups = computed(() => Object.entries(COMPARE).map(([id, rows]) => {
   return {
     id,
     title: names.title,
-    rows: Object.entries(rows).map(([key, r]) => ({ key, name: names.rows[key], verdicts: r.verdicts, coming: isComing(r.since, latest) })),
+    rows: Object.entries(rows).map(([key, verdicts]) => ({ key, name: names.rows[key], verdicts })),
   }
 }))
 /** How much of the mark is filled. */
@@ -39,7 +37,7 @@ const FILL: Record<Verdict, number> = { yes: 1, most: 0.75, some: 0.4, no: 0, un
           <tr v-for="r in g.rows" :key="r.key">
             <th scope="row">{{ r.name }}</th>
             <td v-for="(v, i) in r.verdicts" :key="i" :class="v" :data-column="f.compare.columns[i]">
-              <span class="verdict"><i v-if="v !== 'unknown'" :style="{ '--fill': i === 0 && r.coming ? 0 : FILL[v] }" />{{ i === 0 && r.coming ? f.coming : f.compare.verdicts[v] }}</span>
+              <span class="verdict"><i v-if="v !== 'unknown'" :style="{ '--fill': FILL[v] }" />{{ f.compare.verdicts[v] }}</span>
             </td>
           </tr>
         </tbody>

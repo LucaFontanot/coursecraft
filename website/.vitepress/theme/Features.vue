@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { useData } from 'vitepress'
 import { computed } from 'vue'
-import { useContent } from '../content'
-import { useFeatures } from '../content/features'
-import { data as latest } from '../latest.data'
+import { useContent, useFeatures } from '../content'
 import { LOCALES, type LocaleKey } from '../site'
-import { isComing } from './coming'
 import Compare from './Compare.vue'
 import Media from './Media.vue'
 
@@ -30,15 +27,15 @@ const home = computed(() => LOCALES[localeIndex.value as LocaleKey].path)
       <div class="wrap">
         <header>
           <h2>{{ c.title }}</h2>
-          <p>{{ c.text }} <small v-if="isComing(c.since, latest)" class="coming">{{ f.coming }}</small></p>
+          <p>{{ c.text }}</p>
         </header>
         <figure v-for="m in c.media" :key="m.name">
           <Media :name="m.name" :alt="m.alt" />
-          <figcaption>{{ m.caption }} <small v-if="isComing(m.since, latest)" class="coming">{{ f.coming }}</small></figcaption>
+          <figcaption>{{ m.caption }}</figcaption>
         </figure>
         <dl>
           <div v-for="i in c.items" :key="i.name">
-            <dt>{{ i.name }} <small v-if="isComing(i.since, latest)" class="coming">{{ f.coming }}</small></dt>
+            <dt>{{ i.name }}</dt>
             <dd>{{ i.text }}</dd>
           </div>
         </dl>

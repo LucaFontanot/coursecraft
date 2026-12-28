@@ -1,6 +1,7 @@
 import { defineConfig, type HeadConfig } from 'vitepress'
+import { texts } from './content/all'
 import { latestOf, loadReleases } from './releases'
-import { LOCALES, REPO, SITE, splitPath, type LocaleKey } from './site'
+import { languageRedirect, LOCALES, REPO, SITE, splitPath, type LocaleKey } from './site'
 
 const locales = Object.entries(LOCALES) as [LocaleKey, (typeof LOCALES)[LocaleKey]][]
 
@@ -19,6 +20,11 @@ export default defineConfig({
     // Hides the opening scene before the first paint, only where it is going to play.
     ['script', {}, "matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.add('motion')"],
   ],
+  /** Each page carries the texts of its own language only. */
+  transformPageData(pageData) {
+    const { site, features } = texts[splitPath(pageData.relativePath)[0]]
+    return { texts: site, features: pageData.frontmatter.layout === 'features' ? features : undefined } as object
+  },
   async transformHead({ pageData, title, description }): Promise<HeadConfig[]> {
     if (pageData.isNotFound) return [['meta', { name: 'robots', content: 'noindex' }]]
     const [locale, path] = splitPath(pageData.relativePath)
@@ -38,6 +44,7 @@ export default defineConfig({
       ['meta', { property: 'og:image:height', content: '630' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ]
+    if (locale === 'root') head.unshift(['script', {}, languageRedirect(path)])
     if (['landing', 'features', 'download'].includes(pageData.frontmatter.layout)) {
       const latest = latestOf(await loadReleases())
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
