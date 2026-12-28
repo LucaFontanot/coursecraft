@@ -2,7 +2,7 @@ import type { Content } from './en'
 
 export const it: Content = {
   skip: 'Vai al contenuto',
-  nav: { how: 'Come funziona', publish: 'Pubblicazione', questions: 'Domande', download: 'Download', source: 'GitHub', language: 'Lingua' },
+  nav: { how: 'Come funziona', features: 'Funzionalità', publish: 'Pubblicazione', questions: 'Domande', download: 'Download', source: 'GitHub', language: 'Lingua' },
   hero: {
     title: 'Corsi che rispondono',
     text: 'CourseCraft è il software gratuito e open source per creare corsi eLearning su macOS, Windows e Linux. Costruisci slide interattive e pubblicale nel tuo LMS.',
@@ -73,6 +73,7 @@ export const it: Content = {
   },
   different: {
     title: 'Se arrivi da altri strumenti',
+    compare: 'Guarda tutte le funzionalità e il confronto',
     items: [
       { title: 'Non c’è nessun abbonamento', text: 'Niente account, codici di licenza o periodi di prova. Il codice è distribuito con licenze MIT e Apache 2.0.' },
       { title: 'I corsi restano a te', text: 'Un corso è un file sul tuo computer. Puoi tenerlo come cartella in git e leggere le modifiche in parole semplici.' },

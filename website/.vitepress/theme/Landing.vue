@@ -61,6 +61,7 @@ const t = useContent()
           <h3>{{ item.title }}</h3>
           <p>{{ item.text }}</p>
         </div>
+        <a class="link" href="./features">{{ t.different.compare }}</a>
       </div>
     </div>
   </section>

@@ -252,13 +252,59 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
 .every summary { width: fit-content; margin-top: 2rem; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 .every details[open] summary { margin-bottom: 1.5rem; }
 
+/* Features */
+.opening { padding-block: clamp(2rem, 6vh, 4.5rem) 4.5rem; }
+.opening p { max-width: 42rem; margin-top: 1.75rem; font-size: 1.1875rem; color: var(--ink-soft); }
+.opening nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; }
+.opening nav a { padding: 0.2rem 0; font-weight: 600; }
+.chapter { padding: 6rem 0; }
+.chapter:nth-of-type(odd) { background: var(--wash); }
+.chapter header, .compare header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem 4rem; align-items: end; margin-bottom: 3rem; }
+.chapter header p, .compare header p { color: var(--ink-soft); }
+.chapter figure { margin: 0; }
+.chapter figcaption { margin-top: 1rem; font-size: 0.9375rem; color: var(--ink-soft); }
+.coming { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 0.375rem; background: #fbe8b8; color: #4d3800; font: 500 0.8125rem/1.5 var(--text); white-space: nowrap; }
+.chapter dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 3rem; margin-top: 3rem; }
+.chapter dt { font: 600 1.25rem/1.25 var(--display); }
+.chapter dd { margin-top: 0.35rem; color: var(--ink-soft); }
+.film { position: relative; }
+.film video { display: block; height: auto; }
+.film button { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--ink); }
+.film button:focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px var(--ink); }
+.film button svg { width: 1.4rem; fill: #fff; }
+
+.compare { padding: 6rem 0; }
+.compare table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+.compare :is(th, td) { padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+.compare thead th { position: sticky; top: 0; z-index: 1; background: #fff; font-weight: 600; vertical-align: bottom; }
+.compare :is(thead th:first-child, tbody th) { width: 34%; padding-left: 0; }
+.compare .group th { padding-top: 2.75rem; font: 700 1.625rem/1.2 var(--display); }
+.compare :is(tr > :nth-child(2):not([colspan])) { background: var(--wash); }
+.compare thead th:nth-child(2) { font: 700 1.25rem/1.25 var(--display); }
+.compare td:nth-child(2) { font-weight: 600; }
+.verdict { display: inline-flex; align-items: baseline; gap: 0.6rem; }
+.verdict i { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 50%; translate: 0 0.06rem; background: conic-gradient(var(--teal-deep) calc(var(--fill) * 1turn), transparent 0); box-shadow: inset 0 0 0 2px var(--teal-deep); }
+.compare .no i { box-shadow: inset 0 0 0 2px #7b8784; }
+.compare .unknown { color: #5f6b68; }
+.compare .note { max-width: 46rem; margin-top: 2rem; font-size: 0.9375rem; color: var(--ink-soft); }
+
 .site-footer { background: var(--night); border-top: 1px solid rgb(255 255 255 / 0.2); color: #fff; font-size: 0.9375rem; --focus: #fff; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; padding: 2rem 0; }
 .site-footer span { margin-right: auto; }
 .missing { padding: 7rem 0; }
 .missing p { margin: 1rem 0 2rem; }
 
+@media (min-width: 60rem) {
+  .chapter.pair .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 3.5rem; }
+  .chapter.pair :is(header, header + figure) { grid-column: 1 / -1; }
+  .chapter.pair figure + figure { margin-top: 3.5rem; }
+  .chapter.pair dl { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; align-content: start; margin-top: 3.5rem; }
+}
 @media (max-width: 59.99rem) {
+  .chapter, .compare { padding-block: 4rem; }
+  .chapter header, .compare header { grid-template-columns: minmax(0, 1fr); margin-bottom: 2rem; }
+  .chapter dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2rem; }
+  .chapter figure + figure { margin-top: 2.5rem; }
   .site-header .wide { display: none; }
   .hero { padding-bottom: 4rem; }
   .pitch { flex-direction: column; align-items: flex-start; }
@@ -281,6 +327,16 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   .motion .parts li.active { opacity: 1; }
 }
 @media (max-width: 44rem) {
+  .chapter dl { grid-template-columns: minmax(0, 1fr); }
+  .film button { right: 0.5rem; bottom: 0.5rem; }
+  .compare :is(table, tbody, tr, th, td) { display: block; }
+  .compare thead { display: none; }
+  .compare tbody tr:not(.group) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+  .compare tbody :is(th, td) { width: auto; padding: 0; border: 0; }
+  .compare tbody th[scope='row'] { grid-column: 1 / -1; width: auto; font-weight: 600; }
+  .compare tbody tr > :nth-child(2):not([colspan]) { background: none; }
+  .compare td::before { content: attr(data-column); display: block; font-size: 0.875rem; font-weight: 400; color: var(--ink-soft); }
+  .compare tbody .group th { width: auto; padding: 2.5rem 0 0.25rem; }
   .slide { aspect-ratio: 4 / 5; }
   .stage { gap: 5cqw; }
   .slide-title { font-size: 7.4cqw; }
@@ -297,7 +353,8 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   .lesson strong { font-size: 9cqw; }
   .lesson img { object-position: 78% 50%; }
   [data-step='5'] .cursor, [data-step='6'] .cursor { top: 34%; left: 48%; }
-  .site-header .wrap { gap: 0.75rem; }
+  .site-header .wrap { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 1rem 0 0.5rem; }
+  .site-header nav:not(.languages) { order: 1; width: 100%; }
   .site-header .brand { font-size: 1.1875rem; }
   .site-header .brand img { width: 30px; height: 30px; }
   .versions, .versions :is(tbody, tr, th, td) { display: block; }
@@ -318,7 +375,4 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
   .stack { --open: 1; }
   .plane { opacity: 1; }
   .parts li { opacity: 1; }
-}
-@media (max-width: 22.5rem) {
-  .site-header .brand { font-size: 0; }
 }

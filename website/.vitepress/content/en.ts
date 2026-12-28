@@ -1,6 +1,6 @@
 export const en = {
   skip: 'Skip to content',
-  nav: { how: 'How it works', publish: 'Publishing', questions: 'Questions', download: 'Download', source: 'GitHub', language: 'Language' },
+  nav: { how: 'How it works', features: 'Features', publish: 'Publishing', questions: 'Questions', download: 'Download', source: 'GitHub', language: 'Language' },
   hero: {
     title: 'Courses that answer back',
     text: 'CourseCraft is the free, open-source eLearning authoring tool for macOS, Windows and Linux. Build interactive slides, then publish them to your LMS.',
@@ -71,6 +71,7 @@ export const en = {
   },
   different: {
     title: 'If you come from other authoring tools',
+    compare: 'See every feature and the comparison',
     items: [
       { title: 'There is nothing to subscribe to', text: 'No account, no licence key, no trial. The code is under the MIT and Apache 2.0 licences.' },
       { title: 'Your courses stay with you', text: 'A course is a file on your computer. Keep it as a folder in git and read what changed in plain words.' },

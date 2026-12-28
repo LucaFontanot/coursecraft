@@ -8,6 +8,7 @@ import SiteHeader from './SiteHeader.vue'
 
 // Loaded on its own page only: it carries the list of every release.
 const Download = defineAsyncComponent(() => import('./Download.vue'))
+const Features = defineAsyncComponent(() => import('./Features.vue'))
 
 const { page, frontmatter } = useData()
 const t = useContent()
@@ -24,6 +25,7 @@ const t = useContent()
     </section>
     <Landing v-else-if="frontmatter.layout === 'landing'" />
     <Download v-else-if="frontmatter.layout === 'download'" />
+    <Features v-else-if="frontmatter.layout === 'features'" />
     <Content v-else class="wrap" />
   </main>
   <SiteFooter />

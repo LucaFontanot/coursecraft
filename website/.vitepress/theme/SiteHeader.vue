@@ -16,6 +16,7 @@ const path = computed(() => (page.value.isNotFound ? '' : splitPath(page.value.r
     <div class="wrap">
       <a class="brand" :href="home"><img src="/logo.svg" alt="" width="36" height="36" />CourseCraft</a>
       <nav>
+        <a :href="`${home}features`">{{ t.nav.features }}</a>
         <a class="wide" :href="`${home}#how`">{{ t.nav.how }}</a>
         <a class="wide" :href="`${home}#publish`">{{ t.nav.publish }}</a>
         <a class="wide" :href="`${home}#questions`">{{ t.nav.questions }}</a>

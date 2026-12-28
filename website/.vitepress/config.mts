@@ -38,7 +38,7 @@ export default defineConfig({
       ['meta', { property: 'og:image:height', content: '630' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ]
-    if (['landing', 'download'].includes(pageData.frontmatter.layout)) {
+    if (['landing', 'features', 'download'].includes(pageData.frontmatter.layout)) {
       const latest = latestOf(await loadReleases())
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
         '@context': 'https://schema.org',
