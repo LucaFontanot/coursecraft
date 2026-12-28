@@ -574,6 +574,9 @@ enum Cmd {
         /// Open one editor window or dialog by name (see --list-windows).
         #[arg(long)]
         window: Option<String>,
+        /// Language of the interface, as its code: hi, ar, pt-br (default English).
+        #[arg(long)]
+        language: Option<String>,
         /// Print the names --window accepts and exit.
         #[arg(long)]
         list_windows: bool,
@@ -1533,6 +1536,12 @@ fn load_media_from_dir(dir: &Path) -> Vec<CliMediaEntry> {
     media
 }
 
+/// Whether `snapshot-editor --language` knows this code.
+fn snapshot_language_known(code: &str) -> bool {
+    let code = coursecraft_ui_egui::i18n::normalize(code);
+    code == "en" || coursecraft_ui_egui::i18n::OFFERED.contains(&code.as_str())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run_snapshot_editor(
     course: Option<PathBuf>,
@@ -1550,6 +1559,7 @@ fn run_snapshot_editor(
     connect_agent: bool,
     blank: bool,
     window: Option<String>,
+    language: Option<String>,
     list_windows: bool,
     out: Option<PathBuf>,
 ) -> Res<ExitCode> {
@@ -1564,6 +1574,14 @@ fn run_snapshot_editor(
     };
     if let Some(course_path) = course.as_deref() {
         refuse_input_as_output(course_path, &out)?;
+    }
+    if let Some(code) = language.as_deref()
+        && !snapshot_language_known(code)
+    {
+        return Err(format!(
+            "unknown language '{code}'; expected en or one of: {}",
+            coursecraft_ui_egui::i18n::OFFERED.join(", ")
+        ));
     }
     if let Some(name) = window.as_deref()
         && coursecraft_ui_egui::window_spec(name).is_none()
@@ -1665,6 +1683,7 @@ fn run_snapshot_editor(
         preview,
         connect_agent,
         window,
+        language,
     };
 
     let img = coursecraft_ui_egui::snapshot_editor_with_provider(
@@ -5168,6 +5187,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             connect_agent,
             blank,
             window,
+            language,
             list_windows,
             out,
         } => run_snapshot_editor(
@@ -5186,6 +5206,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             connect_agent,
             blank,
             window,
+            language,
             list_windows,
             out,
         ),

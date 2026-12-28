@@ -4,6 +4,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **Command line:** `snapshot-editor --language hi` takes a picture of the editor in another interface language. `scripts/readme_media.py` remakes the README pictures and the tour with it.
+
 ## 0.22.1
 
 Every question type, checked from end to end: in the editor, in Preview and in the published course. The question text can now be placed freely on all 14 types, Review shows the right answer everywhere, and dozens of smaller faults in answering, retrying and reporting are fixed.

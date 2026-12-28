@@ -34,6 +34,8 @@ pub struct SnapshotSelect {
     pub connect_agent: bool,
     /// Open one editor window or dialog by name (see [`WINDOWS`]).
     pub window: Option<String>,
+    /// Show the interface in this language, by its code.
+    pub language: Option<String>,
 }
 
 impl SnapshotSelect {
@@ -42,6 +44,9 @@ impl SnapshotSelect {
     /// The CLI snapshot and the layout tests both come through here, so they cannot drift
     /// apart. An unknown `window` name opens nothing; check it with [`window_spec`] first.
     pub fn apply(&self, editor: &mut Editor) {
+        if let Some(language) = &self.language {
+            editor.set_language(language);
+        }
         if let Some(ref slide_id) = self.slide {
             editor.selection.slide = slide_id.clone();
             editor.selection.clear_objects();
@@ -497,6 +502,26 @@ mod tests {
     use coursecraft_render::Palette;
 
     const HELLO_JSON: &str = include_str!("../../../examples/hello-course/course.json");
+
+    #[test]
+    fn a_snapshot_can_be_taken_in_another_language() {
+        let shot = |language: Option<&str>| {
+            snapshot_editor(
+                Course::from_json(HELLO_JSON).expect("valid course"),
+                Vec::new(),
+                ThemeMode::Light,
+                (1440, 900),
+                1.0,
+                SnapshotSelect {
+                    language: language.map(str::to_owned),
+                    ..SnapshotSelect::default()
+                },
+            )
+            .expect("snapshot")
+            .pixels
+        };
+        assert!(shot(Some("ar")) != shot(None), "the interface changes");
+    }
 
     #[test]
     fn test_snapshot_editor_dark_and_light() {
