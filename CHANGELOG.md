@@ -7,6 +7,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Move the question text on every question type:** it can now be selected, moved and resized on Fill In, Word Bank, Matching, Drag and Drop and all the others, as on Multiple Choice. The answers of the types that draw them as one block can be moved and resized too, and **Reset layout** puts everything back. Thanks to nexariusol.
 - **Slide designs on Drag and Drop and Hotspot questions:** the question text takes the title place, a "Drop here" label stays with its target, and the items and targets, or the hotspot picture with its regions, move into the design's content area together. Thanks to nexariusol.
 - **Word Bank:** short words no longer break onto two lines, and sentences in right-to-left languages run from the right.
+- **Survey questions and essays** no longer tell the learner "Correct!": new ones say "Thank you! Your answer has been saved."
+- **Hotspot markers** no longer show through the feedback box.
 - **Submit stays clickable:** answers no longer cover the Submit button in slide designs with a low content area.
 
 ## 0.22.0

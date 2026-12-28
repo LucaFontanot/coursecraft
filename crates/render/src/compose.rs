@@ -6367,7 +6367,7 @@ fn compose_inner(
     push_question_items(player, slide, base_hidden, &mut items);
 
     // 3. Visible layers in order (or only the requested layers when forced)
-    let layers_start = items.len();
+    let mut layers_start = items.len();
     push_layer_items(
         player,
         slide,
@@ -6392,7 +6392,7 @@ fn compose_inner(
     retarget_review_hits(player, &mut items);
     retarget_locked_answer_hits(player, &mut items);
     if !base_hidden {
-        push_hotspot_markers(player, &mut items);
+        layers_start = push_hotspot_markers(player, &mut items, layers_start);
     }
     // Before `apply_panels`, which may insert scrollbar copies and so move the
     // index where the layer items start.
@@ -6871,16 +6871,24 @@ fn retarget_locked_answer_hits(player: &Player<'_>, items: &mut [DrawItem]) {
     }
 }
 
-fn push_hotspot_markers(player: &Player<'_>, items: &mut Vec<DrawItem>) {
+/// Put the learner's hotspot markers on the slide, under its layers, which start at
+/// `layers_start`. Returns where the layers start now.
+fn push_hotspot_markers(
+    player: &Player<'_>,
+    items: &mut Vec<DrawItem>,
+    layers_start: usize,
+) -> usize {
     let Some(slide) = player.current_slide() else {
-        return;
+        return layers_start;
     };
     let Some(question) = slide.question.as_ref() else {
-        return;
+        return layers_start;
     };
     if question.kind != QuestionKind::Hotspot {
-        return;
+        return layers_start;
     }
+    let start = layers_start.min(items.len());
+    let layers = items.split_off(start);
     for (x, y) in &player.state().hotspot_markers {
         if !x.is_finite() || !y.is_finite() {
             continue;
@@ -6893,6 +6901,9 @@ fn push_hotspot_markers(player: &Player<'_>, items: &mut Vec<DrawItem>) {
             false,
         );
     }
+    let layers_start = items.len();
+    items.extend(layers);
+    layers_start
 }
 
 /// Compose the draw items for authoring a slide.

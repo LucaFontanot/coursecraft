@@ -347,3 +347,42 @@ fn shuffled_choice_rows_follow_the_session_order_top_to_bottom() {
     let shown: Vec<String> = rows.into_iter().map(|(_, id)| id).collect();
     assert_eq!(shown, player.choice_order());
 }
+
+#[test]
+fn a_hotspot_marker_is_drawn_under_the_feedback_layer() {
+    let course: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1, "id": "hm", "title": "Markers",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "s", "title": "Slide", "duration_ms": 1000,
+            "objects": [{
+                "id": "picture", "kind": { "type": "image", "src": "photo.png" },
+                "frame": { "x": 100, "y": 100, "w": 400, "h": 300 }
+            }],
+            "layers": [{ "id": "done", "name": "Correct", "objects": [{
+                "id": "card", "kind": { "type": "shape", "shape": "rectangle", "fill": "#FFFFFF" },
+                "frame": { "x": 100, "y": 100, "w": 400, "h": 300 }
+            }] }],
+            "triggers": [{ "when": { "event": "submit" }, "action": { "action": "submit_question" } }],
+            "question": {
+                "kind": "hotspot", "prompt": "Find it", "choices": [],
+                "hotspot_image": "picture", "correct_layer": "done",
+                "regions": [{ "id": "r", "shape": "rect", "x": 120, "y": 120, "w": 80, "h": 80, "correct": true }]
+            }
+        }] }]
+    }))
+    .expect("course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    player.handle(&Input::HotspotClicked { x: 150.0, y: 150.0 });
+    player.handle(&Input::Submit);
+    let items = compose(&player);
+    let marker = items
+        .iter()
+        .position(|it| matches!(it.visual, Visual::HotspotMarker))
+        .expect("marker");
+    let card = items
+        .iter()
+        .rposition(|it| matches!(it.visual, Visual::Shape { .. }))
+        .expect("card");
+    assert!(marker < card, "marker {marker} over card {card}");
+}

@@ -679,7 +679,7 @@ Learner choices live in runtime state and are cleared on slide entry, together w
 - `sequence` (ordered choice ids) — the current sequence order.
 - `matches` (pair id of the left → pair id of the chosen right).
 - `word_bank` (blank index → bank index in it, `None` for an empty blank) and `word_bank_order` (the bank indices in their shuffled display order) — a word bank question's fills. The bank is the question's correct words in blank order followed by its distractors.
-- `hotspot_markers` (slide coordinates) — markers the learner has placed, at most `markers`.
+- `hotspot_markers` (slide coordinates) — markers the learner has placed, at most `markers`. They are drawn on the base slide, under every visible layer.
 - `drops` (drag item id → drop target id) — which target each item sits on.
 
 Drag item positions are the same `object_offsets` map motion paths use (see Animations). Slide entry clears that map, so drag positions reset with the markers and drops.

@@ -412,6 +412,7 @@ pub(super) fn question_set(s: &mut Session, p: &Json) -> Result<Json> {
     let creating = slide_mut(s, &sid)?.question.is_none();
     let slide = slide_mut(s, &sid)?;
     slide.question = Some(question);
+    coursecraft_course::scaffold::match_feedback_wording(slide);
     let graded = slide
         .triggers
         .iter()
@@ -519,6 +520,7 @@ pub(super) fn question_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
     if kind == QuestionKind::Freeform {
         q.correct_when = Some(freeform_default);
     }
+    coursecraft_course::scaffold::match_feedback_wording(slide);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
@@ -1790,6 +1792,9 @@ fn is_untouched_feedback_layer(
     else {
         return false;
     };
+    let mut graded = layer.clone();
+    coursecraft_course::scaffold::set_feedback_wording(&mut graded, false);
+    let layer = &graded;
     if course
         .feedback_layout(*kind)
         .into_iter()

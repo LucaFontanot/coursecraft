@@ -899,7 +899,56 @@ pub fn add_feedback_layers(slide: &mut Slide, theme: &Theme, slide_size: Size) -
         question.correct_layer = Some(correct.clone());
         question.incorrect_layer = Some(incorrect.clone());
     }
+    match_feedback_wording(slide);
     (correct, incorrect)
+}
+
+/// The generated texts of the Correct card, and what they say for a survey question.
+const SURVEY_WORDING: [(&str, &str); 2] = [
+    ("Correct!", "Thank you!"),
+    ("That's the right answer.", "Your answer has been saved."),
+];
+
+/// A survey question has no right answer, so the card it shows must not say "Correct!". Swaps
+/// the generated texts of the question's correct layer to fit its kind, either way; texts the
+/// author wrote stay.
+pub fn match_feedback_wording(slide: &mut Slide) {
+    let Some(q) = slide.question.as_ref() else {
+        return;
+    };
+    let survey = q.is_survey();
+    let Some(id) = q.correct_layer.clone() else {
+        return;
+    };
+    if let Some(layer) = slide.layers.iter_mut().find(|l| l.id == id) {
+        set_feedback_wording(layer, survey);
+    }
+}
+
+/// Give the generated texts of `layer` their survey or their graded wording.
+pub fn set_feedback_wording(layer: &mut Layer, survey: bool) {
+    for object in &mut layer.objects {
+        let ObjectKind::Text { text, runs, .. } = &mut object.kind else {
+            continue;
+        };
+        for (graded, neutral) in SURVEY_WORDING {
+            let (from, to) = if survey {
+                (graded, neutral)
+            } else {
+                (neutral, graded)
+            };
+            if text == from {
+                *text = to.to_owned();
+                // One run keeps its look; a text cut into several takes the object's own.
+                if let [run] = runs.as_mut_slice() {
+                    run.text = to.to_owned();
+                } else {
+                    runs.clear();
+                }
+                break;
+            }
+        }
+    }
 }
 
 /// Point the question at its correct and incorrect layers, creating any that are
@@ -968,6 +1017,7 @@ pub fn ensure_feedback_layers(
         }
         assigned.push(id);
     }
+    match_feedback_wording(slide);
     let (correct, incorrect) = slide.question.as_ref().map_or_else(
         || (String::new(), String::new()),
         |q| {

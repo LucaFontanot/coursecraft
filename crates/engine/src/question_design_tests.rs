@@ -140,3 +140,49 @@ fn a_hotspot_picture_shrinks_into_the_design_with_its_regions() {
     let place = q.answers_frame.expect("place");
     assert!(image.y >= place.y - 0.1 && image.y + image.h <= place.y + place.h + 0.1);
 }
+
+fn correct_card_texts(s: &Session) -> Vec<String> {
+    let slide = slide(s);
+    let id = slide
+        .question
+        .as_ref()
+        .and_then(|q| q.correct_layer.clone());
+    slide
+        .layers
+        .iter()
+        .filter(|l| Some(&l.id) == id.as_ref())
+        .flat_map(|l| &l.objects)
+        .filter_map(|o| match &o.kind {
+            coursecraft_course::ObjectKind::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_question_without_a_right_answer_never_says_correct() {
+    let graded = ["Correct!", "That's the right answer."];
+    let survey = ["Thank you!", "Your answer has been saved."];
+    for layouts in [false, true] {
+        for kind in ["likert", "short_answer", "essay"] {
+            let mut s = session(kind);
+            if layouts {
+                s.execute("feedback_layouts.init", &json!({}))
+                    .expect("init");
+                s.execute("question.add_feedback_layers", &json!({ "slide": "q" }))
+                    .expect("layers");
+            }
+            assert_eq!(correct_card_texts(&s), survey, "{kind}");
+            s.execute(
+                "question.set_kind",
+                &json!({ "slide": "q", "kind": "fill_in" }),
+            )
+            .expect("graded");
+            assert_eq!(correct_card_texts(&s), graded, "{kind}");
+            s.execute("question.set_kind", &json!({ "slide": "q", "kind": kind }))
+                .expect("survey");
+            assert_eq!(correct_card_texts(&s), survey, "{kind}");
+        }
+    }
+    assert_eq!(correct_card_texts(&session("multiple_choice")), graded);
+}

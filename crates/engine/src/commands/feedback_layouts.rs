@@ -290,6 +290,7 @@ pub(super) fn fill_generated(s: &mut Session, sid: &str, kinds: &[FeedbackKind])
     for (_, layer) in rebuilt {
         replace_layer(slide, layer);
     }
+    coursecraft_course::scaffold::match_feedback_wording(slide);
     Ok(())
 }
 
@@ -302,6 +303,7 @@ pub(super) fn fill_detached(course: &Course, slide: &mut Slide, kinds: &[Feedbac
     for (_, layer) in rebuilt {
         replace_layer(slide, layer);
     }
+    coursecraft_course::scaffold::match_feedback_wording(slide);
 }
 
 /// Whether `layer` has the same design as `layout`, ignoring ids: same settings and the same
