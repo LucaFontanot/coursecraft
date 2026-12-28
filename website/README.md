@@ -25,6 +25,7 @@ pnpm build    # writes .vitepress/dist
 - Pages: Markdown files in `docs/`, in English only for now. `title` and `description` in the front matter are for search engines; the page's own title is its `#` heading.
 - Menu: `.vitepress/docs.ts` sets the groups, the order and the previous and next links. A page missing from it stops the build.
 - In a page: `::: tip`, `::: warning` and `::: details Title` make boxes, and `<DownloadFiles system="macos" />` lists the newest files for a system. Write `*` for the version in commands, so they don't age.
+- Pictures and films: `![What it shows](images/name.webp)`, in the `images` folder beside the page. A name that ends in `.mp4` is a film without sound, with `name.webp` as its poster. The description is required. `tools/capture.py` takes both from the editor on a virtual screen, in English and at double resolution (Linux, with Xvfb, metacity, wmctrl, ffmpeg, Pillow and python-xlib); run it without arguments for its help. Build the app first with `cargo build --release -p coursecraft -p coursecraft-cli`.
 - Search: VitePress builds the index from the pages, and `DocsSearch.vue` shows it. It opens with `/` or Ctrl+K.
 - Check each statement in the code or in the packages before you write it, and use the names the app shows.
 

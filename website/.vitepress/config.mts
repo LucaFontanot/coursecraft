@@ -1,6 +1,7 @@
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { texts } from './content/all'
 import { findDoc, isDocs } from './docs'
+import { media } from './media'
 import { latestOf, loadReleases } from './releases'
 import { languageRedirect, LOCALES, REPO, SITE, splitPath, type LocaleKey } from './site'
 
@@ -16,6 +17,7 @@ export default defineConfig({
     headers: { level: [2, 2] },
     theme: 'github-light',
     container: { tipLabel: 'Tip', warningLabel: 'Careful' },
+    config: media,
   },
   themeConfig: {
     // The index of the documentation: DocsSearch.vue has the search itself.

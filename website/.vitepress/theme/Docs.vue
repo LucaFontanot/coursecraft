@@ -29,8 +29,19 @@ onMounted(() => {
 })
 onBeforeUnmount(() => removeEventListener('scroll', follow))
 
+/** The picture of the page that is open larger. */
+const larger = ref<HTMLDialogElement>()
+const picture = ref<{ src: string; alt: string; width: number }>()
+function enlarge(e: MouseEvent) {
+  const img = (e.target as HTMLElement).closest('.picture')?.querySelector('img')
+  if (!img) return
+  picture.value = { src: img.src, alt: img.alt, width: Number(img.getAttribute('width')) }
+  larger.value?.showModal()
+}
+
 const menu = ref<HTMLDetailsElement>()
 watch(path, () => {
+  larger.value?.close()
   if (menu.value) menu.value.open = false
 })
 </script>
@@ -47,7 +58,7 @@ watch(path, () => {
     </aside>
 
     <article>
-      <Content class="prose" />
+      <Content class="prose" @click="enlarge" />
       <footer>
         <nav aria-label="Previous and next page">
           <a v-if="previous" :href="previous.path" rel="prev"><span>Previous</span> {{ previous.title }}</a>
@@ -65,5 +76,10 @@ watch(path, () => {
         </li>
       </ul>
     </nav>
+
+    <dialog ref="larger" class="larger" aria-label="Picture" @click="larger?.close()">
+      <button type="button" autofocus>Close</button>
+      <img v-if="picture" :src="picture.src" :alt="picture.alt" :width="picture.width" />
+    </dialog>
   </div>
 </template>

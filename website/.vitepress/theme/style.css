@@ -77,15 +77,20 @@ h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
 
 /* Documentation */
 .docs { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 4rem; align-items: start; padding: 2.5rem 0 6rem; }
-.docs aside { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; margin: -1rem -1rem 0; padding: 1rem; }
+.docs aside { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; margin: -1rem -1rem 0; padding: 1rem; }
 .docs-search { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.6rem 0.8rem; border: 1px solid #75827f; border-radius: 0.6rem; background: #fff; color: var(--ink-soft); font-size: 1rem; }
 .docs-search:hover { border-color: var(--ink); color: var(--ink); }
 .docs-search svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .docs-search kbd { margin-left: auto; }
 kbd { padding: 0.05em 0.45em; border: 1px solid var(--line); border-radius: 0.3rem; background: var(--wash); font: 500 0.875em var(--text); }
-.docs-menu section { margin-top: 1.75rem; }
-.docs-menu h2, .on-page h2 { font: 600 1rem/1.4 var(--text); letter-spacing: 0; }
-.docs-menu ul { margin-top: 0.4rem; }
+.docs-menu { margin-top: 1.25rem; }
+.docs-menu summary { display: flex; align-items: center; justify-content: space-between; margin-inline: -0.75rem; padding: 0.45rem 0.75rem; border-radius: 0.4rem; font-weight: 600; cursor: pointer; }
+.docs-menu summary::-webkit-details-marker { display: none; }
+.docs-menu summary::after { content: ''; width: 0.4rem; height: 0.4rem; border: solid var(--ink-soft); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -0.1rem; }
+.docs-menu [open] > summary::after { rotate: 225deg; translate: 0 0.1rem; }
+.docs-menu summary:hover { background: var(--wash); }
+.docs-menu ul { margin: 0.15rem 0 0.75rem; }
+.on-page h2 { font: 600 1rem/1.4 var(--text); letter-spacing: 0; }
 .docs-menu a { display: block; margin-inline: -0.75rem; padding: 0.35rem 0.75rem; border-radius: 0.4rem; color: var(--ink-soft); text-decoration: none; }
 .docs-menu a:hover { background: var(--wash); color: var(--ink); }
 .docs-menu a[aria-current] { background: var(--wash); color: var(--teal-deep); font-weight: 600; }
@@ -111,9 +116,9 @@ kbd { padding: 0.05em 0.45em; border: 1px solid var(--line); border-radius: 0.3r
   .docs aside { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
   .docs-menu-wide { display: none; }
   .docs-menu-small { display: block; margin-top: 0.75rem; border-block: 1px solid var(--line); }
-  .docs-menu-small summary { padding: 0.75rem 0; font-weight: 600; cursor: pointer; }
-  .docs-menu-small summary span { font-weight: 400; color: var(--ink-soft); }
-  .docs-menu-small section { margin: 0.5rem 0 1rem; }
+  .docs-menu-small > summary { padding: 0.75rem 0; font-weight: 600; cursor: pointer; }
+  .docs-menu-small > summary span { font-weight: 400; color: var(--ink-soft); }
+  .docs-menu-small .docs-menu { margin: 0 0 1rem; padding-inline: 0.75rem; }
 }
 
 .prose h1 { font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1.02; }
@@ -148,6 +153,14 @@ kbd { padding: 0.05em 0.45em; border: 1px solid var(--line); border-radius: 0.3r
 .custom-block > p { margin-top: 0 !important; }
 .custom-block > p + :is(p, div, ul) { margin-top: 0.5rem !important; }
 .custom-block div[class*='language-'] { background: #fff; }
+.picture { display: block; max-width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.prose :is(.picture img, video) { display: block; width: auto; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.6rem; }
+.prose p:has(> .picture, > video) { margin-top: 1.5rem; }
+.prose p:has(> .picture, > video) + p { margin-top: 1.5rem; }
+.larger { max-width: 98vw; max-height: 98vh; padding: 0; border: 0; border-radius: 0.75rem; overflow: auto; cursor: zoom-out; }
+.larger::backdrop { background: rgb(12 31 27 / 0.7); }
+.larger img { display: block; max-width: 98vw; height: auto; }
+.larger button { position: absolute; right: 0.75rem; top: 0.75rem; padding: 0.35rem 0.9rem; border: 0; border-radius: 0.5rem; background: var(--ink); color: #fff; font-weight: 600; }
 .files { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 0.75rem; }
 .prose .files p { margin: 0; color: var(--ink-soft); }
 .prose .files ul { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; margin-top: 0.35rem; padding: 0; list-style: none; }
