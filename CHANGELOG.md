@@ -9,7 +9,15 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Word Bank:** short words no longer break onto two lines, and sentences in right-to-left languages run from the right.
 - **Survey questions and essays** no longer tell the learner "Correct!": new ones say "Thank you! Your answer has been saved."
 - **Hotspot markers** no longer show through the feedback box.
-- **Submit stays clickable:** answers no longer cover the Submit button in slide designs with a low content area.
+- **Submit stays clickable:** answers no longer cover the Submit button in slide designs with a low content area, and a question added to a bank no longer gets a second Submit button.
+- **Readable answers:** text inside the light answer boxes, and Word Bank sentences on dark slides, stay readable whatever the theme.
+- **Changing the question type** clears what the new type cannot use, such as per-answer feedback, a Try Again layer on a survey, or triggers that wait for a deleted answer. Changing to Hotspot adds a placeholder picture instead of failing.
+- **Edit questions with the keyboard:** arrow keys move the picked question text, answers or hotspot region, Escape lets go of it and Delete removes a hotspot region. Double-clicking the question text opens the Question panel instead of editing what lies behind it.
+- **Right controls for each type:** Shuffle and Score in the ribbon offer only what the question type can do.
+- **Try Again, resume and review:** a Fill In linked to a text box can be answered again, an answer is no longer graded against a question that was changed in an update, and Review shows the learner's own pick on every type.
+- **Copies and resizing:** a copied Fill In keeps its own text box, and changing the slide size scales the question's text too.
+- **Find and replace, review documents and spreadsheet import** now include the Word Bank sentence, and an imported Word Bank slide's title no longer gives the answers away.
+- **Screen readers** can read the learner's answer after a question is locked.
 
 ## 0.22.0
 

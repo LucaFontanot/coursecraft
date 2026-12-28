@@ -2818,14 +2818,21 @@ fn question_matching_pair_edits_undo_one_step_at_a_time() {
 fn question_hotspot_lifecycle_and_undo() {
     use coursecraft_course::QuestionKind;
     let mut s = mc_session();
-    // Cannot switch to hotspot without an image on the slide
-    assert!(
-        s.execute(
-            "question.set_kind",
-            &json!({ "slide": "slide1", "kind": "hotspot" })
-        )
-        .is_err()
+    // Without an image on the slide, a placeholder picture is added.
+    ok(
+        &mut s,
+        "question.set_kind",
+        json!({ "slide": "slide1", "kind": "hotspot" }),
     );
+    let placeholder = quiz(&s).hotspot_image.expect("placeholder");
+    assert!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&placeholder)
+            .is_some()
+    );
+    ok(&mut s, "edit.undo", json!({}));
 
     // Add an image object to the slide
     let img_id = ok(

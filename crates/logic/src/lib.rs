@@ -1105,6 +1105,9 @@ pub struct AnswerSnapshot {
     /// reset` restores the objects' start states) can show the same layer.
     #[serde(default)]
     pub object_feedback_layer: Option<String>,
+    /// The states of the objects a freeform question is answered with, when it was graded.
+    #[serde(default)]
+    pub object_states: BTreeMap<String, String>,
 }
 
 /// What the learner submitted for the last graded question.

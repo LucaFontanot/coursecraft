@@ -235,9 +235,9 @@ them.
 |---|---|---|---|---|---|
 | Feedback | Feedback Layouts | L | `ui:view.feedback_layouts` | ✅ opens the Feedback Layouts view |
 | Display | Feedback ▾: By question / By choice / None | SS | `question.set_feedback_mode` | ✅ | menu only; By choice (multiple choice and true/false) gives each choice the correct or incorrect layer, By question takes the layers off the choices, None clears every layer reference (no layer is deleted, and switching back reconnects the existing Correct/Incorrect/Try Again layers by name instead of creating duplicates); the check mark follows the layer references (`Question::feedback_mode`); every switch is one undo step |
-| | Shuffle: Answers / None | C | `question.set` `{shuffle}` | ✅ | Shuffle Answers toggle, wired |
+| | Shuffle: Answers / None | C | `question.set` `{shuffle}` | ✅ | Shuffle Answers toggle for multiple choice, multiple response and true/false; disabled with its reason on the others (word bank, sequence and matching are "Shuffled each attempt", the rest have no answers to shuffle) |
 | | Results Slide ▾ | SS | `results.insert` | ✅ | menu only: Insert results slide (after this slide) and Go to each existing results slide. A question has no field naming its results slide (every graded question counts toward the one quiz score), so there is no `question.set {results}` |
-| Scoring | Score ▾: By question / By choice / Partial credit | SS | `question.set` `{scoring, choices[].points}` | ✅ | menu only, offering what the kind allows (`Question::scoring_options`); By choice on a question whose choices are all worth 0 prices the correct choices (`Question::set_scoring`) |
+| Scoring | Score ▾: By question / By choice / Partial credit | SS | `question.set` `{scoring, choices[].points}` | ✅ | menu only, offering what the kind allows (`Question::scoring_options`; only By question for fill in, numeric and freeform, which are right or wrong as a whole); By choice on a question whose choices are all worth 0 prices the correct choices (`Question::set_scoring`) |
 | | Attempts ▾: 1, 2, 3, 5, Unlimited | SS | `question.set` `{attempts}` | ✅ | menu only; any other number is set in the Question panel or the form; on a survey question (which locks after one submit) the menu shows "This question is not graded" instead |
 | View | Form View, Slide View | T×2 | `ui:question.form_view` (session setting, not in the course) | ✅ | pressed for the current view; also the Form View \| Slide View buttons in the Question panel |
 | Question | Edit Question | L | `ContextOp::QuestionPanel` | ✅ | opens the Question panel; the group is called Question in the ribbon. Insert Question has no ribbon control (⛔, not drawn) |
@@ -246,7 +246,9 @@ them.
 On the canvas the drawn question text of every kind of question is an item, and so are its answers:
 each row for multiple choice, multiple response, true/false and likert, the whole block for fill in,
 numeric, short answer, essay, sequence, matching and word bank. An object over an item keeps the
-click when it is the smaller of the two. On an item: click one to pick it
+click when it is the smaller of the two. A picked item or hotspot region moves with the arrow keys
+(Shift: larger steps, one undo step each), Escape lets go of it, Delete removes a hotspot region, and
+a double-click on the text or the answers opens the Question panel. On an item: click one to pick it
 (a dashed outline shows on all of them while no object is selected), drag to move it, drag a
 handle to resize it; each drag ends in one undo step (`question.set_prompt_frame`,
 `question.set_choice_frame` or `question.set_rows_frame`). The Question panel's Choices line has

@@ -1797,6 +1797,7 @@ pub(super) fn start_drag_if_pressed(
         });
     } else if let Some((region_id, orig_frame)) = region_hit {
         editor.ui.question.selected_region = Some(region_id.clone());
+        editor.ui.question.selected_item = Some(super::question_items::region_key(&region_id));
         editor.selection.clear_objects();
         editor.ui.canvas_drag = Some(CanvasDrag {
             op: DragOp::RegionMove,

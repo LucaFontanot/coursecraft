@@ -690,6 +690,19 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
             "rows_frame only applies to fill in, numeric, short answer, essay, sequence, matching and word bank questions",
         );
     }
+    if !cx.skip_warnings {
+        let (w, h) = (course.slide_size.w as f32, course.slide_size.h as f32);
+        let prompt = q
+            .prompt_frame
+            .filter(|_| !crate::question_layout::has_own_prompt(q));
+        for (what, frame) in [("prompt", prompt), ("answer block", q.rows_frame)] {
+            if frame.is_some_and(|f| f.x < 0.0 || f.y < 0.0 || f.x + f.w > w || f.y + f.h > h) {
+                cx.warn(format!(
+                    "the question's {what} is not fully inside the slide"
+                ));
+            }
+        }
+    }
     if !placeable {
         if any_choice_layout {
             cx.err(

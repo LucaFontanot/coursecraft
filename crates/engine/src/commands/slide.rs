@@ -3331,8 +3331,44 @@ pub(super) fn bank_add_question(s: &mut Session, p: &Json) -> Result<Json> {
         .get_mut(bank_pos)
         .ok_or_else(|| EngineError::Invalid("bank index out of range".into()))?;
     bank.slides.push(slide);
+    drop_submit_the_bar_has(&mut s.course, &bank_id, std::slice::from_ref(&id));
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": id }))
+}
+
+/// Take the generated Submit button off the new bank slides `ids` when the player bar already
+/// has one wherever the bank is drawn, as a question added to a scene slide does.
+pub(super) fn drop_submit_the_bar_has(course: &mut Course, bank: &str, ids: &[String]) {
+    let bar_everywhere = course
+        .slides()
+        .filter(|slide| slide.draw.as_ref().is_some_and(|draw| draw.bank == bank))
+        .all(|draw| course.player.for_slide(Some(draw)).submit_available());
+    if !bar_everywhere {
+        return;
+    }
+    for id in ids {
+        if !course
+            .slide(id)
+            .is_some_and(|slide| course.bar_submits(slide))
+        {
+            continue;
+        }
+        let Some(slide) = course.slide_mut(id) else {
+            continue;
+        };
+        let submits = |t: &Trigger| t.action == Action::SubmitQuestion;
+        let buttons: BTreeSet<String> = slide
+            .triggers
+            .iter()
+            .filter(|t| submits(t))
+            .filter_map(|t| match &t.when {
+                Event::Click { object } => Some(object.clone()),
+                _ => None,
+            })
+            .collect();
+        slide.triggers.retain(|t| !submits(t));
+        slide.objects.retain(|o| !buttons.contains(&o.id));
+    }
 }
 
 pub(super) fn bank_move_slide(s: &mut Session, p: &Json) -> Result<Json> {
@@ -5019,6 +5055,7 @@ fn remap_question_objects(question: &mut Question, object_map: &BTreeMap<String,
         }
     };
     remap(&mut question.prompt_object);
+    remap(&mut question.input_object);
     for choice in &mut question.choices {
         remap(&mut choice.object);
     }

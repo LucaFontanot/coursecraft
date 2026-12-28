@@ -1,7 +1,9 @@
 //! The contextual tabs (docs/ui/contextual-tabs.md): which ones the selection
 //! shows, and the controls that act on the selected object.
 
-use coursecraft_course::{MediaCompression, Object, ObjectKind, Rect, Slide, VideoControls};
+use coursecraft_course::{
+    MediaCompression, Object, ObjectKind, QuestionKind, Rect, Slide, VideoControls,
+};
 use egui::{Response, Ui};
 use serde_json::json;
 
@@ -339,8 +341,22 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
             _ => Err("The selected icon has no such style"),
         },
         ContextOp::IconBackground(_) => need(!icon_names(editor).is_empty(), "Select an icon"),
+        ContextOp::QuestionShuffle => {
+            let question = selected_question(editor);
+            match question.filter(|_| !editor.ui.master_view).map(|q| q.kind) {
+                None => Err("This slide has no question"),
+                Some(
+                    QuestionKind::MultipleChoice
+                    | QuestionKind::MultipleResponse
+                    | QuestionKind::TrueFalse,
+                ) => Ok(()),
+                Some(
+                    QuestionKind::WordBank | QuestionKind::Sequence | QuestionKind::Matching,
+                ) => Err("Shuffled each attempt"),
+                Some(_) => Err("This question has no answers to shuffle"),
+            }
+        }
         ContextOp::QuestionPanel
-        | ContextOp::QuestionShuffle
         | ContextOp::QuestionView(_)
         | ContextOp::QuestionFeedback
         | ContextOp::QuestionResults
@@ -984,7 +1000,11 @@ pub fn question_score_menu(editor: &mut Editor, ui: &mut Ui) {
     let Some(q) = selected_question(editor) else {
         return;
     };
-    let options = coursecraft_course::Question::scoring_options(q.kind);
+    let mut options = coursecraft_course::Question::scoring_options(q.kind);
+    if options.is_empty() && !q.is_survey() {
+        // Right or wrong as a whole, for the question's points.
+        options = &[coursecraft_course::Scoring::AllOrNothing];
+    }
     if options.is_empty() {
         ui.add_enabled(
             false,

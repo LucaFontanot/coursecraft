@@ -265,6 +265,13 @@ impl<'c> Player<'c> {
                 self.st.word_bank_order = snapshot.word_bank_order;
                 self.st.hotspot_markers = snapshot.hotspot_markers;
                 self.st.drops = snapshot.drops;
+                if !snapshot.object_states.is_empty() {
+                    self.st
+                        .object_states
+                        .entry(slide.id.clone())
+                        .or_default()
+                        .extend(snapshot.object_states);
+                }
                 // Items dropped freely rest where the learner left them.
                 for (item, offset) in snapshot.drop_offsets {
                     self.st.object_offsets.insert(item, offset);

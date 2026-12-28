@@ -1041,38 +1041,36 @@ fn push_question_nodes(
             screen: false,
         });
     }
+    // Submitted answers are readable but no longer form an interactive group.
+    let submitted;
+    let locked_submitted = player.question_locked() && !player.is_reviewing();
+    let list = if locked_submitted {
+        submitted = crate::focus::answer_targets(player, slide)
+            .into_iter()
+            .filter(|target| {
+                // Objects of the slide, and words that were not used, are no answer.
+                !matches!(
+                    target,
+                    FocusTarget::DragItem(_) | FocusTarget::Hotspot | FocusTarget::WordBankWord(_)
+                )
+            })
+            .collect::<Vec<_>>();
+        submitted.as_slice()
+    } else {
+        list
+    };
+    let first_answer = nodes.len();
     // A word bank's sentence is read as text interleaved with its blanks,
     // in sentence order, before the bank words below.
     let mut emitted: Vec<FocusTarget> = Vec::new();
     if question.kind == QuestionKind::WordBank {
         push_word_bank_sentence_nodes(player, frame, items, slide, list, nodes, &mut emitted);
     }
-    // Submitted answers are readable but no longer form an interactive group.
-    let submitted;
-    let locked_submitted = player.question_locked()
-        && !player.is_reviewing()
-        && matches!(
-            question.kind,
-            QuestionKind::MultipleChoice
-                | QuestionKind::MultipleResponse
-                | QuestionKind::TrueFalse
-                | QuestionKind::Likert
-                | QuestionKind::Sequence
-        );
-    let list = if locked_submitted {
-        submitted = crate::focus::answer_targets(player, slide);
-        submitted.as_slice()
-    } else {
-        list
-    };
     for target in list {
         if !is_question_control(target) || emitted.contains(target) {
             continue;
         }
         if let Some(mut node) = target_node(player, frame, items, slide, target) {
-            if locked_submitted {
-                node.target = None;
-            }
             if matches!(target, FocusTarget::Choice(_)) {
                 if let Some(ref group_key) = group_key {
                     node.parent = Some(group_key.clone());
@@ -1082,6 +1080,13 @@ fn push_question_nodes(
                 }
             }
             nodes.push(node);
+        }
+    }
+    if locked_submitted {
+        for node in nodes.iter_mut().skip(first_answer) {
+            if node.target.take().is_some() {
+                node.disabled = true;
+            }
         }
     }
 }

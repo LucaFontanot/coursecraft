@@ -45,7 +45,9 @@ fn laid_out(edit: impl FnOnce(&mut Value)) -> (egui::Context, Course, Vec<DrawIt
 
 fn rows_in(ctx: &egui::Context, course: &Course, item: &DrawItem, scale: f32) -> usize {
     let (text, inset, style) = match &item.visual {
-        Visual::WordBankText { text, answer_style } => (text, 0.0, answer_style),
+        Visual::WordBankText {
+            text, answer_style, ..
+        } => (text, 0.0, answer_style),
         Visual::WordBankWord {
             word, answer_style, ..
         } => (word, 14.0, answer_style),

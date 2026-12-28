@@ -1117,7 +1117,7 @@ impl Audit<'_> {
                         None,
                         ContrastSpec {
                             subject: &subject,
-                            foreground: text,
+                            foreground: legible_ink(text, QUESTION_BOX),
                             background: QUESTION_BOX,
                             size,
                             bold,
@@ -1134,7 +1134,7 @@ impl Audit<'_> {
                             None,
                             ContrastSpec {
                                 subject: &subject,
-                                foreground: text,
+                                foreground: legible_ink(text, QUESTION_BOX),
                                 background: QUESTION_BOX,
                                 size,
                                 bold,
@@ -1148,7 +1148,7 @@ impl Audit<'_> {
                             None,
                             ContrastSpec {
                                 subject: &subject,
-                                foreground: text,
+                                foreground: legible_ink(text, WHITE),
                                 background: WHITE,
                                 size,
                                 bold,
@@ -1166,7 +1166,7 @@ impl Audit<'_> {
                     None,
                     ContrastSpec {
                         subject: "Answer input",
-                        foreground: text,
+                        foreground: legible_ink(text, QUESTION_BOX),
                         background: QUESTION_BOX,
                         size,
                         bold,
@@ -1174,6 +1174,24 @@ impl Audit<'_> {
                 );
             }
             crate::QuestionKind::WordBank => {
+                let sentence = crate::word_bank_text_with_gaps(&question.word_bank_text);
+                if !sentence.trim().is_empty() {
+                    let subject = format!("Word bank sentence {:?}", snippet(&sentence));
+                    match word_bank_backdrop(self.course, slide) {
+                        Background::Unknown => self.push_contrast_unknown(slide, None, &subject),
+                        Background::Known(bg) => self.push_contrast(
+                            slide,
+                            None,
+                            ContrastSpec {
+                                subject: &subject,
+                                foreground: legible_on_slide(text, resolve_theme_text(theme), bg),
+                                background: bg,
+                                size,
+                                bold,
+                            },
+                        ),
+                    }
+                }
                 for word in question.word_bank_words() {
                     if word.trim().is_empty() {
                         continue;
@@ -1184,7 +1202,7 @@ impl Audit<'_> {
                         None,
                         ContrastSpec {
                             subject: &subject,
-                            foreground: text,
+                            foreground: legible_ink(text, QUESTION_BOX),
                             background: QUESTION_BOX,
                             size,
                             bold,
@@ -1371,6 +1389,86 @@ pub fn relative_luminance(color: Rgba) -> f64 {
         }
     }
     0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+}
+
+/// The ink text is drawn with inside a question's answer box, whose fill is always light:
+/// `ink`, or black or white when `ink` could not be read there, as light theme text on a dark
+/// course could not.
+#[must_use]
+pub fn legible_ink(ink: Rgba, fill: Rgba) -> Rgba {
+    const BLACK: Rgba = Rgba {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    if contrast_ratio(ink.over(fill), fill) >= LARGE_CONTRAST {
+        ink
+    } else if contrast_ratio(BLACK, fill) >= contrast_ratio(WHITE, fill) {
+        BLACK
+    } else {
+        WHITE
+    }
+}
+
+/// `ink` for text straight on the slide, else the theme's text colour, else black or white.
+fn legible_on_slide(ink: Rgba, theme_text: Rgba, backdrop: Rgba) -> Rgba {
+    if legible_ink(ink, backdrop) == ink {
+        ink
+    } else {
+        legible_ink(theme_text, backdrop)
+    }
+}
+
+/// What a word bank question's sentence is drawn on.
+fn word_bank_backdrop(course: &Course, slide: &Slide) -> Background {
+    let fallback = || {
+        if course.slide_background_fill(slide).is_some() {
+            Background::Unknown
+        } else {
+            Background::Known(
+                parse_color(course.slide_background(slide))
+                    .unwrap_or(WHITE)
+                    .over(WHITE),
+            )
+        }
+    };
+    crate::question_layout::question_layout(
+        slide,
+        course.slide_size.w as f32,
+        course.slide_size.h as f32,
+        &[],
+    )
+    .and_then(|layout| {
+        // The first line of the sentence.
+        Frame::from_rect(&crate::Rect {
+            x: layout.grid.row_x,
+            y: layout.grid.row_top,
+            w: layout.grid.row_w,
+            h: 40.0,
+        })
+    })
+    .map_or_else(fallback, |frame| {
+        measure_background(course, slide, frame, &master_graphics(course, slide))
+    })
+}
+
+/// The colour a word bank question's sentence is drawn with when the answer text colour, which
+/// also colours the words in their light boxes, could not be read on the slide.
+#[must_use]
+pub fn word_bank_sentence_ink(course: &Course, slide: &Slide) -> Option<Rgba> {
+    let question = slide.question.as_ref()?;
+    let theme_text = resolve_theme_text(&course.theme);
+    let ink = question
+        .answer_style
+        .as_ref()
+        .and_then(|style| parse_color(&style.color))
+        .unwrap_or(theme_text);
+    let Background::Known(backdrop) = word_bank_backdrop(course, slide) else {
+        return None;
+    };
+    let shown = legible_on_slide(ink, theme_text, backdrop);
+    (shown != ink).then_some(shown)
 }
 
 /// WCAG contrast ratio in `1.0..=21.0`.

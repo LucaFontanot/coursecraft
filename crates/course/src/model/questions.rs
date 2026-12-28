@@ -384,6 +384,26 @@ pub fn word_bank_blanks_of(text: &str) -> Vec<String> {
     }
 }
 
+/// A word bank sentence with a line in place of each blank, so it can be shown without
+/// giving the answers away. An unparsable sentence loses only its braces' content.
+#[must_use]
+pub fn word_bank_text_with_gaps(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_blank = false;
+    for c in text.chars() {
+        match c {
+            '{' if !in_blank => {
+                in_blank = true;
+                out.push_str("_____");
+            }
+            '}' => in_blank = false,
+            _ if in_blank => {}
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// A finite number in plain decimal notation (`42`, `2.5`, `-3`), with no
 /// exponent and no signed zero. A non-finite value renders as its Rust
 /// display (`inf`, `NaN`); callers check finiteness before reporting it.

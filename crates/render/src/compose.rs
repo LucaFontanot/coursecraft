@@ -776,6 +776,8 @@ pub enum Visual {
     WordBankText {
         answer_style: Option<coursecraft_course::TextStyle>,
         text: String,
+        /// Drawn in this colour instead, as the style's cannot be read on the slide.
+        ink: Option<coursecraft_course::Rgba>,
     },
     /// One blank in a word bank sentence. `word` is the bank word the
     /// learner put in it, or `None` while it is empty; `bank_word` is
@@ -4161,6 +4163,8 @@ struct QuestionCompose<'a> {
     slide_w: f32,
     slide_h: f32,
     question: &'a Question,
+    /// Word bank: the sentence's colour when the answer style's cannot be read.
+    sentence_ink: Option<coursecraft_course::Rgba>,
     selected: &'a BTreeSet<String>,
     /// Display order of the choice rows (see `Player::choice_order`).
     choice_order: &'a [String],
@@ -4720,6 +4724,7 @@ fn push_word_bank(
                     Visual::WordBankText {
                         answer_style: question.answer_style.clone(),
                         text: word.clone(),
+                        ink: view.sentence_ink,
                     },
                     view.dimmed,
                 );
@@ -6020,6 +6025,9 @@ fn push_question_items(
             slide_w: player.course().slide_size.w as f32,
             slide_h: player.course().slide_size.h as f32,
             question,
+            sentence_ink: (question.kind == QuestionKind::WordBank)
+                .then(|| coursecraft_course::word_bank_sentence_ink(player.course(), slide))
+                .flatten(),
             selected: &player.state().selected,
             choice_order: &choice_order,
             sequence: player.sequence_order(),
@@ -7155,6 +7163,9 @@ pub fn compose_authoring_layers_with_override(
                 slide_w: course.slide_size.w as f32,
                 slide_h: course.slide_size.h as f32,
                 question: q,
+                sentence_ink: (q.kind == QuestionKind::WordBank)
+                    .then(|| coursecraft_course::word_bank_sentence_ink(course, slide))
+                    .flatten(),
                 selected: &no_selection,
                 choice_order: &authored,
                 sequence: &authored,

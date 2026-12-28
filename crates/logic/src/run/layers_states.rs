@@ -236,6 +236,31 @@ impl<'c> Player<'c> {
                 .and_then(|q| q.try_again_layer.as_deref())
                 == Some(id)
         {
+            // A fill-in typed into an object on the slide keeps its answer in that object's
+            // variable: back to its initial value, or the old answer would be graded again.
+            let bound = slide
+                .question
+                .as_ref()
+                .filter(|q| q.kind == QuestionKind::FillIn)
+                .and_then(|q| q.input_object.as_deref())
+                .and_then(|id| slide.object(id))
+                .and_then(|(object, _)| match &object.kind {
+                    coursecraft_course::ObjectKind::TextEntry { variable, .. } => {
+                        self.course.variables.iter().find(|v| &v.name == variable)
+                    }
+                    _ => None,
+                });
+            if let Some(definition) = bound
+                && self.st.variables.get(&definition.name) != Some(&definition.value)
+            {
+                self.st
+                    .variables
+                    .insert(definition.name.clone(), definition.value.clone());
+                out.push(Effect::VariableChanged {
+                    variable: definition.name.clone(),
+                    value: definition.value.clone(),
+                });
+            }
             self.st.selected.clear();
             self.st.text_entry.clear();
             self.st.matches.clear();

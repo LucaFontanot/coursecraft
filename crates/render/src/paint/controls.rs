@@ -21,6 +21,9 @@ pub(crate) struct RowColors {
     pub indicator: Color32,
 }
 
+/// Fill of an answer box nobody is pointing at.
+const RESTING_FILL: Color32 = Color32::from_rgb(247, 248, 250);
+
 fn rgba(c: Color32) -> Rgba {
     let [r, g, b, a] = c.to_srgba_unmultiplied();
     Rgba { r, g, b, a }
@@ -67,11 +70,7 @@ pub(crate) fn question_row_colors(
     let base = mix(bg, surface, 0.15);
     // Existing boxed rows must retain their original resting pixels.
     let (fill, edge, width) = if state == RowState::default() {
-        (
-            Color32::from_rgb(247, 248, 250),
-            Color32::from_rgb(208, 212, 220),
-            1.0,
-        )
+        (RESTING_FILL, Color32::from_rgb(208, 212, 220), 1.0)
     } else {
         let tint = if state.pressed {
             0.26
@@ -135,6 +134,16 @@ pub(super) fn paint_answer_visual(
     let text_color = style
         .and_then(|s| crate::color::parse_color(&s.color))
         .unwrap_or(text_color);
+    let to_ink = |c: Rgba| Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a);
+    let text_color = if let Visual::WordBankText { ink, .. } = visual {
+        ink.map_or(text_color, to_ink)
+    } else {
+        // Resting answer boxes are light on every theme.
+        to_ink(coursecraft_course::legible_ink(
+            rgba(text_color),
+            rgba(RESTING_FILL),
+        ))
+    };
     let state = match visual {
         Visual::FillIn { state, .. }
         | Visual::MatchRow { state, .. }

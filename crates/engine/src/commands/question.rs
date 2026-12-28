@@ -494,6 +494,7 @@ pub(super) fn question_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
     let freeform_default = freeform_default_condition(&s.course);
     let theme = s.course.theme.clone();
     let slide = slide_mut(s, &sid)?;
+    let same_kind = slide.question.as_ref().is_some_and(|q| q.kind == kind);
     let switching_to_drag = slide
         .question
         .as_ref()
@@ -511,13 +512,31 @@ pub(super) fn question_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
             ensure_question_support(slide, kind, &theme);
         }
     }
+    if kind == QuestionKind::Hotspot && !same_kind {
+        // Adds the placeholder picture when the slide has none.
+        ensure_question_support(slide, kind, &theme);
+    }
     let excluded = drag_excluded(slide);
     let q = slide
         .question
         .as_mut()
         .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} has no question")))?;
     apply_question_kind(&slide.objects, &excluded, q, kind)?;
-    if kind == QuestionKind::Freeform {
+    // Triggers that wait for an answer the new kind does not have.
+    let answers: BTreeSet<String> = q.choices.iter().map(|c| c.id.clone()).collect();
+    let waits_for_gone = |t: &Trigger| {
+        matches!(&t.when, Event::ChoiceSelected { choice }
+            if choice.as_ref().map_or(answers.is_empty(), |id| !answers.contains(id)))
+    };
+    slide.triggers.retain(|t| !waits_for_gone(t));
+    for layer in &mut slide.layers {
+        layer.triggers.retain(|t| !waits_for_gone(t));
+    }
+    let q = slide
+        .question
+        .as_mut()
+        .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} has no question")))?;
+    if kind == QuestionKind::Freeform && !same_kind {
         q.correct_when = Some(freeform_default);
     }
     coursecraft_course::scaffold::match_feedback_wording(slide);
@@ -1135,6 +1154,12 @@ pub(super) fn question_set_rows_frame(s: &mut Session, p: &Json) -> Result<Json>
                 ),
             ));
         }
+        if frame.is_some() && q.input_object.is_some() {
+            return Err(bad(
+                C,
+                "the answer is typed in a text entry on the slide: move that object instead",
+            ));
+        }
         q.rows_frame = frame;
     }
     keep_valid(s, was_valid)?;
@@ -1647,7 +1672,8 @@ pub(super) fn question_set_drag_options(s: &mut Session, p: &Json) -> Result<Jso
 /// Validation rejects `submit_question` on a slide without a question, and a
 /// `submit` event can never fire once the question is gone.
 fn trigger_needs_question(t: &Trigger) -> bool {
-    t.action == Action::SubmitQuestion || t.when == Event::Submit
+    t.action == Action::SubmitQuestion
+        || matches!(t.when, Event::Submit | Event::ChoiceSelected { .. })
 }
 
 /// The object id a trigger's event fires from, when the event has one.

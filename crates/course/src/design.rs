@@ -326,6 +326,13 @@ fn title_of<'a>(
             if !free && current_title_place.is_some() {
                 return None;
             }
+            let prompt_is_title = slide
+                .question
+                .as_ref()
+                .is_some_and(|q| !crate::question_layout::has_own_prompt(q));
+            if prompt_is_title {
+                return None;
+            }
             let heading = find(&|o| {
                 if is_blank_box(o) {
                     return false;
@@ -340,14 +347,7 @@ fn title_of<'a>(
                 crate::text_style_by_id(course, id)
                     .is_some_and(|s| crate::retheme::is_heading_style(&s.id, &s.name))
             });
-            let prompt_is_title = slide
-                .question
-                .as_ref()
-                .is_some_and(|q| !crate::question_layout::has_own_prompt(q));
             heading.or_else(|| {
-                if prompt_is_title {
-                    return None;
-                }
                 texts
                     .iter()
                     .copied()

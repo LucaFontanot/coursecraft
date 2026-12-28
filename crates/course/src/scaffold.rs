@@ -1359,6 +1359,21 @@ pub fn apply_question_kind(
     if !crate::question_layout::kind_has_answer_block(kind) {
         q.rows_frame = None;
     }
+    if !q.takes_choice_feedback() {
+        for choice in &mut q.choices {
+            choice.feedback_layer = None;
+        }
+    }
+    if !Question::scoring_options(kind).contains(&Scoring::PerAnswer) {
+        for choice in &mut q.choices {
+            choice.points = 0;
+        }
+    }
+    // A survey is answered once and has nothing to try again.
+    if q.is_survey() {
+        q.attempts = 1;
+        q.try_again_layer = None;
+    }
     // Reset scoring if it is no longer allowed for the new kind.
     match q.scoring {
         Scoring::PerAnswer

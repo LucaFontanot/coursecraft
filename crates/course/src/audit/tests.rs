@@ -1357,7 +1357,7 @@ fn m50_s4_video_audit_fix_has_no_internal_command_id() {
 #[test]
 fn m50_s4_question_contrast_audit_checks_sequence_matching_likert_and_fillin() {
     let mut course = empty_course();
-    course.theme.text = crate::Color("#FFFFFF".into());
+    course.theme.text = crate::Color("#808080".into());
     slide(&mut course).question = Some(
         serde_json::from_str(
             r#"{
@@ -2798,4 +2798,38 @@ fn m92_t3_table_contrast_follows_total_first_last_and_banded_columns() {
     assert_ne!(band_col_on.background, Some(WHITE));
     assert_ne!(band_col_on.background, band_col_off.background);
     assert!(band_col_on.ratio < band_col_off.ratio);
+}
+
+#[test]
+fn light_text_in_answer_boxes_is_drawn_dark_and_the_sentence_stays_readable() {
+    let mut course = empty_course();
+    course.theme.background = crate::Color("#101216".into());
+    course.theme.text = crate::Color("#F4F5F0".into());
+    let box_fill = Rgba {
+        r: 0xF7,
+        g: 0xF8,
+        b: 0xFA,
+        a: 255,
+    };
+    let light = parse_color(&course.theme.text).expect("colour");
+    assert!(contrast_ratio(legible_ink(light, box_fill), box_fill) > 15.0);
+    for answer in [None, Some("#101216")] {
+        let style = answer.map(|color| crate::TextStyle {
+            color: crate::Color(color.into()),
+            ..Default::default()
+        });
+        let q: crate::Question = serde_json::from_value(serde_json::json!({
+            "kind": "word_bank", "prompt": "Fill", "choices": [],
+            "word_bank_text": "The cat {sat}.", "answer_style": style
+        }))
+        .expect("question");
+        slide(&mut course).question = Some(q);
+        let on_slide = parse_color(&course.theme.background).expect("colour");
+        let shown = word_bank_sentence_ink(&course, &course.scenes[0].slides[0]).unwrap_or(light);
+        assert!(contrast_ratio(shown, on_slide) > 7.0, "{answer:?}");
+        assert!(
+            findings(&course).iter().all(|f| f.check != "contrast"),
+            "{answer:?}"
+        );
+    }
 }

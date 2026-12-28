@@ -128,8 +128,8 @@ pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
     LARGE_BOLD_PX, LARGE_CONTRAST, LARGE_TEXT_PX, MANUAL_CHECKS, MIN_TARGET_PX, MIN_TEXT_PX,
     NORMAL_CONTRAST, Rgba, button_default_style, button_label_color, check_selection_contrast,
-    contrast_passes, contrast_ratio, effective_slide_background, is_large_text, parse_color,
-    relative_luminance,
+    contrast_passes, contrast_ratio, effective_slide_background, is_large_text, legible_ink,
+    parse_color, relative_luminance, word_bank_sentence_ink,
 };
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
@@ -201,7 +201,7 @@ pub use model::{
     sort_and_repair_cues, table_cell_is_visible, table_cell_owners, table_fraction_offsets,
     timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
     video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
-    youtube_embed_id,
+    word_bank_text_with_gaps, youtube_embed_id,
 };
 pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_objects};
 pub use outline::{

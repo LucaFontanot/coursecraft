@@ -1169,10 +1169,12 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                     editor.ui.set_table_cell(None);
                 } else {
                     editor.selection.clear_objects();
+                    editor.ui.question.selected_item = None;
                 }
             }
         }
 
+        question_items::update(editor, &cached_items);
         let modifiers = ui.input(|i| i.modifiers);
         let primary_pressed = ui.input(|i| i.pointer.primary_pressed());
         let current_pointer = ui

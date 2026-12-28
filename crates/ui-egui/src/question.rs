@@ -139,6 +139,10 @@ pub struct QuestionState {
     pub selected_region: Option<String>,
     /// The prompt or answer row picked on the canvas (see `canvas::question_items`).
     pub selected_item: Option<String>,
+    /// The slide `selected_item` was picked on.
+    pub item_slide: String,
+    /// Arrow keys pressed while an item is picked, for the next canvas frame.
+    pub pending_nudge: Option<egui::Vec2>,
     /// Buffered per-region screen-reader label edits keyed by region id.
     pub region_label_edits: std::collections::BTreeMap<String, String>,
 
@@ -209,6 +213,8 @@ impl Default for QuestionState {
             entrance: None,
             selected_region: None,
             selected_item: None,
+            item_slide: String::new(),
+            pending_nudge: None,
             region_label_edits: std::collections::BTreeMap::new(),
             prompt_edit_rect: None,
             numeric_value_rects: Vec::new(),
@@ -465,6 +471,13 @@ pub(crate) fn prompt_overlap_names(
     course: &coursecraft_course::Course,
     slide: &Slide,
 ) -> Vec<String> {
+    if slide
+        .question
+        .as_ref()
+        .is_none_or(coursecraft_course::question_layout::has_own_prompt)
+    {
+        return Vec::new();
+    }
     let Some(layout) = coursecraft_course::question_layout::question_layout(
         slide,
         course.slide_size.w as f32,
@@ -3656,7 +3669,9 @@ fn show_settings(
         ui.label(RichText::new(crate::tl!("Feedback")).strong());
         ui.add_space(4.0);
         feedback_rows(editor, ui, slide, committed, true);
-        if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+        if !is_survey
+            && (editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some())
+        {
             ui.horizontal(|ui| {
                 let q = &mut editor.ui.question;
                 layer_picker(
@@ -3706,7 +3721,9 @@ fn show_settings(
     if !is_survey {
         ui.horizontal(|ui| practice_ui(editor, ui, committed));
     }
-    if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+    if !is_survey
+        && (editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some())
+    {
         ui.horizontal(|ui| {
             let q = &mut editor.ui.question;
             layer_picker(
@@ -3722,8 +3739,9 @@ fn show_settings(
     let show_feedback = !by_choice_feedback(&editor.ui.question)
         && editor.ui.question.correct_layer.is_none()
         && editor.ui.question.incorrect_layer.is_none();
-    let show_try_again =
-        editor.ui.question.attempts != 1 && editor.ui.question.try_again_layer.is_none();
+    let show_try_again = !is_survey
+        && editor.ui.question.attempts != 1
+        && editor.ui.question.try_again_layer.is_none();
     if show_feedback || show_try_again {
         ui.horizontal(|ui| {
             add_feedback_button(editor, ui, slide, structural);
@@ -3884,7 +3902,10 @@ pub(crate) fn add_try_again_button(
     slide: &Slide,
     structural: &mut Vec<(&'static str, Json)>,
 ) {
-    if editor.ui.question.attempts == 1 || editor.ui.question.try_again_layer.is_some() {
+    if editor.ui.question.attempts == 1
+        || editor.ui.question.try_again_layer.is_some()
+        || editor.ui.question.to_question().is_survey()
+    {
         return;
     }
     if crate::quiet_primary_button(ui, crate::tl!("Add Try Again layer")).clicked() {

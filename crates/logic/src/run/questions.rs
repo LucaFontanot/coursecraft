@@ -545,9 +545,18 @@ impl<'c> Player<'c> {
         );
         // Snapshot the submitted answer state for answer review, before any
         // sequence reshuffle below. Re-grading replaces the snapshot.
+        let object_states: std::collections::BTreeMap<String, String> =
+            freeform_answer_objects(question)
+                .into_iter()
+                .filter_map(|object| {
+                    let state = self.st.object_states.get(&slide_id)?.get(&object)?.clone();
+                    Some((object, state))
+                })
+                .collect();
         self.st.review_answers.insert(
             slide_id.clone(),
             crate::AnswerSnapshot {
+                object_states,
                 selected: self.st.selected.clone(),
                 text_entry: self.st.text_entry.clone(),
                 sequence: self.st.sequence.clone(),

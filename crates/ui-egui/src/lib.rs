@@ -4861,6 +4861,13 @@ impl Editor {
             }
             return;
         }
+        if let Some(region) = canvas::question_items::picked_region(self).map(str::to_owned) {
+            let params = serde_json::json!({ "slide": self.selection.slide, "id": region });
+            if self.run("question.remove_region", params).is_some() {
+                self.ui.question.selected_item = None;
+            }
+            return;
+        }
         if crate::canvas::delete_selected_path_point(self) {
             return;
         }

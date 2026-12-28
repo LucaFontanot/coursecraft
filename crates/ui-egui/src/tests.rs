@@ -7760,10 +7760,13 @@ fn switching_question_kind_to_hotspot_shows_the_hotspot_form_and_adds_region() {
     use coursecraft_course::QuestionKind;
     let mut harness = quiz_question_harness(1280.0, 900.0, 1.0);
 
-    // Switching to Hotspot before an image exists on the slide fails
+    // Switching to Hotspot before an image exists on the slide adds a placeholder picture
     harness.pick_combo("Multiple choice", "Hotspot");
     harness.idle_frame();
-    assert!(harness.editor.ui.last_error.is_some());
+    assert!(harness.editor.ui.last_error.is_none());
+    assert_eq!(quiz_question(&harness).kind, QuestionKind::Hotspot);
+    harness.editor.run("edit.undo", serde_json::json!({}));
+    harness.idle_frame();
     assert_ne!(quiz_question(&harness).kind, QuestionKind::Hotspot);
 
     // Add an image object to s-quiz

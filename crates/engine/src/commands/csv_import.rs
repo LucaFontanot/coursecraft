@@ -732,11 +732,15 @@ pub(super) fn bank_import_csv(s: &mut Session, p: &Json) -> Result<Json> {
     let mut ids = Vec::with_capacity(parsed.len());
     let mut new_slides = Vec::with_capacity(parsed.len());
     for item in &parsed {
+        // The title shows in the player: it must not name the words that fill the blanks.
+        let title = if item.kind == QuestionKind::WordBank {
+            slide_title(&coursecraft_course::word_bank_text_with_gaps(&item.prompt))
+        } else {
+            slide_title(&item.prompt)
+        };
         let id = next_fresh_id("slide", &mut taken, &mut next_id);
         let mut slide =
-            new_bank_slide_with_id(&s.course, id, item.kind, slide_title(&item.prompt), &|q| {
-                fill_question(q, item)
-            })?;
+            new_bank_slide_with_id(&s.course, id, item.kind, title, &|q| fill_question(q, item))?;
         let (correct, incorrect) = slide
             .question
             .as_ref()
@@ -762,6 +766,7 @@ pub(super) fn bank_import_csv(s: &mut Session, p: &Json) -> Result<Json> {
         .find(|b| b.id == bank_id)
         .ok_or_else(|| EngineError::NotFound(format!("bank {bank_id:?} does not exist")))?;
     bank.slides.extend(new_slides);
+    super::slide::drop_submit_the_bar_has(&mut s.course, &bank_id, &ids);
     keep_valid(s, was_valid)?;
     Ok(json!({ "bank": bank_id, "imported": ids.len(), "slides": ids }))
 }

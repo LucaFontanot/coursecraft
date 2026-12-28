@@ -251,6 +251,15 @@ fn slide_texts(slide: &Slide) -> Vec<String> {
                 texts.push(choice.text.clone());
             }
         }
+        for pair in &question.pairs {
+            texts.push(format!("{} – {}", pair.left.trim(), pair.right.trim()));
+        }
+        if !question.word_bank_text.trim().is_empty() {
+            texts.push(coursecraft_course::word_bank_text_with_gaps(
+                &question.word_bank_text,
+            ));
+            texts.push(question.word_bank_words().join(" / "));
+        }
     }
     texts
 }

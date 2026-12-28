@@ -865,6 +865,12 @@ impl Editor {
             }
             return;
         }
+        if self.selection.object.is_none() && self.ui.question.selected_item.is_some() {
+            let by = egui::vec2(dx, dy);
+            let nudge = &mut self.ui.question.pending_nudge;
+            *nudge = Some(nudge.map_or(by, |earlier| earlier + by));
+            return;
+        }
         let Some(slide) = self.session.course.slide(&self.selection.slide) else {
             return;
         };
@@ -1569,6 +1575,9 @@ impl Editor {
                 self.nudge_selection(0.0, -step);
             } else if down {
                 self.nudge_selection(0.0, step);
+            }
+            if self.ui.question.pending_nudge.is_some() {
+                ui.ctx().request_repaint();
             }
 
             let fit_pressed = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Num0));

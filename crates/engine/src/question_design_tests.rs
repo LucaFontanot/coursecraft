@@ -186,3 +186,184 @@ fn a_question_without_a_right_answer_never_says_correct() {
     }
     assert_eq!(correct_card_texts(&session("multiple_choice")), graded);
 }
+
+fn frame_of(s: &Session, id: &str) -> coursecraft_course::Rect {
+    slide(s).object(id).expect("object").0.frame
+}
+
+#[test]
+fn a_design_moves_the_states_of_a_drag_item_and_leaves_a_heading_label() {
+    let mut s = session("drag_drop");
+    let item = slide(&s).question.as_ref().expect("q").drag_items[0]
+        .item
+        .clone();
+    let mut at = frame_of(&s, &item);
+    at.x += 10.0;
+    s.execute(
+        "object.add_state",
+        &json!({ "slide": "q", "object": item, "state": { "name": "hover" } }),
+    )
+    .expect("add state");
+    s.execute(
+        "object.patch_state",
+        &json!({ "slide": "q", "object": item, "name": "hover", "patch": { "frame": at } }),
+    )
+    .expect("state");
+    let label = slide(&s)
+        .objects
+        .iter()
+        .find(|o| matches!(o.kind, coursecraft_course::ObjectKind::Text { .. }))
+        .expect("label")
+        .id
+        .clone();
+    s.execute(
+        "object.update",
+        &json!({ "slide": "q", "object": label, "patch": { "kind": { "text_style": "heading1" } } }),
+    )
+    .ok();
+    let before = (frame_of(&s, &item), frame_of(&s, &label));
+    design(&mut s, "text-panel");
+    let after = (frame_of(&s, &item), frame_of(&s, &label));
+    assert_ne!(before.0, after.0);
+    assert!((after.1.x - before.1.x - (after.0.x - before.0.x)).abs() < 0.1);
+    let hover = slide(&s)
+        .object(&item)
+        .expect("item")
+        .0
+        .states
+        .iter()
+        .find_map(|st| st.frame)
+        .expect("hover frame");
+    assert!(
+        (hover.x - after.0.x - 10.0).abs() < 0.1,
+        "{hover:?} {after:?}"
+    );
+}
+
+#[test]
+fn changing_the_kind_leaves_nothing_the_new_kind_cannot_use() {
+    let mut s = session("multiple_choice");
+    s.execute(
+        "question.set_feedback_mode",
+        &json!({ "slide": "q", "mode": "by_choice" }),
+    )
+    .expect("by choice");
+    s.execute("question.add_try_again_layer", &json!({ "slide": "q" }))
+        .expect("retry");
+    let first = slide(&s).question.as_ref().expect("q").choices[0]
+        .id
+        .clone();
+    s.execute(
+        "trigger.add",
+        &json!({ "slide": "q", "trigger": {
+            "when": { "event": "choice_selected", "choice": first },
+            "action": { "action": "complete_course", "status": "completed" }
+        } }),
+    )
+    .expect("trigger");
+    let waits = |s: &Session| {
+        slide(s)
+            .triggers
+            .iter()
+            .filter(|t| matches!(t.when, coursecraft_course::Event::ChoiceSelected { .. }))
+            .count()
+    };
+    s.execute(
+        "question.set_kind",
+        &json!({ "slide": "q", "kind": "multiple_response" }),
+    )
+    .expect("multiple response");
+    assert_eq!(waits(&s), 1, "the answer is still there");
+    let q = slide(&s).question.as_ref().expect("q");
+    assert_eq!(
+        q.feedback_mode(),
+        coursecraft_course::FeedbackMode::ByQuestion
+    );
+    s.execute(
+        "question.set_kind",
+        &json!({ "slide": "q", "kind": "likert" }),
+    )
+    .expect("likert");
+    assert_eq!(waits(&s), 0);
+    let q = slide(&s).question.as_ref().expect("q");
+    assert_eq!((q.attempts, q.try_again_layer.as_ref()), (1, None));
+}
+
+#[test]
+fn deleting_a_question_takes_its_choice_triggers() {
+    let mut s = session("multiple_choice");
+    s.execute(
+        "trigger.add",
+        &json!({ "slide": "q", "trigger": {
+            "when": { "event": "choice_selected" }, "action": { "action": "complete_course", "status": "completed" }
+        } }),
+    )
+    .expect("trigger");
+    s.execute("question.delete", &json!({ "slide": "q" }))
+        .expect("delete");
+    assert!(slide(&s).triggers.is_empty(), "{:?}", slide(&s).triggers);
+}
+
+#[test]
+fn a_bank_question_has_no_second_submit_button() {
+    for bar in [false, true] {
+        let mut s = session("essay");
+        s.execute("course.set_player", &json!({ "show_submit": bar }))
+            .expect("player");
+        s.execute("bank.create", &json!({ "title": "Bank" }))
+            .expect("bank");
+        let bank = s.course.banks[0].id.clone();
+        let id = s
+            .execute(
+                "bank.add_question",
+                &json!({ "bank": bank, "kind": "essay" }),
+            )
+            .expect("question")["id"]
+            .as_str()
+            .expect("id")
+            .to_owned();
+        let slide = s.course.slide(&id).expect("slide");
+        assert_eq!(slide.objects.iter().any(|o| o.name == "Submit"), !bar);
+        assert_eq!(slide.triggers.is_empty(), bar);
+    }
+}
+
+#[test]
+fn an_imported_word_bank_title_does_not_name_the_answers() {
+    let mut s = session("essay");
+    s.execute(
+        "bank.import_csv",
+        &json!({ "csv": "type,question,correct\nword_bank,The cat {sat} on the mat.,ran;slept\n" }),
+    )
+    .expect("import");
+    let title = &s.course.banks[0].slides[0].title;
+    assert_eq!(title, "The cat _____ on the mat.");
+}
+
+#[test]
+fn a_fill_in_typed_into_an_object_has_no_answer_block_to_move() {
+    let mut s = session("fill_in");
+    s.execute("variable.add", &json!({ "name": "typed", "value": "" }))
+        .expect("variable");
+    let q = slide(&s).question.clone().expect("q");
+    s.execute(
+        "object.add",
+        &json!({ "slide": "q", "id": "entry", "kind": { "type": "text_entry", "variable": "typed" },
+                 "frame": { "x": 100, "y": 300, "w": 300, "h": 50 } }),
+    )
+    .expect("entry");
+    let q = coursecraft_course::Question {
+        input_object: Some("entry".into()),
+        ..q
+    };
+    s.execute("question.set", &json!({ "slide": "q", "question": q }))
+        .expect("bind");
+    let frame = json!({ "x": 100, "y": 200, "w": 300, "h": 80 });
+    assert!(
+        s.execute(
+            "question.set_rows_frame",
+            &json!({ "slide": "q", "frame": frame })
+        )
+        .is_err()
+    );
+}

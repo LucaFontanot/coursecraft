@@ -421,8 +421,9 @@ pub fn move_objects_into(slide: &mut Slide, place: Rect) -> bool {
         *fh *= fit;
     };
     for o in slide.objects.iter_mut().filter(|o| ids.contains(&o.id)) {
-        let f = &mut o.frame;
+        let mut f = o.frame;
         project(&mut f.x, &mut f.y, &mut f.w, &mut f.h);
+        o.set_frame_moving_states(f);
     }
     if let Some(q) = slide.question.as_mut() {
         for r in &mut q.regions {

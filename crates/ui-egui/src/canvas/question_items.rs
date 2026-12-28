@@ -23,10 +23,69 @@ pub(crate) const PROMPT_KEY: &str = "qi:prompt";
 /// Key of the answer block.
 pub(crate) const ROWS_KEY: &str = "qi:rows";
 const CHOICE_PREFIX: &str = "qi:choice:";
+const REGION_PREFIX: &str = "qi:region:";
 
 /// Key of the answer `id`.
 pub(crate) fn choice_key(id: &str) -> String {
     format!("{CHOICE_PREFIX}{id}")
+}
+
+/// Key of the hotspot region `id`, which has its own drag ids and is only picked by it.
+pub(crate) fn region_key(id: &str) -> String {
+    format!("{REGION_PREFIX}{id}")
+}
+
+/// The hotspot region picked on the canvas.
+pub(crate) fn picked_region(editor: &Editor) -> Option<&str> {
+    if editor.selection.object.is_some() {
+        return None;
+    }
+    editor
+        .ui
+        .question
+        .selected_item
+        .as_deref()?
+        .strip_prefix(REGION_PREFIX)
+}
+
+/// Drop the pick when another slide is shown, and carry out an arrow-key nudge of it as one
+/// undo step. Runs on every canvas frame, which knows where the items are drawn.
+pub(crate) fn update(editor: &mut Editor, composed: &[DrawItem]) {
+    let question = &mut editor.ui.question;
+    if question.item_slide != editor.selection.slide {
+        question.item_slide.clone_from(&editor.selection.slide);
+        question.selected_item = None;
+    }
+    let Some(by) = question.pending_nudge.take() else {
+        return;
+    };
+    if editor.selection.object.is_some() || editor.selection.layer.is_some() {
+        return;
+    }
+    if let Some(id) = picked_region(editor).map(str::to_owned) {
+        let region = editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .and_then(|slide| slide.question.as_ref())
+            .and_then(|q| q.regions.iter().find(|r| r.id == id));
+        if let Some(r) = region {
+            let params = serde_json::json!({
+                "slide": editor.selection.slide,
+                "id": id,
+                "x": r.x + by.x,
+                "y": r.y + by.y,
+                "w": r.w,
+                "h": r.h,
+            });
+            editor.run("question.update_region", params);
+        }
+        return;
+    }
+    let all = items(editor, composed);
+    if let Some((key, rect)) = selected(editor, &all) {
+        commit(editor, &key, rect.translate(by));
+    }
 }
 
 /// Whether a drag id names a question item (and not a hotspot region).
@@ -61,7 +120,12 @@ fn answer_block(
         .map(|it| it.rect)
         .reduce(|a, b| a.union(b))?;
     if let Some(placed) = placed_rows(question) {
-        return Some(to_rect(placed));
+        let mut block = to_rect(placed);
+        // The words flow at their own size, so a block made too low still holds them.
+        if question.kind == coursecraft_course::QuestionKind::WordBank {
+            block.max.y = block.max.y.max(drawn.max.y);
+        }
+        return Some(block);
     }
     Some(Rect::from_min_max(
         pos2(grid.row_x, drawn.min.y),

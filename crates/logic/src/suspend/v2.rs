@@ -211,7 +211,19 @@ fn video_layout_key(slide: &Slide) -> u16 {
 /// Key of how a question is graded: kind, scoring, points, attempts, which choices
 /// (by id) are correct and the like. Wording, layout and feedback layers are left
 /// out, so rewording a question keeps a learner's saved answer.
-fn question_key(q: &Question) -> u16 {
+fn question_key(slide: &Slide, q: &Question) -> u16 {
+    grading_key(q, Some(slide))
+}
+
+/// Whether `saved` is the key of how `q` is graded, as this version or an earlier one wrote
+/// it. The earlier key left out what [`question_key`] adds for numeric, word bank and hotspot
+/// questions; progress saved with it keeps its answers.
+fn question_key_matches(slide: &Slide, q: &Question, saved: u16) -> bool {
+    question_key(slide, q) == saved || grading_key(q, None) == saved
+}
+
+/// The key; without `slide`, the one earlier versions wrote.
+fn grading_key(q: &Question, slide: Option<&Slide>) -> u16 {
     let mut h = Fnv::new();
     h.bytes(format!("{:?}|{:?}", q.kind, q.scoring).as_bytes())
         .bytes(&q.points.to_le_bytes())
@@ -247,6 +259,33 @@ fn question_key(q: &Question) -> u16 {
     if let Some(cond) = &q.correct_when {
         h.bytes(format!("{cond:?}").as_bytes());
     }
+    let Some(slide) = slide else {
+        return h.u16();
+    };
+    for n in &q.numeric_answers {
+        h.bytes(b"n")
+            .bytes(format!("{:?}|{:?}|{:?}", n.condition, n.value, n.upper).as_bytes());
+    }
+    // The words that fill the blanks, not the sentence around them.
+    for word in q.word_bank_blanks() {
+        h.bytes(b"w").bytes(word.as_bytes());
+    }
+    // Where each region sits on the picture: moving or resizing them together changes nothing.
+    if let Some((picture, _)) = q.hotspot_image.as_deref().and_then(|id| slide.object(id)) {
+        let f = &picture.frame;
+        let part = |v: f32, side: f32| (f64::from(v) / f64::from(side) * 1000.0).round() as i64;
+        for r in &q.regions {
+            h.bytes(b"g").bytes(format!("{:?}", r.shape).as_bytes());
+            for v in [
+                part(r.x - f.x, f.w),
+                part(r.y - f.y, f.h),
+                part(r.w, f.w),
+                part(r.h, f.h),
+            ] {
+                h.bytes(&v.to_le_bytes());
+            }
+        }
+    }
     h.u16()
 }
 
@@ -255,11 +294,15 @@ fn question_key(q: &Question) -> u16 {
 /// swapping, reordering, re-weighting, or adding graded questions invalidates
 /// the held result while leaving saved answers untouched.
 fn graded_quiz_key(course: &Course, slides: &[&Slide]) -> u16 {
+    quiz_key(course, slides, question_key)
+}
+
+fn quiz_key(course: &Course, slides: &[&Slide], key: fn(&Slide, &Question) -> u16) -> u16 {
     let graded: Vec<(u16, u16)> = slides
         .iter()
         .filter_map(|s| {
             let q = s.question.as_ref().filter(|q| !q.practice)?;
-            Some((slide_key(course, s), question_key(q)))
+            Some((slide_key(course, s), key(s, q)))
         })
         .collect();
     let mut h = Fnv::new();
@@ -422,7 +465,10 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         .enumerate()
         .filter_map(|(i, slide)| {
             let answer = st.answers.get(&slide.id)?;
-            let key = slide.question.as_ref().map_or(0, question_key);
+            let key = slide
+                .question
+                .as_ref()
+                .map_or(0, |q| question_key(slide, q));
             Some((i, key, answer))
         })
         .collect();
@@ -783,7 +829,9 @@ fn resolve_held_quiz(
         .iter()
         .filter_map(|s| s.question.as_ref().filter(|q| !q.practice))
         .fold(0u32, |acc, q| acc.saturating_add(q.max_points()));
-    if held.max != new_graded_max || saved_quiz_key != graded_quiz_key(course, slides) {
+    let same_quiz = saved_quiz_key == graded_quiz_key(course, slides)
+        || saved_quiz_key == quiz_key(course, slides, |_, q| grading_key(q, None));
+    if held.max != new_graded_max || !same_quiz {
         return None;
     }
     held.status = match course.quiz {
@@ -899,7 +947,11 @@ pub(super) fn decode(
 
     for (i, key, answer) in saved.answers {
         let slide = mapped(i).and_then(|j| slides.get(j));
-        let fits = slide.is_some_and(|s| s.question.as_ref().map_or(0, question_key) == key);
+        let fits = slide.is_some_and(|s| {
+            s.question
+                .as_ref()
+                .map_or(key == 0, |q| question_key_matches(s, q, key))
+        });
         match slide {
             Some(slide) if fits => {
                 st.answers.insert(slide.id.clone(), answer);
