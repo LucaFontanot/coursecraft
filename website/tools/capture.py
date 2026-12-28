@@ -23,7 +23,7 @@ MARK    1@X,Y a numbered dot; box@X,Y,W,H a frame around something
 ACTION  click X Y | rclick X Y | dbl X Y | move X Y | drag X1 Y1 X2 Y2 | scroll N | key ctrl+k |
         type TEXT | wait SECONDS
 """
-import os, pathlib, shutil, signal, subprocess as sp, sys, tempfile, time
+import os, pathlib, secrets, shutil, signal, stat, subprocess as sp, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP, CLI = ROOT / 'target/release/coursecraft', ROOT / 'target/release/coursecraft-cli'
@@ -83,8 +83,7 @@ def headless(command, name, args):
     extra = args[args.index('--') + 1:] if '--' in args else []
     out, *args = args[:args.index('--')] if '--' in args else args
     crop, marks, rest = split(args)
-    png = tempfile.mktemp('.png')
-    line = [CLI, command, *rest, '--scale', str(SCALE), '-o', png, *extra]
+    line = [CLI, command, *rest, '--scale', str(SCALE), *extra]
     if command == 'snapshot-editor':
         line += ['--theme', 'light'] + (['--window', name] if name != 'editor' else [])
         if '--size' not in extra:
@@ -94,9 +93,9 @@ def headless(command, name, args):
     # English, whatever the language and the settings of who runs this.
     with tempfile.TemporaryDirectory() as config:
         env = {**os.environ, 'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8', 'LANGUAGE': 'en', 'XDG_CONFIG_HOME': config}
-        sp.run(line, check=True, stdout=sp.DEVNULL, env=env)
-    finish(Image.open(png), out, crop, marks)
-    os.remove(png)
+        png = f'{config}/picture.png'
+        sp.run([*line, '-o', png], check=True, stdout=sp.DEVNULL, env=env)
+        finish(Image.open(png), out, crop, marks)
 
 
 # A studio
@@ -107,13 +106,37 @@ class Studio:
             fail('the studio is a number from 1 to 9')
         self.display = f':{80 + int(n)}'
         self.dir = pathlib.Path(tempfile.gettempdir()) / f'coursecraft-studio-{os.getuid()}-{n}'
-        self.env = {k: v for k, v in os.environ.items() if k not in ('WAYLAND_DISPLAY', 'XAUTHORITY')}
+        self.private()
+        self.cookie = self.dir / 'xauthority'
+        self.env = {k: v for k, v in os.environ.items() if k != 'WAYLAND_DISPLAY'}
         self.env.update(
-            DISPLAY=self.display, WINIT_X11_SCALE_FACTOR=str(SCALE), LANG='en_US.UTF-8', LC_ALL='en_US.UTF-8', LANGUAGE='en',
+            DISPLAY=self.display, XAUTHORITY=str(self.cookie), WINIT_X11_SCALE_FACTOR=str(SCALE), LANG='en_US.UTF-8', LC_ALL='en_US.UTF-8', LANGUAGE='en',
             XDG_CONFIG_HOME=f'{self.dir}/config', XDG_DATA_HOME=f'{self.dir}/data', XDG_CACHE_HOME=f'{self.dir}/cache',
             # No portals, no browser, no sound: nothing may reach the desktop of who runs this.
             DBUS_SESSION_BUS_ADDRESS='unix:path=/dev/null', BROWSER='true', PULSE_SERVER='unix:/dev/null',
         )
+
+    def private(self):
+        """The studio's folder, which only this user can open. Its name is known, so another user may have made it first."""
+        try:
+            self.dir.mkdir(mode=0o700)
+        except FileExistsError:
+            pass
+        at = self.dir.lstat()
+        if not stat.S_ISDIR(at.st_mode) or at.st_uid != os.getuid() or at.st_mode & 0o077:
+            fail(f'{self.dir} is not a private folder of yours: remove it and start again')
+
+    def running(self, name):
+        """The process id of a program of this studio, or None if it is gone or is now something else."""
+        program = {'app': APP.name, 'wm': 'metacity', 'screen': 'Xvfb'}[name]
+        try:
+            pid = int((self.dir / f'{name}.pid').read_text())
+            proc = pathlib.Path(f'/proc/{pid}')
+            first = proc.joinpath('cmdline').read_bytes().split(b'\0')[0].decode()
+            mine = pid > 1 and proc.stat().st_uid == os.getuid() and pathlib.Path(first).name == program
+        except (OSError, ValueError):
+            return None
+        return pid if mine else None
 
     def spawn(self, name, *line):
         with open(self.dir / f'{name}.log', 'w') as log:
@@ -123,21 +146,23 @@ class Studio:
 
     def stop(self, *names):
         for name in names or ('app', 'wm', 'screen'):
-            file = self.dir / f'{name}.pid'
-            if file.exists():
+            if pid := self.running(name):
                 try:
-                    os.kill(int(file.read_text()), signal.SIGTERM)
+                    os.kill(pid, signal.SIGTERM)
                 except ProcessLookupError:
                     pass
-                file.unlink()
+            (self.dir / f'{name}.pid').unlink(missing_ok=True)
         time.sleep(0.5)
 
     def start(self, course=None):
-        for tool in ('Xvfb', 'metacity', 'wmctrl', 'ffmpeg'):
+        for tool in ('Xvfb', 'xauth', 'metacity', 'wmctrl', 'ffmpeg'):
             shutil.which(tool) or fail(f'{tool} is not installed')
-        self.dir.mkdir(exist_ok=True)
-        if not (self.dir / 'screen.pid').exists():
-            self.spawn('screen', 'Xvfb', self.display, '-screen', '0', f'{W * SCALE}x{H * SCALE}x24', '+extension', 'GLX')
+        if not self.running('screen'):
+            # Without a cookie, any user of this computer could watch the screen and type on it.
+            self.cookie.unlink(missing_ok=True)
+            self.cookie.touch(mode=0o600)
+            sp.run(['xauth', '-q', '-f', self.cookie], input=f'add {self.display} . {secrets.token_hex(16)}\n', text=True, check=True)
+            self.spawn('screen', 'Xvfb', self.display, '-auth', self.cookie, '-nolisten', 'tcp', '-screen', '0', f'{W * SCALE}x{H * SCALE}x24', '+extension', 'GLX')
             time.sleep(1)
             self.spawn('wm', 'metacity')
             time.sleep(0.5)
@@ -169,6 +194,7 @@ class Studio:
 
     def connect(self):
         from Xlib import display
+        os.environ['XAUTHORITY'] = str(self.cookie)
         self.x = display.Display(self.display)
         self.root = self.x.screen().root
 
