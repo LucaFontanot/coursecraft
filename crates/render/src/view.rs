@@ -3000,6 +3000,7 @@ pub(crate) fn is_object_clickable(player: &Player<'_>, id: &str) -> bool {
             | coursecraft_course::ObjectKind::Video { .. }
     ) || obj.kind.input_kind().is_some()
         || is_zoomable_picture(obj)
+        || player.click_changes_state(obj)
     {
         return true;
     }
@@ -3086,7 +3087,7 @@ impl SlideView {
         self.text_buffers.retain(|(sid, _), _| sid == &slide_id);
         let text = theme
             .and_then(|th| crate::color::parse_color(&th.text))
-            .unwrap_or_else(|| Color32::from_rgb(0x1F, 0x1F, 0x1F));
+            .map_or(Color32::from_rgb(0x1F, 0x1F, 0x1F), crate::paint::box_ink);
         let accent = theme
             .and_then(|th| crate::color::parse_color(&th.accent))
             .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
@@ -3686,9 +3687,10 @@ fn show_question_widgets(
     let Some(question) = player.current_slide().and_then(|s| s.question.as_ref()) else {
         return inputs;
     };
+    // The boxes are light on every theme.
     let text = theme
         .and_then(|th| crate::color::parse_color(&th.text))
-        .unwrap_or_else(|| Color32::from_rgb(0x1F, 0x1F, 0x1F));
+        .map_or(Color32::from_rgb(0x1F, 0x1F, 0x1F), crate::paint::box_ink);
     let accent = theme
         .and_then(|th| crate::color::parse_color(&th.accent))
         .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
@@ -3704,7 +3706,7 @@ fn show_question_widgets(
             .answer_style
             .as_ref()
             .and_then(|s| crate::color::parse_color(&s.color))
-            .unwrap_or(text),
+            .map_or(text, crate::paint::box_ink),
         accent,
     };
     let mut host = ui.new_child(

@@ -10,7 +10,7 @@ mod restart;
 pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
-pub(crate) use questions::{seed_for, shuffled_ids};
+pub(crate) use questions::{freeform_units, seed_for, shuffled_ids};
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -4193,11 +4193,7 @@ impl<'c> Player<'c> {
                     .pointer_trigger_objects
                     .contains(obj.id.as_str())
                 // A click selects it or marks it visited, so the keyboard must too.
-                || (!obj.decorative
-                    && obj
-                        .states
-                        .iter()
-                        .any(|state| matches!(state.name.as_str(), "selected" | "visited")))
+                || self.click_changes_state(obj)
         };
         // The box a locked fill-in is typed into takes no more text.
         let locked_input = slide
@@ -4213,6 +4209,7 @@ impl<'c> Player<'c> {
         let mut consider = |obj: &coursecraft_course::Object| {
             if let Some((group, _)) = slide.interactive_group_of_object(&obj.id) {
                 if seen_groups.insert(group.id.as_str())
+                    && !self.option_is_final(&group.id)
                     && matches!(self.click_check(&group.id), ClickCheck::ReachesGroup { .. })
                     && slide
                         .group_members(&group.id)
@@ -4224,6 +4221,7 @@ impl<'c> Player<'c> {
                 return;
             }
             if is_candidate(obj)
+                && !self.option_is_final(&obj.id)
                 && locked_input != Some(obj.id.as_str())
                 && matches!(self.click_check(&obj.id), ClickCheck::Reaches { .. })
                 && self.object_in_panel_viewport(&obj.id)
@@ -4460,7 +4458,7 @@ impl<'c> Player<'c> {
         visitable: bool,
     ) -> Option<&'static str> {
         if selectable {
-            if self.freeform_locked() {
+            if self.freeform_locked(unit) {
                 None
             } else if before != Some("selected") {
                 Some("selected")
@@ -4473,15 +4471,83 @@ impl<'c> Player<'c> {
         }
     }
 
-    /// Whether this slide's freeform answer is final: its options no longer change.
-    fn freeform_locked(&self) -> bool {
+    /// Whether `unit` belongs to a freeform answer that is final, so a click no longer picks
+    /// it. What a feedback layer brings along stays as it is.
+    fn freeform_locked(&self, unit: &str) -> bool {
         self.slide().is_some_and(|slide| {
-            slide
-                .question
-                .as_ref()
-                .is_some_and(|q| q.kind == coursecraft_course::QuestionKind::Freeform)
-                && self.question_locked_on_slide(slide)
+            let on_layer = slide
+                .interactive_group(unit)
+                .map(|(_, layer)| layer)
+                .or_else(|| slide.object(unit).map(|(_, layer)| layer))
+                .flatten()
+                .is_some();
+            slide.question.as_ref().is_some_and(|q| {
+                q.kind == coursecraft_course::QuestionKind::Freeform
+                    && (!on_layer
+                        || questions::freeform_answer_objects(slide, q)
+                            .iter()
+                            .any(|id| id == unit))
+            }) && self.question_locked_on_slide(slide)
         })
+    }
+
+    /// The options of a freeform question that is final or under review, for reading: the ones
+    /// a click does nothing to any more. The keyboard no longer stops on them by itself.
+    #[must_use]
+    pub fn final_options(&self) -> Vec<String> {
+        let Some(slide) = self.slide() else {
+            return Vec::new();
+        };
+        let Some(question) = &slide.question else {
+            return Vec::new();
+        };
+        questions::freeform_options(slide, question)
+            .into_iter()
+            .filter(|unit| self.option_is_final(unit))
+            .filter(|unit| {
+                matches!(
+                    self.click_check(unit),
+                    ClickCheck::Reaches { .. } | ClickCheck::ReachesGroup { .. }
+                )
+            })
+            .collect()
+    }
+
+    fn option_is_final(&self, unit: &str) -> bool {
+        self.freeform_locked(unit)
+            && !self.slide_cache.pointer_trigger_objects.contains(unit)
+            && self.slide().is_some_and(|slide| {
+                slide.interactive_group(unit).is_some()
+                    || slide.object(unit).is_some_and(|(object, _)| {
+                        object.drag.is_none()
+                            && matches!(
+                                object.kind,
+                                ObjectKind::Shape { .. }
+                                    | ObjectKind::Text { .. }
+                                    | ObjectKind::Button { .. }
+                                    | ObjectKind::Path { .. }
+                                    | ObjectKind::Icon { .. }
+                                    | ObjectKind::Image {
+                                        zoomable: false,
+                                        ..
+                                    }
+                            )
+                    })
+            })
+    }
+
+    /// Whether a click changes `object`'s own state: it selects it or marks it visited.
+    #[must_use]
+    pub fn click_changes_state(&self, object: &coursecraft_course::Object) -> bool {
+        let has = |name: &str| object.states.iter().any(|state| state.name == name);
+        !object.decorative
+            && (has("selected") || has("visited"))
+            && !(has("selected") && self.freeform_locked(&object.id))
+            // An item of a drag and drop question has its own stop.
+            && !self.slide().and_then(|slide| slide.question.as_ref()).is_some_and(|q| {
+                q.kind == coursecraft_course::QuestionKind::DragDrop
+                    && q.drag_items.iter().any(|drag| drag.item == object.id)
+            })
     }
 
     fn click(&mut self, id: &str, out: &mut Vec<Effect>, mut trace: Option<&mut TraceSink<'_>>) {

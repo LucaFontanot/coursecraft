@@ -469,20 +469,23 @@ pub(crate) fn restore_freeform_feedback(slides: &[&Slide], st: &mut PlayerState)
         let Some(states) = st.object_states.get(&slide.id) else {
             continue;
         };
-        let layer = question
+        let object_feedback_layer = question
             .object_feedback
             .iter()
             .find(|entry| states.get(&entry.object).map(String::as_str) == Some("selected"))
             .map(|entry| entry.layer.clone());
-        if let Some(layer) = layer {
-            st.review_answers.insert(
-                slide.id.clone(),
-                AnswerSnapshot {
-                    object_feedback_layer: Some(layer),
-                    ..AnswerSnapshot::default()
-                },
-            );
-        }
+        let picked: BTreeMap<String, String> = crate::run::freeform_units(slide, question)
+            .into_iter()
+            .filter_map(|unit| Some((unit.clone(), states.get(&unit)?.clone())))
+            .collect();
+        st.review_answers.insert(
+            slide.id.clone(),
+            AnswerSnapshot {
+                object_feedback_layer,
+                object_states: picked,
+                ..AnswerSnapshot::default()
+            },
+        );
     }
 }
 

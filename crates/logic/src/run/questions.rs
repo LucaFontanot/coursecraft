@@ -546,9 +546,15 @@ impl<'c> Player<'c> {
         // Snapshot the submitted answer state for answer review, before any
         // sequence reshuffle below. Re-grading replaces the snapshot.
         let object_states: std::collections::BTreeMap<String, String> =
-            freeform_answer_objects(question)
+            freeform_units(slide, question)
                 .into_iter()
-                .chain(freeform_options(slide, question))
+                .chain(
+                    question
+                        .drag_items
+                        .iter()
+                        .filter(|_| kind == QuestionKind::DragDrop)
+                        .map(|drag| drag.item.clone()),
+                )
                 .filter_map(|object| {
                     let state = self.st.object_states.get(&slide_id)?.get(&object)?.clone();
                     Some((object, state))
@@ -611,6 +617,19 @@ impl<'c> Player<'c> {
                         .map(|t| (d.item.clone(), d.is_right_on(Some(t))))
                 })
                 .collect();
+            // Once the marks are on, review keeps them, whatever a later visit resets.
+            let marks: Vec<(String, String)> = placed
+                .iter()
+                .filter_map(|(item, on_own)| {
+                    Some((
+                        item.clone(),
+                        self.drop_state(item, Some(*on_own))?.to_owned(),
+                    ))
+                })
+                .collect();
+            if let Some(answer) = self.st.review_answers.get_mut(&slide_id) {
+                answer.object_states.extend(marks);
+            }
             for (item, on_own) in placed {
                 self.set_drop_state(&item, Some(on_own), q, out);
                 if snap_to_center
@@ -1027,7 +1046,11 @@ impl Player<'_> {
 /// The objects whose states make up a freeform question's answer: every
 /// object named by its `correct_when` condition, plus the objects with an
 /// `object_feedback` entry. Empty for every other kind.
-pub(super) fn freeform_answer_objects(question: &coursecraft_course::Question) -> Vec<String> {
+/// The objects and interactive groups a freeform question names.
+pub(super) fn freeform_answer_objects(
+    slide: &Slide,
+    question: &coursecraft_course::Question,
+) -> Vec<String> {
     if question.kind != QuestionKind::Freeform {
         return Vec::new();
     }
@@ -1040,7 +1063,17 @@ pub(super) fn freeform_answer_objects(question: &coursecraft_course::Question) -
             out.push(entry.object.clone());
         }
     }
-    out
+    // A member of an interactive group has the group's state.
+    let mut units: Vec<String> = Vec::new();
+    for id in out {
+        let unit = slide
+            .interactive_group_of_object(&id)
+            .map_or(id, |(group, _)| group.id.clone());
+        if !units.contains(&unit) {
+            units.push(unit);
+        }
+    }
+    units
 }
 
 /// Everything on a freeform slide that a click selects: the objects and groups with a
@@ -1069,6 +1102,20 @@ pub(super) fn freeform_options(
     out
 }
 
+/// Every unit that can carry a part of a freeform answer.
+pub(crate) fn freeform_units(
+    slide: &Slide,
+    question: &coursecraft_course::Question,
+) -> Vec<String> {
+    let mut out = freeform_answer_objects(slide, question);
+    for option in freeform_options(slide, question) {
+        if !out.contains(&option) {
+            out.push(option);
+        }
+    }
+    out
+}
+
 /// The state `id`, an object or an interactive group, starts in.
 pub(super) fn start_state<'s>(slide: &'s Slide, id: &str) -> &'s str {
     if let Some((group, _)) = slide.interactive_group(id) {
@@ -1080,15 +1127,17 @@ pub(super) fn start_state<'s>(slide: &'s Slide, id: &str) -> &'s str {
 }
 
 /// What clearing a freeform answer sets: the objects the question names, and every other
-/// option that is `selected`, back to their start states.
+/// option that is `selected` or starts so, back to their start states.
 pub(super) fn freeform_starts(
     slide: &Slide,
     question: &coursecraft_course::Question,
     states: &std::collections::BTreeMap<String, String>,
 ) -> Vec<(String, String)> {
-    let mut out = freeform_answer_objects(question);
+    let mut out = freeform_answer_objects(slide, question);
     for option in freeform_options(slide, question) {
-        if states.get(&option).map(String::as_str) == Some("selected") && !out.contains(&option) {
+        let picked = states.get(&option).map(String::as_str) == Some("selected");
+        let starts_picked = start_state(slide, &option) == "selected";
+        if (picked || starts_picked) && !out.contains(&option) {
             out.push(option);
         }
     }
@@ -1265,9 +1314,7 @@ fn answers_equal(entry: &str, accepted: &str, case_sensitive: bool) -> bool {
     if case_sensitive {
         entry == accepted
     } else {
-        // Some letters only match in capitals, where one becomes two.
-        entry.to_lowercase() == accepted.to_lowercase()
-            || entry.to_uppercase() == accepted.to_uppercase()
+        super::accents::fold_case(&entry) == super::accents::fold_case(&accepted)
     }
 }
 

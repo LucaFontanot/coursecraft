@@ -1267,6 +1267,7 @@ fn push_layer_object_nodes(
     nodes: &mut Vec<AccessNode>,
 ) {
     let mut seen_groups = BTreeSet::new();
+    let final_options = player.final_options();
     for object in &layer.objects {
         if let Some((group, _)) = slide.interactive_group_of_object(&object.id) {
             if seen_groups.insert(group.id.as_str()) {
@@ -1298,7 +1299,7 @@ fn push_layer_object_nodes(
             push_marker_card(player, slide, items, object, nodes);
             push_link_nodes(player, slide, items, &object.id, &key, nodes);
             push_video_control_nodes(player, frame, items, slide, list, &object.id, nodes);
-        } else if content_object(slide, list, object) {
+        } else if content_object(slide, list, object) && !final_options.contains(&object.id) {
             let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
@@ -1436,6 +1437,7 @@ fn push_base_nodes(
     }
 
     // Non-interactive base objects, bottom to top.
+    let final_options = player.final_options();
     for object in &slide.objects {
         if player.base_object_hidden(&object.id) {
             continue;
@@ -1443,7 +1445,7 @@ fn push_base_nodes(
         if !player.object_in_panel_viewport(&object.id) {
             continue;
         }
-        if content_object(slide, list, object) {
+        if content_object(slide, list, object) && !final_options.contains(&object.id) {
             let key = format!("object:{}:{}", slide.id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
@@ -2245,7 +2247,7 @@ fn content_node(
         labelled_by: None,
         described_by: None,
         radio_group: None,
-        disabled: false,
+        disabled: player.input_locked(&object.id),
         current: false,
         target: None,
         rect: item.rect,
@@ -2898,7 +2900,9 @@ fn target_node(
 ) -> Option<AccessNode> {
     let mut node = live_target_node(player, frame, items, slide, target)?;
     // An answer that is final can be read, not changed.
-    if is_question_control(target) && player.question_locked() {
+    let final_option = matches!(target, FocusTarget::Object(id)
+        if player.final_options().iter().any(|option| option == id));
+    if final_option || (is_question_control(target) && player.question_locked()) {
         node.disabled = true;
         node.hint = None;
     }

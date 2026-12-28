@@ -148,8 +148,7 @@ fn question_text(slide: &coursecraft_course::Slide, question: &Question) -> Stri
         .prompt_object
         .as_deref()
         .and_then(|id| slide.object(id))
-        .and_then(|(object, _)| coursecraft_course::object_text_plain(&object.kind))
-        .filter(|text| !text.trim().is_empty())
+        .and_then(|(object, _)| coursecraft_course::object_words(&object.kind))
         .unwrap_or_else(|| question.prompt.clone())
 }
 

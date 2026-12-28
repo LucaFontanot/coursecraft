@@ -14,7 +14,7 @@ Every question type, checked from end to end: in the editor, in Preview and in t
 - **Survey questions and essays** no longer tell the learner "Correct!": new ones say "Thank you! Your answer has been saved."
 - **Hotspot markers** no longer show through the feedback box.
 - **Submit stays clickable:** answers no longer cover the Submit button in slide designs with a low content area, and a question added to a bank no longer gets a second Submit button.
-- **Readable answers:** text inside the light answer boxes, and Word Bank sentences on dark slides, stay readable whatever the theme.
+- **Readable answers:** what the learner types or picks, text inside the light answer boxes, and Word Bank sentences on dark slides, stay readable whatever the theme.
 - **Changing the question type** clears what the new type cannot use, such as per-answer feedback, a Try Again layer on a survey, or triggers that wait for a deleted answer. Changing to Hotspot adds a placeholder picture instead of failing.
 - **Edit questions with the keyboard:** arrow keys move the picked question text, answers or hotspot region, Escape lets go of it and Delete removes a hotspot region. Double-clicking the question text opens the Question panel instead of editing what lies behind it.
 - **Right controls for each type:** Shuffle and Score in the ribbon offer only what the question type can do.

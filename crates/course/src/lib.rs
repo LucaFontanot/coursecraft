@@ -270,6 +270,26 @@ pub fn object_text_plain(kind: &ObjectKind) -> Option<String> {
     }
 }
 
+/// The words an object shows, whatever its kind: [`object_text_plain`], and the text in a
+/// shape or drawing, or on a button. Returns `None` when it has none.
+#[must_use]
+pub fn object_words(kind: &ObjectKind) -> Option<String> {
+    let text = match kind {
+        ObjectKind::Shape { text, .. } => text.as_ref(),
+        ObjectKind::Path { path } => path.text.as_ref(),
+        _ => None,
+    };
+    let words = match kind {
+        ObjectKind::Button { label, .. } => Some(label.clone()),
+        _ => match text {
+            Some(text) if text.runs.is_empty() => Some(text.text.clone()),
+            Some(text) => Some(text.runs.iter().map(|run| run.text.as_str()).collect()),
+            None => object_text_plain(kind),
+        },
+    };
+    words.filter(|words| !words.trim().is_empty())
+}
+
 /// Normalise `raw` text for use as a slide title: collapses line breaks and runs
 /// of whitespace to single ASCII spaces, trims, and cuts at
 /// [`MAX_SLIDE_TITLE_FROM_TEXT_CHARS`] characters (trimming any trailing space

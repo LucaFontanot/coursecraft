@@ -990,8 +990,9 @@ impl PlayerFrame {
         let notice_banner_rect = notice_banner.as_ref().map(|l| l.rect);
         let review_text = review_banner_text(player);
         let review_base = match &notice_banner {
-            Some(l) => Rect::from_min_max(Pos2::new(full.min.x, l.rect.max.y), full.max),
-            None => full,
+            Some(l) => Rect::from_min_max(Pos2::new(stage.min.x, l.rect.max.y), stage.max),
+            // Beside a docked sidebar, not over it.
+            None => stage,
         };
         let review_banner = review_text
             .as_deref()

@@ -3875,7 +3875,7 @@ fn right_answer_text(
             for (object, _) in ids.filter_map(|id| slide.object(id)) {
                 out.push_str(&object.name);
                 out.extend(object.description.as_deref());
-                out.extend(coursecraft_course::object_text_plain(&object.kind));
+                out.extend(coursecraft_course::object_words(&object.kind));
                 if let coursecraft_course::ObjectKind::Image { alt, .. } = &object.kind {
                     out.push_str(alt);
                 }

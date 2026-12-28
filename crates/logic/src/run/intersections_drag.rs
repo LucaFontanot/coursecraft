@@ -264,7 +264,7 @@ impl<'c> Player<'c> {
 
     /// A drag item's built-in drop state: `drop_correct` or `drop_incorrect` once it
     /// sits on a target (`Some(correct)`), only when the item defines that state;
-    /// back to `normal` when it leaves its target (`None`), only from those two.
+    /// back to its start state when it leaves its target (`None`), only from those two.
     pub(super) fn set_drop_state(
         &mut self,
         item: &str,
@@ -277,13 +277,13 @@ impl<'c> Player<'c> {
         }
     }
 
-    fn drop_state(&self, item: &str, correct: Option<bool>) -> Option<&'static str> {
+    pub(super) fn drop_state(&self, item: &str, correct: Option<bool>) -> Option<&'c str> {
         let slide = self.slide()?;
         let (object, _) = slide.object(item)?;
         let want = match correct {
             Some(true) => "drop_correct",
             Some(false) => "drop_incorrect",
-            None => "normal",
+            None => object.start_state(),
         };
         if correct.is_some() && object.has_state(want) {
             Some(want)
@@ -292,7 +292,7 @@ impl<'c> Player<'c> {
             Some("drop_correct" | "drop_incorrect")
         ) {
             // Sent home or missing the new drop state: leave the previous drop state.
-            Some("normal")
+            Some(object.start_state())
         } else {
             None
         }

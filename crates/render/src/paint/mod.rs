@@ -2,7 +2,7 @@
 
 mod charts_tables;
 mod controls;
-pub(crate) use controls::question_row_colors;
+pub(crate) use controls::{box_ink, question_row_colors};
 mod effects;
 mod frames;
 mod picture_fx;

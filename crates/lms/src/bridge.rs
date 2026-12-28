@@ -372,7 +372,11 @@ impl CmiMapping {
         // is refused, so the wrong answer is reported by its result alone.
         let refused = self.standard == Standard::Scorm2004
             && record.kind == InteractionKind::Numeric
-            && !learner.parse::<f64>().is_ok_and(f64::is_finite);
+            && !(learner.parse::<f64>().is_ok_and(f64::is_finite)
+                // Plain decimals only: no exponent.
+                && learner
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+')));
         if !refused {
             set_cmi(
                 api,
@@ -442,6 +446,32 @@ impl CmiMapping {
         out
     }
 
+    /// One matching pair. Two ids too long for the standard's limit are cut by the same
+    /// amount, so both sides stay in the report.
+    fn fit_pair(&self, left: &str, right: &str) -> String {
+        let separator = self.interaction.pair_separator;
+        let limit = self.interaction.value_limit.unwrap_or(usize::MAX);
+        let units = |text: &str| text.encode_utf16().count();
+        let room = limit.saturating_sub(units(separator));
+        let (l, r) = (units(left), units(right));
+        if l.saturating_add(r) <= room {
+            return format!("{left}{separator}{right}");
+        }
+        let half = room / 2;
+        let (l, r) = if l <= half {
+            (l, room - l)
+        } else if r <= half {
+            (room - r, r)
+        } else {
+            (half, half)
+        };
+        format!(
+            "{}{separator}{}",
+            truncate_utf16(left, l),
+            truncate_utf16(right, r)
+        )
+    }
+
     fn interaction_value(
         &self,
         response: &Response,
@@ -487,7 +517,7 @@ impl CmiMapping {
             Response::Pairs(pairs) => {
                 let items: Vec<String> = deduplicate_pair_list(pairs)
                     .into_iter()
-                    .map(|(left, right)| format!("{left}{}{right}", mapping.pair_separator))
+                    .map(|(left, right)| self.fit_pair(&left, &right))
                     .collect();
                 (self.join_whole(&items, mapping.pairs_separator), false)
             }

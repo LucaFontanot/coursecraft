@@ -4393,6 +4393,8 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
             } else {
                 authored
             };
+            let right_order = right_order(view, &order);
+            let grid = room_for_line(&grid, right_order.as_deref(), view.slide_h);
             let (row_h, stride) = row_metrics(&grid, order.len());
             let last = order.len().saturating_sub(1);
             for (i, id) in order.iter().enumerate() {
@@ -4480,13 +4482,12 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                     view.dimmed,
                 );
             }
-            push_right_order(view, items, &grid, &order);
+            if let Some(text) = right_order {
+                push_right_line(view, items, &grid, text);
+            }
         }
         QuestionKind::Matching => {
-            let (mut row_h, stride) = row_metrics(&grid, question.pairs.len());
-            if view.reviewing {
-                row_h = reviewed_row_height(row_h, stride);
-            }
+            let (row_h, stride) = row_metrics(&grid, question.pairs.len());
             for (i, pair) in question.pairs.iter().enumerate() {
                 let value = view
                     .matches
@@ -4501,7 +4502,11 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                         ReviewMark::Incorrect
                     }
                 });
-                let rect = row_rect(&grid, i, row_h, stride);
+                let mut rect = row_rect(&grid, i, row_h, stride);
+                let mut line = rect;
+                if view.reviewing {
+                    (rect, line) = reviewed_match_rects(rect, stride, view.slide_h);
+                }
                 push_item(
                     items,
                     Hit::QuestionChrome(pair.id.clone()),
@@ -4528,7 +4533,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                     push_item(
                         items,
                         Hit::None,
-                        correct_answer_rect(rect, row_h),
+                        line,
                         Visual::CorrectAnswer { text },
                         view.dimmed,
                     );
@@ -4825,7 +4830,7 @@ fn mark_bound_input(
         push_item(
             items,
             Hit::None,
-            correct_answer_rect(object_rect, object_rect.height()),
+            correct_answer_rect(object_rect, view.slide_h),
             Visual::CorrectAnswer { text },
             view.dimmed,
         );
@@ -4867,22 +4872,19 @@ fn push_right_words(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>, grid:
                     != Some(right)
             });
     if wrong {
-        push_correct_answers(view, items, grid, &question.word_bank_blanks());
+        let text = right_line(view, &question.word_bank_blanks());
+        push_right_line(view, items, grid, text);
     }
 }
 
-/// Under a sequence that is wrong in review: the right order.
-fn push_right_order(
-    view: &QuestionCompose<'_>,
-    items: &mut Vec<DrawItem>,
-    grid: &QuestionGrid,
-    order: &[String],
-) {
+/// The line under a sequence that is wrong in review: the right order.
+fn right_order(view: &QuestionCompose<'_>, order: &[String]) -> Option<String> {
     let choices = &view.question.choices;
-    if view.reviewing && !order.iter().eq(choices.iter().map(|c| &c.id)) {
-        let right: Vec<String> = choices.iter().map(|c| c.text.clone()).collect();
-        push_correct_answers(view, items, grid, &right);
+    if !view.reviewing || order.iter().eq(choices.iter().map(|c| &c.id)) {
+        return None;
     }
+    let right: Vec<String> = choices.iter().map(|c| c.text.clone()).collect();
+    Some(right_line(view, &right))
 }
 
 /// A numeric question's first accepted answer, as the course's language writes it.
@@ -4962,7 +4964,7 @@ fn push_typed_answer(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>, grid
         push_item(
             items,
             Hit::None,
-            correct_answer_rect(rect, row_h),
+            correct_answer_rect(rect, view.slide_h),
             Visual::CorrectAnswer { text },
             view.dimmed,
         );
@@ -4972,18 +4974,49 @@ fn push_typed_answer(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>, grid
 /// Room for the accepted-answer line under a row.
 const CORRECT_LINE_H: f32 = 28.0;
 
-/// The height of a row that leaves room for its accepted answer before the next row.
-fn reviewed_row_height(row_h: f32, stride: f32) -> f32 {
-    row_h.min((stride - CORRECT_LINE_H).max(CORRECT_LINE_H))
+/// Room for `text` on lines of `width`. An estimate: the painter shrinks what does not fit.
+fn line_height(text: &str, width: f32) -> f32 {
+    let lines = (text.chars().count() as f32 * 10.0 / width.max(1.0)).ceil();
+    lines.clamp(1.0, 6.0) * CORRECT_LINE_H
 }
 
-/// Under the answers drawn last: every right answer, numbered in order.
-fn push_correct_answers(
-    view: &QuestionCompose<'_>,
-    items: &mut Vec<DrawItem>,
-    grid: &QuestionGrid,
-    answers: &[String],
-) {
+/// `grid` with its rows kept high enough for the line `text` to fit under them on the slide.
+fn room_for_line(grid: &QuestionGrid, text: Option<&str>, slide_h: f32) -> QuestionGrid {
+    let Some(text) = text else {
+        return *grid;
+    };
+    keep_free_below(grid, line_height(text, grid.row_w), slide_h)
+}
+
+fn keep_free_below(grid: &QuestionGrid, height: f32, slide_h: f32) -> QuestionGrid {
+    let bottom = grid
+        .bottom
+        .min(slide_h - height - 12.0)
+        .max(grid.row_top.min(grid.bottom));
+    QuestionGrid {
+        bottom,
+        available: (bottom - grid.row_top).max(0.0),
+        ..*grid
+    }
+}
+
+/// A matching row in review and the place of its right answer: under it, or beside it when
+/// the rows are too close together for that.
+fn reviewed_match_rects(row: egui::Rect, stride: f32, slide_h: f32) -> (egui::Rect, egui::Rect) {
+    if stride >= 2.0 * CORRECT_LINE_H {
+        let height = row.height().min(stride - CORRECT_LINE_H);
+        let row = egui::Rect::from_min_size(row.min, egui::vec2(row.width(), height));
+        return (row, correct_answer_rect(row, slide_h));
+    }
+    let split = row.min.x + row.width() * 0.6;
+    (
+        row.with_max_x(split),
+        row.with_min_x((split + 8.0).min(row.max.x)),
+    )
+}
+
+/// The right answers in one line, numbered in order when there are several.
+fn right_line(view: &QuestionCompose<'_>, answers: &[String]) -> String {
     let listed = match answers {
         [only] => only.clone(),
         _ => answers
@@ -4993,22 +5026,33 @@ fn push_correct_answers(
             .collect::<Vec<_>>()
             .join("   "),
     };
-    let text = coursecraft_course::fill(view.correct_answer, &[("answer", listed.as_str())]);
+    coursecraft_course::fill(view.correct_answer, &[("answer", listed.as_str())])
+}
+
+/// Under the answers drawn last: the line with every right answer.
+fn push_right_line(
+    view: &QuestionCompose<'_>,
+    items: &mut Vec<DrawItem>,
+    grid: &QuestionGrid,
+    text: String,
+) {
+    let width = grid.row_w.max(0.0);
     push_item(
         items,
         Hit::None,
         egui::Rect::from_min_size(
             egui::pos2(grid.row_x, grid.row_top),
-            egui::vec2(grid.row_w.max(0.0), CORRECT_LINE_H),
+            egui::vec2(width, line_height(&text, width)),
         ),
         Visual::CorrectAnswer { text },
         view.dimmed,
     );
-    place_correct_answers(items);
+    place_correct_answers(items, view.slide_h);
 }
 
-/// Put the line with a sequence's or word bank's right answers under all of its rows.
-fn place_correct_answers(items: &mut [DrawItem]) {
+/// Put the line with a sequence's or word bank's right answers under all of its rows, on the
+/// slide.
+fn place_correct_answers(items: &mut [DrawItem], slide_h: f32) {
     let bottom = items
         .iter()
         .filter(|it| {
@@ -5027,7 +5071,10 @@ fn place_correct_answers(items: &mut [DrawItem]) {
     }
     for item in items.iter_mut() {
         if matches!(item.visual, Visual::CorrectAnswer { .. }) {
-            let dy = bottom + 8.0 - item.rect.min.y;
+            let top = (bottom + 8.0)
+                .min(slide_h - item.rect.height() - 4.0)
+                .max(0.0);
+            let dy = top - item.rect.min.y;
             item.rect = item.rect.translate(egui::vec2(0.0, dy));
         }
     }
@@ -5041,7 +5088,7 @@ fn spoken_name(slide: &Slide, id: &str) -> Option<String> {
         _ => None,
     };
     [
-        coursecraft_course::object_text_plain(&object.kind),
+        coursecraft_course::object_words(&object.kind),
         alt,
         object.description.clone(),
         Some(object.name.clone()),
@@ -5096,11 +5143,17 @@ fn push_correct_targets(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
     );
 }
 
-/// The rect of the accepted-answer line written directly under a wrong row.
-fn correct_answer_rect(rect: egui::Rect, row_h: f32) -> egui::Rect {
+/// The rect of the accepted-answer line written directly under a wrong row, or above it at
+/// the foot of the slide.
+fn correct_answer_rect(rect: egui::Rect, slide_h: f32) -> egui::Rect {
+    let top = if rect.max.y + CORRECT_LINE_H > slide_h {
+        (rect.min.y - CORRECT_LINE_H).max(0.0)
+    } else {
+        rect.max.y
+    };
     egui::Rect::from_min_size(
-        egui::pos2(rect.min.x, rect.max.y),
-        egui::vec2(rect.width(), (row_h * 0.6).clamp(0.0, CORRECT_LINE_H)),
+        egui::pos2(rect.min.x, top),
+        egui::vec2(rect.width(), CORRECT_LINE_H),
     )
 }
 
@@ -5163,6 +5216,7 @@ fn flow_word_bank(
         y: row_top.unwrap_or(layout.grid.row_top),
         ..WordFlow::default()
     };
+    let right_words = question.word_bank_blanks();
     let mut sentence = String::new();
     let mut pieces = items
         .iter()
@@ -5188,7 +5242,10 @@ fn flow_word_bank(
                 sentence.push(' ');
                 flow.put(i, egui::vec2(size.x, size.y.max(40.0)), 0.0);
             }
-            WordBankToken::Blank(_) => {
+            WordBankToken::Blank(blank) => {
+                // The right word tells the direction of a sentence that is all blanks.
+                sentence.extend(right_words.get(blank).map(String::as_str));
+                sentence.push(' ');
                 let Some((i, word)) = pieces.next() else {
                     break;
                 };
@@ -5217,7 +5274,7 @@ fn flow_word_bank(
         let x = if rtl { width - rect.max.x } else { rect.min.x };
         item.rect = egui::Rect::from_min_size(egui::pos2(left + x, rect.min.y), rect.size());
     }
-    place_correct_answers(items);
+    place_correct_answers(items, slide_size.h as f32);
 }
 
 /// Words and blanks set in lines, from x = 0.
@@ -5345,8 +5402,8 @@ fn grow_question_prompt(
     let delta_y = (new_row_top - old_row_top).max(0.0);
 
     adjust_unplaced_choices(items, &layout.choices, &layout.grid, &new_grid);
-    adjust_fill_in_and_sequence(items, &new_grid);
-    adjust_matching_and_word_bank(items, &new_grid, delta_y);
+    adjust_fill_in_and_sequence(items, &new_grid, slide_h);
+    adjust_matching_and_word_bank(items, &new_grid, delta_y, slide_h);
     Some(new_row_top)
 }
 
@@ -5399,7 +5456,7 @@ fn adjust_unplaced_choices(
     }
 }
 
-fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) {
+fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid, slide_h: f32) {
     if let Some(fill_idx) = items
         .iter()
         .position(|it| matches!(it.visual, Visual::FillIn { .. }))
@@ -5422,7 +5479,7 @@ fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) 
         if fill_idx + 1 < items.len()
             && matches!(items[fill_idx + 1].visual, Visual::CorrectAnswer { .. })
         {
-            items[fill_idx + 1].rect = correct_answer_rect(new_rect, row_h);
+            items[fill_idx + 1].rect = correct_answer_rect(new_rect, slide_h);
         }
     }
 
@@ -5431,6 +5488,11 @@ fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) 
         .filter(|it| matches!(it.visual, Visual::SequenceRow { .. }))
         .count();
     if seq_count > 0 {
+        let line = items
+            .iter()
+            .find(|it| matches!(it.visual, Visual::CorrectAnswer { .. }))
+            .map(|it| it.rect.height());
+        let new_grid = &line.map_or(*new_grid, |line| keep_free_below(new_grid, line, slide_h));
         let (row_h, stride) = row_metrics(new_grid, seq_count);
         let mut seq_idx = 0usize;
         let mut i = 0usize;
@@ -5456,34 +5518,40 @@ fn adjust_fill_in_and_sequence(items: &mut [DrawItem], new_grid: &QuestionGrid) 
             }
             i += 1;
         }
-        place_correct_answers(items);
+        place_correct_answers(items, slide_h);
     }
 }
 
-fn adjust_matching_and_word_bank(items: &mut [DrawItem], new_grid: &QuestionGrid, delta_y: f32) {
+fn adjust_matching_and_word_bank(
+    items: &mut [DrawItem],
+    new_grid: &QuestionGrid,
+    delta_y: f32,
+    slide_h: f32,
+) {
     let match_count = items
         .iter()
         .filter(|it| matches!(it.visual, Visual::MatchRow { .. }))
         .count();
     if match_count > 0 {
-        let (mut row_h, stride) = row_metrics(new_grid, match_count);
-        if items
+        let (row_h, stride) = row_metrics(new_grid, match_count);
+        let reviewing = items
             .iter()
-            .any(|it| matches!(it.visual, Visual::MatchRow { mark: Some(_), .. }))
-        {
-            row_h = reviewed_row_height(row_h, stride);
-        }
+            .any(|it| matches!(it.visual, Visual::MatchRow { mark: Some(_), .. }));
         let mut match_idx = 0usize;
         let mut i = 0usize;
         while i < items.len() {
             if matches!(items[i].visual, Visual::MatchRow { .. }) {
-                let new_rect = row_rect(new_grid, match_idx, row_h, stride);
+                let mut new_rect = row_rect(new_grid, match_idx, row_h, stride);
+                let mut line = new_rect;
+                if reviewing {
+                    (new_rect, line) = reviewed_match_rects(new_rect, stride, slide_h);
+                }
                 items[i].rect = new_rect;
                 match_idx += 1;
                 if i + 1 < items.len()
                     && matches!(items[i + 1].visual, Visual::CorrectAnswer { .. })
                 {
-                    items[i + 1].rect = correct_answer_rect(new_rect, row_h);
+                    items[i + 1].rect = line;
                 }
             }
             i += 1;
@@ -6712,7 +6780,17 @@ fn fill_item_variables(player: &Player<'_>, item: &mut DrawItem) {
         Visual::Prompt { text, .. } => *text = player.display_text(text),
         Visual::ChoiceRow { text, .. } => *text = player.display_text(text),
         Visual::SequenceRow { text, .. } => *text = player.display_text(text),
-        Visual::CorrectAnswer { text } => *text = player.display_text(text),
+        // A fill-in's accepted answers are compared as written, so they are shown so.
+        Visual::CorrectAnswer { text }
+            if !player.current_slide().is_some_and(|slide| {
+                slide
+                    .question
+                    .as_ref()
+                    .is_some_and(|q| q.kind == QuestionKind::FillIn)
+            }) =>
+        {
+            *text = player.display_text(text);
+        }
         Visual::Marker { title, body, .. } => {
             *title = player.display_text(title);
             for run in body {

@@ -454,3 +454,73 @@ fn the_right_answer_in_review_never_runs_into_the_next_row() {
         }
     }
 }
+
+#[test]
+fn right_answers_stay_on_the_slide_and_off_the_rows_however_many_there_are() {
+    use coursecraft_logic::Input;
+    let row = |visual: &Visual| {
+        matches!(
+            visual,
+            Visual::MatchRow { .. } | Visual::SequenceRow { .. } | Visual::FillIn { .. }
+        )
+    };
+    let mut cases = Vec::new();
+    for n in [2, 7, 8, 12, 15] {
+        let pairs: Vec<_> = (0..n)
+            .map(|i| serde_json::json!({ "id": format!("p{i}"), "left": format!("L{i}"), "right": format!("R{i}") }))
+            .collect();
+        let answers = (0..n)
+            .map(|i| Input::MatchSelected {
+                left: format!("p{i}"),
+                right: Some(format!("p{}", (i + 1) % n)),
+            })
+            .collect::<Vec<_>>();
+        cases.push((
+            serde_json::json!({ "kind": "matching", "prompt": "P", "choices": [], "pairs": pairs }),
+            answers,
+        ));
+    }
+    for n in [2, 6, 10] {
+        let choices: Vec<_> = (0..n)
+            .map(|i| serde_json::json!({ "id": format!("c{i}"), "text": format!("Step number {i}") }))
+            .collect();
+        cases.push((
+            serde_json::json!({ "kind": "sequence", "prompt": "P", "choices": choices }),
+            vec![Input::SequenceMoved {
+                choice: "c0".into(),
+                to: n - 1,
+            }],
+        ));
+    }
+    for y in [160, 640, 664] {
+        cases.push((
+            serde_json::json!({ "kind": "fill_in", "prompt": "P", "choices": [], "accepted": ["one"],
+                "rows_frame": { "x": 80, "y": y, "w": 500, "h": 48 } }),
+            vec![Input::TextEntered { text: "two".into() }],
+        ));
+    }
+    for (question, answers) in cases {
+        let items = reviewed(question.clone(), &answers);
+        let lines: Vec<_> = items
+            .iter()
+            .filter(|i| matches!(i.visual, Visual::CorrectAnswer { .. }))
+            .collect();
+        assert!(!lines.is_empty(), "{question}");
+        for line in &lines {
+            assert!(
+                line.rect.top() >= 0.0 && line.rect.bottom() <= 720.0,
+                "{question} {:?}",
+                line.rect
+            );
+            for other in items.iter().filter(|i| row(&i.visual)) {
+                let shared = other.rect.intersect(line.rect);
+                assert!(
+                    shared.height() <= 0.5 || shared.width() <= 0.5,
+                    "{question} {:?} {:?}",
+                    other.rect,
+                    line.rect
+                );
+            }
+        }
+    }
+}

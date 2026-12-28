@@ -270,6 +270,9 @@ fn grading_key(q: &Question, slide: Option<&Slide>) -> u16 {
     for word in q.word_bank_blanks() {
         h.bytes(b"w").bytes(word.as_bytes());
     }
+    if q.word_bank_reuse {
+        h.bytes(b"u");
+    }
     // Where each region sits on the picture: moving or resizing them together changes nothing.
     if let Some((picture, _)) = q.hotspot_image.as_deref().and_then(|id| slide.object(id)) {
         let f = &picture.frame;

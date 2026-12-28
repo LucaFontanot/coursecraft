@@ -524,9 +524,17 @@ pub(super) fn question_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
     apply_question_kind(&slide.objects, &excluded, q, kind)?;
     // Triggers that wait for an answer the new kind does not have.
     let answers: BTreeSet<String> = q.choices.iter().map(|c| c.id.clone()).collect();
+    let picks_answers = !answers.is_empty()
+        && matches!(
+            kind,
+            QuestionKind::MultipleChoice
+                | QuestionKind::MultipleResponse
+                | QuestionKind::TrueFalse
+                | QuestionKind::Likert
+        );
     let waits_for_gone = |t: &Trigger| {
         matches!(&t.when, Event::ChoiceSelected { choice }
-            if choice.as_ref().map_or(answers.is_empty(), |id| !answers.contains(id)))
+            if !picks_answers || choice.as_ref().is_some_and(|id| !answers.contains(id)))
     };
     slide.triggers.retain(|t| !waits_for_gone(t));
     for layer in &mut slide.layers {
@@ -1788,6 +1796,14 @@ pub(super) fn question_delete(s: &mut Session, p: &Json) -> Result<Json> {
                 .any(|t| {
                     matches!(&t.action, Action::ShowLayer { layer } if layer == id)
                         || matches!(&t.action, Action::HideLayer { layer: Some(layer) } if layer == id)
+                        || matches!(
+                            &t.action,
+                            Action::PauseTimeline {
+                                timeline: Some(coursecraft_course::TimelineTarget::Layer(layer)),
+                            } | Action::ResumeTimeline {
+                                timeline: Some(coursecraft_course::TimelineTarget::Layer(layer)),
+                            } if layer == id
+                        )
                         || matches!(
                             &t.when,
                             Event::TimelineStarts { layer: Some(layer) }
