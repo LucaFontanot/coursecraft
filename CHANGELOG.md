@@ -2,10 +2,12 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.23.0
+
+One course can now hold several languages, and learners choose theirs. Published courses can keep working without a connection, slides can turn into a readable column on phones, and packages published from Rise open as courses you can edit. Motion paths, quizzes, triggers, components, charts and the player all gained a lot too. Most of this release is the work of Luca. Thanks to Luca!
 
 - **Course format version 2:** a course that uses only options CourseCraft 0.22.1 understands keeps saving as format version 1 and still opens there unchanged; a course that uses any new option saves as format version 2 so older builds show an update message instead of a parser error. This build reads both 1 and 2. Exported player presets write version 2, and import reads versions 1 and 2.
-- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. In SCORM 1.2 and SCORM 2004 a finished course is now always closed with "suspend", where 0.22.0 closed it as ended, so the LMS keeps the place and the answers.
+- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. In SCORM 1.2 and SCORM 2004 a finished course is now always closed with "suspend", where earlier versions closed it as ended, so the LMS keeps the place and the answers.
 - **Bend motion paths:** drag the dot on any segment of a motion path to curve it, and the small squares to fine-tune the curve.
 - **Motion path shapes:** Add Motion Path has a menu with Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral, and **Draw Path** to draw your own on the slide.
 - **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
