@@ -4,9 +4,9 @@ use std::collections::BTreeSet;
 
 use coursecraft_course::{
     Action, Animation, Condition, Easing, Event, MAX_MOTION_REPEAT, MOTION_PRESET_SIZE,
-    MOTION_PRESET_SIZE_RANGE, MOTION_SPEED_RANGE, MotionControls, MotionPath, MotionPathClock, MotionPathRestart,
-    MotionPreset, MotionShape, ObjectKind, Point, Slide, SlideTarget, StateDef, TimelineTarget,
-    Trigger, ValueSource,
+    MOTION_PRESET_SIZE_RANGE, MOTION_SPEED_RANGE, MotionControls, MotionPath, MotionPathClock,
+    MotionPathRestart, MotionPreset, MotionShape, ObjectKind, Point, Slide, SlideTarget, StateDef,
+    TimelineTarget, Trigger, ValueSource,
 };
 use serde_json::{Value as Json, json};
 

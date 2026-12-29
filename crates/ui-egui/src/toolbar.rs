@@ -178,6 +178,9 @@ pub fn insert_table_sized(editor: &mut Editor, row_count: usize, column_count: u
     {
         editor.selection.set_many([id.to_owned()]);
         editor.ui.set_table_cell(Some((0, 0)));
+        // Typing fills the highlighted cell.
+        editor.ui.last_active_area = crate::ActiveArea::Canvas;
+        editor.ui.timeline.focused = false;
     }
 }
 

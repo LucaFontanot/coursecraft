@@ -3897,16 +3897,6 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                 } else {
                     thumb_x + 16.0
                 };
-                title_painter.text(
-                    pos2(bank_title_x, header_rect.center().y),
-                    crate::i18n::start_align2(egui::Align::Center),
-                    &bank.title,
-                    FontId::new(
-                        coursecraft_render::SIZE_CAPTION,
-                        egui::FontFamily::Name("ui-bold".into()),
-                    ),
-                    header_color,
-                );
                 let count_pos = if rtl {
                     header_rect.left_center()
                 } else {
@@ -3917,15 +3907,44 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                 } else {
                     Align2::RIGHT_CENTER
                 };
-                title_painter.text(
+                let count_rect = title_painter.text(
                     count_pos,
                     count_align,
-                    format!("{} questions", bank.slides.len()),
+                    crate::i18n::trn_count(bank.slides.len(), "{n} question", "{n} questions"),
                     FontId::new(
                         coursecraft_render::SIZE_SMALL,
                         egui::FontFamily::Name("ui".into()),
                     ),
                     p.text_tertiary,
+                );
+                // The name gives way to the count instead of running under it.
+                let title_w = if rtl {
+                    bank_title_x - count_rect.max.x
+                } else {
+                    count_rect.min.x - bank_title_x
+                } - 8.0;
+                let mut title_job = egui::text::LayoutJob::simple_singleline(
+                    bank.title.clone(),
+                    FontId::new(
+                        coursecraft_render::SIZE_CAPTION,
+                        egui::FontFamily::Name("ui-bold".into()),
+                    ),
+                    header_color,
+                );
+                title_job.wrap = egui::text::TextWrapping::truncate_at_width(title_w.max(0.0));
+                let title_galley = title_painter.layout_job(title_job);
+                let title_min_x = if rtl {
+                    bank_title_x - title_galley.size().x
+                } else {
+                    bank_title_x
+                };
+                title_painter.galley(
+                    pos2(
+                        title_min_x,
+                        header_rect.center().y - title_galley.size().y * 0.5,
+                    ),
+                    title_galley,
+                    header_color,
                 );
                 crate::widgets::paint_focus_ring(ui, header_rect, header_radius, &header_resp);
             }

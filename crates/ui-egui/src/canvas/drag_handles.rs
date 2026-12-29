@@ -1047,6 +1047,15 @@ fn place_object(editor: &mut Editor, tool: &PlacementTool, frame: Rect, is_click
         return;
     }
     let result = editor.run("object.add", params);
+    if let PlacementTool::Shape(kind) = tool
+        && coursecraft_course::shape_allows_text(*kind)
+        && let Some(id) = result
+            .as_ref()
+            .and_then(|value| value.get("id"))
+            .and_then(serde_json::Value::as_str)
+    {
+        editor.ui.fresh_shape = Some((editor.selection.slide.clone(), id.to_owned()));
+    }
     if is_text
         && let Some(id) = result
             .as_ref()

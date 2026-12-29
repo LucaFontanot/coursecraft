@@ -26,6 +26,11 @@ fn lock_aspect_id() -> egui::Id {
     egui::Id::unique("properties_size_lock_aspect")
 }
 
+/// Whether **Lock aspect ratio** is ticked, for the other ways to resize.
+pub(crate) fn aspect_locked(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(lock_aspect_id())) == Some(true)
+}
+
 fn origin_id() -> egui::Id {
     egui::Id::unique("properties_size_origin")
 }

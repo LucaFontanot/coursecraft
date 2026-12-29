@@ -65,6 +65,8 @@ const WEB_PREVIEW_SETTINGS_STORAGE_KEY: &str = "coursecraft:preview_settings";
 #[cfg(target_arch = "wasm32")]
 const OFF_SLIDE_STORAGE_KEY: &str = "coursecraft:show_off_slide_objects";
 #[cfg(target_arch = "wasm32")]
+const TIMELINE_SCALE_STORAGE_KEY: &str = "coursecraft:timeline_scale";
+#[cfg(target_arch = "wasm32")]
 const WEB_LANGUAGE_STORAGE_KEY: &str = "coursecraft:language";
 #[cfg(target_arch = "wasm32")]
 const WEB_AUTOSAVE_MINUTES_STORAGE_KEY: &str = "coursecraft:autosave_minutes";
@@ -89,6 +91,24 @@ pub(crate) fn persist_show_off_slide_objects(show: bool) {
         web_sys::window().and_then(|window| window.local_storage().ok().flatten())
     {
         let _ = storage.set_item(OFF_SLIDE_STORAGE_KEY, if show { "true" } else { "false" });
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn web_timeline_scale() -> coursecraft_ui_egui::TimelineScale {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(TIMELINE_SCALE_STORAGE_KEY).ok().flatten())
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn persist_web_timeline_scale(scale: coursecraft_ui_egui::TimelineScale) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+        && let Ok(raw) = serde_json::to_string(&scale)
+    {
+        let _ = storage.set_item(TIMELINE_SCALE_STORAGE_KEY, &raw);
     }
 }
 
@@ -605,6 +625,7 @@ pub(crate) fn run_main() {
         editor.set_preview_device(web_preview_device());
         editor.set_preview_settings(web_preview_settings());
         editor.set_browser_autosave(true);
+        editor.ui.timeline_scale = web_timeline_scale();
         if let Some(minutes) = web_autosave_minutes() {
             let slide = editor.ui.prefs.default_slide;
             editor.set_preferences(minutes, slide);

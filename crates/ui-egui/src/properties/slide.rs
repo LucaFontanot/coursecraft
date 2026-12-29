@@ -4,10 +4,10 @@
 //! extras (the former Animation, Transition and Slide Properties panels' rows) are More….
 
 use super::{
-    PropertiesState, PropertiesTab, SectionRows, begin_section,
-    duration_ms_drag_sized, finish, inspector_row, inspector_section_header, is_committed,
-    launcher_hint_shown, more_link, motion_timing, prepare, section_applies,
-    show_color_field, show_paired_committed_row, show_section,
+    PropertiesState, PropertiesTab, SectionRows, begin_section, duration_ms_drag_sized, finish,
+    inspector_row, inspector_section_header, is_committed, launcher_hint_shown, more_link,
+    motion_timing, prepare, section_applies, show_color_field, show_paired_committed_row,
+    show_section,
 };
 use crate::Editor;
 use crate::panels::{PanelsState, Section};

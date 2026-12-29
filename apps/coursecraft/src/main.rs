@@ -1727,6 +1727,9 @@ impl EditorApp {
                     EditorRequest::SetShowOffSlideObjects(show) => {
                         wasm_app::persist_show_off_slide_objects(show);
                     }
+                    EditorRequest::SetTimelineScale(scale) => {
+                        wasm_app::persist_web_timeline_scale(scale);
+                    }
                     EditorRequest::SetRecentCommands(_)
                     | EditorRequest::SetPreviewOnHover(_)
                     | EditorRequest::SetFlowArrows(_)

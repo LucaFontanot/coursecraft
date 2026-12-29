@@ -22,10 +22,10 @@
 | Animation, transitions, timeline | 36 | 0 | 1 | 0 |
 | Questions and quizzes | 17 | 0 | 0 | 0 |
 | Player, preview, publish | 43 | 0 | 0 | 1 |
-| Editor shell and panels | 33 | 1 | 0 | 0 |
+| Editor shell and panels | 34 | 1 | 0 | 0 |
 | AI | 11 | 0 | 1 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **299** | **4** | **3** | **11** |
+| **Total** | **300** | **4** | **3** | **11** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -149,7 +149,6 @@ Counted from the tables below; recount when a row changes.
 | Zoom picture (learner enlarges) | Picture Tools › Format › Zoom Picture toggle (`image.set_style` `{zoomable}`): click, Enter or Space opens the picture at 90 % of the slide over a dimmed backdrop; × button, backdrop click or Escape closes; focus trap, dialog announcement | ✅ | M83 |
 | Button icons (gallery, align, colour, remove) | Button Tools › Button Icons: Icons (picker), Align Icon, Icon Colour, Remove Icon (`button.set_icon`); Properties › Object › Icon section (`docs/spec/course-model.md` › Button icons) | ✅ | M83 |
 | Button sets (radio buttons) | States › Button set (`object.set_button_set`, which adds a Selected state when missing); choosing one member deselects the others, the chosen one stays chosen (`docs/spec/triggers.md` › Built-in states after a click) | ✅ | M83 |
-| Selection box on the canvas | `canvas/drag_handles.rs` (`marquee_inside_only`): a box drawn downwards (or level) selects everything it touches and has a solid outline; drawn upwards it selects only what is fully inside it and has a dashed outline. A group counts as inside when all of it is. Shift adds to the selection. The same goes for the places in Slide Masters | ✅ | — |
 | Selection groups | Button Tools › Selection Group ▾, the object right-click menu › States ▸ Selection group ▸, and States › Button set: Create (asks for a name), Add to (the groups already on the selection's layer), Remove from group; each is `object.set_button_set` on the selected objects, one undo step, automatically adding a theme-derived `Selected` state to any member that lacks one; the group is a button set, so choosing one member deselects the others (`docs/spec/triggers.md` › Button sets) | ✅ | M88, M96 |
 | Caption / callout shapes | Insert › Text › Special Text › Caption (Callouts category in `shape_gallery.rs`) | ✅ | — |
 | Export picture | Picture Tools › Save as Picture, Media Library › Save to disk (`ExportMedia`) | ✅ | — |
@@ -240,7 +239,7 @@ Counted from the tables below; recount when a row changes.
 | Show until end / show always | `timeline.rs` | ✅ | — |
 | Cue points, snapping | `slide.add_cue`, `slide.set_cue`, `slide.remove_cue`; slide and layer cue edits preserve Timeline playback and audio. Press C to add cues during playback, even when the Timeline is not focused (provided no text field or modal has focus). Ruler cues show sequential numbers (1, 2, 3, …). Dragging an object bar, a bullet start, or a cue onto a cue point or transcript word start draws a vertical snap guide across all timeline tracks; holding Shift bypasses snapping and hides the guide. Cue drags (and object and bullet start drags) also snap to transcript word starts when a transcribed clip is on the slide | ✅ | M100, M101, M102 |
 | Slide duration | `slide.set_duration` | ✅ | — |
-| Play / stop / zoom in timeline | `timeline_playback.rs`, `timeline.rs`: Play/Pause, a **Stop** button (ends Play and returns the playhead to where Play started; a no-op when the playhead is already there) and pinch or wheel zoom | ✅ | — |
+| Play / stop / zoom in timeline | `timeline_playback.rs`, `timeline.rs`: Play/Pause, a **Stop** button (ends Play and returns the playhead to where Play started; a no-op when the playhead is already there) and pinch or Ctrl+wheel zoom. **Fixed scale** (the arrows button beside Duration, or the menu of the empty track; `timeline_scale.rs`) keeps a second as long on every slide and zooms in and out; it and its distance are remembered as a program setting. Alt+0 shows the whole slide, Alt+1 the fixed scale at its normal distance | ✅ | — |
 | Timeline shows current layer; group rows expand | `timeline.rs` (group bars also show group animation strips; while editing a layer, a Base layer objects section offers per-object hide toggles) | ✅ | M95 |
 | Playhead line across the layer rows | `timeline.rs`: a thin accent line runs from the ruler's playhead down over every row, above the bars | ✅ | — |
 | Timeline: drag an entrance or exit's length on its bar | `timeline_bars.rs`: a selected bar shows a handle where its entrance ends (green) and its exit starts (red); dragging it runs `object.set_animation` with the new duration (100 ms steps, 10 ms with Shift, kept within the bar). Object bars only; group bars to come | ✅ | — |
@@ -348,7 +347,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Undo / redo with history | `edit.history` | ✅ | — |
 | Command search (`Ctrl+K`) | `command_search.rs`, ribbon strip Search button | ✅ | — |
 | Live hover previews on the slide | `hover_preview.rs` (Themes, Theme fonts, Text styles, Slide layouts, Transitions; toggled in Preferences) | ✅ | — |
-| Keyboard shortcuts sheet | `shortcuts.rs` | ✅ | — |
+| Keyboard shortcuts sheet | `shortcuts.rs`: every shortcut by group, in two columns on a window at least 960 points wide | ✅ | — |
 | Light / dark editor | View › Theme | ✅ | — |
 | Scenes panel with scene combo | `slides.rs`: a combo at the top of the panel (with two or more scenes) lists the scenes; choosing one selects its first slide and scrolls the list to its header | ✅ | M88 |
 | All triggers of the course in one list | `all_triggers.rs`, `trigger.edit_many`: search, filter by kind and by problem, open at the trigger, turn on, turn off or delete many as one undo step | ✅ | |
@@ -376,6 +375,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Reset panel layout | View › Panels › Reset Panel Layout | ✅ | — |
 | Slide-flow arrows in the Scenes panel | `slide_flow.rs` + `slides.rs`: thin arrows in the left gutter for jumps and slide links inside a scene (not the plain move to the next slide); a link icon with a tooltip for another scene or an `open_url`; View › Flow arrows (on by default, saved in the preferences); capped at 400 arrows | ✅ | M88 |
 | Work area around the slide (off-slide objects) | `canvas/mod.rs`, `crates/render/src/paint/mod.rs`: objects outside the slide draw faded and edit in the grey work area (click, marquee, move, resize, rotate, nudge, align, right-click, inline typing, paste, insert and file drops), scrolling reaches them while Fit and the zoom percentages still fit the slide; View › Show objects off the slide (on by default, saved per computer) hides them; Preview, both players, thumbnails, print/PDF/Word and video export stay clipped to the slide and viewport culling skips off-screen media. Objects that rest off the slide and cannot be brought onto it by a motion path, trigger or state get one non-blocking note per slide in Validation and Accessibility (`off-slide-objects`), with a per-object **Jump to this object** button that selects it and scrolls the work area to it | ✅ | M100 |
+| Selection box on the canvas | `canvas/drag_handles.rs` (`marquee_inside_only`): a box drawn downwards (or level) selects everything it touches and has a solid outline; drawn upwards it selects only what is fully inside it and has a dashed outline. A group counts as inside when all of it is. Shift adds to the selection. The same goes for the places in Slide Masters | ✅ | — |
 | Interface in 26 languages (with language picker and right-to-left layout) | `i18n.rs`, `preferences.rs`, `locales/<code>/coursecraft.tsv`: 26 languages besides English, Automatic (system) detection, native-name picker in Preferences › Language and on the start screen, right-to-left mirroring for Arabic and Urdu, layouts and fonts sized for longer and taller scripts, Latin digits (`0`–`9`), thinner dialog scrollbars, and an "Improve this translation" link to [docs/translating.md](../translating.md) (hidden for English) | ✅ | M111 |
 | Comments panel | View › Comments (`comments_panel.rs`; `comment.set_status`, `comment.reply`, `comment.delete`, `comments.export_csv`): grouped by slide in course order with deleted slides last and per-group counts, replies in thread order, filters (status, reviewer, round) and search, click or Enter jumps to the slide, layer and timeline time and highlights the pin, reply under the name from Preferences › Your name, delete asks first and undoes in one step, Export comments (CSV) round-trips through Import feedback, right-to-left text aligns right; numbered pins on the canvas (shown slide and layer only, coloured by status, overlapping pins stacked, hover shows the text, click selects the comment and opens the panel, never selected or moved like objects and never exported) with matching marks on the timeline ruler at each comment's time, both behind View › Show comments (on by default while the course has open comments) and pin spots that scale with the slide size | ✅ | M105 |
 

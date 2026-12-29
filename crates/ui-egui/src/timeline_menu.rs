@@ -395,6 +395,7 @@ pub fn show_track_menu(editor: &mut Editor, ui: &mut Ui) {
         timing::fit_to_longest(editor);
         ui.close();
     }
+    crate::timeline_scale::menu_row(editor, ui);
     ui.separator();
     if ui.button(tl!("Add Cue Point at Playhead")).clicked() {
         add_cue_at_playhead(editor);
