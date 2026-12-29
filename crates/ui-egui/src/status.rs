@@ -431,7 +431,8 @@ pub(crate) fn is_unfinished_advice(course: &Course, issue: &crate::ValidationIss
     }
 }
 
-/// How many things the chip says there are to check.
+/// How many things the chip says there are to check: the problems and the accessibility
+/// findings Check course lists, without the advice about unfinished work.
 pub(crate) fn things_to_check(editor: &Editor) -> usize {
     let advice = editor
         .ui
@@ -443,6 +444,7 @@ pub(crate) fn things_to_check(editor: &Editor) -> usize {
         .ui
         .validation_errors
         .saturating_add(editor.ui.validation_warnings.saturating_sub(advice))
+        .saturating_add(editor.ui.audit_findings.len())
 }
 
 /// The chip's words.

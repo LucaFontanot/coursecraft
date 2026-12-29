@@ -24,6 +24,8 @@ mod window;
 
 #[cfg(test)]
 pub(crate) use window::TEXT_ROW;
+#[cfg(test)]
+pub(crate) use window::language_matches;
 
 use window::{LanguageForm, LanguageRow, language_rows};
 pub(crate) use window::{export_prompt_closed, show_translations_window};
@@ -296,6 +298,8 @@ pub(crate) struct CanvasTranslation {
     skip_prompt: bool,
     /// The pass it opened in: the press that opened it does not close it.
     pass: u64,
+    /// The cursor has been put in its first field.
+    focused: bool,
 }
 
 impl CanvasTranslation {
@@ -431,6 +435,8 @@ pub struct LanguagesUi {
     drafts: BTreeMap<TextKey, String>,
     /// The typed texts that could not be stored.
     problems: BTreeMap<TextKey, Problem>,
+    /// What is typed to find a language in the list of those to add.
+    search: String,
     /// What closes when the author agrees to lose the refused texts.
     closing: Option<Closing>,
     /// The further languages at the last look, to tell a new tag from another
@@ -458,6 +464,12 @@ impl LanguagesUi {
         let language = course.course_language(self.canvas.as_deref()?)?;
         (language.is_offered() && language.translates(LanguagePart::Slides))
             .then_some(language.tag.as_str())
+    }
+
+    /// Whether the box that translates a text on the canvas is open. It owns the keyboard.
+    #[must_use]
+    pub(crate) fn canvas_box_open(&self) -> bool {
+        self.translating.is_some()
     }
 
     /// The course as the canvas draws it, when that is not the main language.
@@ -1485,7 +1497,7 @@ fn text_row(
     (tag, place): (&str, &str),
     text: &LanguageText,
     edits: &mut Vec<Edit>,
-) {
+) -> egui::Response {
     let p = coursecraft_render::palette(ui.ctx());
     let key = (tag.to_owned(), text.id.clone());
     ui.horizontal(|ui| {
@@ -1516,8 +1528,8 @@ fn text_row(
         let source = editable_text(&text.source, &text.source);
         ui.allocate_ui(vec2(half, FIELD_HEIGHT), |ui| {
             ui.set_width(half);
-            ui.add(Label::new(RichText::new(&source).color(p.text_secondary)).truncate())
-                .on_hover_text(&source);
+            // Cut short, the label shows its whole text on the pointer by itself.
+            ui.add(Label::new(RichText::new(&source).color(p.text_secondary)).truncate());
         });
         let stored = text.text.as_deref().unwrap_or_default();
         let mut typed = state
@@ -1553,9 +1565,13 @@ fn text_row(
             });
         }
         if let Some(problem) = state.problems.get(&key) {
-            field.on_hover_text(RichText::new(&problem.reason).color(p.danger));
+            field
+                .clone()
+                .on_hover_text(RichText::new(&problem.reason).color(p.danger));
         }
-    });
+        field
+    })
+    .inner
 }
 
 /// While the canvas shows a further language with slide texts enabled, open the
@@ -1620,6 +1636,7 @@ pub(crate) fn translate_in_place(
         prefix,
         skip_prompt: false,
         pass: 0,
+        focused: false,
     });
     true
 }
@@ -1653,6 +1670,7 @@ pub(crate) fn translate_question_in_place(
         prefix,
         skip_prompt,
         pass: 0,
+        focused: false,
     };
     let revision = editor.session.revision;
     let texts = editor
@@ -1764,7 +1782,9 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
     let state = &mut editor.ui.course.languages;
     let texts = state.texts(course, revision, &tag);
     let mut edits = Vec::new();
+    let mut first_field = None;
     let width = rect.width().clamp(380.0, 620.0);
+    let height = (ui.ctx().content_rect().height() - 40.0).clamp(80.0, 320.0);
     let area = egui::Area::new(egui::Id::unique("course_language_canvas"))
         .fixed_pos(rect.left_top())
         .constrain(true)
@@ -1772,14 +1792,30 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
         .show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 ui.set_width(width);
-                ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                // The room of the box is its own, not the size it had for the last object.
+                ui.set_max_height(height);
+                ScrollArea::vertical().max_height(height).show(ui, |ui| {
                     for text in texts.iter().filter(|t| open.matches(&t.id)) {
                         let place = crate::translate_ai::unit_location(course, &text.id);
-                        text_row(ui, state, (&tag, &place), text, &mut edits);
+                        let field = text_row(ui, state, (&tag, &place), text, &mut edits);
+                        first_field.get_or_insert(field);
                     }
                 });
             });
         });
+    // The first pass only measures the box, and a field there cannot keep the cursor.
+    if !open.focused
+        && let Some(field) = first_field
+    {
+        if field.has_focus() {
+            if let Some(open) = &mut state.translating {
+                open.focused = true;
+            }
+        } else {
+            field.request_focus();
+            ui.ctx().request_repaint();
+        }
+    }
     for edit in edits {
         apply(editor, &tag, edit);
     }
@@ -1855,7 +1891,13 @@ pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui, bar: Rect) {
         .iter()
         .find(|(tag, _)| *tag == current)
         .map_or(current.as_str(), |(_, name)| name.as_str());
+    make_name_drawable(ui, name);
     let response = globe_button(ui, name, bar);
+    if egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&response)) {
+        for (_, name) in &choices {
+            make_name_drawable(ui, name);
+        }
+    }
     let by_keyboard = response.clicked() && !response.clicked_by(egui::PointerButton::Primary);
     let was_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&response));
     let mut picked = None;
@@ -1893,6 +1935,13 @@ pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui, bar: Rect) {
     if window {
         editor.open_translations();
     }
+}
+
+/// Look for an installed font for the letters of a language's name that the interface font
+/// does not have.
+fn make_name_drawable(ui: &Ui, name: &str) {
+    let family = egui::TextStyle::Body.resolve(ui.style()).family;
+    coursecraft_render::ensure_family_coverage(ui.ctx(), &family, name);
 }
 
 /// A pill with the globe, the language's name and a caret, or the globe alone.

@@ -1665,6 +1665,7 @@ impl Editor {
         let text_focus = ui.ctx().egui_wants_keyboard_input()
             || ui.memory(|memory| memory.focused().is_some())
             || self.ui.inline_edit.is_some()
+            || self.ui.languages.canvas_box_open()
             || self.is_cropping();
         if !text_focus
             && self.preview.is_none()
@@ -7615,6 +7616,8 @@ mod m112_s4_tests;
 mod m115_canvas_tests;
 #[cfg(test)]
 mod m115_content_tests;
+#[cfg(test)]
+mod m115_dialogs_tests;
 #[cfg(test)]
 mod m115_media_tests;
 #[cfg(test)]

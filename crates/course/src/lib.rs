@@ -200,7 +200,7 @@ pub use language_media::{
     LanguageFileState, MediaSlot, apply_language_media, language_file_state, language_media_slots,
     media_slot_role, slide_media_slots,
 };
-pub use language_names::{known_languages, language_own_name};
+pub use language_names::{known_languages, language_english_name, language_own_name};
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{

@@ -1443,22 +1443,17 @@ fn master_options_menu(
     }
 }
 
-fn paint_centered_truncated_button_text(ui: &Ui, rect: Rect, label: &str, color: Color32) {
-    let mut job = egui::text::LayoutJob::simple_singleline(
-        label.to_owned(),
-        FontId::new(
-            coursecraft_render::SIZE_BODY,
-            egui::FontFamily::Name("ui-bold".into()),
-        ),
-        color,
+/// A button's words laid out for a button `width` wide, on more rows when they are longer.
+/// Centred: draw them at the middle of the button.
+fn button_words(ui: &Ui, width: f32, label: &str, color: Color32) -> std::sync::Arc<egui::Galley> {
+    let font = FontId::new(
+        coursecraft_render::SIZE_BODY,
+        egui::FontFamily::Name("ui-bold".into()),
     );
-    job.wrap = egui::text::TextWrapping::truncate_at_width((rect.width() - 16.0).max(20.0));
-    let galley = ui.painter().layout_job(job);
-    let pos = pos2(
-        rect.center().x - galley.size().x * 0.5,
-        rect.center().y - galley.size().y * 0.5,
-    );
-    ui.painter_at(rect).galley(pos, galley, color);
+    let mut job =
+        egui::text::LayoutJob::simple(label.to_owned(), font, color, (width - 16.0).max(20.0));
+    job.halign = egui::Align::Center;
+    ui.painter().layout_job(job)
 }
 
 #[allow(clippy::cognitive_complexity)]
@@ -1542,7 +1537,7 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
             ui.painter().text(
                 close_rect.center(),
                 Align2::CENTER_CENTER,
-                "Close slide masters",
+                crate::tl!("Close slide masters"),
                 FontId::new(
                     coursecraft_render::SIZE_BODY,
                     egui::FontFamily::Name("ui-bold".into()),
@@ -1578,16 +1573,24 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
 
             // Delete every unused, unpreserved master (asks first, with the count).
             let unused_count = unused_master_count(&editor.session.course);
-            let unused_rect = Rect::from_min_size(
-                pos2(thumb_x, y),
-                vec2(
-                    (origin.width() - GUTTER_WIDTH - coursecraft_render::PANEL_MARGIN).max(64.0),
-                    30.0,
-                ),
-            );
             let unused_label = craft_i18n::fmt(
                 crate::tl!("Delete unused masters ({count})"),
                 &[("count", &unused_count.to_string())],
+            );
+            // Words too long for a narrow panel take a second row.
+            let unused_words = button_words(
+                ui,
+                thumb_w,
+                &unused_label,
+                if unused_count == 0 {
+                    p.text_secondary
+                } else {
+                    p.accent_text
+                },
+            );
+            let unused_rect = Rect::from_min_size(
+                pos2(thumb_x, y),
+                vec2(thumb_w, (unused_words.size().y + 12.0).max(30.0)),
             );
             let unused_resp = ui.interact(
                 unused_rect,
@@ -1616,16 +1619,12 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                     p.input
                 },
             );
-            paint_centered_truncated_button_text(
-                ui,
-                unused_rect,
-                &unused_label,
-                if unused_count == 0 {
-                    p.text_secondary
-                } else {
-                    p.accent_text
-                },
+            let words_at = pos2(
+                unused_rect.center().x,
+                unused_rect.center().y - unused_words.size().y * 0.5,
             );
+            ui.painter_at(unused_rect)
+                .galley(words_at, unused_words, p.accent_text);
             if unused_count == 0 {
                 unused_resp.on_hover_text(crate::tl!("No unused masters"));
             } else {
@@ -1639,7 +1638,7 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                     delete_unused = true;
                 }
             }
-            y += 30.0 + SCENE_BOTTOM_GAP;
+            y += unused_rect.height() + SCENE_BOTTOM_GAP;
 
             let clip_rect = ui.clip_rect();
             let revision = editor.session.revision;

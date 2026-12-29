@@ -785,11 +785,8 @@ impl EditorApp {
                     .file_stem()
                     .and_then(|s| s.to_str())
                     .unwrap_or_default();
-                course.title = format!(
-                    "{} (restored {})",
-                    course.title,
-                    versions::display_when(stem)
-                );
+                course.title =
+                    format!("{} (restored {})", course.title, versions::local_when(stem));
                 let media_arc = into_arc_media(media);
                 self.editor.replace_course(course);
                 self.editor.set_project_media(media_arc);

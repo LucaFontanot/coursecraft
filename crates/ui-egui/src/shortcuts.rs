@@ -900,7 +900,8 @@ impl Editor {
     }
 
     /// True when a window that follows the course live is open: Publish, Layer Settings, the
-    /// trigger editor, Fonts, the Media Library or a cue rename. Undo and Redo work behind
+    /// trigger editor, Fonts, the Media Library, a cue rename or the box that translates a
+    /// text on the canvas. Undo and Redo work behind
     /// them, but the keys that edit the canvas behind them (Delete, Enter, arrows, Select All,
     /// Cut, Copy, Paste) do not (`N89`).
     #[must_use]
@@ -915,6 +916,7 @@ impl Editor {
             || ui.contrast_fix.open
             || ui.timeline.cue_rename.is_some()
             || ui.timeline.slide_cue_rename.is_some()
+            || (ui.languages.canvas_box_open() && !ui.story_view)
     }
 
     /// Tool windows that block only the insert shortcuts (Ctrl+T, Ctrl+J). They stay
