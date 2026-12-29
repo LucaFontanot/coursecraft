@@ -122,7 +122,7 @@ Learners click the right place in a picture. Use it when they must recognise som
 
 ![A region drawn over a picture, and its settings in the Question tab](images/kinds-hotspot.webp)
 
-Learners never see the regions. Draw them a little larger than the object: a finger is less exact than a mouse.
+Learners never see the regions. Draw them a little larger than the object: a finger is less exact than a mouse. The arrow keys move the region you have clicked, and <kbd>Delete</kbd> removes it. One region always has to stay.
 
 With more than one right place, set **Markers** to how many a learner may put, up to 10. **Learner must find every correct area** makes the question right only when all of them are found.
 
@@ -147,7 +147,7 @@ If you want to let people move things without points and without **Submit**, see
 
 ## Survey questions
 
-These have no right answer and give no points. Every answer is accepted.
+These have no right answer and give no points. Every answer is accepted, and learners read *Thank you! Your answer has been saved.* You can change these words as in [Feedback](/docs/questions/feedback).
 
 ### Likert scale
 

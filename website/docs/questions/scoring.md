@@ -16,7 +16,7 @@ Select the question and open the **Question** tab. Under **Scoring and attempts*
 | **Points** | What a right answer is worth. Give more to the questions that matter most |
 | **Scoring** | How points are given. See below |
 | **Attempts** | How many times learners can answer: **1**, **2**, **3**, **5** or **Unlimited** |
-| **Shuffle choices** | Shows the answers in a different order to each learner |
+| **Shuffle choices** | Shows the answers in a different order to each learner. Only for **Multiple choice**, **Multiple response** and **True / false** |
 | **Practice (not scored)** | Learners answer and read the message, but the score doesn’t change |
 | **Points off when wrong** | Takes points away for a wrong answer. See below |
 | **Limit the time for this question** | Minutes and seconds to answer. See below |
@@ -29,7 +29,7 @@ In **File > Course Info… > Quiz**, under **New questions start with**, you cho
 
 ## Reward a partly right answer
 
-**Scoring** has up to three choices, according to the kind of question.
+**Scoring** has up to three choices, according to the kind of question. **Fill in**, **Numeric** and **Custom question** don’t have it: the answer is right or it isn’t.
 
 | Scoring | What it does | When to use it |
 |---|---|---|
@@ -92,7 +92,7 @@ Some people read slowly, use the keyboard only or listen to the page being read 
 ## Shuffle answers and questions
 
 - **Shuffle choices** mixes the answers of one question. The order stays the same for that learner during the session. Don’t use it if an answer says *All of the above*.
-- **Sequence** questions are always mixed.
+- **Sequence**, **Matching** and **Word bank** are always mixed.
 - To show different questions to each learner, use a [question bank](/docs/questions/banks).
 
 ## Next

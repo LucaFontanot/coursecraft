@@ -31,15 +31,33 @@ If the slide you are on is still empty, the question goes on that slide and no n
 ![A question slide with five numbered parts](images/add-parts.webp)
 
 1. The **question**. It is also the title of the slide in the menu.
-2. The **answers**. You can drag them to another place and make them larger or smaller.
+2. The **answers**. Like the question, they can go anywhere on the slide.
 3. The **Submit** button. The answer counts only when the learner clicks it.
 4. The **Question** tab, with everything about this question.
 5. Two **layers**, **Correct** and **Incorrect**. A layer is a sheet that stays hidden until it is needed. These two hold the messages learners read after answering. See [Feedback](/docs/questions/feedback).
 
-You can add pictures, text and sound around the question as on any slide. If you move the answers and don’t like the result, **Reset layout** in the **Question** tab puts them back.
+You can add pictures, text and sound around the question as on any slide.
 
 ::: warning Keep the Submit button
 Without it the answer can’t be given. If you delete it, the **Question** tab tells you and offers **Add Submit button**.
+:::
+
+## Move the question and the answers
+
+Do this when you want room for a picture, or when a long question needs more space. It works with every kind of question.
+
+1. Click the question or an answer on the slide. A frame with small squares appears around it.
+2. Drag it where you want it.
+3. Drag one of the squares to make it larger or smaller.
+
+![The answer box is dragged further down the slide and made narrower, and Reset layout appears in the Question tab](images/add-move.mp4)
+
+In questions with answers to choose from, each answer moves on its own. In the others, such as **Fill in**, **Sequence** or **Matching**, the answers move together as one block. In **Hotspot** you move the picture and its regions, and in **Drag and drop** the objects themselves.
+
+For small steps, use the arrow keys, or <kbd>Shift</kbd> and an arrow for larger ones. <kbd>Esc</kbd> lets go. **Reset layout** in the **Question** tab puts everything back.
+
+::: tip To change the words
+Double-click the question or an answer on the slide. The **Question** tab opens, and there you write.
 :::
 
 ## Write everything in one place

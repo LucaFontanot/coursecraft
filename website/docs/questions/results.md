@@ -37,7 +37,7 @@ To limit how many times, choose **File > Course Info… > Quiz** and set **Attem
 
 ## Let learners look back at their answers
 
-**Review quiz** goes through the questions learners have answered. Each one shows what they chose and whether it was right. Nothing can be changed. The last **Next** goes back to the results, and the × leaves the review at any time.
+**Review quiz** goes through the questions learners have answered. A bar at the top says whether the answer was right and how many points it gave. On the slide, green and red marks show what was right and what was wrong, and **Correct answer** says what it should have been. Survey questions show only what the learner answered. Nothing can be changed. The last **Next** goes back to the results, and the × leaves the review at any time.
 
 ![A question in the review, with the wrong answer and the right one marked](images/results-review.webp)
 
