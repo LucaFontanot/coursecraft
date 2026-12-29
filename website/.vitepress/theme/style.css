@@ -154,7 +154,7 @@ kbd { padding: 0.05em 0.45em; border: 1px solid var(--line); border-radius: 0.3r
 .custom-block > p + :is(p, div, ul) { margin-top: 0.5rem !important; }
 .custom-block div[class*='language-'] { background: #fff; }
 .picture { display: block; max-width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.prose :is(.picture img, video) { display: block; width: auto; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.6rem; }
+.prose :is(.picture img, video) { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.6rem; }
 .prose p:has(> .picture, > video) { margin-top: 1.5rem; }
 .prose p:has(> .picture, > video) + p { margin-top: 1.5rem; }
 .larger { max-width: 98vw; max-height: 98vh; padding: 0; border: 0; border-radius: 0.75rem; overflow: auto; cursor: zoom-out; }
