@@ -18,7 +18,7 @@ Speaking from a script saves time. You make fewer mistakes, and the same text be
 
 ![The Notes tab under the slide, with a sentence to read aloud and the Narrate button at the right](images/narration-notes.webp)
 
-The recording window opens over the slide. If it covers your notes, drag it by its title, or keep the script on paper or on another screen.
+The recording window shows these notes at the top, before and while you record. Long notes scroll.
 
 ## Record your voice
 
@@ -30,7 +30,7 @@ The recording window opens over the slide. If it covers your notes, drag it by i
 6. Click **Play** to listen.
 7. Click **Use recording** to keep it, or **Re-record** to try again.
 
-![The Record narration window with the choice of the microphone, the red Record button, and Use recording, which is grey until you have a take](images/record-voice.webp)
+![The Record narration window with the notes of the slide at the top, the choice of the microphone, the red Record button, and Use recording, which is grey until you have a take](images/record-voice.webp)
 
 The voice is now on the slide as a sound called **Narration**. It starts when the slide opens, and the slide is made as long as your voice.
 

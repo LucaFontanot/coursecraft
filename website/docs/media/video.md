@@ -36,7 +36,7 @@ Select the video and open **Options**, in the **Video Tools** tab at the top.
 | **Video Controls > On hover** | The buttons appear when the pointer is over the video | A clean slide |
 | **Video Controls > Always** | Pause, position, time and sound are always there | Anything longer than half a minute |
 
-**Volume** sets how loud it is. While you edit, the time on the bar of the video is only an example. The real one appears in [Preview](/docs/check/preview).
+**Volume** sets how loud it is. While you edit, the bar of the video shows how long it is. To play it with its controls, use [Preview](/docs/check/preview).
 
 ::: tip Let people stop and go back
 With **Always**, learners can pause and see a step again. They also need [captions](/docs/media/captions) if someone speaks.

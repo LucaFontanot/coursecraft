@@ -17,6 +17,16 @@ It is SmartScreen, which doesn’t know the publisher. Choose **More info**, the
 
 If your organisation blocks unknown apps, there may be no **Run anyway** button. Ask your IT team to allow CourseCraft.
 
+## The installer says CourseCraft is running
+
+Installers after version 0.23.0 close CourseCraft by themselves. If an older one stops because CourseCraft is running, and you see no window to close:
+
+1. Close the AI assistant that is connected to CourseCraft, if you use one. It keeps a part of CourseCraft running, without a window.
+2. Run the installer again.
+3. If it still stops, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd> to open Task Manager. Under **Details**, select each `coursecraft.exe` and choose **End task**.
+
+Save your open courses before the last step: ending the program closes them without asking.
+
 ## Nothing happens on Linux
 
 Start CourseCraft from a terminal to read the reason.

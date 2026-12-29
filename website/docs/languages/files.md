@@ -41,7 +41,7 @@ Send these notes with the file, and if you can a way to see the course: a [revie
 - **Keep the codes.** The course puts a value in place of `%Name%`, such as the name the learner typed. It can move in the sentence, but not change.
 - **Keep the marks** such as `<g id="r0">` and `</g>`. The words between them are bold or have another colour. Translate the words and put the marks around the same ones.
 - **Keep it short** where the original is short: it’s often a button.
-- **Skip the rows that start with `chrome/`.** They are the player’s own words, such as Play. CourseCraft has them already in many languages. For a language it doesn’t have, they are worth translating.
+- **Rows that start with `chrome/` are the player’s own words,** such as Play. They are in the file when you wrote them yourself, or when CourseCraft doesn’t have them in that language. They are worth translating.
 - Save a CSV file as CSV again, in **UTF-8**, so that accents survive.
 
 ## Bring the translation back
@@ -65,7 +65,7 @@ The first line says how many texts went in. The lines below appear only if somet
 
 | The report says | What it means | What to do |
 |---|---|---|
-| **Missing target** | The text has no translation in the file | Often nothing: rows that start with `chrome/` are the player’s words, which CourseCraft may already have. For the others, look in **Texts** |
+| **Missing target** | The text has no translation in the file | Look for it in **Texts** and translate it there |
 | **Source changed** | You changed this text after you sent the file | Translate the new text |
 | **Placeholder mismatch** | A code such as `%Name%` or a mark is missing | Correct the row, or type the translation in CourseCraft |
 | **Too long** | The text is longer than its place can hold, such as a label of a chart | Ask for a shorter one |

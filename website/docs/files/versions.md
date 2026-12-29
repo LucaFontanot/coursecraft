@@ -39,7 +39,7 @@ For a course with a name, beside its file: *Safety basics.ccraft* has *Safety ba
 Every time you save over a file, CourseCraft first puts the old one aside. Say you deleted three slides on Monday, saved, and miss them on Wednesday:
 
 1. Open the course and choose **File > Version History…**.
-2. Find the version by its date, size and number of slides. The newest is at the top.
+2. Find the version by its date, size and number of slides. The time is the one on your clock. The newest is at the top.
 3. Choose **Open as copy**.
 
 ![The Version history window with three earlier versions, each with its date, size and number of slides, and the buttons Open as copy and Delete](images/versions-history.webp)

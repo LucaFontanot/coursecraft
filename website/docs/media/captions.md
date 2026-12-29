@@ -55,7 +55,7 @@ Then, for each voice:
 
 If the voice reads a text you have, choose **Align to slide notes** or **Align to slide text** under **Script alignment**. CourseCraft then uses your words, and only looks for their times.
 
-This works for voices that speak English, and in the app installed on your computer.
+This works in the app installed on your computer. **Whisper Large v3 Turbo** and the two **Cohere** models listen in the main language of the course, so [set it](/docs/languages/translate#change-the-main-language) first. The other models understand English only. The line under the model says which kind you have.
 
 ::: details Use an online service instead
 If you have [connected an AI service](/docs/ai/setup) that understands speech, **Generate…** beside **Captions** in **Properties** makes the captions there, in the languages the service knows. The file is sent to that service, up to 25 MB. Nothing changes until you click **Use these captions**.

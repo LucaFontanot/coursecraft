@@ -70,13 +70,13 @@ One course is open at a time. If the open one has changes, CourseCraft asks abou
 
 Choose **File > Course Info…**.
 
-![The Course Info window at General, with the title Workplace Safety Basics, a course ID, the language en, 7 slides and the slide size](images/save-course-info.webp)
+![The Course Info window at General, with the title Workplace Safety Basics, a course ID, the language English, 7 slides and the slide size](images/save-course-info.webp)
 
 | Setting | What it’s for |
 |---|---|
 | **Course title** | The name learners and the LMS see. It can differ from the file name |
 | **Course ID** | A short code that tells an LMS which course this is. Leave it as it is when you publish a new version of the same course |
-| **Language** | The language of your text, as a short code: `en` for English, `fr` for French, `pt-BR` for Brazilian Portuguese. Screen readers, the programs that read a page aloud, use it to pronounce words correctly |
+| **Language** | The language you write the course in. Choose it from the list, where you can search. The box beside it holds its short code, such as `fr` or `pt-BR`, for a language that isn’t listed. Screen readers, the programs that read a page aloud, use it to pronounce words correctly. If none is set, the course counts as English |
 | **Slides** | How many slides there are |
 | **Slide size** | The shape of the slides. **Change…** opens [Slide size](/docs/slides/settings) |
 

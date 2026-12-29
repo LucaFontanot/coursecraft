@@ -15,12 +15,11 @@ Finish the course and have it checked before you translate. Each text you change
 
 ## Add a language
 
-First check the main language in **File > Course Info… > General**, under **Language**. If the box is empty, it is English. For another language type its short code, such as `it` for Italian or `fr` for French.
-
-1. Choose **Slides > Translations**.
-2. Choose **Add language…**.
-3. Choose the language in the list, where each one has its own name, such as *Español*. You can also type its code in the box beside the list, such as `es`, or `pt-BR` for the Portuguese of Brazil.
-4. Leave everything ticked, and choose **Add**.
+1. Choose **Slides > Translations**. The window opens at **Languages**.
+2. Look at the first language, the one marked **Main language**. If it isn’t the language you wrote the course in, [change it](#change-the-main-language) first.
+3. Choose **Add language…**.
+4. Choose the language in the list, where each one has its own name, such as *Español*, with the English name beside it. To find it, type part of either name in **Search languages**. For a language that isn’t listed, type its short code in the box beside the list, such as `pt-BR` for the Portuguese of Brazil.
+5. Leave everything ticked, and choose **Add**.
 
 ![The Translations window with the form of a new language: Italiano, with Slide texts, Pictures and media, Player and Captions ticked](images/translate-add.webp)
 
@@ -36,6 +35,18 @@ The four boxes say what you want to translate:
 Turn off what you don’t need. For a video course in English with Spanish captions, tick only **Captions**. Learners then find Spanish in the captions menu.
 
 You can change your mind later with **Edit…**, where you can also change the name learners see. **Remove…** deletes a language with all its translations.
+
+### Change the main language
+
+A course with no language set counts as English. If you wrote it in another one, say so before you translate. Screen readers use it too, to pronounce the words correctly.
+
+1. Choose **Slides > Translations**, and stay on **Languages**.
+2. Beside the main language, choose **Change…**.
+3. Choose the right one in the list, then **Change**.
+
+![The Languages page of the Translations window. English is the main language, with the button Change, and Español is translated at 73 per cent](images/translate-languages.webp)
+
+This translates nothing: it only says which language your texts are in. You can’t choose a language the course is already translated into. The same setting is in **File > Course Info… > General**, under **Language**.
 
 ## Translate the texts
 
@@ -62,7 +73,7 @@ It’s often better to translate where you see how much room there is.
 
 1. At the bottom right of the window, click the globe and choose the language. The slide changes to it.
 2. Double-click a text. A small box shows the main text and the translation.
-3. Click the translation, change it, and click outside the box. Always click it before you write: until you do, <kbd>Delete</kbd> removes the whole object from the slide. If that happens, <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.
+3. The cursor is already in the translation. Change it, then click outside the box or press <kbd>Esc</kbd>.
 
 ![The label Se aprueba con 75% takes two lines. In the box it is changed to Aprobado 75%, which fits on one](images/translate-canvas.mp4)
 

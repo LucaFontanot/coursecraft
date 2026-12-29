@@ -15,7 +15,7 @@ What happens next depends on your copy:
 |---|---|
 | macOS | Choose **Update and Restart**. |
 | Linux, AppImage or archive | Choose **Update and Restart**. |
-| Windows, installed | Download the new `-setup.exe` that CourseCraft offers and run it. It replaces the old version. |
+| Windows, installed | Download the new `-setup.exe` that CourseCraft offers and run it. It closes CourseCraft and replaces the old version. |
 | Windows, portable | Download the new `-portable.zip` and unpack it over the old folder. `CourseCraftData`, with your settings, stays. |
 
 Save your work first: the update restarts the app. Before **Update and Restart** replaces anything, CourseCraft checks the download against the fingerprints published with the release.
@@ -23,6 +23,16 @@ Save your work first: the update restarts the app. Before **Update and Restart**
 If CourseCraft can’t replace its own files, it gives you the download link instead. On a Mac, check that the app is in Applications. On Linux, check that you can write to its folder.
 
 Your settings and projects stay as they are.
+
+### What the Windows installer closes
+
+Windows can’t replace a program that is running, so the installer closes it first:
+
+- **An open editor** is asked to close after a message, so you can save your work. If it doesn’t respond, a second message says that it will be ended.
+- **The part that works for an [AI assistant](/docs/ai/agents)** has no window and nothing to save. It’s ended without a question. If the assistant can’t reach CourseCraft afterwards, restart the assistant.
+- **A copy started as administrator** needs your permission, or that of an administrator, in a Windows message.
+
+A [portable copy](/docs/install/windows#use-the-portable-copy) in another folder is left alone. Close it yourself before you unpack a new version over it.
 
 ## Turn off the check
 

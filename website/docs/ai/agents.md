@@ -86,6 +86,7 @@ Then look at the slides yourself and take the course once in the [preview](/docs
 |---|---|
 | The agent says it can’t reach CourseCraft | Open CourseCraft, and check that **AI > Allow Automation** is ticked |
 | The agent doesn’t know CourseCraft | Close and open the agent. If that doesn’t help, choose **Connect** again |
+| It worked, and stopped after an update on Windows | Restart the agent. The installer ended the part it was using |
 | It worked, and stopped after you moved the app | Choose **Connect** again, or copy the line again |
 | It changes the wrong course | It works on the one that is open. Open the right one and tell it |
 

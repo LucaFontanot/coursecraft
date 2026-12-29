@@ -15,6 +15,8 @@ You need Windows 10 or later. The installer works without administrator rights. 
 2. If SmartScreen warns about an unknown publisher, choose **More info**, then **Run anyway**. CourseCraft isn’t signed with a paid certificate, so Windows doesn’t know it.
 3. Follow the installer. It can add a desktop shortcut if you ask for one.
 
+If CourseCraft is running, the installer closes it. An open editor is asked first, so you can save your work.
+
 CourseCraft is now in the Start menu, for your account only. Double-clicking a `.ccraft` project or a `.cctheme` theme pack opens it.
 
 ::: details Which file for a PC with an Arm processor?
