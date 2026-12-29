@@ -91,9 +91,8 @@ fn a_scene_moves_and_the_move_can_be_undone() {
     let mut s = Session::blank("Scenes");
     run(&mut s, "scene.add", json!({ "id": "b", "title": "B" }));
     run(&mut s, "scene.add", json!({ "id": "c", "title": "C" }));
-    let order = |s: &Session| -> Vec<String> {
-        s.course.scenes.iter().map(|sc| sc.id.clone()).collect()
-    };
+    let order =
+        |s: &Session| -> Vec<String> { s.course.scenes.iter().map(|sc| sc.id.clone()).collect() };
     run(&mut s, "scene.move", json!({ "scene": "c", "index": 0 }));
     assert_eq!(order(&s), ["c", "scene1", "b"]);
     run(&mut s, "scene.move", json!({ "scene": "c", "index": 99 }));

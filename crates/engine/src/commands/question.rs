@@ -317,7 +317,8 @@ pub(super) fn set_layer_feedback_text(slide: &mut Slide, layer: Option<&str>, te
 /// objects the question is answered with, and nothing is in the way there.
 fn lift_prompt_off_objects(slide: &mut Slide, slide_size: Size) {
     let (w, h) = (slide_size.w as f32, slide_size.h as f32);
-    let Some(prompt) = coursecraft_course::question_layout::question_layout(slide, w, h, &[]).map(|l| l.prompt)
+    let Some(prompt) =
+        coursecraft_course::question_layout::question_layout(slide, w, h, &[]).map(|l| l.prompt)
     else {
         return;
     };

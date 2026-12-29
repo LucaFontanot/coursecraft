@@ -805,8 +805,8 @@ fn slide_changes_states_from_timeline_or_media(slide: &Slide) -> bool {
         .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
         .any(|t| {
             // A state set every time the timeline starts is fresh on every visit.
-            let set_at_start = t.condition.is_none()
-                && matches!(t.when, Event::TimelineStarts { layer: None });
+            let set_at_start =
+                t.condition.is_none() && matches!(t.when, Event::TimelineStarts { layer: None });
             !t.disabled
                 && !set_at_start
                 && matches!(

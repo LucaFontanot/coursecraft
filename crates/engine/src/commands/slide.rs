@@ -4218,14 +4218,8 @@ pub(super) fn course_import_outline(s: &mut Session, p: &Json) -> Result<Json> {
             if first_slide.is_none() {
                 first_slide = Some(id.clone());
             }
-            let (slide, moved) = outline_slide(
-                os,
-                &id,
-                &s.course,
-                &theme,
-                size,
-                anchor_master.clone(),
-            );
+            let (slide, moved) =
+                outline_slide(os, &id, &s.course, &theme, size, anchor_master.clone());
             slides.push(slide);
             body_in_notes += usize::from(moved);
             imported_slides += 1;
@@ -4394,7 +4388,8 @@ fn outline_text_height(lines: &[String], size: f32, width: f32) -> f32 {
 fn place_question_body(slide: &mut Slide, lines: &[String], theme: &Theme, size: Size) -> bool {
     const GAP: f32 = 12.0;
     let (w, h) = (size.w as f32, size.h as f32);
-    let Some(layout) = coursecraft_course::question_layout::question_layout(slide, w, h, &[]) else {
+    let Some(layout) = coursecraft_course::question_layout::question_layout(slide, w, h, &[])
+    else {
         return false;
     };
     let Some(question) = &slide.question else {

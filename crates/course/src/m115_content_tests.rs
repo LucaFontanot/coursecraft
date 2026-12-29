@@ -43,8 +43,16 @@ fn the_feedback_layer_of_a_choice_is_shown_by_the_question() {
         ] }
     }));
     let messages: Vec<String> = course.validate().into_iter().map(|i| i.message).collect();
-    assert!(!messages.iter().any(|m| m.contains("\"Foot\" is never shown")));
-    assert!(messages.iter().any(|m| m.contains("\"Spare\" is never shown")));
+    assert!(
+        !messages
+            .iter()
+            .any(|m| m.contains("\"Foot\" is never shown"))
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("\"Spare\" is never shown"))
+    );
 }
 
 #[test]

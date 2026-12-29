@@ -181,9 +181,10 @@ fn heading_bottom(course: &Course, slide: &Slide, h: f32) -> Option<f32> {
         .slide_title_object(slide)
         .or_else(|| course.slide_title_placeholder(slide))
         .into_iter();
-    let texts = slide.objects.iter().filter(|object| {
-        !object.editor_hidden && matches!(object.kind, ObjectKind::Text { .. })
-    });
+    let texts = slide
+        .objects
+        .iter()
+        .filter(|object| !object.editor_hidden && matches!(object.kind, ObjectKind::Text { .. }));
     title
         .chain(texts)
         .map(|object| object.frame.y + object.frame.h)

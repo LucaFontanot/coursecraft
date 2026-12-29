@@ -5,8 +5,8 @@
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Color, Course, MAX_PALETTE_COLORS, MAX_TEXT_STYLES, NamedTextStyle,
     Object, ObjectKind, PaletteColor, Paragraph, Slide, TextStyle, Theme, ThemeColorSlot,
-    apply_named_style, count_color_uses, normalize_hex, recolor_course, same_rgb,
-    fold_shared_run_look, style_of_text_box,
+    apply_named_style, count_color_uses, fold_shared_run_look, normalize_hex, recolor_course,
+    same_rgb, style_of_text_box,
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};

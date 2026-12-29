@@ -2346,10 +2346,7 @@ pub const NO_RESULT_WARNING: &str =
 
 fn check_course_results(course: &Course, cx: &mut Ctx<'_>) {
     if !course.reports_result() {
-        cx.warn_at(
-            "scenes",
-            crate::NO_RESULT_WARNING,
-        );
+        cx.warn_at("scenes", crate::NO_RESULT_WARNING);
     }
 }
 
