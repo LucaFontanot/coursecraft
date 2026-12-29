@@ -4,9 +4,9 @@
 //! extras (the former Animation, Transition and Slide Properties panels' rows) are More….
 
 use super::{
-    PropertiesState, PropertiesTab, SectionRows, begin_section, configure_duration_drag,
+    PropertiesState, PropertiesTab, SectionRows, begin_section,
     duration_ms_drag_sized, finish, inspector_row, inspector_section_header, is_committed,
-    launcher_hint_shown, more_link, motion_timing, prepare, secs_to_clamped_ms, section_applies,
+    launcher_hint_shown, more_link, motion_timing, prepare, section_applies,
     show_color_field, show_paired_committed_row, show_section,
 };
 use crate::Editor;
@@ -187,20 +187,6 @@ fn apply_card_preview_for(
             }
         }
     }
-}
-
-/// Where a new motion path starts on the timeline: at `playhead` when it is inside the
-/// object's time on screen, else at the object's start (as a new emphasis does). A playhead
-/// resting at the end of the timeline (`duration_ms`) is outside: a path there never plays.
-pub(crate) fn path_start_at(
-    playhead: u32,
-    timing: &coursecraft_course::Timing,
-    duration_ms: u32,
-) -> u32 {
-    let inside = playhead >= timing.start_ms
-        && playhead < duration_ms
-        && timing.end_ms.is_none_or(|end| playhead < end);
-    if inside { playhead } else { timing.start_ms }
 }
 
 /// `object.update_motion_path` of `path` with the values in `change`.
@@ -1875,8 +1861,6 @@ pub fn show_animations_section(
             .and_then(|(_, layer)| layer)
             .and_then(|id| slide.layer(id))
             .map_or(slide.duration_ms, |layer| layer.duration_ms);
-        let new_path_start =
-            path_start_at(editor.ui.timeline.playhead_ms, &obj.timing, duration_ms);
         if crate::quiet_button(
             ui,
             crate::tl!("+ Add motion path"),
@@ -1885,14 +1869,13 @@ pub fn show_animations_section(
         )
         .clicked()
         {
-            // It plays by itself at the playhead (or when the object appears); untick
-            // "On timeline" to start it only from a trigger.
+            // It plays by itself when the object appears; **Starts** changes that.
             action_to_run = Some((
                 "object.add_motion_path",
                 serde_json::json!({
                     "slide": slide.id,
                     "object": obj.id,
-                    "start_ms": new_path_start,
+                    "start_ms": obj.timing.start_ms,
                 }),
             ));
         }
@@ -1962,71 +1945,12 @@ pub fn show_animations_section(
                         });
                     });
 
-                    // On timeline: the path starts by itself at Start; otherwise only a
-                    // "Move on path" trigger starts it.
-                    inspector_row(ui, "On timeline", |ui| {
-                        let mut on = path.start_ms.is_some();
-                        if crate::widgets::checkbox(ui, &mut on, "")
-                            .on_hover_text(crate::tl!(
-                                "Start the path by itself at its start time. Off: only a trigger starts it."
-                            ))
-                            .changed()
-                            && on != path.start_ms.is_some()
-                        {
-                            let start = on.then_some(new_path_start);
-                            action_to_run = Some((
-                                "object.update_motion_path",
-                                serde_json::json!({
-                                    "slide": slide.id,
-                                    "object": obj.id,
-                                    "path": path.id,
-                                    "start_ms": start,
-                                }),
-                            ));
-                        }
-                    });
-                    if let Some(start_ms) = path.start_ms {
-                        inspector_row(ui, "Start", |ui| {
-                            let start_id = ui.make_persistent_id(("mp_start", path.id.as_str()));
-                            let max = coursecraft_course::MAX_TIMELINE_DURATION_MS;
-                            let (_, committed) = crate::grid_panel::committed_drag(
-                                ui,
-                                start_id,
-                                f64::from(start_ms) / 1000.0,
-                                |d| configure_duration_drag(d, &(0..=max), 0.05),
-                            );
-                            if let Some(secs) = committed {
-                                let ms = secs_to_clamped_ms(secs, 0..=max);
-                                if ms != start_ms {
-                                    action_to_run = Some((
-                                        "object.update_motion_path",
-                                        serde_json::json!({
-                                            "slide": slide.id,
-                                            "object": obj.id,
-                                            "path": path.id,
-                                            "start_ms": ms,
-                                        }),
-                                    ));
-                                }
-                            }
-                        });
+                    // What starts it, and when; then where its points are.
+                    let start =
+                        motion_timing::start_rows(ui, path, obj.timing.start_ms, duration_ms);
+                    if let Some(change) = motion_timing::position_row(ui, path).or(start) {
+                        action_to_run = Some(motion_path_change(&slide.id, &obj.id, path, change));
                     }
-
-                    // Relative: checkbox.
-                    inspector_row(ui, "Relative", |ui| {
-                        let mut rel = path.relative;
-                        if crate::widgets::checkbox(ui, &mut rel, "").changed() && rel != path.relative {
-                            action_to_run = Some((
-                                "object.update_motion_path",
-                                serde_json::json!({
-                                    "slide": slide.id,
-                                    "object": obj.id,
-                                    "path": path.id,
-                                    "relative": rel,
-                                }),
-                            ));
-                        }
-                    });
 
                     // Path options: one checkbox row each, labels looked up by
                     // `inspector_row` (Orient to path, Reverse, Play back to start).

@@ -7567,6 +7567,8 @@ fn log_failed_for_test(id: &str, params: &Json, msg: &str) {
 #[cfg(test)]
 mod m112_s4_tests;
 #[cfg(test)]
+mod m115_canvas_tests;
+#[cfg(test)]
 mod ui_polish_map_tests;
 #[cfg(test)]
 mod ui_polish_triggers_tests;

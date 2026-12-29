@@ -233,7 +233,7 @@ pub use model::{
     MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MIN_QUIZ_TIME_LIMIT_S,
     MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE, MIN_STATE_SCALE,
     MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair, MediaCompression,
-    MediaCut, MenuEntry, MenuNumbers, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle,
+    MediaCut, MenuEntry, MenuNumbers, MeterStyle, MotionPath, MotionPathClock, MotionPathRestart, NamedTextStyle,
     NavMode, NextRequirement, NumberScheme, NumericAnswer, NumericCondition,
     OPTIONAL_THEME_COLOR_SLOTS, Object, ObjectFeedback, ObjectKind, Orientation, Outline,
     PARAGRAPH_MARGIN_MAX, PATH_MAX_POINTS, PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor,

@@ -521,7 +521,7 @@ pub enum EffectOp {
     Duration(Motion),
     /// The current slide's transition on every slide.
     TransitionToAll,
-    /// Path Options ▾: the checked rows of the selected object's motion path.
+    /// Path Options ▾: the choices and checked rows of the selected object's motion path.
     PathOptions,
 }
 
@@ -2876,7 +2876,7 @@ const ANIMATIONS: &[Group] = &[
                     Ui(UiAction::Effect(EffectOp::PathOptions)),
                     Menu::Ui(UiMenu::PathOptions),
                 ),
-                "Relative, orient, reverse and play back for the object's motion path.",
+                "When the object's motion path starts, where it is, and how the object travels along it.",
             ),
         ],
     },

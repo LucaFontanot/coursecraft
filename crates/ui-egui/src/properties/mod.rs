@@ -22,7 +22,6 @@ pub(crate) use sections::{begin_section, more_link};
 mod shape_text;
 mod slide;
 mod slide_navigation;
-pub(crate) use slide::path_start_at;
 pub(crate) mod table_chart;
 
 use self::inputs::{

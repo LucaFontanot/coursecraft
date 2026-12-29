@@ -77,7 +77,7 @@ pub use objects::{
     MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS,
     MIN_MEDIA_KEPT_MS, MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE,
     MIN_STATE_SCALE, MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide,
-    MediaCompression, MediaCut, MeterStyle, MotionPath, MotionPathRestart, NumberScheme, Object,
+    MediaCompression, MediaCut, MeterStyle, MotionPath, MotionPathClock, MotionPathRestart, NumberScheme, Object,
     ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX, PATH_MAX_POINTS, PATH_MIN_POINTS,
     PICTURE_ADJUST_LIMIT, Paragraph, ParagraphDirection, Path, PathPoint, PathStyle, PathSubpath,
     PictureAdjust, PictureFillMode, PictureFrame, PlaceholderKind, Point, REFLECTION_SIZE_RANGE,
