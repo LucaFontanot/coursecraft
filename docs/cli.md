@@ -65,7 +65,7 @@ cargo install --path apps/coursecraft-cli --locked
 cargo install --path apps/coursecraft-mcp --locked
 ```
 
-Their `publish` uses `target/player-dist` when present (or `--player <folder>`), which `cargo xtask build-player` creates and which needs `trunk`. The app's own `CourseCraft cli publish` has the player inside and doesn't need the option.
+Their `publish` uses `target/player-dist` when present (or `--player <folder>`), which `cargo xtask build-player` creates and which needs `trunk`. A player built from another version of the program is refused, since the published course might not open: build it again. The app's own `CourseCraft cli publish` has the player inside and doesn't need the option.
 
 ### If it doesn't connect
 

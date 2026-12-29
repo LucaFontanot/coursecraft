@@ -170,6 +170,16 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
+/// The program version and course format this build reads and writes. The web player carries
+/// it, and publishing looks for it in the player's file.
+pub const FORMAT_STAMP: &str = concat!(
+    "coursecraft-format:",
+    env!("CARGO_PKG_VERSION"),
+    ":",
+    env!("COURSECRAFT_FORMAT"),
+    ";"
+);
+
 pub use trigger_words::{
     condition_sentence, custom_button_sentences, navigation_sentences, trigger_sentence,
 };
