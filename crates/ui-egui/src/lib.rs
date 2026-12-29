@@ -4884,7 +4884,7 @@ impl Editor {
 
     /// Select the authored owner of a preview "Why?" trigger link: a slide, or the master
     /// whose trigger `for_play` copied into the slide (Master view), with the Triggers panel
-    /// in front.
+    /// in front and scrolled to the trigger, which is selected.
     pub(crate) fn open_trigger_link(&mut self, link: &preview_why::TriggerLink) {
         let played_slide = link.slide_id.clone();
         let link = preview_why::authored_trigger_link(&self.session.course, link);
@@ -4914,6 +4914,12 @@ impl Editor {
             self.ui.master_view_return_slide = None;
         }
         crate::dock::request_bottom_tab(self, crate::BottomTab::Triggers);
+        all_triggers::reveal_row(
+            self,
+            &link.slide_id,
+            link.layer_id.as_deref(),
+            link.trigger_index,
+        );
     }
 
     /// Set the preview device viewport used when opening Preview.
@@ -5660,6 +5666,9 @@ impl Editor {
                     doc_tabs::pin(self, &slide_before);
                 }
                 self.note_removed_triggers(&v);
+                if id == "template.save" {
+                    self.set_status(crate::tl!("Slide saved as a template"));
+                }
                 Some(v)
             }
             Err(e) => {
@@ -6453,6 +6462,8 @@ impl Editor {
             }
             if let Some(link) = trigger_link {
                 self.open_trigger_link(&link);
+                // The preview covers the editor: close it, so the trigger is seen.
+                open = false;
             }
             if !open {
                 self.preview = None;
@@ -7620,6 +7631,8 @@ mod m115_content_tests;
 mod m115_dialogs_tests;
 #[cfg(test)]
 mod m115_media_tests;
+#[cfg(test)]
+mod m115_properties_tests;
 #[cfg(test)]
 mod ui_polish_map_tests;
 #[cfg(test)]

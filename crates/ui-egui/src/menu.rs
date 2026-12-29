@@ -2555,7 +2555,7 @@ fn render_align_actions(
 ) {
     for (label, edge) in [
         ("Align left", "left"),
-        ("Align center", "center"),
+        ("Align centre", "center"),
         ("Align right", "right"),
         ("Align top", "top"),
         ("Align middle", "middle"),

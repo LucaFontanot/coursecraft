@@ -94,7 +94,7 @@ fn m52_b01_video_autoplay_and_src_preserve_cues_captions_trim_volume_poster() {
     h.idle_frame();
 
     // Edit Src text field and commit with Enter
-    let src_pos = find_widget_on_row(&mut h, "Src", egui::accesskit::Role::TextInput);
+    let src_pos = find_widget_on_row(&mut h, "File", egui::accesskit::Role::TextInput);
     h.type_field_then_enter(src_pos, "media/clip-v2.mp4");
     h.idle_frame();
 
@@ -178,7 +178,7 @@ fn m52_b01_audio_autoplay_and_src_preserve_captions_trim_volume() {
     h.click_at(autoplay_pos);
     h.idle_frame();
 
-    let src_pos = find_widget_on_row(&mut h, "Src", egui::accesskit::Role::TextInput);
+    let src_pos = find_widget_on_row(&mut h, "File", egui::accesskit::Role::TextInput);
     h.type_field_then_enter(src_pos, "media/narration-v2.mp3");
     h.idle_frame();
 

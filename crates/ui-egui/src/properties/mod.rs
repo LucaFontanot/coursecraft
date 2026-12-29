@@ -24,6 +24,8 @@ mod slide;
 mod slide_navigation;
 pub(crate) mod table_chart;
 
+#[cfg(test)]
+pub(crate) use self::inputs::renamed_start_value;
 use self::inputs::{
     show_drag_controls, show_input_controls, show_marker_controls, show_meter_controls,
     show_panel_picker, show_scroll_panel_controls, show_timer_controls,
@@ -5824,7 +5826,7 @@ fn show_multi_properties(
                 ui.spacing_mut().item_spacing.y = 2.0;
                 for (align, label) in [
                     (Align::Left, tl!("Left")),
-                    (Align::Center, tl!("Center")),
+                    (Align::Center, tl!("Centre")),
                     (Align::Right, tl!("Right")),
                     (Align::Justify, tl!("Justify")),
                 ] {
@@ -7781,7 +7783,7 @@ fn show_object_properties(
         } => {
             if begin_section(&mut editor.ui.panels, ui, Section::ObjectVideo) {
                 let p = coursecraft_render::palette(ui.ctx());
-                inspector_row(ui, "Src", |ui| {
+                inspector_row(ui, "File", |ui| {
                     let rem_w = ui.available_width().max(30.0);
                     let r = crate::widgets::text_field_sized(
                         ui,
@@ -8089,7 +8091,7 @@ fn show_object_properties(
             let audio_open = begin_section(&mut editor.ui.panels, ui, Section::ObjectAudio);
             if audio_open {
                 let p = coursecraft_render::palette(ui.ctx());
-                inspector_row(ui, "Src", |ui| {
+                inspector_row(ui, "File", |ui| {
                     let rem_w = ui.available_width().max(30.0);
                     let r = crate::widgets::text_field_sized(
                         ui,
@@ -8304,7 +8306,7 @@ fn show_object_properties(
             }
             ObjectKind::Lottie { src, speed, .. } => {
                 let p = coursecraft_render::palette(ui.ctx());
-                inspector_row(ui, "Src", |ui| {
+                inspector_row(ui, "File", |ui| {
                     let rem_w = ui.available_width().max(30.0);
                     let r = crate::widgets::text_field_sized(
                         ui,

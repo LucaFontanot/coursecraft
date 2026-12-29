@@ -411,7 +411,7 @@
 	Align bullets to cues	Sejajarkan poin ke cue
 	Align cell text to the bottom of the cell.	Ratakan teks sel ke bagian bawah sel.
 	Align cell text to the top of the cell.	Ratakan teks sel ke bagian atas sel.
-	Align center	Sejajarkan ke tengah
+	Align centre	Sejajarkan ke tengah
 	Align left	Sejajarkan ke kiri
 	Align middle	Sejajarkan ke tengah vertikal
 	Align objects	Sejajarkan objek
@@ -717,7 +717,6 @@
 	Body text sample	Contoh teks isi
 	Bold	Tebal
 	Book	Buku
-	Boolean	Boolean
 	Border diagram	Diagram batas
 	Borders	Batas
 	Bottom	Bawah
@@ -768,7 +767,6 @@
 	Button Styles	Gaya Tombol
 	Button Tools	Alat Tombol
 	Button label	Label tombol
-	Button set	Set tombol
 	Button text style is shared by all states	Gaya teks tombol dipakai bersama semua state
 	Buttons	Tombol
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	Tombol dengan nama set yang sama bekerja seperti tombol radio: memilih satu akan membatalkan pilihan lain.
@@ -807,7 +805,7 @@
 	Cannot delete state	Tidak dapat menghapus state
 	Cannot divide by zero	Tidak dapat membagi dengan nol
 	Canvas	Kanvas
-	Capitalize Each Word	Awal Setiap Kata Huruf Besar
+	Capitalise Each Word	Awal Setiap Kata Huruf Besar
 	Caps	Ujung
 	Caption	Keterangan
 	Caption file not found in the media library.	File subtitel tidak ditemukan di pustaka media.
@@ -833,9 +831,8 @@
 	Cell Margins	Margin Sel
 	Cell Size	Ukuran sel
 	Cent	Sen
-	Center	Tengah
-	Center Vertically	Tengahkan Secara Vertikal
 	Centre	Tengah
+	Centre Vertically	Tengahkan Secara Vertikal
 	Centre X	Tengah X
 	Centre Y	Tengah Y
 	Centre cell text vertically within the cell.	Tengahkan teks sel secara vertikal di dalam sel.
@@ -1085,7 +1082,6 @@
 	Collapse section	Ciutkan bagian
 	Collapse weights for {family}	Ciutkan ketebalan untuk {family}
 	Collate	Gabungkan
-	Color	Warna
 	Colour	Warna
 	Colour pulse	Denyut warna
 	Colour ring	Cincin warna
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	Cue {n}: waktu akhir tidak valid.
 	Cue {n}: invalid start time.	Cue {n}: waktu mulai tidak valid.
 	Cue: {name}	Cue: {name}
-	Cue: {name} ({ms} ms)	Cue: {name} ({ms} ms)
+	Cue: {name} ({time})	Cue: {name} ({time})
 	Cues	Cue
 	Currency sign	Tanda mata uang
 	Current size (no change).	Ukuran saat ini (tidak berubah).
@@ -1388,7 +1384,7 @@
 	Custom	Kustom
 	Custom interactive question graded by slide triggers.	Pertanyaan interaktif kustom yang dinilai oleh trigger slide.
 	Custom question (graded by a condition)	Pertanyaan kustom (dinilai berdasarkan kondisi)
-	Customize Quick Access Toolbar	Sesuaikan Bilah Alat Akses Cepat
+	Customise Quick Access Toolbar	Sesuaikan Bilah Alat Akses Cepat
 	Custom…	Kustom…
 	Cut	Potong
 	Cut / Copy / Paste / Select all	Potong / Salin / Tempel / Pilih semua
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	Aktifkan penilaian kuis dan persentase lulus
 	Enabled	Aktif
 	End	Akhir
-	End (ms)	Akhir (ms)
 	End action button	Tombol tindakan akhir
 	End angle	Sudut akhir
 	End empty = to the end of the file	Akhir kosong = sampai akhir file
@@ -2205,7 +2200,6 @@
 	Home	Beranda
 	Home action button	Tombol tindakan beranda
 	Hops up and lands	Melompat lalu mendarat
-	Horiz	Horiz
 	Horizontal	Horizontal
 	Horizontal line	Garis horizontal
 	Horizontal scroll	Gulungan horizontal
@@ -2638,7 +2632,7 @@
 	Light 1	Terang 1
 	Light 2	Terang 2
 	Light 3	Terang 3
-	Light Gray	Abu-abu terang
+	Light Grey	Abu-abu terang
 	Lightbox	Lightbox
 	Lightbox slide	Buka slide di lightbox
 	Lightbox slide cannot be empty	Slide lightbox tidak boleh kosong
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	Pindahkan playhead ke atas klip yang dipilih terlebih dahulu
 	Move the points of the selected freeform.	Pindahkan titik-titik pada bentuk bebas yang dipilih.
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	Gerakkan objek terpilih di sepanjang jalur. Panah menampilkan bentuk dan Gambar Jalur.
-	Move the timeline of layer {layer} to {ms}ms	Pindahkan timeline layer {layer} ke {ms}ms
 	Move the timeline of layer {layer} to {point}	Pindahkan timeline layer {layer} ke {point}
+	Move the timeline of layer {layer} to {time}	Pindahkan timeline layer {layer} ke {time}
 	Move to Scene	Pindah ke Scene
 	Move to bank	Pindahkan ke bank soal
 	Move to layer	Pindahkan ke layer
@@ -2927,8 +2921,8 @@
 	Move up	Pindahkan ke atas
 	Move {object} along {path}	Gerakkan {object} di sepanjang {path}
 	Move {object} back to start	Kembalikan {object} ke awal
-	Move {timeline} to {ms}ms	Pindahkan {timeline} ke {ms}ms
 	Move {timeline} to {point}	Pindahkan {timeline} ke {point}
+	Move {timeline} to {time}	Pindahkan {timeline} ke {time}
 	Move, tab, float and close the panels. Off keeps them fixed.	Pindahkan, buat tab, apungkan, dan tutup panel. Jika mati, panel tetap di tempatnya.
 	Move/resize object	Pindah/ubah ukuran objek
 	Moved and resized objects line up with guides and other objects.	Objek yang dipindah dan diubah ukurannya akan sejajar dengan garis bantu dan objek lain.
@@ -3122,12 +3116,11 @@
 	No slides yet	Belum ada slide
 	No spelling dictionary was found for {lang}, so nothing is marked.	Kamus ejaan untuk {lang} tidak ditemukan, jadi tidak ada yang ditandai.
 	No style	Tanpa gaya
-	No styles yet	Belum ada gaya
 	No suggestions	Tidak ada saran
 	No symbol	Tanda dilarang
 	No symbol matches the search.	Tidak ada simbol yang cocok dengan pencarian.
 	No target (distractor)	Tanpa target (pengecoh)
-	No text found to summarize.	Tidak ada teks yang ditemukan untuk diringkas.
+	No text found to summarise.	Tidak ada teks yang ditemukan untuk diringkas.
 	No text on this slide to sync.	Tidak ada teks di slide ini untuk disinkronkan.
 	No title	Tanpa judul
 	No transcript is available for this clip.	Tidak ada transkrip yang tersedia untuk klip ini.
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	Tempelkan objek yang dipindah dan diubah ukurannya ke kisi.
 	Snap to Grid	Snap ke Kisi
 	Snap to Guides	Snap ke Garis Bantu
-	Snap to center	Snap ke tengah
+	Snap to centre	Snap ke tengah
 	Snap to grid	Snap ke kisi
 	Snap to guides	Snap ke garis bantu
 	Snip diagonal	Potong sudut diagonal
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	Ucapkan lagi kata-katanya, dengan suara yang sama atau lain
 	Special Text	Teks Khusus
 	Specific slide	Slide tertentu
-	Specific time (ms)	Waktu tertentu (ms)
+	Specific time	Waktu tertentu
 	Speech Models…	Model Suara…
 	Speech bubble	Balon bicara
 	Speech models on this computer	Model suara di komputer ini
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	Alat Lampu Sorot
 	Spotlight style	Gaya lampu sorot
 	Square	Persegi
-	Src	Sumber
 	Stack	Tumpuk
 	Stacked	Bertumpuk
 	Stacked bar chart	Bagan batang bertumpuk
@@ -4813,7 +4805,6 @@
 	Stars and Banners	Bintang dan Spanduk
 	Start	Mulai
 	Start "{name}" here	Mulai "{name}" di sini
-	Start (ms)	Mulai (ms)
 	Start Section	Bagian Awal
 	Start and duration must be numbers.	Mulai dan durasi harus berupa angka.
 	Start angle	Sudut awal
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	Bahasa ini tidak memiliki teks untuk diterjemahkan
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Bahasa ini memakai aksara yang mungkin tidak dapat ditampilkan oleh font bawaan. Terjemahan tetap akan disimpan.
 	This layer	Layer ini
-	This layer (owner)	Layer ini (pemilik)
 	This layer has no text box	Layer ini tidak memiliki kotak teks
 	This look has a problem that stops it being saved as a pack.	Tampilan ini memiliki masalah yang mencegahnya disimpan sebagai paket.
 	This object already has the maximum of {max} states. Skipped 1 file.	Objek ini sudah memiliki batas maksimum {max} state. Melewati 1 file.
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	Centang item seret dan pilih target yang cocok untuk masing-masing.
 	Tick the objects that are answers, then mark the correct one.	Centang objek yang menjadi jawaban, lalu tandai jawaban yang benar.
 	Tile	Ubin
-	Time (ms)	Waktu (ms)
+	Time	Waktu
 	Time limit	Batas waktu
 	Timed by	Diatur menurut
 	Timeline	Timeline
@@ -5653,7 +5643,6 @@
 	User submits	Pengguna mengirim
 	Uses	Pemakaian
 	Uses: {n}	Dipakai: {n}
-	VAlign	Rata V
 	VP9 (WebM)	VP9 (WebM)
 	Value	Nilai
 	Value Labels	Label Nilai
@@ -5676,14 +5665,12 @@
 	Variant name	Nama varian
 	Variant {n}	Varian {n}
 	Veil	Tirai
-	Veil Color	Warna Tirai
+	Veil Colour	Warna Tirai
 	Version History…	Riwayat Versi…
 	Version history	Riwayat versi
 	Version history…	Riwayat versi…
 	Version {version}	Versi {version}
 	Versions to keep	Versi yang disimpan
-	Vert 270	Vert 270
-	Vert 90	Vert 90
 	Vertical	Vertikal
 	Vertical align	Perataan vertikal
 	Vertical line	Garis vertikal
@@ -6082,7 +6069,7 @@
 	this scene	scene ini
 	timeline ends on layer {layer}	timeline layer {layer} berakhir
 	timeline reaches {cue} on layer {layer}	timeline layer {layer} mencapai {cue}
-	timeline reaches {ms}ms on layer {layer}	timeline layer {layer} mencapai {ms} ms
+	timeline reaches {time} on layer {layer}	timeline layer {layer} mencapai {time}
 	timeline starts on layer {layer}	timeline layer {layer} dimulai
 	timeline target	target timeline
 	timer {timer} ends	timer {timer} berakhir
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} di {slides}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} mencapai {ms}ms
+	{media} reaches {time}	{media} mencapai {time}
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (grup tombol)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): Folder PDF ini berisi file lain; PDF ditampilkan dalam mode terbatas dan mungkin tidak tampil di Chrome atau Edge.
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): berjalan dalam mode terbatas. Centang "Percayai konten ini" jika perlu menyimpan progres.
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} berada di dalam grup interaktif, sehingga item yang dilepas di atasnya tidak pernah dihitung. Buka grupnya atau matikan interaktivitas grup.
 	{text} on {background}	{text} pada {background}
 	{timeline} reaches {cue}	{timeline} mencapai {cue}
-	{timeline} reaches {ms}ms	{timeline} mencapai {ms} ms
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} mencapai {time}
 	{title}: {reason} — needs a manual test	{title}: {reason} — perlu uji manual
 	{translated} translated, {attention} need attention.	{translated} diterjemahkan, {attention} perlu perhatian.
 	{type}. Uses: {n}	{type}. Dipakai: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6896
+# end-of-catalog 6881

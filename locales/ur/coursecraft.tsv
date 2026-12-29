@@ -411,7 +411,7 @@
 	Align bullets to cues	بلٹس کو کیوز پر الائن کریں
 	Align cell text to the bottom of the cell.	سیل کے ٹیکسٹ کو سیل کے نیچے الائن کریں۔
 	Align cell text to the top of the cell.	سیل کے ٹیکسٹ کو سیل کے اوپر الائن کریں۔
-	Align center	افقی درمیان الائن کریں
+	Align centre	افقی درمیان الائن کریں
 	Align left	بائیں الائن کریں
 	Align middle	عمودی درمیان الائن کریں
 	Align objects	آبجیکٹس الائن کریں
@@ -717,7 +717,6 @@
 	Body text sample	باڈی ٹیکسٹ نمونہ
 	Bold	بولڈ
 	Book	کتاب
-	Boolean	صحیح/غلط
 	Border diagram	بارڈر خاکہ
 	Borders	بارڈرز
 	Bottom	نیچے
@@ -768,7 +767,6 @@
 	Button Styles	بٹن اسٹائلز
 	Button Tools	بٹن ٹولز
 	Button label	بٹن کا لیبل
-	Button set	بٹن سیٹ
 	Button text style is shared by all states	بٹن ٹیکسٹ اسٹائل تمام اسٹیٹس میں مشترک ہوتا ہے
 	Buttons	بٹن
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	ایک ہی سیٹ نام والے بٹن ریڈیو بٹنوں کی طرح کام کرتے ہیں: ایک چننے سے باقی غیر منتخب ہو جاتے ہیں۔
@@ -807,7 +805,7 @@
 	Cannot delete state	اسٹیٹ ڈیلیٹ نہیں ہو سکتی
 	Cannot divide by zero	صفر سے تقسیم نہیں ہو سکتا
 	Canvas	کینوس
-	Capitalize Each Word	ہر لفظ کا پہلا حرف بڑا کریں
+	Capitalise Each Word	ہر لفظ کا پہلا حرف بڑا کریں
 	Caps	سرے
 	Caption	کیپشن
 	Caption file not found in the media library.	کیپشن فائل میڈیا لائبریری میں نہیں ملی۔
@@ -833,9 +831,8 @@
 	Cell Margins	سیل حاشیے
 	Cell Size	سیل سائز
 	Cent	سینٹ
-	Center	مرکز
-	Center Vertically	عمودی درمیان کریں
 	Centre	درمیان
+	Centre Vertically	عمودی درمیان کریں
 	Centre X	مرکز X
 	Centre Y	مرکز Y
 	Centre cell text vertically within the cell.	سیل کے ٹیکسٹ کو سیل کے عمودی درمیان میں الائن کریں۔
@@ -1085,7 +1082,6 @@
 	Collapse section	سیکشن سمیٹیں
 	Collapse weights for {family}	{family} کے ویٹس سمیٹیں
 	Collate	کولیٹ
-	Color	رنگ
 	Colour	رنگ
 	Colour pulse	کلر پلس
 	Colour ring	رنگین حلقہ
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	کیو {n}: اختتام کا وقت درست نہیں۔
 	Cue {n}: invalid start time.	کیو {n}: شروع کا وقت درست نہیں۔
 	Cue: {name}	کیو: {name}
-	Cue: {name} ({ms} ms)	کیو: {name} ({ms} ms)
+	Cue: {name} ({time})	کیو: {name} ({time})
 	Cues	کیوز
 	Currency sign	کرنسی کا نشان
 	Current size (no change).	موجودہ سائز (کوئی تبدیلی نہیں)۔
@@ -1388,7 +1384,7 @@
 	Custom	کسٹم
 	Custom interactive question graded by slide triggers.	کسٹم انٹرایکٹو سوال جس کی گریڈنگ سلائیڈ ٹرگرز سے ہوتی ہے۔
 	Custom question (graded by a condition)	کسٹم سوال (شرط کے تحت گریڈڈ)
-	Customize Quick Access Toolbar	کوئیک ایکسیس ٹول بار کسٹمائز کریں
+	Customise Quick Access Toolbar	کوئیک ایکسیس ٹول بار کسٹمائز کریں
 	Custom…	کسٹم…
 	Cut	کٹ کریں
 	Cut / Copy / Paste / Select all	کٹ / کاپی / پیسٹ / سب منتخب کریں
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	کوئز گریڈنگ اور پاسنگ فیصد فعال کریں
 	Enabled	فعال
 	End	اختتام
-	End (ms)	اختتام (ms)
 	End action button	آخر ایکشن بٹن
 	End angle	اختتامی زاویہ
 	End empty = to the end of the file	اختتام خالی = فائل کے آخر تک
@@ -2205,7 +2200,6 @@
 	Home	ہوم
 	Home action button	ہوم ایکشن بٹن
 	Hops up and lands	اچھل کر واپس بیٹھے
-	Horiz	افقی
 	Horizontal	افقی
 	Horizontal line	افقی لائن
 	Horizontal scroll	افقی اسکرول
@@ -2638,7 +2632,7 @@
 	Light 1	لائٹ 1
 	Light 2	لائٹ 2
 	Light 3	لائٹ 3
-	Light Gray	ہلکا سرمئی
+	Light Grey	ہلکا سرمئی
 	Lightbox	لائٹ باکس
 	Lightbox slide	سلائیڈ لائٹ باکس کریں
 	Lightbox slide cannot be empty	لائٹ باکس سلائیڈ خالی نہیں ہو سکتی
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	پہلے پلے ہیڈ کو منتخب کلپ کے اوپر لائیں
 	Move the points of the selected freeform.	منتخب فری فارم کے پوائنٹس منتقل کریں۔
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	منتخب آبجیکٹ کو پاتھ پر حرکت دیں۔ تیر میں اشکال اور پاتھ ڈرا کریں کی فہرست ہے۔
-	Move the timeline of layer {layer} to {ms}ms	لیئر {layer} کی ٹائم لائن کو {ms}ms پر لے جائیں
 	Move the timeline of layer {layer} to {point}	لیئر {layer} کی ٹائم لائن کو {point} پر لے جائیں
+	Move the timeline of layer {layer} to {time}	لیئر {layer} کی ٹائم لائن کو {time} پر لے جائیں
 	Move to Scene	سین میں منتقل کریں
 	Move to bank	بینک میں منتقل کریں
 	Move to layer	لیئر پر منتقل کریں
@@ -2927,8 +2921,8 @@
 	Move up	اوپر منتقل کریں
 	Move {object} along {path}	{object} کو {path} پر حرکت دیں
 	Move {object} back to start	{object} کو شروع پر واپس لے جائیں
-	Move {timeline} to {ms}ms	{timeline} کو {ms}ms پر لے جائیں
 	Move {timeline} to {point}	{timeline} کو {point} پر لے جائیں
+	Move {timeline} to {time}	{timeline} کو {time} پر لے جائیں
 	Move, tab, float and close the panels. Off keeps them fixed.	پینلز کو منتقل، ٹیب، فلوٹ اور بند کریں۔ بند رکھنے پر وہ اپنی جگہ مقرر رہتے ہیں۔
 	Move/resize object	آبجیکٹ منتقل/ری سائز کریں
 	Moved and resized objects line up with guides and other objects.	منتقل کیے گئے اور ری سائز کیے گئے آبجیکٹس گائیڈز اور دوسرے آبجیکٹس کی سیدھ میں آ جاتے ہیں۔
@@ -3122,12 +3116,11 @@
 	No slides yet	ابھی کوئی سلائیڈ نہیں
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} کے لیے کوئی اسپیلنگ ڈکشنری نہیں ملی، اس لیے کچھ نشان زد نہیں۔
 	No style	کوئی اسٹائل نہیں
-	No styles yet	ابھی کوئی اسٹائل نہیں
 	No suggestions	کوئی تجویز نہیں
 	No symbol	ممنوعہ نشان
 	No symbol matches the search.	تلاش سے کوئی سمبل نہیں ملا۔
 	No target (distractor)	کوئی ٹارگٹ نہیں (غلط آپشن)
-	No text found to summarize.	خلاصہ بنانے کے لیے کوئی ٹیکسٹ نہیں ملا۔
+	No text found to summarise.	خلاصہ بنانے کے لیے کوئی ٹیکسٹ نہیں ملا۔
 	No text on this slide to sync.	اس سلائیڈ پر سنک کرنے کے لیے کوئی ٹیکسٹ نہیں ہے۔
 	No title	بغیر عنوان
 	No transcript is available for this clip.	اس کلپ کے لیے کوئی ٹرانسکرپٹ دستیاب نہیں ہے۔
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	منتقل اور ری سائز کیے گئے آبجیکٹس کو گرڈ پر اسنیپ کریں۔
 	Snap to Grid	گرڈ پر اسنیپ کریں
 	Snap to Guides	گائیڈز پر اسنیپ کریں
-	Snap to center	درمیان پر اسنیپ کریں
+	Snap to centre	درمیان پر اسنیپ کریں
 	Snap to grid	گرڈ پر اسنیپ کریں
 	Snap to guides	گائیڈز پر اسنیپ کریں
 	Snip diagonal	ترچھے کٹے کونے
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	اس کے الفاظ دوبارہ بولیں، اسی یا کسی اور آواز میں
 	Special Text	خاص ٹیکسٹ
 	Specific slide	مخصوص سلائیڈ
-	Specific time (ms)	مخصوص وقت (ms)
+	Specific time	مخصوص وقت
 	Speech Models…	اسپیچ ماڈلز…
 	Speech bubble	اسپیچ ببل
 	Speech models on this computer	اس کمپیوٹر پر اسپیچ ماڈلز
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	اسپاٹ لائٹ ٹولز
 	Spotlight style	اسپاٹ لائٹ اسٹائل
 	Square	مربع
-	Src	سورس
 	Stack	اسٹیک
 	Stacked	تہہ بہ تہہ
 	Stacked bar chart	اسٹیکڈ بار چارٹ
@@ -4813,7 +4805,6 @@
 	Stars and Banners	ستارے اور بینرز
 	Start	آغاز
 	Start "{name}" here	"{name}" یہاں شروع کریں
-	Start (ms)	شروع (ms)
 	Start Section	سیکشن شروع کریں
 	Start and duration must be numbers.	شروع اور دورانیہ نمبر ہونے چاہئیں۔
 	Start angle	ابتدائی زاویہ
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	اس زبان میں ترجمے کے لیے کوئی ٹیکسٹ نہیں
 	This language uses a script the bundled font may not draw. The translation will still be saved.	یہ زبان ایسا اسکرپٹ استعمال کرتی ہے جسے شامل فونٹ شاید نہ دکھا سکے۔ ترجمہ پھر بھی سیو ہو جائے گا۔
 	This layer	یہ لیئر
-	This layer (owner)	یہ لیئر (اصل)
 	This layer has no text box	اس لیئر میں کوئی ٹیکسٹ باکس نہیں ہے
 	This look has a problem that stops it being saved as a pack.	اس اسٹائل میں ایک مسئلہ ہے جو اسے پیک کے طور پر سیو ہونے سے روکتا ہے۔
 	This object already has the maximum of {max} states. Skipped 1 file.	اس آبجیکٹ میں پہلے سے زیادہ سے زیادہ {max} اسٹیٹس ہیں۔ 1 فائل چھوڑ دی گئی۔
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	ڈریگ آئٹمز پر ٹک لگائیں اور ہر ایک کے لیے اس کا ٹارگٹ چنیں۔
 	Tick the objects that are answers, then mark the correct one.	ان آبجیکٹس پر ٹک لگائیں جو جواب ہیں، پھر درست جواب پر نشان لگائیں۔
 	Tile	ٹائل
-	Time (ms)	وقت (ms)
+	Time	وقت
 	Time limit	وقت کی حد
 	Timed by	وقت کا تعین بذریعہ
 	Timeline	ٹائم لائن
@@ -5653,7 +5643,6 @@
 	User submits	یوزر جمع کرائے
 	Uses	استعمال
 	Uses: {n}	استعمال: {n}
-	VAlign	عمودی الائن
 	VP9 (WebM)	VP9 (WebM)
 	Value	ویلیو
 	Value Labels	ویلیو لیبلز
@@ -5676,14 +5665,12 @@
 	Variant name	ویرینٹ کا نام
 	Variant {n}	ویرینٹ {n}
 	Veil	پردہ
-	Veil Color	پردے کا رنگ
+	Veil Colour	پردے کا رنگ
 	Version History…	ورژن ہسٹری…
 	Version history	ورژن ہسٹری
 	Version history…	ورژن ہسٹری…
 	Version {version}	ورژن {version}
 	Versions to keep	کتنے ورژنز رکھیں
-	Vert 270	عمودی 270
-	Vert 90	عمودی 90
 	Vertical	عمودی
 	Vertical align	عمودی الائن
 	Vertical line	عمودی لائن
@@ -6082,7 +6069,7 @@
 	this scene	یہ سین
 	timeline ends on layer {layer}	لیئر {layer} پر ٹائم لائن ختم ہو
 	timeline reaches {cue} on layer {layer}	لیئر {layer} پر ٹائم لائن {cue} پر پہنچے
-	timeline reaches {ms}ms on layer {layer}	لیئر {layer} پر ٹائم لائن {ms}ms پر پہنچے
+	timeline reaches {time} on layer {layer}	لیئر {layer} پر ٹائم لائن {time} پر پہنچے
 	timeline starts on layer {layer}	لیئر {layer} پر ٹائم لائن شروع ہو
 	timeline target	ٹائم لائن ٹارگٹ
 	timer {timer} ends	ٹائمر {timer} ختم ہو
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides} پر {matches}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} {ms}ms پر پہنچتا ہے
+	{media} reaches {time}	{media} {time} پر پہنچتا ہے
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}، {builtin})
 	{name} (button group)	{name} (بٹن گروپ)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): اس PDF کے فولڈر میں دوسری فائلیں ہیں؛ PDF محدود موڈ میں دکھائی جاتی ہے اور شاید Chrome یا Edge میں نہ دکھے۔
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): محدود موڈ میں چلتا ہے۔ اگر اسے سیو کی گئی پروگریس چاہیے تو "اس مواد پر بھروسہ کریں" پر ٹک لگائیں۔
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} ایک انٹرایکٹو گروپ میں ہے، اس لیے اس پر چھوڑے گئے آئٹمز کبھی گنے نہیں جاتے۔ اس کا گروپ ختم کریں یا گروپ کی انٹرایکٹیویٹی بند کریں۔
 	{text} on {background}	{background} پر {text}
 	{timeline} reaches {cue}	{timeline} {cue} پر پہنچے
-	{timeline} reaches {ms}ms	{timeline} {ms}ms پر پہنچے
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} {time} پر پہنچے
 	{title}: {reason} — needs a manual test	{title}: {reason} — دستی ٹیسٹ ضروری ہے
 	{translated} translated, {attention} need attention.	{translated} کا ترجمہ ہو گیا، {attention} پر توجہ درکار ہے۔
 	{type}. Uses: {n}	{type}۔ استعمال: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	اس لیئر کی ٹائم لائن
 timeline target	timeline	ٹائم لائن
 verb	Format	فارمیٹ کریں
 verb	Open…	کھولیں…
-# end-of-catalog 6896
+# end-of-catalog 6881

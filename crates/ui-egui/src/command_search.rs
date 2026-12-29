@@ -461,7 +461,7 @@ fn collect_arrange_entries(editor: &Editor, entries: &mut Vec<SearchEntry>) {
     let align_cat = format!("{} › {}", tl!("Arrange"), tl!("Align"));
     for (eng_label, edge, id_str) in [
         ("Align left", "left", "arrange.align_left"),
-        ("Align center", "center", "arrange.align_center"),
+        ("Align centre", "center", "arrange.align_center"),
         ("Align right", "right", "arrange.align_right"),
         ("Align top", "top", "arrange.align_top"),
         ("Align middle", "middle", "arrange.align_middle"),

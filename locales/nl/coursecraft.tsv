@@ -411,7 +411,7 @@
 	Align bullets to cues	Opsommingspunten uitlijnen op cues
 	Align cell text to the bottom of the cell.	Celtekst onder in de cel uitlijnen.
 	Align cell text to the top of the cell.	Celtekst boven in de cel uitlijnen.
-	Align center	Centreren
+	Align centre	Centreren
 	Align left	Links uitlijnen
 	Align middle	Verticaal centreren
 	Align objects	Objecten uitlijnen
@@ -717,7 +717,6 @@
 	Body text sample	Voorbeeld van hoofdtekst
 	Bold	Vet
 	Book	Boek
-	Boolean	Boolean
 	Border diagram	Randdiagram
 	Borders	Randen
 	Bottom	Onder
@@ -768,7 +767,6 @@
 	Button Styles	Knopstijlen
 	Button Tools	Knopgereedschap
 	Button label	Knoplabel
-	Button set	Knoppenset
 	Button text style is shared by all states	De tekststijl van een knop wordt gedeeld door alle statussen
 	Buttons	Knoppen
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	Knoppen met dezelfde setnaam werken als keuzerondjes: als je er één kiest, worden de andere gedeselecteerd.
@@ -807,7 +805,7 @@
 	Cannot delete state	Kan status niet verwijderen
 	Cannot divide by zero	Kan niet delen door nul
 	Canvas	Canvas
-	Capitalize Each Word	Elk woord met hoofdletter
+	Capitalise Each Word	Elk woord met hoofdletter
 	Caps	Uiteinden
 	Caption	Bijschrift
 	Caption file not found in the media library.	Ondertitelbestand niet gevonden in de mediabibliotheek.
@@ -833,9 +831,8 @@
 	Cell Margins	Celmarges
 	Cell Size	Celgrootte
 	Cent	Cent
-	Center	Midden
-	Center Vertically	Verticaal centreren
 	Centre	Midden
+	Centre Vertically	Verticaal centreren
 	Centre X	Midden X
 	Centre Y	Midden Y
 	Centre cell text vertically within the cell.	Celtekst verticaal centreren in de cel.
@@ -1085,7 +1082,6 @@
 	Collapse section	Sectie inklappen
 	Collapse weights for {family}	Gewichten voor {family} inklappen
 	Collate	Verzamelen
-	Color	Kleur
 	Colour	Kleur
 	Colour pulse	Kleurpuls
 	Colour ring	Kleurring
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	Cue {n}: ongeldige eindtijd.
 	Cue {n}: invalid start time.	Cue {n}: ongeldige starttijd.
 	Cue: {name}	Cue: {name}
-	Cue: {name} ({ms} ms)	Cue: {name} ({ms} ms)
+	Cue: {name} ({time})	Cue: {name} ({time})
 	Cues	Cues
 	Currency sign	Valutateken
 	Current size (no change).	Huidige grootte (geen wijziging).
@@ -1388,7 +1384,7 @@
 	Custom	Aangepast
 	Custom interactive question graded by slide triggers.	Aangepaste interactieve vraag die door diatriggers wordt beoordeeld.
 	Custom question (graded by a condition)	Aangepaste vraag (beoordeeld via voorwaarde)
-	Customize Quick Access Toolbar	Sneltoegangslijst aanpassen
+	Customise Quick Access Toolbar	Sneltoegangslijst aanpassen
 	Custom…	Aangepast…
 	Cut	Knippen
 	Cut / Copy / Paste / Select all	Knippen / Kopiëren / Plakken / Alles selecteren
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	Quizbeoordeling en slagingspercentage inschakelen
 	Enabled	Ingeschakeld
 	End	Einde
-	End (ms)	Einde (ms)
 	End action button	Actieknop Einde
 	End angle	Eindhoek
 	End empty = to the end of the file	Einde leeg = tot het einde van het bestand
@@ -2205,7 +2200,6 @@
 	Home	Start
 	Home action button	Actieknop Start
 	Hops up and lands	Springt op en landt weer
-	Horiz	Horiz.
 	Horizontal	Horizontaal
 	Horizontal line	Horizontale lijn
 	Horizontal scroll	Horizontale boekrol
@@ -2638,7 +2632,7 @@
 	Light 1	Licht 1
 	Light 2	Licht 2
 	Light 3	Licht 3
-	Light Gray	Lichtgrijs
+	Light Grey	Lichtgrijs
 	Lightbox	Lightbox
 	Lightbox slide	Dia in lightbox tonen
 	Lightbox slide cannot be empty	Lightboxdia mag niet leeg zijn
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	Zet de afspeelkop eerst op de geselecteerde clip
 	Move the points of the selected freeform.	De punten van de geselecteerde vrije vorm verplaatsen.
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	Het geselecteerde object langs een pad bewegen. De pijl toont vormen en Pad tekenen.
-	Move the timeline of layer {layer} to {ms}ms	De tijdlijn van laag {layer} naar {ms}ms verplaatsen
 	Move the timeline of layer {layer} to {point}	De tijdlijn van laag {layer} naar {point} verplaatsen
+	Move the timeline of layer {layer} to {time}	De tijdlijn van laag {layer} naar {time} verplaatsen
 	Move to Scene	Verplaatsen naar scène
 	Move to bank	Verplaatsen naar vragenbank
 	Move to layer	Naar laag verplaatsen
@@ -2927,8 +2921,8 @@
 	Move up	Omhoog verplaatsen
 	Move {object} along {path}	{object} verplaatsen over {path}
 	Move {object} back to start	{object} terug naar start verplaatsen
-	Move {timeline} to {ms}ms	{timeline} naar {ms}ms verplaatsen
 	Move {timeline} to {point}	{timeline} naar {point} verplaatsen
+	Move {timeline} to {time}	{timeline} naar {time} verplaatsen
 	Move, tab, float and close the panels. Off keeps them fixed.	Panelen verplaatsen, in tabbladen zetten, losmaken en sluiten. Uit houdt ze op hun plek.
 	Move/resize object	Object verplaatsen/schalen
 	Moved and resized objects line up with guides and other objects.	Verplaatste en geschaalde objecten lijnen uit op hulplijnen en andere objecten.
@@ -3122,12 +3116,11 @@
 	No slides yet	Nog geen dia's
 	No spelling dictionary was found for {lang}, so nothing is marked.	Er is geen spellingwoordenboek gevonden voor {lang}, dus er wordt niets gemarkeerd.
 	No style	Geen stijl
-	No styles yet	Nog geen stijlen
 	No suggestions	Geen suggesties
 	No symbol	Verbodsteken
 	No symbol matches the search.	Geen symbool gevonden voor deze zoekopdracht.
 	No target (distractor)	Geen doelgebied (afleider)
-	No text found to summarize.	Geen tekst gevonden om samen te vatten.
+	No text found to summarise.	Geen tekst gevonden om samen te vatten.
 	No text on this slide to sync.	Geen tekst op deze dia om te synchroniseren.
 	No title	Geen titel
 	No transcript is available for this clip.	Er is geen transcript beschikbaar voor deze clip.
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	Verplaatste en geschaalde objecten uitlijnen op het raster.
 	Snap to Grid	Uitlijnen op raster
 	Snap to Guides	Uitlijnen op hulplijnen
-	Snap to center	Vastklikken op midden
+	Snap to centre	Vastklikken op midden
 	Snap to grid	Uitlijnen op raster
 	Snap to guides	Uitlijnen op hulplijnen
 	Snip diagonal	Diagonale hoeken afgesneden
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	De woorden opnieuw inspreken, met dezelfde of een andere stem
 	Special Text	Speciale tekst
 	Specific slide	Specifieke dia
-	Specific time (ms)	Specifieke tijd (ms)
+	Specific time	Specifieke tijd
 	Speech Models…	Spraakmodellen…
 	Speech bubble	Tekstballon
 	Speech models on this computer	Spraakmodellen op deze computer
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	Spotlichtgereedschap
 	Spotlight style	Spotlichtstijl
 	Square	Vierkant
-	Src	Bron
 	Stack	Stapelen
 	Stacked	Gestapeld
 	Stacked bar chart	Gestapeld staafdiagram
@@ -4813,7 +4805,6 @@
 	Stars and Banners	Sterren en banieren
 	Start	Start
 	Start "{name}" here	"{name}" hier starten
-	Start (ms)	Start (ms)
 	Start Section	Sectie starten
 	Start and duration must be numbers.	Start en duur moeten getallen zijn.
 	Start angle	Starthoek
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	Deze taal heeft geen teksten om te vertalen
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Deze taal gebruikt een schrift dat het meegeleverde lettertype mogelijk niet kan weergeven. De vertaling wordt toch opgeslagen.
 	This layer	Deze laag
-	This layer (owner)	Deze laag (eigenaar)
 	This layer has no text box	Deze laag heeft geen tekstvak
 	This look has a problem that stops it being saved as a pack.	Deze stijl heeft een probleem waardoor deze niet als pakket kan worden opgeslagen.
 	This object already has the maximum of {max} states. Skipped 1 file.	Dit object heeft al het maximum van {max} statussen. 1 bestand overgeslagen.
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	Vink de sleepitems aan en kies het doelgebied waar elk item bij hoort.
 	Tick the objects that are answers, then mark the correct one.	Vink de objecten aan die antwoorden zijn en geef het juiste antwoord aan.
 	Tile	Tegelen
-	Time (ms)	Tijd (ms)
+	Time	Tijd
 	Time limit	Tijdslimiet
 	Timed by	Timing volgens
 	Timeline	Tijdlijn
@@ -5653,7 +5643,6 @@
 	User submits	Gebruiker dient in
 	Uses	Gebruikt
 	Uses: {n}	Keer gebruikt: {n}
-	VAlign	V-uitlijning
 	VP9 (WebM)	VP9 (WebM)
 	Value	Waarde
 	Value Labels	Waardelabels
@@ -5676,14 +5665,12 @@
 	Variant name	Naam variant
 	Variant {n}	Variant {n}
 	Veil	Sluier
-	Veil Color	Sluierkleur
+	Veil Colour	Sluierkleur
 	Version History…	Versiegeschiedenis…
 	Version history	Versiegeschiedenis
 	Version history…	Versiegeschiedenis…
 	Version {version}	Versie {version}
 	Versions to keep	Te bewaren versies
-	Vert 270	Vert. 270
-	Vert 90	Vert. 90
 	Vertical	Verticaal
 	Vertical align	Verticaal uitlijnen
 	Vertical line	Verticale lijn
@@ -6082,7 +6069,7 @@
 	this scene	deze scène
 	timeline ends on layer {layer}	de tijdlijn van laag {layer} eindigt
 	timeline reaches {cue} on layer {layer}	de tijdlijn van laag {layer} {cue} bereikt
-	timeline reaches {ms}ms on layer {layer}	de tijdlijn van laag {layer} {ms} ms bereikt
+	timeline reaches {time} on layer {layer}	de tijdlijn van laag {layer} {time} bereikt
 	timeline starts on layer {layer}	de tijdlijn van laag {layer} start
 	timeline target	tijdlijndoel
 	timer {timer} ends	timer {timer} afloopt
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} op {slides}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} bereikt {ms}ms
+	{media} reaches {time}	{media} bereikt {time}
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (knoppengroep)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): De map van deze PDF bevat andere bestanden; de PDF wordt afgeschermd getoond en werkt mogelijk niet in Chrome of Edge.
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): draait afgeschermd. Vink "Deze inhoud vertrouwen" aan als opgeslagen voortgang nodig is.
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} zit in een interactieve groep, dus items die erop worden neergezet worden nooit geteld. Hef de groepering op of schakel de interactiviteit van de groep uit.
 	{text} on {background}	{text} op {background}
 	{timeline} reaches {cue}	de {timeline} {cue} bereikt
-	{timeline} reaches {ms}ms	de {timeline} {ms} ms bereikt
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	de {timeline} {time} bereikt
 	{title}: {reason} — needs a manual test	{title}: {reason} — handmatige test nodig
 	{translated} translated, {attention} need attention.	{translated} vertaald, {attention} na te kijken.
 	{type}. Uses: {n}	{type}. Keer gebruikt: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	tijdlijn van deze laag
 timeline target	timeline	tijdlijn
 verb	Format	Opmaak
 verb	Open…	Openen…
-# end-of-catalog 6896
+# end-of-catalog 6881

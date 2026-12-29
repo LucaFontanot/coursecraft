@@ -1249,7 +1249,7 @@ const HOME_SLIDE: &[Group] = &[
             ),
             item(
                 "paragraph.align_center",
-                "Center",
+                "Centre",
                 Icon::TextAlignCenter,
                 Toggle,
                 Text(TextOp::AlignCenter),
@@ -3659,7 +3659,7 @@ const SPOTLIGHT_FORMAT: &[Group] = &[
         items: &[
             split(
                 "spotlight_fmt.veil",
-                "Veil Color",
+                "Veil Colour",
                 Icon::Palette,
                 SmallSplit,
                 ctx(ContextOp::SpotlightVeil),
@@ -4469,7 +4469,7 @@ const TABLE_LAYOUT: &[Group] = &[
             ),
             item(
                 "table_layout.align_middle",
-                "Center Vertically",
+                "Centre Vertically",
                 Icon::ArrowsDownUp,
                 Toggle,
                 ctx(ContextOp::TableValign(coursecraft_course::VAlign::Middle)),

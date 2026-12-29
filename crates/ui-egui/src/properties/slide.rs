@@ -1909,7 +1909,7 @@ pub fn show_animations_section(
 
                     // Path: name on the left, quiet delete on the right.
                     inspector_row(ui, "Path", |ui| {
-                        ui.label(RichText::new(&path.id).monospace());
+                        ui.label(crate::triggers::motion_path_label(slide, &obj.id, &path.id));
                         ui.with_layout(crate::i18n::trailing_layout(), |ui| {
                             if crate::widgets::icon_button_danger(
                                 ui,

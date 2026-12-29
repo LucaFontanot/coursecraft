@@ -411,7 +411,7 @@
 	Align bullets to cues	將項目符號對齊提示點
 	Align cell text to the bottom of the cell.	將儲存格文字靠下對齊。
 	Align cell text to the top of the cell.	將儲存格文字靠上對齊。
-	Align center	置中對齊
+	Align centre	置中對齊
 	Align left	靠左對齊
 	Align middle	垂直置中
 	Align objects	對齊物件
@@ -717,7 +717,6 @@
 	Body text sample	內文範例
 	Bold	粗體
 	Book	書本
-	Boolean	布林值（真／假）
 	Border diagram	框線示意圖
 	Borders	框線
 	Bottom	下
@@ -768,7 +767,6 @@
 	Button Styles	按鈕樣式
 	Button Tools	按鈕工具
 	Button label	按鈕標籤
-	Button set	按鈕組
 	Button text style is shared by all states	按鈕文字樣式由所有狀態共用
 	Buttons	按鈕
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	具有相同按鈕組名稱的按鈕會像單選按鈕一樣運作：選取其中一個時會取消選取其他按鈕。
@@ -807,7 +805,7 @@
 	Cannot delete state	無法刪除狀態
 	Cannot divide by zero	除數不可為零
 	Canvas	畫布
-	Capitalize Each Word	每個單字字首大寫
+	Capitalise Each Word	每個單字字首大寫
 	Caps	端點
 	Caption	圖說
 	Caption file not found in the media library.	媒體庫中找不到字幕檔案。
@@ -833,9 +831,8 @@
 	Cell Margins	儲存格邊界
 	Cell Size	儲存格大小
 	Cent	分幣
-	Center	置中
-	Center Vertically	垂直置中
 	Centre	置中
+	Centre Vertically	垂直置中
 	Centre X	中心 X
 	Centre Y	中心 Y
 	Centre cell text vertically within the cell.	將儲存格文字在儲存格內垂直置中。
@@ -1085,7 +1082,6 @@
 	Collapse section	收合區塊
 	Collapse weights for {family}	收合 {family} 的字重
 	Collate	整理
-	Color	色彩
 	Colour	顏色
 	Colour pulse	色彩脈衝
 	Colour ring	彩色圓環
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	第 {n} 段字幕：結束時間無效。
 	Cue {n}: invalid start time.	第 {n} 段字幕：開始時間無效。
 	Cue: {name}	提示點：{name}
-	Cue: {name} ({ms} ms)	提示點：{name}（{ms} ms）
+	Cue: {name} ({time})	提示點：{name}（{time}）
 	Cues	提示點
 	Currency sign	貨幣符號
 	Current size (no change).	目前尺寸（無變更）。
@@ -1388,7 +1384,7 @@
 	Custom	自訂
 	Custom interactive question graded by slide triggers.	由投影片觸發動作評分的自訂互動題目。
 	Custom question (graded by a condition)	自訂題目（依條件評分）
-	Customize Quick Access Toolbar	自訂快速存取工具列
+	Customise Quick Access Toolbar	自訂快速存取工具列
 	Custom…	自訂…
 	Cut	剪下
 	Cut / Copy / Paste / Select all	剪下 / 複製 / 貼上 / 全選
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	啟用測驗評分與及格百分比
 	Enabled	已啟用
 	End	結束
-	End (ms)	結束（毫秒）
 	End action button	結尾動作按鈕
 	End angle	結束角度
 	End empty = to the end of the file	結尾留空 = 直到檔案結尾
@@ -2205,7 +2200,6 @@
 	Home	首頁
 	Home action button	首頁動作按鈕
 	Hops up and lands	輕跳落地
-	Horiz	水平
 	Horizontal	水平
 	Horizontal line	水平線
 	Horizontal scroll	水平卷軸
@@ -2638,7 +2632,7 @@
 	Light 1	淺色 1
 	Light 2	淺色 2
 	Light 3	淺色 3
-	Light Gray	淺灰色
+	Light Grey	淺灰色
 	Lightbox	燈箱
 	Lightbox slide	以燈箱顯示投影片
 	Lightbox slide cannot be empty	燈箱投影片不可為空白
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	請先將播放頭移至選取片段的上方
 	Move the points of the selected freeform.	移動選取自由圖案的控制點。
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	讓選取的物件沿路徑移動。箭頭中列出圖案和「繪製路徑」。
-	Move the timeline of layer {layer} to {ms}ms	將圖層 {layer} 的時間軸移到 {ms}ms
 	Move the timeline of layer {layer} to {point}	將圖層 {layer} 的時間軸移到{point}
+	Move the timeline of layer {layer} to {time}	將圖層 {layer} 的時間軸移到 {time}
 	Move to Scene	移至場景
 	Move to bank	移至題庫
 	Move to layer	移到圖層
@@ -2927,8 +2921,8 @@
 	Move up	上移
 	Move {object} along {path}	沿 {path} 移動 {object}
 	Move {object} back to start	將 {object} 移回起點
-	Move {timeline} to {ms}ms	將 {timeline} 移到 {ms}ms
 	Move {timeline} to {point}	將 {timeline} 移到{point}
+	Move {timeline} to {time}	將 {timeline} 移到 {time}
 	Move, tab, float and close the panels. Off keeps them fixed.	可自由移動、分頁、浮動與關閉面板；關閉此項則會固定面板。
 	Move/resize object	移動／縮放物件
 	Moved and resized objects line up with guides and other objects.	移動或縮放物件時，會自動對齊參考線與其他物件。
@@ -3122,12 +3116,11 @@
 	No slides yet	尚無投影片
 	No spelling dictionary was found for {lang}, so nothing is marked.	找不到 {lang} 的拼字字典，因此不做任何標示。
 	No style	無樣式
-	No styles yet	目前沒有樣式
 	No suggestions	沒有建議
 	No symbol	禁止符號
 	No symbol matches the search.	沒有符合搜尋條件的符號。
 	No target (distractor)	無目標（干擾項）
-	No text found to summarize.	找不到可用來摘要的文字。
+	No text found to summarise.	找不到可用來摘要的文字。
 	No text on this slide to sync.	這張投影片上沒有可同步的文字。
 	No title	無標題
 	No transcript is available for this clip.	這個片段沒有可用的逐字稿。
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	移動與縮放物件時自動靠齊格點。
 	Snap to Grid	靠齊格點
 	Snap to Guides	靠齊參考線
-	Snap to center	靠齊中心點
+	Snap to centre	靠齊中心點
 	Snap to grid	靠齊格點
 	Snap to guides	靠齊參考線
 	Snip diagonal	對角截角矩形
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	用相同或其他語音重新朗讀其內容
 	Special Text	特殊文字
 	Specific slide	指定投影片
-	Specific time (ms)	指定時間（毫秒）
+	Specific time	指定時間
 	Speech Models…	語音模型…
 	Speech bubble	對話氣泡
 	Speech models on this computer	這部電腦上的語音模型
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	聚光燈工具
 	Spotlight style	聚光燈樣式
 	Square	正方形
-	Src	來源
 	Stack	堆疊
 	Stacked	堆疊
 	Stacked bar chart	堆疊橫條圖
@@ -4813,7 +4805,6 @@
 	Stars and Banners	星號及彩帶
 	Start	開始
 	Start "{name}" here	在此開始「{name}」
-	Start (ms)	開始（毫秒）
 	Start Section	開始區段
 	Start and duration must be numbers.	開始時間與持續時間必須為數字。
 	Start angle	起始角度
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	此語言沒有需要翻譯的文字
 	This language uses a script the bundled font may not draw. The translation will still be saved.	此語言使用的文字可能無法以內建字型顯示，但翻譯仍會正常儲存。
 	This layer	此圖層
-	This layer (owner)	此圖層（所屬圖層）
 	This layer has no text box	這個圖層沒有文字方塊
 	This look has a problem that stops it being saved as a pack.	此設計發生問題，無法另存為主題包。
 	This object already has the maximum of {max} states. Skipped 1 file.	此物件已達 {max} 個狀態上限，已略過 1 個檔案。
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	勾選拖曳項目，並選擇每個項目應配對的目標。
 	Tick the objects that are answers, then mark the correct one.	勾選作為答案的物件，然後標記正確答案。
 	Tile	並排顯示
-	Time (ms)	時間（毫秒）
+	Time	時間
 	Time limit	時間限制
 	Timed by	計時依據
 	Timeline	時間軸
@@ -5653,7 +5643,6 @@
 	User submits	使用者送出
 	Uses	使用次數
 	Uses: {n}	使用次數：{n}
-	VAlign	垂直對齊
 	VP9 (WebM)	VP9 (WebM)
 	Value	值
 	Value Labels	數值標籤
@@ -5676,14 +5665,12 @@
 	Variant name	配色變化名稱
 	Variant {n}	配色變化 {n}
 	Veil	遮罩
-	Veil Color	遮罩色彩
+	Veil Colour	遮罩色彩
 	Version History…	版本歷史記錄…
 	Version history	版本歷史記錄
 	Version history…	版本歷史記錄…
 	Version {version}	版本 {version}
 	Versions to keep	保留版本數
-	Vert 270	垂直 270°
-	Vert 90	垂直 90°
 	Vertical	垂直
 	Vertical align	垂直對齊
 	Vertical line	垂直線
@@ -6082,7 +6069,7 @@
 	this scene	這個場景
 	timeline ends on layer {layer}	圖層 {layer} 的時間軸結束
 	timeline reaches {cue} on layer {layer}	圖層 {layer} 的時間軸到達{cue}
-	timeline reaches {ms}ms on layer {layer}	圖層 {layer} 的時間軸到達 {ms} ms
+	timeline reaches {time} on layer {layer}	圖層 {layer} 的時間軸到達 {time}
 	timeline starts on layer {layer}	圖層 {layer} 的時間軸開始
 	timeline target	時間軸目標
 	timer {timer} ends	計時器 {timer} 結束
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	共 {matches}，分布於 {slides}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} 播放到 {ms}ms
+	{media} reaches {time}	{media} 播放到 {time}
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name}（按鈕群組）
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name}（{count}）
 	{name} ({kind})	{name}（{kind}）
 	{name} ({layer})	{name}（{layer}）
-	{name} ({ms} ms)	{name}（{ms} ms）
 	{name} ({role})	{name}（{role}）
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name}（{slide}）：這個 PDF 所在的資料夾還有其他檔案；PDF 將以隔離模式顯示，在 Chrome 或 Edge 中可能無法正常顯示。
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name}（{slide}）：以隔離模式執行。如果需要儲存進度，請勾選「信任此內容」。
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} 位於互動群組內，拖放到它上面的項目不會被計入。請解散群組或關閉群組的互動功能。
 	{text} on {background}	{background} 上的{text}
 	{timeline} reaches {cue}	{timeline}到達{cue}
-	{timeline} reaches {ms}ms	{timeline}到達 {ms} ms
-	{title} ({id})	{title}（{id}）
+	{timeline} reaches {time}	{timeline}到達 {time}
 	{title}: {reason} — needs a manual test	{title}：{reason} —— 需要手動測試
 	{translated} translated, {attention} need attention.	已翻譯 {translated} 筆，另有 {attention} 筆需要注意。
 	{type}. Uses: {n}	{type}。使用次數：{n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	此圖層時間軸
 timeline target	timeline	時間軸
 verb	Format	格式
 verb	Open…	開啟…
-# end-of-catalog 6896
+# end-of-catalog 6881

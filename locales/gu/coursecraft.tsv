@@ -411,7 +411,7 @@
 	Align bullets to cues	બુલેટને ક્યૂ પ્રમાણે ગોઠવો
 	Align cell text to the bottom of the cell.	સેલનું લખાણ સેલની નીચે ગોઠવો.
 	Align cell text to the top of the cell.	સેલનું લખાણ સેલની ઉપર ગોઠવો.
-	Align center	મધ્યમાં ગોઠવો
+	Align centre	મધ્યમાં ગોઠવો
 	Align left	ડાબે ગોઠવો
 	Align middle	વચ્ચે ગોઠવો
 	Align objects	ઑબ્જેક્ટ ગોઠવો
@@ -717,7 +717,6 @@
 	Body text sample	મુખ્ય લખાણનો નમૂનો
 	Bold	બોલ્ડ
 	Book	પુસ્તક
-	Boolean	બુલિયન
 	Border diagram	બોર્ડર ડાયગ્રામ
 	Borders	બોર્ડર
 	Bottom	નીચે
@@ -768,7 +767,6 @@
 	Button Styles	બટન સ્ટાઇલ
 	Button Tools	બટન ટૂલ્સ
 	Button label	બટનનું લેબલ
-	Button set	બટન સેટ
 	Button text style is shared by all states	બટનની લખાણ સ્ટાઇલ બધા સ્ટેટમાં સહિયારી છે
 	Buttons	બટન
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	એક જ સેટ નામવાળા બટન રેડિયો બટનની જેમ કામ કરે: એક પસંદ કરતાં બીજાં છૂટી જાય.
@@ -807,7 +805,7 @@
 	Cannot delete state	સ્ટેટ કાઢી શકાતું નથી
 	Cannot divide by zero	શૂન્યથી ભાગી શકાતું નથી
 	Canvas	કૅનવાસ
-	Capitalize Each Word	દરેક શબ્દનો પહેલો અક્ષર કૅપિટલ
+	Capitalise Each Word	દરેક શબ્દનો પહેલો અક્ષર કૅપિટલ
 	Caps	કૅપિટલ
 	Caption	કૅપ્શન
 	Caption file not found in the media library.	મીડિયા લાઇબ્રેરીમાં કૅપ્શન ફાઇલ મળી નહીં.
@@ -833,9 +831,8 @@
 	Cell Margins	સેલના માર્જિન
 	Cell Size	સેલનું કદ
 	Cent	સેન્ટ
-	Center	મધ્યમાં
-	Center Vertically	ઊભી રીતે વચ્ચે
 	Centre	વચ્ચે
+	Centre Vertically	ઊભી રીતે વચ્ચે
 	Centre X	X વચ્ચે
 	Centre Y	Y વચ્ચે
 	Centre cell text vertically within the cell.	સેલનું લખાણ ઊભી રીતે સેલની વચ્ચે ગોઠવો.
@@ -1085,7 +1082,6 @@
 	Collapse section	સેક્શન સંકેલો
 	Collapse weights for {family}	{family} ના વેઇટ સંકેલો
 	Collate	ક્રમમાં ગોઠવવું
-	Color	રંગ
 	Colour	રંગ
 	Colour pulse	રંગના ધબકારા
 	Colour ring	રંગીન રિંગ
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	ક્યૂ {n}: અંતનો સમય ખોટો છે.
 	Cue {n}: invalid start time.	ક્યૂ {n}: શરૂઆતનો સમય ખોટો છે.
 	Cue: {name}	ક્યૂ: {name}
-	Cue: {name} ({ms} ms)	ક્યૂ: {name} ({ms} ms)
+	Cue: {name} ({time})	ક્યૂ: {name} ({time})
 	Cues	ક્યૂ
 	Currency sign	ચલણની નિશાની
 	Current size (no change).	હાલનું કદ (કોઈ ફેરફાર નહીં).
@@ -1388,7 +1384,7 @@
 	Custom	કસ્ટમ
 	Custom interactive question graded by slide triggers.	સ્લાઇડના ટ્રિગરથી ગ્રેડ થતો કસ્ટમ ઇન્ટરૅક્ટિવ સવાલ.
 	Custom question (graded by a condition)	કસ્ટમ સવાલ (શરતથી ગ્રેડ થાય)
-	Customize Quick Access Toolbar	ક્વિક ઍક્સેસ ટૂલબાર કસ્ટમાઇઝ કરો
+	Customise Quick Access Toolbar	ક્વિક ઍક્સેસ ટૂલબાર કસ્ટમાઇઝ કરો
 	Custom…	કસ્ટમ…
 	Cut	કટ કરો
 	Cut / Copy / Paste / Select all	કટ / કૉપિ / પેસ્ટ / બધું પસંદ
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	ક્વિઝ ગ્રેડિંગ અને પાસિંગ ટકા ચાલુ કરો
 	Enabled	સક્રિય
 	End	અંત
-	End (ms)	અંત (ms)
 	End action button	અંત ઍક્શન બટન
 	End angle	અંતનો ખૂણો
 	End empty = to the end of the file	અંત ખાલી = ફાઇલના અંત સુધી
@@ -2205,7 +2200,6 @@
 	Home	હોમ
 	Home action button	હોમ ઍક્શન બટન
 	Hops up and lands	ઊછળીને પાછું બેસે
-	Horiz	આડું
 	Horizontal	આડું
 	Horizontal line	આડી લીટી
 	Horizontal scroll	આડો સ્ક્રોલ
@@ -2638,7 +2632,7 @@
 	Light 1	લાઇટ 1
 	Light 2	લાઇટ 2
 	Light 3	લાઇટ 3
-	Light Gray	આછો રાખોડી
+	Light Grey	આછો રાખોડી
 	Lightbox	લાઇટબૉક્સ
 	Lightbox slide	લાઇટબૉક્સ સ્લાઇડ
 	Lightbox slide cannot be empty	લાઇટબૉક્સ સ્લાઇડ ખાલી ન હોઈ શકે
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	પહેલાં પ્લેહેડને પસંદ કરેલી ક્લિપ પર ખસેડો
 	Move the points of the selected freeform.	પસંદ કરેલા ફ્રીફૉર્મના પૉઇન્ટ ખસેડો.
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	પસંદ કરેલા ઑબ્જેક્ટને પાથ પર ખસેડો. તીરમાં આકારો અને પાથ દોરો છે.
-	Move the timeline of layer {layer} to {ms}ms	લેયર {layer} ની ટાઇમલાઇન {ms}ms પર ખસેડો
 	Move the timeline of layer {layer} to {point}	લેયર {layer} ની ટાઇમલાઇન {point} પર ખસેડો
+	Move the timeline of layer {layer} to {time}	લેયર {layer} ની ટાઇમલાઇન {time} પર ખસેડો
 	Move to Scene	સીનમાં ખસેડો
 	Move to bank	બેંકમાં ખસેડો
 	Move to layer	લેયરમાં ખસેડો
@@ -2927,8 +2921,8 @@
 	Move up	ઉપર ખસેડો
 	Move {object} along {path}	{object} ને {path} પર ખસેડો
 	Move {object} back to start	{object} ને શરૂઆતમાં પાછું ખસેડો
-	Move {timeline} to {ms}ms	{timeline} ને {ms}ms પર ખસેડો
 	Move {timeline} to {point}	{timeline} ને {point} પર ખસેડો
+	Move {timeline} to {time}	{timeline} ને {time} પર ખસેડો
 	Move, tab, float and close the panels. Off keeps them fixed.	પૅનલ ખસેડો, ટૅબ બનાવો, છૂટી કરો અને બંધ કરો. બંધ રાખવાથી તે જગ્યાએ જ રહે છે.
 	Move/resize object	ઑબ્જેક્ટ ખસેડો/કદ બદલો
 	Moved and resized objects line up with guides and other objects.	ખસેડેલા અને કદ બદલેલા ઑબ્જેક્ટ ગાઇડ અને બીજા ઑબ્જેક્ટ સાથે ગોઠવાઈ જાય છે.
@@ -3122,12 +3116,11 @@
 	No slides yet	હજી કોઈ સ્લાઇડ નથી
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} માટે સ્પેલિંગ ડિક્શનરી મળી નહીં, એટલે કંઈ ચિહ્નિત થતું નથી.
 	No style	કોઈ સ્ટાઇલ નહીં
-	No styles yet	હજી કોઈ સ્ટાઇલ નથી
 	No suggestions	કોઈ સૂચન નથી
 	No symbol	મનાઈ નિશાન
 	No symbol matches the search.	શોધ સાથે કોઈ ચિહ્ન મેળ ખાતું નથી.
 	No target (distractor)	કોઈ ટાર્ગેટ નહીં (ભટકાવનાર)
-	No text found to summarize.	સારાંશ કરવા માટે કોઈ લખાણ મળ્યું નહીં.
+	No text found to summarise.	સારાંશ કરવા માટે કોઈ લખાણ મળ્યું નહીં.
 	No text on this slide to sync.	આ સ્લાઇડ પર સિંક કરવા જેવું કોઈ લખાણ નથી.
 	No title	શીર્ષક નથી
 	No transcript is available for this clip.	આ ક્લિપનું કોઈ ટ્રાન્સક્રિપ્ટ નથી.
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	ખસેડેલા અને કદ બદલેલા ઑબ્જેક્ટ ગ્રિડ પર સ્નૅપ કરો.
 	Snap to Grid	ગ્રિડ પર સ્નૅપ કરો
 	Snap to Guides	ગાઇડ પર સ્નૅપ કરો
-	Snap to center	વચ્ચે સ્નૅપ કરો
+	Snap to centre	વચ્ચે સ્નૅપ કરો
 	Snap to grid	ગ્રિડ પર સ્નૅપ કરો
 	Snap to guides	ગાઇડ પર સ્નૅપ કરો
 	Snip diagonal	સામસામેના ખૂણા કાપેલા
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	તેના શબ્દો ફરી બોલો, એ જ કે બીજા અવાજમાં
 	Special Text	ખાસ લખાણ
 	Specific slide	ચોક્કસ સ્લાઇડ
-	Specific time (ms)	ચોક્કસ સમય (ms)
+	Specific time	ચોક્કસ સમય
 	Speech Models…	સ્પીચ મૉડલ…
 	Speech bubble	વાતચીત બબલ
 	Speech models on this computer	આ કમ્પ્યુટર પરનાં સ્પીચ મૉડલ
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	સ્પૉટલાઇટ ટૂલ્સ
 	Spotlight style	સ્પૉટલાઇટ સ્ટાઇલ
 	Square	ચોરસ
-	Src	સોર્સ
 	Stack	સ્ટૅક
 	Stacked	ઢગલાબંધ
 	Stacked bar chart	સ્ટૅક્ડ બાર ચાર્ટ
@@ -4813,7 +4805,6 @@
 	Stars and Banners	તારા અને બૅનર
 	Start	શરૂઆત
 	Start "{name}" here	“{name}” અહીંથી શરૂ કરો
-	Start (ms)	શરૂઆત (ms)
 	Start Section	શરૂઆતનું સેક્શન
 	Start and duration must be numbers.	શરૂઆત અને સમયગાળો નંબર હોવા જોઈએ.
 	Start angle	શરૂઆતનો ખૂણો
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	આ ભાષામાં અનુવાદ કરવા માટે કોઈ લખાણ નથી
 	This language uses a script the bundled font may not draw. The translation will still be saved.	આ ભાષા એવી લિપિ વાપરે છે જે બંડલ કરેલો ફૉન્ટ કદાચ ન બતાવી શકે. તેમ છતાં અનુવાદ સેવ થશે.
 	This layer	આ લેયર
-	This layer (owner)	આ લેયર (પોતાનું)
 	This layer has no text box	આ લેયરમાં કોઈ ટેક્સ્ટ બૉક્સ નથી
 	This look has a problem that stops it being saved as a pack.	આ દેખાવમાં એવી સમસ્યા છે કે તે પૅક તરીકે સેવ થઈ શકતો નથી.
 	This object already has the maximum of {max} states. Skipped 1 file.	આ ઑબ્જેક્ટમાં પહેલેથી વધુમાં વધુ {max} સ્ટેટ છે. 1 ફાઇલ છોડી દીધી.
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	ડ્રૅગ આઇટમ પર ટિક કરો અને દરેક ક્યાં મૂકવાની છે તે ટાર્ગેટ પસંદ કરો.
 	Tick the objects that are answers, then mark the correct one.	જે ઑબ્જેક્ટ જવાબ છે તેના પર ટિક કરો, પછી સાચો જવાબ માર્ક કરો.
 	Tile	ટાઇલ
-	Time (ms)	સમય (ms)
+	Time	સમય
 	Time limit	સમય મર્યાદા
 	Timed by	સમયનો આધાર
 	Timeline	ટાઇમલાઇન
@@ -5653,7 +5643,6 @@
 	User submits	શીખનાર સબમિટ કરે
 	Uses	વપરાશ
 	Uses: {n}	ઉપયોગ: {n}
-	VAlign	ઊભી ગોઠવણ
 	VP9 (WebM)	VP9 (WebM)
 	Value	કિંમત
 	Value Labels	વૅલ્યૂ લેબલ
@@ -5676,14 +5665,12 @@
 	Variant name	વેરિઅન્ટનું નામ
 	Variant {n}	વેરિઅન્ટ {n}
 	Veil	પડદો
-	Veil Color	પડદાનો રંગ
+	Veil Colour	પડદાનો રંગ
 	Version History…	વર્ઝન ઇતિહાસ…
 	Version history	વર્ઝન ઇતિહાસ
 	Version history…	વર્ઝન ઇતિહાસ…
 	Version {version}	આવૃત્તિ {version}
 	Versions to keep	કેટલાં વર્ઝન રાખવાં
-	Vert 270	ઊભું 270
-	Vert 90	ઊભું 90
 	Vertical	ઊભું
 	Vertical align	ઊભી ગોઠવણી
 	Vertical line	ઊભી લીટી
@@ -6082,7 +6069,7 @@
 	this scene	આ સીન
 	timeline ends on layer {layer}	{layer} લેયરની ટાઇમલાઇન પૂરી થાય
 	timeline reaches {cue} on layer {layer}	{layer} લેયરની ટાઇમલાઇન {cue} પર પહોંચે
-	timeline reaches {ms}ms on layer {layer}	{layer} લેયરની ટાઇમલાઇન {ms}ms પર પહોંચે
+	timeline reaches {time} on layer {layer}	{layer} લેયરની ટાઇમલાઇન {time} પર પહોંચે
 	timeline starts on layer {layer}	{layer} લેયરની ટાઇમલાઇન શરૂ થાય
 	timeline target	ટાઇમલાઇન ટાર્ગેટ
 	timer {timer} ends	{timer} ટાઇમર પૂરો થાય
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides} પર {matches}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} {ms}ms પર પહોંચે
+	{media} reaches {time}	{media} {time} પર પહોંચે
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (બટન ગ્રૂપ)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): આ PDF ના ફોલ્ડરમાં બીજી ફાઇલો છે; PDF પ્રતિબંધો સાથે દેખાય છે અને Chrome કે Edge માં ન પણ દેખાય.
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): પ્રતિબંધો સાથે ચાલે છે. સેવ કરેલી પ્રગતિ જોઈતી હોય તો “આ સામગ્રી પર વિશ્વાસ કરો” ટિક કરો.
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} ઇન્ટરૅક્ટિવ ગ્રૂપમાં છે, એટલે તેના પર મૂકેલી આઇટમ ક્યારેય ગણાતી નથી. તેને અનગ્રૂપ કરો કે ગ્રૂપની ઇન્ટરૅક્ટિવિટી બંધ કરો.
 	{text} on {background}	{background} પર {text}
 	{timeline} reaches {cue}	{timeline} {cue} પર પહોંચે
-	{timeline} reaches {ms}ms	{timeline} {ms}ms પર પહોંચે
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} {time} પર પહોંચે
 	{title}: {reason} — needs a manual test	{title}: {reason} — જાતે ટેસ્ટ કરવું પડશે
 	{translated} translated, {attention} need attention.	{translated} નો અનુવાદ થયો, {attention} પર ધ્યાન આપવું પડશે.
 	{type}. Uses: {n}	{type}. ઉપયોગ: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	આ લેયરની ટાઇમલાઇન
 timeline target	timeline	ટાઇમલાઇન
 verb	Format	ફૉર્મેટ કરો
 verb	Open…	ખોલો…
-# end-of-catalog 6896
+# end-of-catalog 6881

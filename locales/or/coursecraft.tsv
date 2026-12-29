@@ -411,7 +411,7 @@
 	Align bullets to cues	ବୁଲେଟଗୁଡ଼ିକୁ କ୍ୟୁ ସହିତ ଆଲାଇନ କରନ୍ତୁ
 	Align cell text to the bottom of the cell.	ସେଲ ଟେକ୍ସଟକୁ ସେଲର ତଳେ ଆଲାଇନ କରନ୍ତୁ।
 	Align cell text to the top of the cell.	ସେଲ ଟେକ୍ସଟକୁ ସେଲର ଉପରେ ଆଲାଇନ କରନ୍ତୁ।
-	Align center	କେନ୍ଦ୍ରରେ ଆଲାଇନ କରନ୍ତୁ
+	Align centre	କେନ୍ଦ୍ରରେ ଆଲାଇନ କରନ୍ତୁ
 	Align left	ବାମରେ ଆଲାଇନ କରନ୍ତୁ
 	Align middle	ମଝିରେ ଆଲାଇନ କରନ୍ତୁ
 	Align objects	ଅବଜେକ୍ଟ ଆଲାଇନ କରନ୍ତୁ
@@ -717,7 +717,6 @@
 	Body text sample	ମୂଳ ଟେକ୍ସଟ ନମୁନା
 	Bold	ବୋଲ୍ଡ
 	Book	ବହି
-	Boolean	ବୁଲିଆନ
 	Border diagram	ବର୍ଡର ଚିତ୍ର
 	Borders	ବର୍ଡର
 	Bottom	ତଳ
@@ -768,7 +767,6 @@
 	Button Styles	ବଟନ ଶୈଳୀ
 	Button Tools	ବଟନ ଟୁଲ
 	Button label	ବଟନର ଲେବଲ
-	Button set	ବଟନ ସେଟ
 	Button text style is shared by all states	ବଟନ ଟେକ୍ସଟ ଶୈଳୀ ସମସ୍ତ ଷ୍ଟେଟରେ ସେୟାରଡ
 	Buttons	ବଟନ
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	ସମାନ ସେଟ ନାମ ଥିବା ବଟନଗୁଡ଼ିକ ରେଡିଓ ବଟନ ପରି କାମ କରେ: ଗୋଟିଏ ବାଛିଲେ ଅନ୍ୟଗୁଡ଼ିକ ଅନସିଲେକ୍ଟ ହୁଏ।
@@ -807,7 +805,7 @@
 	Cannot delete state	ଷ୍ଟେଟ ଡିଲିଟ କରାଯାଇପାରିବ ନାହିଁ
 	Cannot divide by zero	ଶୂନ୍ୟ ଦ୍ୱାରା ହରଣ କରାଯାଇପାରିବ ନାହିଁ
 	Canvas	କ୍ୟାନଭାସ
-	Capitalize Each Word	ପ୍ରତ୍ୟେକ ଶବ୍ଦର ପ୍ରଥମ ଅକ୍ଷର ବଡ଼ କରନ୍ତୁ
+	Capitalise Each Word	ପ୍ରତ୍ୟେକ ଶବ୍ଦର ପ୍ରଥମ ଅକ୍ଷର ବଡ଼ କରନ୍ତୁ
 	Caps	କ୍ୟାପ
 	Caption	କ୍ୟାପସନ
 	Caption file not found in the media library.	ମିଡିଆ ଲାଇବ୍ରେରୀରେ କ୍ୟାପସନ ଫାଇଲ ମିଳିଲା ନାହିଁ।
@@ -833,9 +831,8 @@
 	Cell Margins	ସେଲ ମାର୍ଜିନ
 	Cell Size	ସେଲ ଆକାର
 	Cent	ସେଣ୍ଟ
-	Center	କେନ୍ଦ୍ର
-	Center Vertically	ଭର୍ଟିକାଲ କେନ୍ଦ୍ର
 	Centre	କେନ୍ଦ୍ର
+	Centre Vertically	ଭର୍ଟିକାଲ କେନ୍ଦ୍ର
 	Centre X	କେନ୍ଦ୍ର X
 	Centre Y	କେନ୍ଦ୍ର Y
 	Centre cell text vertically within the cell.	ସେଲ ଭିତରେ ସେଲ ଟେକ୍ସଟକୁ ଭର୍ଟିକାଲ ଭାବେ କେନ୍ଦ୍ରରେ ରଖନ୍ତୁ।
@@ -1085,7 +1082,6 @@
 	Collapse section	ବିଭାଗ ବନ୍ଦ କରନ୍ତୁ
 	Collapse weights for {family}	{family} ପାଇଁ ୱେଟ ବନ୍ଦ କରନ୍ତୁ
 	Collate	କୋଲେଟ
-	Color	ରଙ୍ଗ
 	Colour	ରଙ୍ଗ
 	Colour pulse	ରଙ୍ଗ ପଲ୍ସ
 	Colour ring	ରଙ୍ଗ ବଳୟ
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	କ୍ୟୁ {n}: ଅବୈଧ ଶେଷ ସମୟ।
 	Cue {n}: invalid start time.	କ୍ୟୁ {n}: ଅବୈଧ ଆରମ୍ଭ ସମୟ।
 	Cue: {name}	କ୍ୟୁ: {name}
-	Cue: {name} ({ms} ms)	କ୍ୟୁ: {name} ({ms} ms)
+	Cue: {name} ({time})	କ୍ୟୁ: {name} ({time})
 	Cues	କ୍ୟୁ
 	Currency sign	ମୁଦ୍ରା ଚିହ୍ନ
 	Current size (no change).	ବର୍ତ୍ତମାନ ଆକାର (କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ)।
@@ -1388,7 +1384,7 @@
 	Custom	କଷ୍ଟମ
 	Custom interactive question graded by slide triggers.	ସ୍ଲାଇଡ ଟ୍ରିଗର ଦ୍ୱାରା ଗ୍ରେଡ ହେଉଥିବା କଷ୍ଟମ ଇଣ୍ଟରାକ୍ଟିଭ ପ୍ରଶ୍ନ।
 	Custom question (graded by a condition)	କଷ୍ଟମ ପ୍ରଶ୍ନ (ଏକ ସର୍ତ୍ତ ଦ୍ୱାରା ଗ୍ରେଡ)
-	Customize Quick Access Toolbar	କ୍ୱିକ ଆକ୍ସେସ ଟୁଲବାର କଷ୍ଟମାଇଜ କରନ୍ତୁ
+	Customise Quick Access Toolbar	କ୍ୱିକ ଆକ୍ସେସ ଟୁଲବାର କଷ୍ଟମାଇଜ କରନ୍ତୁ
 	Custom…	କଷ୍ଟମ…
 	Cut	କାଟନ୍ତୁ
 	Cut / Copy / Paste / Select all	କାଟନ୍ତୁ / କପି / ପେଷ୍ଟ / ସବୁ ବାଛନ୍ତୁ
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	କ୍ୱିଜ ଗ୍ରେଡିଂ ଏବଂ ପାସ ପ୍ରତିଶତ ସକ୍ଷମ କରନ୍ତୁ
 	Enabled	ସକ୍ଷମ
 	End	ଶେଷ
-	End (ms)	ଶେଷ (ms)
 	End action button	ଶେଷ ଆକ୍ସନ ବଟନ
 	End angle	ଶେଷ କୋଣ
 	End empty = to the end of the file	ଶେଷ ଖାଲି = ଫାଇଲର ଶେଷ ପର୍ଯ୍ୟନ୍ତ
@@ -2205,7 +2200,6 @@
 	Home	ହୋମ
 	Home action button	ହୋମ ଆକ୍ସନ ବଟନ
 	Hops up and lands	ଉପରକୁ ଡେଇଁ ଓହ୍ଲାଏ
-	Horiz	ହରିଜଣ୍ଟାଲ
 	Horizontal	ହରିଜଣ୍ଟାଲ
 	Horizontal line	ହରିଜଣ୍ଟାଲ ରେଖା
 	Horizontal scroll	ହରିଜଣ୍ଟାଲ ସ୍କ୍ରଲ
@@ -2638,7 +2632,7 @@
 	Light 1	ହାଲୁକା 1
 	Light 2	ହାଲୁକା 2
 	Light 3	ହାଲୁକା 3
-	Light Gray	ହାଲୁକା ଧୂସର
+	Light Grey	ହାଲୁକା ଧୂସର
 	Lightbox	ଲାଇଟବକ୍ସ
 	Lightbox slide	ଲାଇଟବକ୍ସ ସ୍ଲାଇଡ
 	Lightbox slide cannot be empty	ଲାଇଟବକ୍ସ ସ୍ଲାଇଡ ଖାଲି ରହିପାରିବ ନାହିଁ
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	ପ୍ରଥମେ ବଛାଯାଇଥିବା କ୍ଲିପ ଉପରେ ପ୍ଲେହେଡ ଘୁଞ୍ଚାନ୍ତୁ
 	Move the points of the selected freeform.	ବଛାଯାଇଥିବା ଫ୍ରିଫର୍ମର ପଏଣ୍ଟଗୁଡ଼ିକ ଘୁଞ୍ଚାନ୍ତୁ।
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	ବଛା ଅବଜେକ୍ଟକୁ ଏକ ପାଥରେ ଘୁଞ୍ଚାନ୍ତୁ। ତୀରରେ ଆକୃତି ଓ ପାଥ ଆଙ୍କନ୍ତୁ ତାଲିକାଭୁକ୍ତ।
-	Move the timeline of layer {layer} to {ms}ms	ଲେୟାର {layer} ର ଟାଇମଲାଇନକୁ {ms}ms କୁ ଘୁଞ୍ଚାନ୍ତୁ
 	Move the timeline of layer {layer} to {point}	ଲେୟାର {layer} ର ଟାଇମଲାଇନକୁ {point} କୁ ଘୁଞ୍ଚାନ୍ତୁ
+	Move the timeline of layer {layer} to {time}	ଲେୟାର {layer} ର ଟାଇମଲାଇନକୁ {time} କୁ ଘୁଞ୍ଚାନ୍ତୁ
 	Move to Scene	ସିନକୁ ଘୁଞ୍ଚାନ୍ତୁ
 	Move to bank	ବ୍ୟାଙ୍କକୁ ନିଅନ୍ତୁ
 	Move to layer	ଲେୟାରକୁ ଘୁଞ୍ଚାନ୍ତୁ
@@ -2927,8 +2921,8 @@
 	Move up	ଉପରକୁ ଘୁଞ୍ଚାନ୍ତୁ
 	Move {object} along {path}	{object} କୁ {path} ରେ ଘୁଞ୍ଚାନ୍ତୁ
 	Move {object} back to start	{object} କୁ ଆରମ୍ଭକୁ ଫେରାଇ ଆଣନ୍ତୁ
-	Move {timeline} to {ms}ms	{timeline} କୁ {ms}ms କୁ ଘୁଞ୍ଚାନ୍ତୁ
 	Move {timeline} to {point}	{timeline} କୁ {point} କୁ ଘୁଞ୍ଚାନ୍ତୁ
+	Move {timeline} to {time}	{timeline} କୁ {time} କୁ ଘୁଞ୍ଚାନ୍ତୁ
 	Move, tab, float and close the panels. Off keeps them fixed.	ପ୍ୟାନେଲଗୁଡ଼ିକୁ ଘୁଞ୍ଚାନ୍ତୁ, ଟ୍ୟାବ କରନ୍ତୁ, ଫ୍ଲୋଟ କରନ୍ତୁ ଓ ବନ୍ଦ କରନ୍ତୁ। ଅଫ କଲେ ସେଗୁଡ଼ିକ ସ୍ଥିର ରହେ।
 	Move/resize object	ଅବଜେକ୍ଟ ଘୁଞ୍ଚାନ୍ତୁ/ଆକାର ବଦଳାନ୍ତୁ
 	Moved and resized objects line up with guides and other objects.	ଘୁଞ୍ଚାଯାଇଥିବା ଓ ଆକାର ବଦଳାଯାଇଥିବା ଅବଜେକ୍ଟଗୁଡ଼ିକ ଗାଇଡ ଏବଂ ଅନ୍ୟ ଅବଜେକ୍ଟ ସହିତ ସିଧାରେ ମିଶେ।
@@ -3122,12 +3116,11 @@
 	No slides yet	ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସ୍ଲାଇଡ ନାହିଁ
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} ପାଇଁ କୌଣସି ବନାନ ଡିକ୍ସନାରୀ ମିଳିଲା ନାହିଁ, ତେଣୁ କିଛି ଚିହ୍ନିତ ହୁଏ ନାହିଁ।
 	No style	ଶୈଳୀ ନାହିଁ
-	No styles yet	ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଶୈଳୀ ନାହିଁ
 	No suggestions	କୌଣସି ପରାମର୍ଶ ନାହିଁ
 	No symbol	ନିଷେଧ ଚିହ୍ନ
 	No symbol matches the search.	ଖୋଜା ସହିତ କୌଣସି ପ୍ରତୀକ ମେଳ ଖାଉନାହିଁ।
 	No target (distractor)	କୌଣସି ଟାର୍ଗେଟ ନାହିଁ (ବିଭ୍ରାନ୍ତକାରୀ)
-	No text found to summarize.	ସାରାଂଶ କରିବାକୁ କୌଣସି ଟେକ୍ସଟ ମିଳିଲା ନାହିଁ।
+	No text found to summarise.	ସାରାଂଶ କରିବାକୁ କୌଣସି ଟେକ୍ସଟ ମିଳିଲା ନାହିଁ।
 	No text on this slide to sync.	ସିଙ୍କ କରିବାକୁ ଏହି ସ୍ଲାଇଡରେ କୌଣସି ଟେକ୍ସଟ ନାହିଁ।
 	No title	କୌଣସି ଶୀର୍ଷକ ନାହିଁ
 	No transcript is available for this clip.	ଏହି କ୍ଲିପ ପାଇଁ କୌଣସି ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ଉପଲବ୍ଧ ନାହିଁ।
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	ଘୁଞ୍ଚାଯାଇଥିବା ଓ ଆକାର ବଦଳାଯାଇଥିବା ଅବଜେକ୍ଟକୁ ଗ୍ରିଡ ସହ ସ୍ନାପ କରନ୍ତୁ।
 	Snap to Grid	ଗ୍ରିଡ ସହ ସ୍ନାପ କରନ୍ତୁ
 	Snap to Guides	ଗାଇଡ ସହ ସ୍ନାପ କରନ୍ତୁ
-	Snap to center	କେନ୍ଦ୍ରରେ ସ୍ନାପ କରନ୍ତୁ
+	Snap to centre	କେନ୍ଦ୍ରରେ ସ୍ନାପ କରନ୍ତୁ
 	Snap to grid	ଗ୍ରିଡ ସହ ସ୍ନାପ କରନ୍ତୁ
 	Snap to guides	ଗାଇଡ ସହ ସ୍ନାପ କରନ୍ତୁ
 	Snip diagonal	କୋଣାକୋଣି କଟା
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	ଏହାର ଶବ୍ଦ ପୁଣି କୁହନ୍ତୁ, ସେହି କିମ୍ବା ଅନ୍ୟ ସ୍ୱରରେ
 	Special Text	ବିଶେଷ ଟେକ୍ସଟ
 	Specific slide	ନିର୍ଦ୍ଦିଷ୍ଟ ସ୍ଲାଇଡ
-	Specific time (ms)	ନିର୍ଦ୍ଦିଷ୍ଟ ସମୟ (ms)
+	Specific time	ନିର୍ଦ୍ଦିଷ୍ଟ ସମୟ
 	Speech Models…	ସ୍ପିଚ ମଡେଲ…
 	Speech bubble	କଥା ବବଲ
 	Speech models on this computer	ଏହି କମ୍ପ୍ୟୁଟରରେ ଥିବା ସ୍ପିଚ ମଡେଲ
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	ସ୍ପଟଲାଇଟ ଟୁଲ
 	Spotlight style	ସ୍ପଟଲାଇଟ ଶୈଳୀ
 	Square	ବର୍ଗକ୍ଷେତ୍ର
-	Src	ସୋର୍ସ
 	Stack	ଷ୍ଟ୍ୟାକ
 	Stacked	ଥାକ ଥାକ
 	Stacked bar chart	ଷ୍ଟାକଡ ବାର ଚାର୍ଟ
@@ -4813,7 +4805,6 @@
 	Stars and Banners	ତାରା ଓ ବ୍ୟାନର
 	Start	ଆରମ୍ଭ
 	Start "{name}" here	"{name}" ଏଠାରୁ ଆରମ୍ଭ କରନ୍ତୁ
-	Start (ms)	ଆରମ୍ଭ (ms)
 	Start Section	ବିଭାଗ ଆରମ୍ଭ
 	Start and duration must be numbers.	ଆରମ୍ଭ ଓ ଅବଧି ସଂଖ୍ୟା ହେବା ଆବଶ୍ୟକ।
 	Start angle	ଆରମ୍ଭ କୋଣ
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	ଏହି ଭାଷାରେ ଅନୁବାଦ କରିବାକୁ କୌଣସି ଟେକ୍ସଟ ନାହିଁ
 	This language uses a script the bundled font may not draw. The translation will still be saved.	ଏହି ଭାଷା ଏପରି ଏକ ଲିପି ବ୍ୟବହାର କରେ ଯାହାକୁ ବଣ୍ଡଲ ଫଣ୍ଟ ନ ଦେଖାଇପାରେ। ଅନୁବାଦ ତଥାପି ସେଭ ହେବ।
 	This layer	ଏହି ଲେୟାର
-	This layer (owner)	ଏହି ଲେୟାର (ନିଜସ୍ୱ)
 	This layer has no text box	ଏହି ଲେୟାରରେ କୌଣସି ଟେକ୍ସଟ ବକ୍ସ ନାହିଁ
 	This look has a problem that stops it being saved as a pack.	ଏହି ରୂପରେ ଏକ ସମସ୍ୟା ଅଛି ଯାହା ଏହାକୁ ପ୍ୟାକ ଭାବେ ସେଭ ହେବାରୁ ରୋକୁଛି।
 	This object already has the maximum of {max} states. Skipped 1 file.	ଏହି ଅବଜେକ୍ଟରେ ପୂର୍ବରୁ ସର୍ବାଧିକ {max} ଟି ଷ୍ଟେଟ ଅଛି। 1 ଟି ଫାଇଲ ବାଦ ଦିଆଗଲା।
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	ଡ୍ରାଗ ଆଇଟମଗୁଡ଼ିକରେ ଟିକ କରନ୍ତୁ ଏବଂ ପ୍ରତ୍ୟେକ କେଉଁ ଟାର୍ଗେଟରେ ରହିବ ବାଛନ୍ତୁ।
 	Tick the objects that are answers, then mark the correct one.	ଉତ୍ତର ହୋଇଥିବା ଅବଜେକ୍ଟଗୁଡ଼ିକରେ ଟିକ କରନ୍ତୁ, ତାପରେ ସଠିକଟିକୁ ଚିହ୍ନଟ କରନ୍ତୁ।
 	Tile	ଟାଇଲ
-	Time (ms)	ସମୟ (ms)
+	Time	ସମୟ
 	Time limit	ସମୟ ସୀମା
 	Timed by	ସମୟ ଆଧାର
 	Timeline	ଟାଇମଲାଇନ
@@ -5653,7 +5643,6 @@
 	User submits	ବ୍ୟବହାରକାରୀ ସବମିଟ କଲେ
 	Uses	ବ୍ୟବହାର
 	Uses: {n}	ବ୍ୟବହାର: {n}
-	VAlign	ଭର୍ଟିକାଲ ଆଲାଇନ
 	VP9 (WebM)	VP9 (WebM)
 	Value	ଭ୍ୟାଲୁ
 	Value Labels	ଭ୍ୟାଲୁ ଲେବଲ
@@ -5676,14 +5665,12 @@
 	Variant name	ଭ୍ୟାରିଆଣ୍ଟ ନାମ
 	Variant {n}	ଭ୍ୟାରିଆଣ୍ଟ {n}
 	Veil	ଆବରଣ
-	Veil Color	ଆବରଣ ରଙ୍ଗ
+	Veil Colour	ଆବରଣ ରଙ୍ଗ
 	Version History…	ସଂସ୍କରଣ ଇତିହାସ…
 	Version history	ସଂସ୍କରଣ ଇତିହାସ
 	Version history…	ସଂସ୍କରଣ ଇତିହାସ…
 	Version {version}	ସଂସ୍କରଣ {version}
 	Versions to keep	ରଖିବାକୁ ଥିବା ସଂସ୍କରଣ
-	Vert 270	ଭର୍ଟିକାଲ 270
-	Vert 90	ଭର୍ଟିକାଲ 90
 	Vertical	ଭର୍ଟିକାଲ
 	Vertical align	ଭର୍ଟିକାଲ ଆଲାଇନ
 	Vertical line	ଭର୍ଟିକାଲ ରେଖା
@@ -6082,7 +6069,7 @@
 	this scene	ଏହି ସିନ
 	timeline ends on layer {layer}	{layer} ଲେୟାରରେ ଟାଇମଲାଇନ ଶେଷ ହେଲେ
 	timeline reaches {cue} on layer {layer}	{layer} ଲେୟାରରେ ଟାଇମଲାଇନ {cue} ରେ ପହଞ୍ଚିଲେ
-	timeline reaches {ms}ms on layer {layer}	{layer} ଲେୟାରରେ ଟାଇମଲାଇନ {ms}ms ରେ ପହଞ୍ଚିଲେ
+	timeline reaches {time} on layer {layer}	{layer} ଲେୟାରରେ ଟାଇମଲାଇନ {time} ରେ ପହଞ୍ଚିଲେ
 	timeline starts on layer {layer}	{layer} ଲେୟାରରେ ଟାଇମଲାଇନ ଆରମ୍ଭ ହେଲେ
 	timeline target	ଟାଇମଲାଇନ ଟାର୍ଗେଟ
 	timer {timer} ends	{timer} ଟାଇମର ଶେଷ ହେଲେ
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides}ରେ {matches}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} {ms}ms ରେ ପହଞ୍ଚେ
+	{media} reaches {time}	{media} {time} ରେ ପହଞ୍ଚେ
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (ବଟନ ଗ୍ରୁପ)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): ଏହି PDF ର ଫୋଲ୍ଡରରେ ଅନ୍ୟ ଫାଇଲ ଅଛି; PDF ଲକଡାଉନରେ ଦେଖାଯାଏ ଏବଂ Chrome କିମ୍ବା Edge ରେ ନ ଦେଖାଯାଇପାରେ।
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): ଲକଡାଉନରେ ଚାଲେ। ସେଭ ହୋଇଥିବା ପ୍ରଗତି ଦରକାର ହେଲେ "ଏହି ବିଷୟବସ୍ତୁକୁ ବିଶ୍ୱାସ କରନ୍ତୁ" ଟିକ କରନ୍ତୁ।
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} ଏକ ଇଣ୍ଟରାକ୍ଟିଭ ଗ୍ରୁପରେ ଅଛି, ତେଣୁ ଏଥିରେ ଛଡ଼ାଯାଇଥିବା ଆଇଟମ କେବେବି ଗଣାଯାଏ ନାହିଁ। ଏହାକୁ ଅନଗ୍ରୁପ କରନ୍ତୁ କିମ୍ବା ଗ୍ରୁପର ଇଣ୍ଟରାକ୍ଟିଭିଟି ବନ୍ଦ କରନ୍ତୁ।
 	{text} on {background}	{background} ଉପରେ {text}
 	{timeline} reaches {cue}	{timeline} {cue} ରେ ପହଞ୍ଚିଲେ
-	{timeline} reaches {ms}ms	{timeline} {ms}ms ରେ ପହଞ୍ଚିଲେ
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} {time} ରେ ପହଞ୍ଚିଲେ
 	{title}: {reason} — needs a manual test	{title}: {reason} — ନିଜେ ଟେଷ୍ଟ କରିବା ଦରକାର
 	{translated} translated, {attention} need attention.	{translated} ଟି ଅନୁବାଦ ହେଲା, {attention} ଟିରେ ଧ୍ୟାନ ଦେବା ଆବଶ୍ୟକ।
 	{type}. Uses: {n}	{type}। ବ୍ୟବହାର: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	ଏହି ଲେୟାରର ଟାଇମଲାଇନ
 timeline target	timeline	ଟାଇମଲାଇନ
 verb	Format	ଫର୍ମାଟ କରନ୍ତୁ
 verb	Open…	ଖୋଲନ୍ତୁ…
-# end-of-catalog 6896
+# end-of-catalog 6881

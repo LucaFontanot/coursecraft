@@ -151,7 +151,7 @@ pub(super) fn show_image_properties(
             });
         }
     } else {
-        inspector_row(ui, "Src", |ui| {
+        inspector_row(ui, "File", |ui| {
             ui.label(target.src);
         });
         inspector_row(ui, "", |ui| {

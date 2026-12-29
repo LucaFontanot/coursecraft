@@ -411,7 +411,7 @@
 	Align bullets to cues	ബുള്ളറ്റുകൾ ക്യൂകളിലേക്ക് അലൈൻ ചെയ്യുക
 	Align cell text to the bottom of the cell.	സെൽ ടെക്‌സ്റ്റ് സെല്ലിന്റെ താഴേക്ക് അലൈൻ ചെയ്യുക.
 	Align cell text to the top of the cell.	സെൽ ടെക്‌സ്റ്റ് സെല്ലിന്റെ മുകളിലേക്ക് അലൈൻ ചെയ്യുക.
-	Align center	മധ്യത്തിൽ അലൈൻ ചെയ്യുക
+	Align centre	മധ്യത്തിൽ അലൈൻ ചെയ്യുക
 	Align left	ഇടത്തേക്ക് അലൈൻ ചെയ്യുക
 	Align middle	നടുവിലേക്ക് അലൈൻ ചെയ്യുക
 	Align objects	ഒബ്ജക്റ്റുകൾ അലൈൻ ചെയ്യുക
@@ -717,7 +717,6 @@
 	Body text sample	ബോഡി ടെക്‌സ്റ്റ് മാതൃക
 	Bold	ബോൾഡ്
 	Book	പുസ്തകം
-	Boolean	ബൂളിയൻ
 	Border diagram	ബോർഡർ ചിത്രം
 	Borders	ബോർഡറുകൾ
 	Bottom	താഴെ
@@ -768,7 +767,6 @@
 	Button Styles	ബട്ടൺ സ്റ്റൈലുകൾ
 	Button Tools	ബട്ടൺ ടൂളുകൾ
 	Button label	ബട്ടൺ ലേബൽ
-	Button set	ബട്ടൺ സെറ്റ്
 	Button text style is shared by all states	ബട്ടൺ ടെക്‌സ്റ്റ് സ്റ്റൈൽ എല്ലാ സ്റ്റേറ്റുകൾക്കും പൊതുവാണ്
 	Buttons	ബട്ടണുകൾ
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	ഒരേ സെറ്റ് പേരുള്ള ബട്ടണുകൾ റേഡിയോ ബട്ടണുകൾ പോലെ പ്രവർത്തിക്കും: ഒന്ന് തിരഞ്ഞെടുത്താൽ മറ്റുള്ളവ മാറും.
@@ -807,7 +805,7 @@
 	Cannot delete state	സ്റ്റേറ്റ് ഡിലീറ്റ് ചെയ്യാനാവില്ല
 	Cannot divide by zero	പൂജ്യം കൊണ്ട് ഹരിക്കാനാവില്ല
 	Canvas	ക്യാൻവാസ്
-	Capitalize Each Word	ഓരോ വാക്കിന്റെയും ആദ്യ അക്ഷരം ക്യാപിറ്റൽ
+	Capitalise Each Word	ഓരോ വാക്കിന്റെയും ആദ്യ അക്ഷരം ക്യാപിറ്റൽ
 	Caps	ക്യാപ്സ്
 	Caption	ക്യാപ്ഷൻ
 	Caption file not found in the media library.	മീഡിയ ലൈബ്രറിയിൽ ക്യാപ്ഷൻ ഫയൽ കണ്ടില്ല.
@@ -833,9 +831,8 @@
 	Cell Margins	സെൽ മാർജിനുകൾ
 	Cell Size	സെൽ വലുപ്പം
 	Cent	സെന്റ്
-	Center	മധ്യം
-	Center Vertically	ലംബമായി നടുവിൽ
 	Centre	മധ്യം
+	Centre Vertically	ലംബമായി നടുവിൽ
 	Centre X	മധ്യം X
 	Centre Y	മധ്യം Y
 	Centre cell text vertically within the cell.	സെല്ലിനുള്ളിൽ ടെക്‌സ്റ്റ് ലംബമായി നടുവിൽ വയ്ക്കുക.
@@ -1085,7 +1082,6 @@
 	Collapse section	വിഭാഗം ചുരുക്കുക
 	Collapse weights for {family}	{family}-ന്റെ വെയ്റ്റുകൾ ചുരുക്കുക
 	Collate	കോളേറ്റ്
-	Color	നിറം
 	Colour	നിറം
 	Colour pulse	നിറം മിന്നൽ
 	Colour ring	നിറമുള്ള വളയം
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	ക്യൂ {n}: അവസാന സമയം തെറ്റാണ്.
 	Cue {n}: invalid start time.	ക്യൂ {n}: തുടങ്ങുന്ന സമയം തെറ്റാണ്.
 	Cue: {name}	ക്യൂ: {name}
-	Cue: {name} ({ms} ms)	ക്യൂ: {name} ({ms} ms)
+	Cue: {name} ({time})	ക്യൂ: {name} ({time})
 	Cues	ക്യൂകൾ
 	Currency sign	കറൻസി ചിഹ്നം
 	Current size (no change).	നിലവിലെ വലുപ്പം (മാറ്റമില്ല).
@@ -1388,7 +1384,7 @@
 	Custom	കസ്റ്റം
 	Custom interactive question graded by slide triggers.	സ്ലൈഡ് ട്രിഗറുകൾ വഴി ഗ്രേഡ് ചെയ്യുന്ന കസ്റ്റം ഇന്ററാക്ടീവ് ചോദ്യം.
 	Custom question (graded by a condition)	കസ്റ്റം ചോദ്യം (കണ്ടീഷൻ വഴി ഗ്രേഡ്)
-	Customize Quick Access Toolbar	ക്വിക്ക് ആക്സസ് ടൂൾബാർ കസ്റ്റമൈസ് ചെയ്യുക
+	Customise Quick Access Toolbar	ക്വിക്ക് ആക്സസ് ടൂൾബാർ കസ്റ്റമൈസ് ചെയ്യുക
 	Custom…	കസ്റ്റം…
 	Cut	കട്ട് ചെയ്യുക
 	Cut / Copy / Paste / Select all	കട്ട് / കോപ്പി / പേസ്റ്റ് / എല്ലാം തിരഞ്ഞെടുക്കുക
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	ക്വിസ് ഗ്രേഡിംഗും ജയിക്കാനുള്ള ശതമാനവും ഓണാക്കുക
 	Enabled	ഓൺ ആണ്
 	End	അവസാനം
-	End (ms)	അവസാനം (ms)
 	End action button	അവസാനത്തിലേക്കുള്ള ആക്ഷൻ ബട്ടൺ
 	End angle	അവസാന കോൺ
 	End empty = to the end of the file	അവസാനം ശൂന്യം = ഫയലിന്റെ അവസാനം വരെ
@@ -2205,7 +2200,6 @@
 	Home	ഹോം
 	Home action button	ഹോം ആക്ഷൻ ബട്ടൺ
 	Hops up and lands	ചാടി ഉയർന്ന് താഴെ വീഴും
-	Horiz	തിരശ്ചീനം
 	Horizontal	തിരശ്ചീനം
 	Horizontal line	തിരശ്ചീന ലൈൻ
 	Horizontal scroll	തിരശ്ചീന സ്ക്രോൾ
@@ -2638,7 +2632,7 @@
 	Light 1	ലൈറ്റ് 1
 	Light 2	ലൈറ്റ് 2
 	Light 3	ലൈറ്റ് 3
-	Light Gray	ഇളം ചാരനിറം
+	Light Grey	ഇളം ചാരനിറം
 	Lightbox	ലൈറ്റ്ബോക്സ്
 	Lightbox slide	ലൈറ്റ്ബോക്സ് സ്ലൈഡ്
 	Lightbox slide cannot be empty	ലൈറ്റ്ബോക്സ് സ്ലൈഡ് ശൂന്യമായിരിക്കാൻ പാടില്ല
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	ആദ്യം പ്ലേഹെഡ് തിരഞ്ഞെടുത്ത ക്ലിപ്പിന് മുകളിലേക്ക് നീക്കുക
 	Move the points of the selected freeform.	തിരഞ്ഞെടുത്ത ഫ്രീഫോമിന്റെ പോയിന്റുകൾ നീക്കുക.
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	തിരഞ്ഞെടുത്ത ഒബ്ജക്റ്റ് ഒരു പാത്തിലൂടെ ചലിപ്പിക്കുക. അമ്പടയാളം ആകൃതികളും പാത്ത് വരയ്ക്കുകയും പട്ടികപ്പെടുത്തുന്നു.
-	Move the timeline of layer {layer} to {ms}ms	{layer} ലെയറിന്റെ ടൈംലൈൻ {ms}ms-ലേക്ക് നീക്കുക
 	Move the timeline of layer {layer} to {point}	{layer} ലെയറിന്റെ ടൈംലൈൻ നീക്കുക: {point}
+	Move the timeline of layer {layer} to {time}	{layer} ലെയറിന്റെ ടൈംലൈൻ {time}-ലേക്ക് നീക്കുക
 	Move to Scene	സീനിലേക്ക് നീക്കുക
 	Move to bank	ബാങ്കിലേക്ക് മാറ്റുക
 	Move to layer	ലെയറിലേക്ക് നീക്കുക
@@ -2927,8 +2921,8 @@
 	Move up	മുകളിലേക്ക് നീക്കുക
 	Move {object} along {path}	{object}-നെ {path} വഴി നീക്കുക
 	Move {object} back to start	{object} തുടക്കത്തിലേക്ക് തിരികെ നീക്കുക
-	Move {timeline} to {ms}ms	{timeline} {ms}ms-ലേക്ക് നീക്കുക
 	Move {timeline} to {point}	{timeline} നീക്കുക: {point}
+	Move {timeline} to {time}	{timeline} {time}-ലേക്ക് നീക്കുക
 	Move, tab, float and close the panels. Off keeps them fixed.	പാനലുകൾ നീക്കാം, ടാബാക്കാം, ഫ്ലോട്ട് ചെയ്യാം, അടയ്ക്കാം. ഓഫ് ആണെങ്കിൽ അവ ഉറച്ചുനിൽക്കും.
 	Move/resize object	ഒബ്ജക്റ്റ് നീക്കുക/വലുപ്പം മാറ്റുക
 	Moved and resized objects line up with guides and other objects.	നീക്കുന്നതും വലുപ്പം മാറ്റുന്നതുമായ ഒബ്ജക്റ്റുകൾ ഗൈഡുകളോടും മറ്റ് ഒബ്ജക്റ്റുകളോടും ഒപ്പം നിൽക്കും.
@@ -3122,12 +3116,11 @@
 	No slides yet	ഇതുവരെ സ്ലൈഡുകളില്ല
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang}-നുള്ള സ്പെല്ലിംഗ് നിഘണ്ടു കണ്ടെത്തിയില്ല, അതിനാൽ ഒന്നും അടയാളപ്പെടുത്തിയിട്ടില്ല.
 	No style	സ്റ്റൈൽ ഇല്ല
-	No styles yet	ഇതുവരെ സ്റ്റൈലുകളില്ല
 	No suggestions	നിർദ്ദേശങ്ങളില്ല
 	No symbol	നിരോധന ചിഹ്നം
 	No symbol matches the search.	തിരയലിന് ചേരുന്ന ചിഹ്നമില്ല.
 	No target (distractor)	ടാർഗെറ്റ് ഇല്ല (കുഴയ്ക്കുന്നത്)
-	No text found to summarize.	സംഗ്രഹിക്കാൻ ടെക്‌സ്റ്റ് ഒന്നും കണ്ടില്ല.
+	No text found to summarise.	സംഗ്രഹിക്കാൻ ടെക്‌സ്റ്റ് ഒന്നും കണ്ടില്ല.
 	No text on this slide to sync.	ഈ സ്ലൈഡിൽ സിങ്ക് ചെയ്യാൻ ടെക്‌സ്റ്റ് ഒന്നുമില്ല.
 	No title	ടൈറ്റിൽ ഇല്ല
 	No transcript is available for this clip.	ഈ ക്ലിപ്പിന് ട്രാൻസ്ക്രിപ്റ്റ് ലഭ്യമല്ല.
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	നീക്കുന്നതും വലുപ്പം മാറ്റുന്നതുമായ ഒബ്ജക്റ്റുകൾ ഗ്രിഡിലേക്ക് ചേർത്തുനിർത്തുക.
 	Snap to Grid	ഗ്രിഡിലേക്ക് ചേർന്നുനിൽക്കുക
 	Snap to Guides	ഗൈഡുകളിലേക്ക് ചേർന്നുനിൽക്കുക
-	Snap to center	നടുവിലേക്ക് ചേർന്നുനിൽക്കുക
+	Snap to centre	നടുവിലേക്ക് ചേർന്നുനിൽക്കുക
 	Snap to grid	ഗ്രിഡിലേക്ക് ചേർന്നുനിൽക്കുക
 	Snap to guides	ഗൈഡുകളിലേക്ക് ചേർന്നുനിൽക്കുക
 	Snip diagonal	കോണോടുകോൺ മൂലകൾ മുറിച്ചത്
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	അതിലെ വാക്കുകൾ അതേ ശബ്ദത്തിലോ മറ്റൊന്നിലോ വീണ്ടും പറയിക്കുക
 	Special Text	സ്പെഷ്യൽ ടെക്സ്റ്റ്
 	Specific slide	നിശ്ചിത സ്ലൈഡ്
-	Specific time (ms)	നിശ്ചിത സമയം (ms)
+	Specific time	നിശ്ചിത സമയം
 	Speech Models…	സ്പീച്ച് മോഡലുകൾ…
 	Speech bubble	സംഭാഷണ ബബിൾ
 	Speech models on this computer	ഈ കമ്പ്യൂട്ടറിലെ സ്പീച്ച് മോഡലുകൾ
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	സ്പോട്ട്ലൈറ്റ് ടൂളുകൾ
 	Spotlight style	സ്പോട്ട്ലൈറ്റ് സ്റ്റൈൽ
 	Square	സമചതുരം
-	Src	Src
 	Stack	സ്റ്റാക്ക്
 	Stacked	അടുക്കിയത്
 	Stacked bar chart	സ്റ്റാക്ക്ഡ് ബാർ ചാർട്ട്
@@ -4813,7 +4805,6 @@
 	Stars and Banners	നക്ഷത്രങ്ങളും ബാനറുകളും
 	Start	തുടക്കം
 	Start "{name}" here	"{name}" ഇവിടെ തുടങ്ങുക
-	Start (ms)	തുടക്കം (ms)
 	Start Section	വിഭാഗം തുടങ്ങുക
 	Start and duration must be numbers.	തുടക്കവും ദൈർഘ്യവും സംഖ്യകളായിരിക്കണം.
 	Start angle	തുടക്ക കോൺ
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	ഈ ഭാഷയിൽ വിവർത്തനം ചെയ്യാൻ ടെക്‌സ്റ്റുകളില്ല
 	This language uses a script the bundled font may not draw. The translation will still be saved.	കൂടെയുള്ള ഫോണ്ടിൽ ഈ ഭാഷയുടെ ലിപി ശരിയായി കാണിക്കണമെന്നില്ല. എന്നാലും വിവർത്തനം സേവ് ചെയ്യും.
 	This layer	ഈ ലെയർ
-	This layer (owner)	ഈ ലെയർ (സ്വന്തം)
 	This layer has no text box	ഈ ലെയറിൽ ടെക്‌സ്റ്റ് ബോക്സ് ഇല്ല
 	This look has a problem that stops it being saved as a pack.	ഈ ലുക്കിനെ പായ്ക്കായി സേവ് ചെയ്യുന്നത് തടയുന്ന ഒരു പ്രശ്നമുണ്ട്.
 	This object already has the maximum of {max} states. Skipped 1 file.	ഈ ഒബ്ജക്റ്റിൽ ഇതിനകം പരമാവധി {max} സ്റ്റേറ്റുകളുണ്ട്. 1 ഫയൽ ഒഴിവാക്കി.
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	ഡ്രാഗ് ഇനങ്ങൾ ടിക്ക് ചെയ്ത് ഓരോന്നും വരേണ്ട ടാർഗെറ്റ് തിരഞ്ഞെടുക്കുക.
 	Tick the objects that are answers, then mark the correct one.	ഉത്തരങ്ങളായ ഒബ്ജക്റ്റുകൾ ടിക്ക് ചെയ്യുക, എന്നിട്ട് ശരിയായത് അടയാളപ്പെടുത്തുക.
 	Tile	ടൈൽ
-	Time (ms)	സമയം (ms)
+	Time	സമയം
 	Time limit	സമയപരിധി
 	Timed by	സമയം നിശ്ചയിക്കുന്നത്
 	Timeline	ടൈംലൈൻ
@@ -5653,7 +5643,6 @@
 	User submits	ഉപയോക്താവ് സബ്മിറ്റ് ചെയ്യുമ്പോൾ
 	Uses	ഉപയോഗങ്ങൾ
 	Uses: {n}	ഉപയോഗങ്ങൾ: {n}
-	VAlign	ലംബ അലൈൻ
 	VP9 (WebM)	VP9 (WebM)
 	Value	മൂല്യം
 	Value Labels	മൂല്യ ലേബലുകൾ
@@ -5676,14 +5665,12 @@
 	Variant name	വേരിയന്റിന്റെ പേര്
 	Variant {n}	വേരിയന്റ് {n}
 	Veil	മറ
-	Veil Color	മറ നിറം
+	Veil Colour	മറ നിറം
 	Version History…	പതിപ്പ് ചരിത്രം…
 	Version history	പതിപ്പ് ചരിത്രം
 	Version history…	പതിപ്പ് ചരിത്രം…
 	Version {version}	പതിപ്പ് {version}
 	Versions to keep	സൂക്ഷിക്കേണ്ട പതിപ്പുകൾ
-	Vert 270	ലംബം 270
-	Vert 90	ലംബം 90
 	Vertical	ലംബം
 	Vertical align	ലംബ അലൈൻ
 	Vertical line	ലംബ ലൈൻ
@@ -6082,7 +6069,7 @@
 	this scene	ഈ സീൻ
 	timeline ends on layer {layer}	{layer} ലെയറിൽ ടൈംലൈൻ അവസാനിക്കുമ്പോൾ
 	timeline reaches {cue} on layer {layer}	{layer} ലെയറിൽ ടൈംലൈൻ {cue}-ൽ എത്തുമ്പോൾ
-	timeline reaches {ms}ms on layer {layer}	{layer} ലെയറിൽ ടൈംലൈൻ {ms}ms-ൽ എത്തുമ്പോൾ
+	timeline reaches {time} on layer {layer}	{layer} ലെയറിൽ ടൈംലൈൻ {time}-ൽ എത്തുമ്പോൾ
 	timeline starts on layer {layer}	{layer} ലെയറിൽ ടൈംലൈൻ തുടങ്ങുമ്പോൾ
 	timeline target	ടൈംലൈൻ ടാർഗെറ്റ്
 	timer {timer} ends	{timer} ടൈമർ അവസാനിക്കുമ്പോൾ
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} ({slides})
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} {ms}ms-ൽ എത്തുമ്പോൾ
+	{media} reaches {time}	{media} {time}-ൽ എത്തുമ്പോൾ
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (ബട്ടൺ ഗ്രൂപ്പ്)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): ഈ PDF-ന്റെ ഫോൾഡറിൽ മറ്റ് ഫയലുകളുണ്ട്; PDF നിയന്ത്രണത്തോടെ കാണിക്കും, Chrome-ലോ Edge-ലോ കണ്ടേക്കില്ല.
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): നിയന്ത്രണത്തോടെ പ്രവർത്തിക്കും. സേവ് ചെയ്ത പുരോഗതി വേണമെങ്കിൽ "ഈ ഉള്ളടക്കം വിശ്വസിക്കുക" ടിക്ക് ചെയ്യുക.
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} ഒരു ഇന്ററാക്ടീവ് ഗ്രൂപ്പിലാണ്, അതിനാൽ അതിൽ ഇടുന്ന ഇനങ്ങൾ എണ്ണില്ല. ഗ്രൂപ്പ് വേർപെടുത്തുകയോ ഇന്ററാക്ടിവിറ്റി ഓഫാക്കുകയോ ചെയ്യുക.
 	{text} on {background}	{background}-ന് മുകളിൽ {text}
 	{timeline} reaches {cue}	{timeline} {cue}-ൽ എത്തുമ്പോൾ
-	{timeline} reaches {ms}ms	{timeline} {ms}ms-ൽ എത്തുമ്പോൾ
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} {time}-ൽ എത്തുമ്പോൾ
 	{title}: {reason} — needs a manual test	{title}: {reason} — നേരിട്ട് പരിശോധിക്കണം
 	{translated} translated, {attention} need attention.	{translated} വിവർത്തനം ചെയ്തു, {attention} എണ്ണത്തിന് ശ്രദ്ധ ആവശ്യമാണ്.
 	{type}. Uses: {n}	{type}. ഉപയോഗങ്ങൾ: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	ഈ ലെയറിന്റെ ടൈംലൈൻ
 timeline target	timeline	ടൈംലൈൻ
 verb	Format	ഫോർമാറ്റ് ചെയ്യുക
 verb	Open…	തുറക്കുക…
-# end-of-catalog 6896
+# end-of-catalog 6881

@@ -411,7 +411,7 @@
 	Align bullets to cues	Maddeleri işaret noktalarına hizala
 	Align cell text to the bottom of the cell.	Hücre metnini hücrenin altına hizalayın.
 	Align cell text to the top of the cell.	Hücre metnini hücrenin üstüne hizalayın.
-	Align center	Ortala
+	Align centre	Ortala
 	Align left	Sola hizala
 	Align middle	Dikey ortala
 	Align objects	Nesneleri hizala
@@ -717,7 +717,6 @@
 	Body text sample	Gövde metni örneği
 	Bold	Kalın
 	Book	Kitap
-	Boolean	Mantıksal
 	Border diagram	Kenarlık şeması
 	Borders	Kenarlıklar
 	Bottom	Alt
@@ -768,7 +767,6 @@
 	Button Styles	Düğme Stilleri
 	Button Tools	Düğme Araçları
 	Button label	Düğme etiketi
-	Button set	Düğme kümesi
 	Button text style is shared by all states	Düğme metin stili tüm durumlar tarafından paylaşılır
 	Buttons	Düğmeler
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	Aynı küme adına sahip düğmeler seçenek düğmesi gibi davranır: birini seçmek diğerlerinin seçimini kaldırır.
@@ -807,7 +805,7 @@
 	Cannot delete state	Durum silinemez
 	Cannot divide by zero	Sıfıra bölünemez
 	Canvas	Kanvas
-	Capitalize Each Word	Her Sözcüğün İlk Harfini Büyüt
+	Capitalise Each Word	Her Sözcüğün İlk Harfini Büyüt
 	Caps	Uçlar
 	Caption	Açıklama Balonu
 	Caption file not found in the media library.	Altyazı dosyası medya kütüphanesinde bulunamadı.
@@ -833,9 +831,8 @@
 	Cell Margins	Hücre Kenar Boşlukları
 	Cell Size	Hücre Boyutu
 	Cent	Sent
-	Center	Ortala
-	Center Vertically	Dikey Ortala
 	Centre	Ortala
+	Centre Vertically	Dikey Ortala
 	Centre X	Merkez X
 	Centre Y	Merkez Y
 	Centre cell text vertically within the cell.	Hücre metnini hücre içinde dikey olarak ortalayın.
@@ -1085,7 +1082,6 @@
 	Collapse section	Bölümü daralt
 	Collapse weights for {family}	{family} kalınlıklarını daralt
 	Collate	Harmanla
-	Color	Renk
 	Colour	Renk
 	Colour pulse	Renk nabzı
 	Colour ring	Renk halkası
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	Satır {n}: geçersiz bitiş zamanı.
 	Cue {n}: invalid start time.	Satır {n}: geçersiz başlangıç zamanı.
 	Cue: {name}	İşaret noktası: {name}
-	Cue: {name} ({ms} ms)	İşaret noktası: {name} ({ms} ms)
+	Cue: {name} ({time})	İşaret noktası: {name} ({time})
 	Cues	İşaret noktaları
 	Currency sign	Para birimi işareti
 	Current size (no change).	Mevcut boyut (değişiklik yok).
@@ -1388,7 +1384,7 @@
 	Custom	Özel
 	Custom interactive question graded by slide triggers.	Slayt tetikleyicileriyle puanlanan özel etkileşimli soru.
 	Custom question (graded by a condition)	Özel soru (bir koşula göre puanlanır)
-	Customize Quick Access Toolbar	Hızlı Erişim Araç Çubuğunu Özelleştir
+	Customise Quick Access Toolbar	Hızlı Erişim Araç Çubuğunu Özelleştir
 	Custom…	Özel…
 	Cut	Kes
 	Cut / Copy / Paste / Select all	Kes / Kopyala / Yapıştır / Tümünü seç
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	Sınav notlandırmasını ve geçme yüzdesini etkinleştir
 	Enabled	Etkin
 	End	Bitiş
-	End (ms)	Bitiş (ms)
 	End action button	Son eylem düğmesi
 	End angle	Bitiş açısı
 	End empty = to the end of the file	Bitiş boş = dosyanın sonuna kadar
@@ -2205,7 +2200,6 @@
 	Home	Giriş
 	Home action button	Ana sayfa eylem düğmesi
 	Hops up and lands	Zıplar ve iner
-	Horiz	Yatay
 	Horizontal	Yatay
 	Horizontal line	Yatay çizgi
 	Horizontal scroll	Yatay parşömen
@@ -2638,7 +2632,7 @@
 	Light 1	Açık 1
 	Light 2	Açık 2
 	Light 3	Açık 3
-	Light Gray	Açık Gri
+	Light Grey	Açık Gri
 	Lightbox	Açılır pencere
 	Lightbox slide	Slaytı açılır pencerede aç
 	Lightbox slide cannot be empty	Açılır pencere slaytı boş olamaz
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	Önce oynatma imlecini seçili klibin üzerine taşıyın
 	Move the points of the selected freeform.	Seçili serbest şeklin noktalarını taşıyın.
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	Seçili nesneyi bir yol boyunca hareket ettirin. Ok, şekilleri ve Yol Çiz'i listeler.
-	Move the timeline of layer {layer} to {ms}ms	{layer} katmanının zaman çizelgesini {ms} ms konumuna taşı
 	Move the timeline of layer {layer} to {point}	{layer} katmanının zaman çizelgesini şu noktaya taşı: {point}
+	Move the timeline of layer {layer} to {time}	{layer} katmanının zaman çizelgesini {time} konumuna taşı
 	Move to Scene	Sahneye Taşı
 	Move to bank	Bankaya taşı
 	Move to layer	Katmana taşı
@@ -2927,8 +2921,8 @@
 	Move up	Yukarı taşı
 	Move {object} along {path}	{object} nesnesini {path} boyunca taşı
 	Move {object} back to start	{object} nesnesini başlangıca geri taşı
-	Move {timeline} to {ms}ms	{timeline}: {ms} ms konumuna taşı
 	Move {timeline} to {point}	{timeline}: şu noktaya taşı: {point}
+	Move {timeline} to {time}	{timeline}: {time} konumuna taşı
 	Move, tab, float and close the panels. Off keeps them fixed.	Panelleri taşıyın, sekmelere ayırın, yüzdürün ve kapatın. Kapalı olduğunda sabit kalırlar.
 	Move/resize object	Nesneyi taşı/boyutlandır
 	Moved and resized objects line up with guides and other objects.	Taşınan ve yeniden boyutlandırılan nesneler kılavuzlara ve diğer nesnelere hizalanır.
@@ -3122,12 +3116,11 @@
 	No slides yet	Henüz slayt yok
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} için yazım sözlüğü bulunamadı, bu yüzden hiçbir şey işaretlenmiyor.
 	No style	Stil yok
-	No styles yet	Henüz stil yok
 	No suggestions	Öneri yok
 	No symbol	Yasak işareti
 	No symbol matches the search.	Aramayla eşleşen sembol yok.
 	No target (distractor)	Hedef yok (çeldirici)
-	No text found to summarize.	Özetlenecek metin bulunamadı.
+	No text found to summarise.	Özetlenecek metin bulunamadı.
 	No text on this slide to sync.	Bu slaytta eşitlenecek metin yok.
 	No title	Başlık yok
 	No transcript is available for this clip.	Bu klip için metin dökümü yok.
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	Taşınan ve yeniden boyutlandırılan nesneleri ızgaraya yaslayın.
 	Snap to Grid	Izgaraya Yasla
 	Snap to Guides	Kılavuzlara Yasla
-	Snap to center	Ortaya yasla
+	Snap to centre	Ortaya yasla
 	Snap to grid	Izgaraya yasla
 	Snap to guides	Kılavuzlara yasla
 	Snip diagonal	Çapraz köşeleri kesik
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	Sözlerini aynı veya başka bir sesle yeniden seslendirin
 	Special Text	Özel Metin
 	Specific slide	Belirli slayt
-	Specific time (ms)	Belirli zaman (ms)
+	Specific time	Belirli zaman
 	Speech Models…	Konuşma Modelleri…
 	Speech bubble	Konuşma balonu
 	Speech models on this computer	Bu bilgisayardaki konuşma modelleri
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	Spot Işığı Araçları
 	Spotlight style	Spot ışığı stili
 	Square	Kare
-	Src	Kaynak
 	Stack	Yığın
 	Stacked	Yığılmış
 	Stacked bar chart	Yığılmış çubuk grafik
@@ -4813,7 +4805,6 @@
 	Stars and Banners	Yıldızlar ve Şeritler
 	Start	Başlangıç
 	Start "{name}" here	"{name}" öğesini burada başlat
-	Start (ms)	Başlangıç (ms)
 	Start Section	Bölüm Başlat
 	Start and duration must be numbers.	Başlangıç ve süre sayı olmalıdır.
 	Start angle	Başlangıç açısı
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	Bu dilde çevrilecek metin yok
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Bu dil, yerleşik yazı tipinin gösteremeyebileceği bir yazı sistemi kullanıyor. Çeviri yine de kaydedilir.
 	This layer	Bu katman
-	This layer (owner)	Bu katman (sahip)
 	This layer has no text box	Bu katmanda metin kutusu yok
 	This look has a problem that stops it being saved as a pack.	Bu görünümde paket olarak kaydedilmesini engelleyen bir sorun var.
 	This object already has the maximum of {max} states. Skipped 1 file.	Bu nesne zaten maksimum {max} durum sınırına ulaşmış. 1 dosya atlandı.
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	Sürüklenen öğeleri işaretleyin ve her birinin ait olduğu hedefi seçin.
 	Tick the objects that are answers, then mark the correct one.	Yanıt olan nesneleri işaretleyin, ardından doğru olanı seçin.
 	Tile	Döşe
-	Time (ms)	Zaman (ms)
+	Time	Zaman
 	Time limit	Süre sınırı
 	Timed by	Zamanlama ölçütü
 	Timeline	Zaman çizelgesi
@@ -5653,7 +5643,6 @@
 	User submits	Kullanıcı gönderdiğinde
 	Uses	Kullanımlar
 	Uses: {n}	Kullanım: {n}
-	VAlign	Dikey hizalama
 	VP9 (WebM)	VP9 (WebM)
 	Value	Değer
 	Value Labels	Değer Etiketleri
@@ -5676,14 +5665,12 @@
 	Variant name	Çeşit adı
 	Variant {n}	Çeşit {n}
 	Veil	Perde
-	Veil Color	Perde Rengi
+	Veil Colour	Perde Rengi
 	Version History…	Sürüm Geçmişi…
 	Version history	Sürüm geçmişi
 	Version history…	Sürüm geçmişi…
 	Version {version}	Sürüm {version}
 	Versions to keep	Saklanacak sürüm sayısı
-	Vert 270	Dikey 270
-	Vert 90	Dikey 90
 	Vertical	Dikey
 	Vertical align	Dikey hizalama
 	Vertical line	Dikey çizgi
@@ -6082,7 +6069,7 @@
 	this scene	bu sahne
 	timeline ends on layer {layer}	{layer} katmanında zaman çizelgesi bittiğinde
 	timeline reaches {cue} on layer {layer}	{layer} katmanında zaman çizelgesi {cue} ulaştığında
-	timeline reaches {ms}ms on layer {layer}	{layer} katmanında zaman çizelgesi {ms} ms noktasına ulaştığında
+	timeline reaches {time} on layer {layer}	{layer} katmanında zaman çizelgesi {time} noktasına ulaştığında
 	timeline starts on layer {layer}	{layer} katmanında zaman çizelgesi başladığında
 	timeline target	zaman çizelgesi hedefi
 	timer {timer} ends	{timer} zamanlayıcısı bittiğinde
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides} içinde {matches}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} {ms} ms'ye ulaştığında
+	{media} reaches {time}	{media} {time}'ye ulaştığında
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (düğme grubu)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): Bu PDF'nin klasöründe başka dosyalar var; PDF kısıtlı modda gösterilir ve Chrome veya Edge'de görüntülenmeyebilir.
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): kısıtlı modda çalışır. Kaydedilmiş ilerleme gerekiyorsa "Bu içeriğe güven" seçeneğini işaretleyin.
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} etkileşimli bir grupta olduğu için üzerine bırakılan öğeler asla sayılmaz. Grubu çözün veya grubun etkileşimini kapatın.
 	{text} on {background}	{background} üzerinde {text}
 	{timeline} reaches {cue}	{timeline} {cue} ulaştığında
-	{timeline} reaches {ms}ms	{timeline} {ms} ms noktasına ulaştığında
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} {time} noktasına ulaştığında
 	{title}: {reason} — needs a manual test	{title}: {reason} — elle test gerekir
 	{translated} translated, {attention} need attention.	{translated} çevrildi, {attention} kontrol gerektiriyor.
 	{type}. Uses: {n}	{type}. Kullanım: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	Bu katman
 timeline target	timeline	Zaman çizelgesi
 verb	Format	Biçimlendir
 verb	Open…	Aç…
-# end-of-catalog 6896
+# end-of-catalog 6881

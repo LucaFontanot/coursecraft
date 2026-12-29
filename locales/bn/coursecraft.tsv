@@ -411,7 +411,7 @@
 	Align bullets to cues	বুলেট কিউ-তে অ্যালাইন করুন
 	Align cell text to the bottom of the cell.	ঘরের টেক্সট ঘরের নিচের দিকে অ্যালাইন করুন।
 	Align cell text to the top of the cell.	ঘরের টেক্সট ঘরের উপরের দিকে অ্যালাইন করুন।
-	Align center	মাঝে অ্যালাইন
+	Align centre	মাঝে অ্যালাইন
 	Align left	বামে অ্যালাইন
 	Align middle	মাঝ বরাবর অ্যালাইন
 	Align objects	অবজেক্ট অ্যালাইন করুন
@@ -717,7 +717,6 @@
 	Body text sample	বডি টেক্সটের নমুনা
 	Bold	বোল্ড
 	Book	বই
-	Boolean	বুলিয়ান
 	Border diagram	বর্ডার ডায়াগ্রাম
 	Borders	বর্ডার
 	Bottom	নিচে
@@ -768,7 +767,6 @@
 	Button Styles	বাটন স্টাইল
 	Button Tools	বাটন টুল
 	Button label	বাটনের লেবেল
-	Button set	বাটন সেট
 	Button text style is shared by all states	বাটনের টেক্সট স্টাইল সব স্টেটে একই
 	Buttons	বাটন
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	একই সেট নামের বাটনগুলো রেডিও বাটনের মতো কাজ করে: একটি বাছলে বাকিগুলো বাদ হয়।
@@ -807,7 +805,7 @@
 	Cannot delete state	স্টেট মোছা যাবে না
 	Cannot divide by zero	শূন্য দিয়ে ভাগ করা যায় না
 	Canvas	ক্যানভাস
-	Capitalize Each Word	প্রতি শব্দের প্রথম অক্ষর বড় হাতের
+	Capitalise Each Word	প্রতি শব্দের প্রথম অক্ষর বড় হাতের
 	Caps	বড় হাতের
 	Caption	ক্যাপশন
 	Caption file not found in the media library.	মিডিয়া লাইব্রেরিতে ক্যাপশন ফাইলটি পাওয়া যায়নি।
@@ -833,9 +831,8 @@
 	Cell Margins	ঘরের মার্জিন
 	Cell Size	ঘরের সাইজ
 	Cent	সেন্ট
-	Center	মাঝে
-	Center Vertically	লম্বালম্বি মাঝে
 	Centre	মাঝে
+	Centre Vertically	লম্বালম্বি মাঝে
 	Centre X	সেন্টার X
 	Centre Y	সেন্টার Y
 	Centre cell text vertically within the cell.	ঘরের টেক্সট লম্বালম্বি মাঝখানে রাখুন।
@@ -1085,7 +1082,6 @@
 	Collapse section	সেকশন গুটিয়ে নিন
 	Collapse weights for {family}	{family}-এর ওয়েট গুটিয়ে নিন
 	Collate	একত্র করা
-	Color	রং
 	Colour	রং
 	Colour pulse	রঙের পালস
 	Colour ring	রঙের রিং
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	কিউ {n}: শেষের সময় ঠিক নেই।
 	Cue {n}: invalid start time.	কিউ {n}: শুরুর সময় ঠিক নেই।
 	Cue: {name}	কিউ: {name}
-	Cue: {name} ({ms} ms)	কিউ: {name} ({ms} ms)
+	Cue: {name} ({time})	কিউ: {name} ({time})
 	Cues	কিউ
 	Currency sign	মুদ্রার চিহ্ন
 	Current size (no change).	বর্তমান সাইজ (কোনো বদল নেই)।
@@ -1388,7 +1384,7 @@
 	Custom	কাস্টম
 	Custom interactive question graded by slide triggers.	স্লাইড ট্রিগার দিয়ে গ্রেড হয় এমন কাস্টম ইন্টারঅ্যাকটিভ প্রশ্ন।
 	Custom question (graded by a condition)	কাস্টম প্রশ্ন (একটি শর্ত দিয়ে গ্রেড হয়)
-	Customize Quick Access Toolbar	কুইক অ্যাক্সেস টুলবার কাস্টমাইজ করুন
+	Customise Quick Access Toolbar	কুইক অ্যাক্সেস টুলবার কাস্টমাইজ করুন
 	Custom…	কাস্টম…
 	Cut	কাট
 	Cut / Copy / Paste / Select all	কাট / কপি / পেস্ট / সব সিলেক্ট
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	কুইজের গ্রেডিং আর পাস শতাংশ চালু করুন
 	Enabled	চালু
 	End	শেষ
-	End (ms)	শেষ (ms)
 	End action button	শেষে অ্যাকশন বাটন
 	End angle	শেষ কোণ
 	End empty = to the end of the file	শেষ ফাঁকা থাকলে = ফাইলের শেষ পর্যন্ত
@@ -2205,7 +2200,6 @@
 	Home	হোম
 	Home action button	হোম অ্যাকশন বাটন
 	Hops up and lands	লাফ দিয়ে ওঠে আর নামে
-	Horiz	আড়াআড়ি
 	Horizontal	আড়াআড়ি
 	Horizontal line	আড়াআড়ি লাইন
 	Horizontal scroll	আড়াআড়ি স্ক্রোল
@@ -2638,7 +2632,7 @@
 	Light 1	হালকা 1
 	Light 2	হালকা 2
 	Light 3	হালকা 3
-	Light Gray	হালকা ধূসর
+	Light Grey	হালকা ধূসর
 	Lightbox	লাইটবক্স
 	Lightbox slide	লাইটবক্স স্লাইড
 	Lightbox slide cannot be empty	লাইটবক্স স্লাইড খালি রাখা যাবে না
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	আগে প্লেহেড সিলেক্ট করা ক্লিপের উপরে আনুন
 	Move the points of the selected freeform.	সিলেক্ট করা ফ্রিফর্মের পয়েন্ট সরান।
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	সিলেক্ট করা অবজেক্টকে পাথ ধরে চালান। তীরচিহ্নে শেপ ও পাথ আঁকুন দেখায়।
-	Move the timeline of layer {layer} to {ms}ms	{layer} লেয়ারের টাইমলাইন {ms}ms-এ নিয়ে যান
 	Move the timeline of layer {layer} to {point}	{layer} লেয়ারের টাইমলাইন এখানে নিয়ে যান: {point}
+	Move the timeline of layer {layer} to {time}	{layer} লেয়ারের টাইমলাইন {time}-এ নিয়ে যান
 	Move to Scene	সিনে সরান
 	Move to bank	ব্যাঙ্কে সরান
 	Move to layer	লেয়ারে সরান
@@ -2927,8 +2921,8 @@
 	Move up	উপরে সরান
 	Move {object} along {path}	{object}-কে {path} ধরে সরান
 	Move {object} back to start	{object} শুরুর জায়গায় ফিরিয়ে দিন
-	Move {timeline} to {ms}ms	{timeline} {ms}ms-এ নিয়ে যান
 	Move {timeline} to {point}	{timeline} এখানে নিয়ে যান: {point}
+	Move {timeline} to {time}	{timeline} {time}-এ নিয়ে যান
 	Move, tab, float and close the panels. Off keeps them fixed.	প্যানেল সরান, ট্যাব করুন, ফ্লোট করুন ও বন্ধ করুন। বন্ধ রাখলে সেগুলো স্থির থাকে।
 	Move/resize object	অবজেক্ট সরান/সাইজ বদলান
 	Moved and resized objects line up with guides and other objects.	সরানো বা সাইজ বদলানো অবজেক্ট গাইড আর অন্য অবজেক্টের সাথে লাইনে বসে।
@@ -3122,12 +3116,11 @@
 	No slides yet	এখনো কোনো স্লাইড নেই
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang}-এর কোনো বানান অভিধান পাওয়া যায়নি, তাই কিছু চিহ্নিত করা হয়নি।
 	No style	কোনো স্টাইল নেই
-	No styles yet	এখনও কোনো স্টাইল নেই
 	No suggestions	কোনো সাজেশন নেই
 	No symbol	নিষেধ চিহ্ন
 	No symbol matches the search.	খোঁজার সাথে কোনো সিম্বল মেলেনি।
 	No target (distractor)	কোনো টার্গেট নেই (বিভ্রান্তিকর)
-	No text found to summarize.	সারাংশ করার মতো কোনো টেক্সট পাওয়া যায়নি।
+	No text found to summarise.	সারাংশ করার মতো কোনো টেক্সট পাওয়া যায়নি।
 	No text on this slide to sync.	এই স্লাইডে সিঙ্ক করার মতো কোনো টেক্সট নেই।
 	No title	টাইটেল নেই
 	No transcript is available for this clip.	এই ক্লিপের কোনো ট্রান্সক্রিপ্ট নেই।
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	সরানো ও সাইজ বদলানো অবজেক্ট গ্রিডে স্ন্যাপ করুন।
 	Snap to Grid	গ্রিডে স্ন্যাপ
 	Snap to Guides	গাইডে স্ন্যাপ
-	Snap to center	মাঝখানে স্ন্যাপ
+	Snap to centre	মাঝখানে স্ন্যাপ
 	Snap to grid	গ্রিডে স্ন্যাপ
 	Snap to guides	গাইডে স্ন্যাপ
 	Snip diagonal	কোণাকুণি কোণা কাটা
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	এর কথাগুলি আবার বলান, একই বা অন্য কণ্ঠে
 	Special Text	বিশেষ টেক্সট
 	Specific slide	নির্দিষ্ট স্লাইড
-	Specific time (ms)	নির্দিষ্ট সময় (ms)
+	Specific time	নির্দিষ্ট সময়
 	Speech Models…	স্পিচ মডেল…
 	Speech bubble	কথার বাবল
 	Speech models on this computer	এই কম্পিউটারের স্পিচ মডেল
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	স্পটলাইট টুল
 	Spotlight style	স্পটলাইট স্টাইল
 	Square	বর্গ
-	Src	সোর্স
 	Stack	স্ট্যাক
 	Stacked	একটির উপর একটি
 	Stacked bar chart	স্ট্যাকড বার চার্ট
@@ -4813,7 +4805,6 @@
 	Stars and Banners	তারা ও ব্যানার
 	Start	শুরু
 	Start "{name}" here	"{name}" এখান থেকে শুরু করুন
-	Start (ms)	শুরু (ms)
 	Start Section	সেকশন শুরু
 	Start and duration must be numbers.	শুরু ও সময় সংখ্যা হতে হবে।
 	Start angle	শুরু কোণ
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	এই ভাষায় অনুবাদ করার মতো কোনও টেক্সট নেই
 	This language uses a script the bundled font may not draw. The translation will still be saved.	এই ভাষার লিপি বান্ডল করা ফন্টে নাও দেখাতে পারে। তবুও অনুবাদ সেভ হবে।
 	This layer	এই লেয়ার
-	This layer (owner)	এই লেয়ার (নিজের)
 	This layer has no text box	এই লেয়ারে কোনো টেক্সট বক্স নেই
 	This look has a problem that stops it being saved as a pack.	এই চেহারার একটি সমস্যার জন্য এটি প্যাক হিসেবে সেভ করা যাচ্ছে না।
 	This object already has the maximum of {max} states. Skipped 1 file.	এই অবজেক্টে আগে থেকেই সর্বোচ্চ {max}টি স্টেট আছে। 1টি ফাইল বাদ দেওয়া হয়েছে।
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	ড্র্যাগ আইটেমগুলোতে টিক দিন আর প্রতিটি কোথায় যাবে তা বেছে নিন।
 	Tick the objects that are answers, then mark the correct one.	যে অবজেক্টগুলো উত্তর, সেগুলোতে টিক দিন, তারপর সঠিকটি মার্ক করুন।
 	Tile	টাইল
-	Time (ms)	সময় (ms)
+	Time	সময়
 	Time limit	সময়সীমা
 	Timed by	সময় কিসে ঠিক হবে
 	Timeline	টাইমলাইন
@@ -5653,7 +5643,6 @@
 	User submits	ব্যবহারকারী জমা দিলে
 	Uses	ব্যবহার
 	Uses: {n}	ব্যবহার: {n}
-	VAlign	উপর-নিচ অ্যালাইন
 	VP9 (WebM)	VP9 (WebM)
 	Value	ভ্যালু
 	Value Labels	ভ্যালু লেবেল
@@ -5676,14 +5665,12 @@
 	Variant name	ভ্যারিয়েন্টের নাম
 	Variant {n}	ভ্যারিয়েন্ট {n}
 	Veil	পর্দা
-	Veil Color	পর্দার রং
+	Veil Colour	পর্দার রং
 	Version History…	ভার্সন হিস্ট্রি…
 	Version history	ভার্সন হিস্ট্রি
 	Version history…	ভার্সন হিস্ট্রি…
 	Version {version}	সংস্করণ {version}
 	Versions to keep	কতগুলো ভার্সন রাখা হবে
-	Vert 270	খাড়া 270
-	Vert 90	খাড়া 90
 	Vertical	লম্বালম্বি
 	Vertical align	লম্বালম্বি অ্যালাইন
 	Vertical line	লম্বালম্বি লাইন
@@ -6082,7 +6069,7 @@
 	this scene	এই সিন
 	timeline ends on layer {layer}	{layer} লেয়ারের টাইমলাইন শেষ হলে
 	timeline reaches {cue} on layer {layer}	{layer} লেয়ারের টাইমলাইন {cue} পর্যন্ত পৌঁছালে
-	timeline reaches {ms}ms on layer {layer}	{layer} লেয়ারের টাইমলাইন {ms}ms-এ পৌঁছালে
+	timeline reaches {time} on layer {layer}	{layer} লেয়ারের টাইমলাইন {time}-এ পৌঁছালে
 	timeline starts on layer {layer}	{layer} লেয়ারের টাইমলাইন শুরু হলে
 	timeline target	টাইমলাইন টার্গেট
 	timer {timer} ends	{timer} টাইমার শেষ হলে
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{matches} ({slides})
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} {ms}ms-এ পৌঁছালে
+	{media} reaches {time}	{media} {time}-এ পৌঁছালে
 	{name}   ({kind})	{name}   ({kind})
 	{name}   ({kind}, {builtin})	{name}   ({kind}, {builtin})
 	{name} (button group)	{name} (বাটন গ্রুপ)
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name} ({count})
 	{name} ({kind})	{name} ({kind})
 	{name} ({layer})	{name} ({layer})
-	{name} ({ms} ms)	{name} ({ms} ms)
 	{name} ({role})	{name} ({role})
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name} ({slide}): এই PDF-এর ফোল্ডারে অন্য ফাইলও আছে; PDF সীমিত অনুমতিতে দেখানো হয়, তাই Chrome বা Edge-এ নাও দেখা যেতে পারে।
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name} ({slide}): সীমিত অনুমতি নিয়ে চলে। সেভ করা প্রোগ্রেস দরকার হলে "এই কনটেন্ট ট্রাস্ট করুন"-এ টিক দিন।
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} একটি ইন্টারঅ্যাকটিভ গ্রুপে আছে, তাই এর উপর রাখা আইটেম কখনও গোনা হয় না। আনগ্রুপ করুন বা গ্রুপের ইন্টারঅ্যাকটিভিটি বন্ধ করুন।
 	{text} on {background}	{background}-এর উপর {text}
 	{timeline} reaches {cue}	{timeline} {cue} পর্যন্ত পৌঁছালে
-	{timeline} reaches {ms}ms	{timeline} {ms}ms-এ পৌঁছালে
-	{title} ({id})	{title} ({id})
+	{timeline} reaches {time}	{timeline} {time}-এ পৌঁছালে
 	{title}: {reason} — needs a manual test	{title}: {reason} — হাতে টেস্ট করা দরকার
 	{translated} translated, {attention} need attention.	{translated}টি অনুবাদ হয়েছে, {attention}টিতে নজর দরকার।
 	{type}. Uses: {n}	{type}। ব্যবহার: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	এই লেয়ারের টাইমলাই
 timeline target	timeline	টাইমলাইন
 verb	Format	ফরম্যাট
 verb	Open…	খুলুন…
-# end-of-catalog 6896
+# end-of-catalog 6881

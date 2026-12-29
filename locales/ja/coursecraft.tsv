@@ -411,7 +411,7 @@
 	Align bullets to cues	箇条書きをキューに合わせる
 	Align cell text to the bottom of the cell.	セル内のテキストを下揃えにします。
 	Align cell text to the top of the cell.	セル内のテキストを上揃えにします。
-	Align center	中央揃え
+	Align centre	中央揃え
 	Align left	左揃え
 	Align middle	上下中央揃え
 	Align objects	オブジェクトを整列
@@ -717,7 +717,6 @@
 	Body text sample	本文テキストのサンプル
 	Bold	太字
 	Book	本
-	Boolean	真偽値
 	Border diagram	罫線プレビュー
 	Borders	罫線
 	Bottom	下
@@ -768,7 +767,6 @@
 	Button Styles	ボタンのスタイル
 	Button Tools	ボタンツール
 	Button label	ボタンのラベル
-	Button set	ボタンセット
 	Button text style is shared by all states	ボタンのテキストスタイルはすべての状態で共有されます
 	Buttons	ボタン
 	Buttons with the same set name act as radio buttons: choosing one deselects the others.	同じセット名のボタンはラジオボタンのように動作し、1 つ選ぶと他が解除されます。
@@ -807,7 +805,7 @@
 	Cannot delete state	状態を削除できません
 	Cannot divide by zero	0 で割ることはできません
 	Canvas	キャンバス
-	Capitalize Each Word	各単語の先頭を大文字にする
+	Capitalise Each Word	各単語の先頭を大文字にする
 	Caps	大文字
 	Caption	キャプション
 	Caption file not found in the media library.	メディアライブラリにキャプションファイルが見つかりません。
@@ -833,9 +831,8 @@
 	Cell Margins	セルの余白
 	Cell Size	セルの大きさ
 	Cent	セント記号
-	Center	中央
-	Center Vertically	上下中央揃え
 	Centre	中央
+	Centre Vertically	上下中央揃え
 	Centre X	中心 X
 	Centre Y	中心 Y
 	Centre cell text vertically within the cell.	セル内のテキストを上下中央揃えにします。
@@ -1085,7 +1082,6 @@
 	Collapse section	セクションを折りたたむ
 	Collapse weights for {family}	{family} のウェイトを折りたたむ
 	Collate	照合
-	Color	カラー
 	Colour	カラー
 	Colour pulse	カラーパルス
 	Colour ring	カラーリング
@@ -1370,7 +1366,7 @@
 	Cue {n}: invalid end time.	キュー {n}: 終了時間が無効です。
 	Cue {n}: invalid start time.	キュー {n}: 開始時間が無効です。
 	Cue: {name}	キュー: {name}
-	Cue: {name} ({ms} ms)	キュー: {name}（{ms} ms）
+	Cue: {name} ({time})	キュー: {name}（{time}）
 	Cues	キュー
 	Currency sign	通貨記号
 	Current size (no change).	現在のサイズ（変更なし）。
@@ -1388,7 +1384,7 @@
 	Custom	カスタム
 	Custom interactive question graded by slide triggers.	スライドのトリガーで採点するカスタム問題。
 	Custom question (graded by a condition)	カスタム問題（条件で採点）
-	Customize Quick Access Toolbar	クイックアクセスツールバーのカスタマイズ
+	Customise Quick Access Toolbar	クイックアクセスツールバーのカスタマイズ
 	Custom…	カスタム…
 	Cut	切り取り
 	Cut / Copy / Paste / Select all	切り取り / コピー / 貼り付け / すべて選択
@@ -1747,7 +1743,6 @@
 	Enable quiz grading and passing percentage	クイズの採点と合格基準（%）を有効にする
 	Enabled	有効
 	End	終了
-	End (ms)	終了 (ms)
 	End action button	末尾アクションボタン
 	End angle	終了角度
 	End empty = to the end of the file	終了が空欄の場合はファイル末尾まで
@@ -2205,7 +2200,6 @@
 	Home	ホーム
 	Home action button	ホームアクションボタン
 	Hops up and lands	跳ねて着地
-	Horiz	横書き
 	Horizontal	横
 	Horizontal line	水平線
 	Horizontal scroll	横巻き
@@ -2638,7 +2632,7 @@
 	Light 1	淡色 1
 	Light 2	淡色 2
 	Light 3	淡色 3
-	Light Gray	ライトグレー
+	Light Grey	ライトグレー
 	Lightbox	ライトボックス
 	Lightbox slide	ライトボックスでスライドを表示
 	Lightbox slide cannot be empty	ライトボックスのスライドは空にできません
@@ -2916,8 +2910,8 @@
 	Move the playhead over the selected clip first	先に再生ヘッドを選択したクリップの上に移動してください
 	Move the points of the selected freeform.	選択したフリーフォームの頂点を移動します。
 	Move the selected object along a path. The arrow lists shapes and Draw Path.	選択したオブジェクトをパスに沿って動かします。矢印から図形と [パスを描画] を選べます。
-	Move the timeline of layer {layer} to {ms}ms	レイヤー {layer} のタイムラインを {ms}ms に移動
 	Move the timeline of layer {layer} to {point}	レイヤー {layer} のタイムラインを {point} に移動
+	Move the timeline of layer {layer} to {time}	レイヤー {layer} のタイムラインを {time} に移動
 	Move to Scene	シーンへ移動
 	Move to bank	問題バンクへ移動
 	Move to layer	レイヤーへ移動
@@ -2927,8 +2921,8 @@
 	Move up	上へ移動
 	Move {object} along {path}	「{object}」を{path}に沿って移動
 	Move {object} back to start	{object} を開始位置へ戻す
-	Move {timeline} to {ms}ms	{timeline} を {ms}ms に移動
 	Move {timeline} to {point}	{timeline} を {point} に移動
+	Move {timeline} to {time}	{timeline} を {time} に移動
 	Move, tab, float and close the panels. Off keeps them fixed.	パネルの移動、タブ化、フローティング、閉じる操作ができます。オフにすると固定されます。
 	Move/resize object	オブジェクトを移動・サイズ変更
 	Moved and resized objects line up with guides and other objects.	移動やサイズ変更をしたオブジェクトがガイドや他のオブジェクトに揃います。
@@ -3122,12 +3116,11 @@
 	No slides yet	スライドがまだありません
 	No spelling dictionary was found for {lang}, so nothing is marked.	{lang} のスペル辞書が見つからないため、何もマークされません。
 	No style	スタイルなし
-	No styles yet	スタイルがまだありません
 	No suggestions	候補なし
 	No symbol	禁止
 	No symbol matches the search.	検索に一致する記号がありません。
 	No target (distractor)	ドロップ先なし（ダミー）
-	No text found to summarize.	要約できるテキストが見つかりませんでした。
+	No text found to summarise.	要約できるテキストが見つかりませんでした。
 	No text on this slide to sync.	このスライドに同期できるテキストがありません。
 	No title	タイトルなし
 	No transcript is available for this clip.	このクリップには文字起こしがありません。
@@ -4723,7 +4716,7 @@
 	Snap moved and resized objects to the grid.	移動やサイズ変更をしたオブジェクトをグリッドにスナップします。
 	Snap to Grid	グリッドにスナップ
 	Snap to Guides	ガイドにスナップ
-	Snap to center	中央にスナップ
+	Snap to centre	中央にスナップ
 	Snap to grid	グリッドにスナップ
 	Snap to guides	ガイドにスナップ
 	Snip diagonal	対角を切り落とした四角形
@@ -4772,7 +4765,7 @@
 	Speak its words again, with the same voice or another	同じ音声または別の音声で、もう一度読み上げる
 	Special Text	特殊テキスト
 	Specific slide	特定のスライド
-	Specific time (ms)	指定時刻 (ms)
+	Specific time	指定時刻
 	Speech Models…	音声モデル…
 	Speech bubble	吹き出し（会話）
 	Speech models on this computer	このコンピューターの音声モデル
@@ -4800,7 +4793,6 @@
 	Spotlight Tools	スポットライトツール
 	Spotlight style	スポットライトスタイル
 	Square	四角形
-	Src	ソース
 	Stack	スタック
 	Stacked	積み上げ
 	Stacked bar chart	積み上げ横棒グラフ
@@ -4813,7 +4805,6 @@
 	Stars and Banners	星とリボン
 	Start	開始
 	Start "{name}" here	「{name}」をここから開始
-	Start (ms)	開始 (ms)
 	Start Section	開始セクション
 	Start and duration must be numbers.	開始と継続時間は数値で入力してください。
 	Start angle	開始角度
@@ -5295,7 +5286,6 @@
 	This language has no texts to translate	この言語には翻訳するテキストがありません
 	This language uses a script the bundled font may not draw. The translation will still be saved.	この言語の文字は内蔵フォントで正しく表示されない場合があります。翻訳自体は問題なく保存されます。
 	This layer	このレイヤー
-	This layer (owner)	このレイヤー（自身）
 	This layer has no text box	このレイヤーにテキストボックスがありません
 	This look has a problem that stops it being saved as a pack.	問題があるためこの外観をパックとして保存できません。
 	This object already has the maximum of {max} states. Skipped 1 file.	このオブジェクトはすでに状態の最大数（{max}）に達しています。1 個のファイルをスキップしました。
@@ -5376,7 +5366,7 @@
 	Tick the drag items and choose the target each belongs on.	ドラッグ項目にチェックを入れ、それぞれのドロップ先を選んでください。
 	Tick the objects that are answers, then mark the correct one.	選択肢にするオブジェクトにチェックを入れ、正解を指定してください。
 	Tile	並べて表示
-	Time (ms)	時刻 (ms)
+	Time	時刻
 	Time limit	制限時間
 	Timed by	指定方法
 	Timeline	タイムライン
@@ -5653,7 +5643,6 @@
 	User submits	送信時
 	Uses	使用回数
 	Uses: {n}	使用回数: {n}
-	VAlign	縦揃え
 	VP9 (WebM)	VP9（WebM）
 	Value	値
 	Value Labels	値ラベル
@@ -5676,14 +5665,12 @@
 	Variant name	バリエーション名
 	Variant {n}	バリエーション {n}
 	Veil	ベール
-	Veil Color	ベールの色
+	Veil Colour	ベールの色
 	Version History…	バージョン履歴…
 	Version history	バージョン履歴
 	Version history…	バージョン履歴…
 	Version {version}	バージョン {version}
 	Versions to keep	保持するバージョン数
-	Vert 270	縦 270°
-	Vert 90	縦 90°
 	Vertical	縦
 	Vertical align	垂直方向の配置
 	Vertical line	垂直線
@@ -6082,7 +6069,7 @@
 	this scene	このシーン
 	timeline ends on layer {layer}	レイヤー「{layer}」のタイムラインが終わったとき
 	timeline reaches {cue} on layer {layer}	レイヤー「{layer}」のタイムラインが{cue}に達したとき
-	timeline reaches {ms}ms on layer {layer}	レイヤー「{layer}」のタイムラインが {ms} ms に達したとき
+	timeline reaches {time} on layer {layer}	レイヤー「{layer}」のタイムラインが {time} に達したとき
 	timeline starts on layer {layer}	レイヤー「{layer}」のタイムラインが始まったとき
 	timeline target	タイムラインの対象
 	timer {timer} ends	タイマー「{timer}」が終了したとき
@@ -6168,7 +6155,7 @@
 	{master_title} — {layout_title}	{master_title} — {layout_title}
 	{matches} on {slides}	{slides}で {matches}
 	{mb} MB	{mb} MB
-	{media} reaches {ms}ms	{media} が {ms}ms に到達
+	{media} reaches {time}	{media} が {time} に到達
 	{name}   ({kind})	{name}   （{kind}）
 	{name}   ({kind}, {builtin})	{name}   （{kind}、{builtin}）
 	{name} (button group)	{name}（ボタングループ）
@@ -6178,7 +6165,6 @@
 	{name} ({count})	{name}（{count}）
 	{name} ({kind})	{name}（{kind}）
 	{name} ({layer})	{name}（{layer}）
-	{name} ({ms} ms)	{name}（{ms} ms）
 	{name} ({role})	{name}（{role}）
 	{name} ({slide}): This PDF's folder has other files; the PDF is shown locked down and may not display in Chrome or Edge.	{name}（{slide}）: この PDF のフォルダーに他のファイルがあるため、PDF は制限付きで表示され、Chrome や Edge で表示できない場合があります。
 	{name} ({slide}): runs locked down. Tick "Trust this content" if it needs saved progress.	{name}（{slide}）: 制限付きで実行されます。進捗の保存が必要な場合は「このコンテンツを信頼する」にチェックを入れてください。
@@ -6320,8 +6306,7 @@
 	{target} is in an interactive group, so items dropped on it are never counted. Ungroup it or turn the group's interactivity off.	{target} はインタラクティブグループ内にあるため、そこにドロップされた項目は集計されません。グループを解除するか、グループのインタラクティブ機能をオフにしてください。
 	{text} on {background}	{background} 上の {text}
 	{timeline} reaches {cue}	{timeline}が{cue}に達したとき
-	{timeline} reaches {ms}ms	{timeline}が {ms} ms に達したとき
-	{title} ({id})	{title}（{id}）
+	{timeline} reaches {time}	{timeline}が {time} に達したとき
 	{title}: {reason} — needs a manual test	{title}: {reason} — 手動テストが必要です
 	{translated} translated, {attention} need attention.	{translated} 件を翻訳済み、要確認 {attention} 件。
 	{type}. Uses: {n}	{type}。使用回数: {n}
@@ -6907,4 +6892,4 @@ timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6896
+# end-of-catalog 6881
