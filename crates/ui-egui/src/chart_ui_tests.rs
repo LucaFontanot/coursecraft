@@ -644,3 +644,154 @@ fn rows_changed_elsewhere_under_an_edited_grid_still_apply() {
     assert!(params.get("series_from").is_none(), "{params}");
     apply_grid(&mut h);
 }
+
+/// A chart of two series and two categories with colours of their own, and the
+/// data window open on it.
+fn colored_grid() -> TestHarness {
+    let mut h = with_chart();
+    recolor(
+        &mut h,
+        ["#ff0000", "#0000ff"],
+        [["#00ff00", ""], ["", "#ffff00"]],
+    );
+    let id = h.editor.selection.object.clone().expect("chart");
+    crate::chart_data::open(&mut h.editor, "s-intro", &id);
+    frames(&mut h, 2);
+    h
+}
+
+/// Give series `one` and `two` these colours, leaving names and numbers alone.
+/// An empty text is an automatic point colour.
+fn recolor(h: &mut TestHarness, colors: [&str; 2], points: [[&str; 2]; 2]) {
+    let id = h.editor.selection.object.clone().expect("chart");
+    let point = |text: &str| (!text.is_empty()).then(|| text.to_owned());
+    let series: Vec<_> = ["one", "two"]
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            serde_json::json!({ "name": name, "values": [i + 1, i + 3], "color": colors[i],
+                "point_colors": points[i].map(point) })
+        })
+        .collect();
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({ "slide": "s-intro", "object": id,
+            "categories": ["a", "b"], "series": series }),
+    );
+}
+
+/// Each series of the chart: its name, colour and point colours (empty: automatic).
+fn colors(h: &TestHarness) -> Vec<(String, String, Vec<String>)> {
+    let text = |color: &Option<coursecraft_course::Color>| {
+        color.as_ref().map_or_else(String::new, |c| c.0.clone())
+    };
+    chart(h)
+        .2
+        .iter()
+        .map(|s| {
+            (
+                s.name.clone(),
+                text(&s.color),
+                s.point_colors.iter().map(text).collect(),
+            )
+        })
+        .collect()
+}
+
+fn series_colors(name: &str, color: &str, points: &[&str]) -> (String, String, Vec<String>) {
+    let points = points.iter().map(|p| (*p).to_owned()).collect();
+    (name.to_owned(), color.to_owned(), points)
+}
+
+/// A change to the course that leaves the chart alone.
+fn change_something_else(h: &mut TestHarness) {
+    h.editor
+        .run("language.add", serde_json::json!({ "language": "fr" }));
+    frames(h, 2);
+}
+
+fn move_a_row_and_a_series(h: &mut TestHarness) {
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(h, |grid| {
+        assert!(grid.move_category_with_theme(0, 1, &theme));
+        assert!(grid.move_series(1, -1));
+    });
+}
+
+#[test]
+fn moved_items_keep_their_colors_when_the_course_changes_under_the_data_window() {
+    let mut h = colored_grid();
+    move_a_row_and_a_series(&mut h);
+    change_something_else(&mut h);
+    apply_grid(&mut h);
+    assert_eq!(
+        colors(&h),
+        [
+            series_colors("two", "#0000ff", &["#ffff00", ""]),
+            series_colors("one", "#ff0000", &["", "#00ff00"]),
+        ]
+    );
+}
+
+#[test]
+fn a_color_changed_elsewhere_reaches_the_moved_series_and_row() {
+    let mut h = colored_grid();
+    move_a_row_and_a_series(&mut h);
+    recolor(
+        &mut h,
+        ["#111111", "#0000ff"],
+        [["#222222", ""], ["", "#ffff00"]],
+    );
+    frames(&mut h, 2);
+    apply_grid(&mut h);
+    assert_eq!(
+        colors(&h),
+        [
+            series_colors("two", "#0000ff", &["#ffff00", ""]),
+            series_colors("one", "#111111", &["", "#222222"]),
+        ]
+    );
+}
+
+#[test]
+fn an_added_row_and_series_keep_what_the_data_window_gave_them() {
+    let mut h = colored_grid();
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.delete_series(0));
+        assert!(grid.add_series(&theme));
+        assert!(grid.delete_category_with_theme(0, &theme));
+        assert!(grid.add_category(&theme));
+    });
+    change_something_else(&mut h);
+    apply_grid(&mut h);
+    let now = colors(&h);
+    assert_eq!(now[0], series_colors("two", "#0000ff", &["#ffff00", ""]));
+    assert_eq!((now[1].1.as_str(), now[1].2.len()), ("", 0), "{now:?}");
+}
+
+#[test]
+fn a_slice_added_to_a_pie_stays_as_given_when_the_course_changes_under_the_data_window() {
+    let mut h = with_chart();
+    dispatch(
+        &mut h,
+        UiAction::Context(ContextOp::ChartType(ChartKind::Pie)),
+    );
+    let id = h.editor.selection.object.clone().expect("chart");
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({ "slide": "s-intro", "object": id, "categories": ["a", "b"],
+            "series": [{ "name": "one", "values": [1, 2], "color": "#ff0000" }] }),
+    );
+    crate::chart_data::open(&mut h.editor, "s-intro", &id);
+    frames(&mut h, 2);
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.add_category(&theme));
+        assert!(grid.move_category_with_theme(2, -1, &theme));
+        assert!(grid.move_category_with_theme(1, -1, &theme));
+    });
+    let given = grid(&h).series[0].point_colors.clone();
+    change_something_else(&mut h);
+    assert_eq!(grid(&h).series[0].point_colors, given);
+}

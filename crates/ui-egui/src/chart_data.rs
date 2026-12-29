@@ -404,17 +404,45 @@ impl ChartDataEditor {
         self.number_format = *number_format;
         self.prefix = prefix.clone();
         self.suffix = suffix.clone();
+        // Where an item was read from, or its place now when that is unknown. `None`
+        // for one added here, which keeps what the window gave it.
+        let origin = |from: &Option<Vec<Option<usize>>>, i: usize| match from {
+            Some(from) => from.get(i).copied().flatten(),
+            None => Some(i),
+        };
         let cat_len = self.categories.len();
+        // Point colours are filled as far as the places they are taken from go.
+        let read_len = if self.categories_from.is_some() {
+            categories.len().min(CHART_MAX_CATEGORIES)
+        } else {
+            cat_len
+        };
+        // The window writes out a pie's automatic slice colours before they move.
+        let slices_moved = chart_kind.is_pie_like() && !stayed_put(self.categories_from.as_deref());
         for (i, dst) in self.series.iter_mut().enumerate() {
-            if let Some(src) = series.get(i) {
+            if let Some(src) = origin(&self.series_from, i).and_then(|was| series.get(was)) {
                 dst.color = src.color.clone();
                 // Also when the list is empty now, so that no old colour comes back.
-                let mut pts: Vec<Option<Color>> =
-                    src.point_colors.iter().take(cat_len).cloned().collect();
-                if !pts.is_empty() {
-                    fill_point_colors(&mut pts, src.color.as_ref(), cat_len, theme);
+                let mut read: Vec<Option<Color>> =
+                    src.point_colors.iter().take(read_len).cloned().collect();
+                let written_out =
+                    slices_moved && src.color.is_some() && !dst.point_colors.is_empty();
+                if !read.is_empty() || written_out {
+                    fill_point_colors(&mut read, src.color.as_ref(), read_len, theme);
                 }
-                dst.point_colors = pts;
+                dst.point_colors = if read.is_empty() {
+                    read
+                } else {
+                    (0..cat_len)
+                        .map(|row| {
+                            let from = match origin(&self.categories_from, row) {
+                                Some(was) => read.get(was),
+                                None => dst.point_colors.get(row),
+                            };
+                            from.cloned().flatten()
+                        })
+                        .collect()
+                };
             }
         }
     }
