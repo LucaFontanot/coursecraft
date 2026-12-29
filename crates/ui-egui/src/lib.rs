@@ -31,6 +31,7 @@ pub mod alt_text;
 pub mod anim_panel;
 pub mod anim_preview;
 pub mod audio_ai;
+mod autosave_drafts;
 pub mod canvas;
 pub mod clipboard;
 pub(crate) mod clipboard_files;
@@ -484,6 +485,8 @@ mod m105_s7_feedback_import_tests;
 mod m105_s8_comments_panel_tests;
 #[cfg(test)]
 mod m105_s9_comment_pins_tests;
+#[cfg(test)]
+mod m114_autosave_tests;
 #[cfg(test)]
 mod m25_input_tests;
 #[cfg(test)]
@@ -1027,6 +1030,11 @@ pub struct Editor {
     /// A field held the keyboard when this frame began: its Enter ends the field and is not
     /// also a key for the canvas.
     pub(crate) field_had_keyboard: bool,
+    /// Whether a field had the keyboard when this frame began, in the main window
+    /// or in a panel of its own window. See [`Editor::pending_draft_stamp`].
+    pub(crate) panel_field_focused: bool,
+    /// Whether the panel fields held something not in the course when last read.
+    pub(crate) panel_draft_seen: std::cell::Cell<bool>,
     /// Timeline playback (authoring-only: no runtime, no document writes).
     pub timeline_playback: timeline_playback::TimelinePlayback,
     /// Video Tools / Audio Tools › Play.
@@ -1225,6 +1233,8 @@ impl Editor {
             low_memory_device: false,
             reduced_motion: false,
             field_had_keyboard: false,
+            panel_field_focused: false,
+            panel_draft_seen: std::cell::Cell::new(false),
             timeline_playback: timeline_playback::TimelinePlayback::create_default(),
             clip_play: clip_play::ClipPlay::default(),
             timeline_last_revision: initial_playback_revision,
@@ -4664,6 +4674,24 @@ impl Editor {
         }
     }
 
+    /// The commands [`Editor::flush_panel_edits`] would run now, in its order.
+    /// Nothing in the editor changes.
+    pub(crate) fn pending_panel_commands(&self) -> Vec<(&'static str, Json)> {
+        let revision = self.session.revision;
+        let mut commands = properties::collect_pending_edits(self, revision).into_commands();
+        if let Some(pending) = question::collect_pending_edits(self, revision) {
+            commands.extend(pending.into_commands());
+        }
+        if let Some(pending) = question_form::collect_pending_edits(self, revision) {
+            commands.extend(pending.into_commands());
+        }
+        commands.extend(states::collect_pending_edits(self, revision).into_commands());
+        commands.extend(properties::layer::pending(self).map(|params| ("layer.update", params)));
+        commands.extend(course_settings::collect_pending_edits(self, revision));
+        commands.extend(theme_dialog::collect_pending_edits(self, revision));
+        commands
+    }
+
     /// Flush any in-progress inline or panel edits into the course session.
     pub fn flush_pending_edits(&mut self) {
         self.flush_panel_edits();
@@ -5559,7 +5587,8 @@ impl Editor {
     /// Single place that calls `session.execute`.
     ///
     /// On `Err` it stores the error message in `ui.last_error` and returns `None`.
-    /// Nothing else in the crate calls `execute`.
+    /// Nothing else in the crate calls `execute` on the live session (autosave runs
+    /// pending drafts on a scratch one).
     pub fn run(&mut self, id: &str, params: Json) -> Option<Json> {
         if self.ui.fresh_placeholder.is_some() {
             let steps = vec![(id.to_owned(), params.clone())];
@@ -6146,6 +6175,7 @@ impl Editor {
         crate::guard_counters::begin_frame();
         self.ui.current_time = ui.input(|i| i.time);
         self.field_had_keyboard = ui.ctx().egui_wants_keyboard_input();
+        self.panel_field_focused = self.field_had_keyboard;
         // Keys a detached panel's window passed on count as this frame's input, for
         // everything below (playback Space, shortcuts).
         dock::replay_forwarded(self, ui.ctx());

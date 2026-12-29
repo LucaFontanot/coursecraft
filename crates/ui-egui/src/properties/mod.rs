@@ -3180,7 +3180,15 @@ fn collect_object_numeric_pending_edits(
             w: props.frame_w.clamp(1.0, 20_000.0),
             h: props.frame_h.clamp(1.0, 20_000.0),
         };
-        if frame != eff_frame {
+        // A field pulls a size below its own range up to it (an audio has no size
+        // of its own), which is not an edit.
+        let shown = coursecraft_course::Rect {
+            x: eff_frame.x.clamp(-20_000.0, 20_000.0),
+            y: eff_frame.y.clamp(-20_000.0, 20_000.0),
+            w: eff_frame.w.clamp(1.0, 20_000.0),
+            h: eff_frame.h.clamp(1.0, 20_000.0),
+        };
+        if frame != shown {
             if let Some(sname) = state_name {
                 actions.push((
                     "object.patch_state",
@@ -4454,6 +4462,15 @@ pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> Pendi
     PendingEdits {
         extra_actions,
         actions,
+    }
+}
+
+impl PendingEdits {
+    /// The commands a flush would run, in its order.
+    pub(crate) fn into_commands(self) -> Vec<(&'static str, Json)> {
+        let mut commands = self.extra_actions;
+        commands.extend(self.actions);
+        commands
     }
 }
 

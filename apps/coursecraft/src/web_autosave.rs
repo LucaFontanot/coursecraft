@@ -81,7 +81,7 @@ pub struct Content {
     pub epoch: u64,
     /// `Session::revision`.
     pub revision: u64,
-    /// `Editor::pending_inline_stamp`.
+    /// `Editor::pending_draft_stamp`.
     pub typing: Option<u64>,
 }
 
@@ -289,7 +289,7 @@ impl crate::EditorApp {
         Content {
             epoch: self.editor.course_epoch(),
             revision: self.editor.session.revision,
-            typing: self.editor.pending_inline_stamp(),
+            typing: self.editor.pending_draft_stamp(),
         }
     }
 

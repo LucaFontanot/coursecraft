@@ -1508,3 +1508,284 @@ fn m110_s10_a_pack_applied_over_the_control_channel_is_saved_with_its_fonts() {
     }
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// One frame of the editor in a window large enough for the Properties panel.
+fn editor_frame(
+    app: &mut crate::EditorApp,
+    ctx: &egui::Context,
+    time: f64,
+    events: Vec<egui::Event>,
+    autosave: bool,
+) {
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1600.0, 1000.0),
+        )),
+        time: Some(time),
+        events,
+        ..Default::default()
+    };
+    ctx.run_ui(input, |ui| {
+        let _ = app.editor.show(ui);
+        if autosave {
+            app.update_autosave(ui.ctx());
+        }
+    })
+    .drop_without_applying_deltas();
+}
+
+fn key(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers,
+    }
+}
+
+/// Leave `typed` half-typed in the Slide tab's title field.
+fn type_slide_title(app: &mut crate::EditorApp, ctx: &egui::Context, typed: &str) {
+    app.editor.ui.show_welcome = false;
+    app.editor.ui.has_loaded_course = true;
+    app.editor.ui.properties_tab = coursecraft_ui_egui::PropertiesTab::Slide;
+    app.editor.selection.object = None;
+    for _ in 0..3 {
+        editor_frame(app, ctx, 0.0, Vec::new(), false);
+    }
+    let pos = app
+        .editor
+        .ui
+        .properties
+        .slide_title_rect
+        .expect("title field")
+        .center();
+    let button = |pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    editor_frame(
+        app,
+        ctx,
+        0.1,
+        vec![egui::Event::PointerMoved(pos), button(true)],
+        false,
+    );
+    editor_frame(app, ctx, 0.2, vec![button(false)], false);
+    editor_frame(
+        app,
+        ctx,
+        0.3,
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            egui::Event::Text(typed.to_owned()),
+        ],
+        false,
+    );
+    editor_frame(app, ctx, 0.4, Vec::new(), false);
+    assert_eq!(app.editor.ui.properties.slide_title, typed);
+}
+
+fn first_slide_title(course: &Course) -> String {
+    course.slides().next().expect("slide").title.clone()
+}
+
+/// M114: text in a panel field reaches the desktop autosave before the field is left.
+#[test]
+fn m114_autosave_includes_text_typed_in_a_panel_field() {
+    let dir = scratch_dir("m114-autosave-panel");
+    let project_path = dir.join("deck.ccraft");
+    let mut app = crate::EditorApp::new_desktop(course_titled("Panel"), Some(dir.clone()));
+    app.project.path = Some(project_path.clone());
+    app.project.saved_revision = app.editor.session.revision;
+    let ctx = egui::Context::default();
+    coursecraft_ui_egui::install_fonts(&ctx);
+    coursecraft_ui_egui::coursecraft_render::apply_style(&ctx, app.prefs.theme.resolve(&ctx));
+    type_slide_title(&mut app, &ctx, "Half typed title");
+    let revision = app.editor.session.revision;
+    let focus = ctx.memory(|m| m.focused());
+
+    let wait = |app: &mut crate::EditorApp, mut time: f64| {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while app.autosave_rx.is_some() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+            time += 0.01;
+            editor_frame(app, &ctx, time, Vec::new(), true);
+        }
+        assert!(app.autosave_rx.is_none(), "autosave finished");
+    };
+    let saved_title = || {
+        let auto_path = crate::autosave::autosave_path_for_project(Some(&project_path), &dir);
+        let file = std::fs::File::open(&auto_path).expect("open autosave");
+        let saved = coursecraft_format::read_course(std::io::BufReader::new(file)).expect("read");
+        first_slide_title(&saved)
+    };
+
+    editor_frame(&mut app, &ctx, 1000.0, Vec::new(), true);
+    assert!(
+        app.autosave_rx.is_some(),
+        "typing alone triggers an autosave"
+    );
+    wait(&mut app, 1001.0);
+    assert_eq!(saved_title(), "Half typed title");
+    assert_eq!(app.editor.session.revision, revision);
+    assert_eq!(ctx.memory(|m| m.focused()), focus);
+
+    editor_frame(&mut app, &ctx, 2000.0, Vec::new(), true);
+    assert!(app.autosave_rx.is_none(), "same typing is not saved twice");
+
+    editor_frame(
+        &mut app,
+        &ctx,
+        3000.0,
+        vec![egui::Event::Text("!".to_owned())],
+        true,
+    );
+    editor_frame(&mut app, &ctx, 4000.0, Vec::new(), true);
+    wait(&mut app, 4001.0);
+    assert_eq!(saved_title(), "Half typed title!");
+
+    // The draft is given up. The project file has all of the course, so no copy is left.
+    let original = first_slide_title(&app.editor.session.course);
+    let auto_path = crate::autosave::autosave_path_for_project(Some(&project_path), &dir);
+    editor_frame(
+        &mut app,
+        &ctx,
+        5000.0,
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            egui::Event::Text(original),
+        ],
+        true,
+    );
+    editor_frame(&mut app, &ctx, 5001.0, Vec::new(), true);
+    assert!(
+        !auto_path.exists(),
+        "the given-up draft is not offered again"
+    );
+
+    // With other unsaved work, a clean copy replaces the draft instead.
+    app.project.saved_revision = u64::MAX;
+    editor_frame(
+        &mut app,
+        &ctx,
+        6000.0,
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            egui::Event::Text("Another draft".to_owned()),
+        ],
+        true,
+    );
+    editor_frame(&mut app, &ctx, 7000.0, Vec::new(), true);
+    wait(&mut app, 7001.0);
+    assert_eq!(saved_title(), "Another draft");
+    let original = first_slide_title(&app.editor.session.course);
+    editor_frame(
+        &mut app,
+        &ctx,
+        8000.0,
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            egui::Event::Text(original.clone()),
+        ],
+        true,
+    );
+    editor_frame(&mut app, &ctx, 9000.0, Vec::new(), true);
+    wait(&mut app, 9001.0);
+    assert_eq!(saved_title(), original);
+}
+
+/// M114: a course never saved keeps no copy, nor its owner marker, of a draft given up.
+#[test]
+fn m114_an_untitled_course_leaves_nothing_of_a_given_up_draft() {
+    let dir = scratch_dir("m114-autosave-untitled");
+    let mut app = crate::EditorApp::new_desktop(course_titled("Untitled"), Some(dir.clone()));
+    let ctx = egui::Context::default();
+    coursecraft_ui_egui::install_fonts(&ctx);
+    coursecraft_ui_egui::coursecraft_render::apply_style(&ctx, app.prefs.theme.resolve(&ctx));
+    let auto_path = crate::autosave::autosave_target_path(None, Some(&dir)).expect("path");
+    let folder = auto_path.parent().expect("folder").to_path_buf();
+    let files = || {
+        std::fs::read_dir(&folder)
+            .map(|entries| {
+                let mut names: Vec<_> = entries
+                    .filter_map(Result::ok)
+                    .filter(|e| e.path().is_file())
+                    .map(|e| e.file_name())
+                    .collect();
+                names.sort();
+                names
+            })
+            .unwrap_or_default()
+    };
+    type_slide_title(&mut app, &ctx, "Half typed title");
+    let before = files();
+
+    editor_frame(&mut app, &ctx, 1000.0, Vec::new(), true);
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let mut time = 1001.0;
+    while app.autosave_rx.is_some() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+        time += 0.01;
+        editor_frame(&mut app, &ctx, time, Vec::new(), true);
+    }
+    assert!(auto_path.exists(), "the draft was autosaved");
+
+    let original = first_slide_title(&app.editor.session.course);
+    editor_frame(
+        &mut app,
+        &ctx,
+        2000.0,
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            egui::Event::Text(original),
+        ],
+        true,
+    );
+    editor_frame(&mut app, &ctx, 2001.0, Vec::new(), true);
+    assert_eq!(files(), before, "no autosave and no owner marker");
+}
+
+/// M114: the web autosave writes the same content, keyed by the same stamp.
+#[test]
+fn m114_web_content_includes_text_typed_in_a_panel_field() {
+    use crate::web_autosave::{Content, WebAutosave};
+
+    let mut app = crate::EditorApp::new_desktop(course_titled("Web"), None);
+    let ctx = egui::Context::default();
+    coursecraft_ui_egui::install_fonts(&ctx);
+    coursecraft_ui_egui::coursecraft_render::apply_style(&ctx, app.prefs.theme.resolve(&ctx));
+    type_slide_title(&mut app, &ctx, "Half typed title");
+    let content = |app: &crate::EditorApp| Content {
+        epoch: app.editor.course_epoch(),
+        revision: app.editor.session.revision,
+        typing: app.editor.pending_draft_stamp(),
+    };
+    let mut tab = WebAutosave::new("tab".to_owned());
+    let first = content(&app);
+    assert!(!tab.take_due(0.0, 1, false, first));
+    assert!(
+        tab.take_due(60.0, 1, false, first),
+        "typing is unsaved work"
+    );
+    let media = app.editor.used_media();
+    let bytes =
+        coursecraft_format::save_project(&app.editor.course_for_autosave(), &media).expect("bytes");
+    let saved = coursecraft_format::read_course(std::io::Cursor::new(bytes)).expect("read");
+    assert_eq!(first_slide_title(&saved), "Half typed title");
+    tab.writing();
+    tab.written(first);
+    editor_frame(&mut app, &ctx, 1.0, Vec::new(), false);
+    assert!(!tab.take_due(500.0, 1, false, content(&app)), "not twice");
+    editor_frame(
+        &mut app,
+        &ctx,
+        2.0,
+        vec![egui::Event::Text("!".to_owned())],
+        false,
+    );
+    assert_ne!(content(&app), first, "more typing is a new content");
+}

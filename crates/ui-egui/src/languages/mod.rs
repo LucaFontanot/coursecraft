@@ -1180,19 +1180,18 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
     }
     let shown_error = editor.ui.last_error.clone();
     let errors = editor.ui.error_history.len();
-    let typed = (!typed.trim().is_empty()).then(|| from_editable(&text.source, typed));
+    let typed = typed_text(text, typed);
     if typed == text.text {
         editor.ui.languages.forget(|known| *known == key);
         return;
     }
     let title = title_too(&editor.session.course, &texts, text, typed.as_deref());
-    const SET: &str = "language.set_text";
     let own = json!({ "language": tag, "id": id, "text": typed });
     let stored = match title {
-        None => editor.run(SET, own).is_some(),
+        None => editor.run(SET_TEXT, own).is_some(),
         Some((title, text)) => {
             let title = json!({ "language": tag, "id": title, "text": text });
-            let steps = [(SET.to_owned(), own), (SET.to_owned(), title)];
+            let steps = [(SET_TEXT.to_owned(), own), (SET_TEXT.to_owned(), title)];
             editor
                 .run_batch_named(Some(crate::tl!("Translate text")), &steps)
                 .is_some()
@@ -1230,6 +1229,52 @@ pub(crate) fn store_canvas_drafts(editor: &mut Editor) {
     if editor.ui.languages.translating.is_some() {
         store_drafts(editor);
     }
+}
+
+/// Whether the translation box open on the canvas holds texts not stored yet.
+pub(crate) fn has_canvas_drafts(editor: &Editor) -> bool {
+    editor.ui.languages.translating.is_some() && !editor.ui.languages.drafts.is_empty()
+}
+
+/// What [`has_canvas_drafts`] speaks of, to tell new typing from old.
+pub(crate) fn hash_canvas_drafts(editor: &Editor, hasher: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    editor.ui.languages.drafts.hash(hasher);
+}
+
+/// The commands [`store_canvas_drafts`] would run on `course`, without running them.
+pub(crate) fn canvas_draft_commands(
+    editor: &Editor,
+    course: &Course,
+) -> Vec<(&'static str, serde_json::Value)> {
+    let mut commands = Vec::new();
+    if !has_canvas_drafts(editor) {
+        return commands;
+    }
+    for ((tag, id), typed) in &editor.ui.languages.drafts {
+        let texts = language_texts(course, tag).unwrap_or_default();
+        let Some(text) = texts.iter().find(|text| &text.id == id) else {
+            continue;
+        };
+        let typed = typed_text(text, typed);
+        if typed == text.text {
+            continue;
+        }
+        if let Some((title, new)) = title_too(course, &texts, text, typed.as_deref()) {
+            let params = json!({ "language": tag, "id": title, "text": new });
+            commands.push((SET_TEXT, params));
+        }
+        let params = json!({ "language": tag, "id": id, "text": typed });
+        commands.push((SET_TEXT, params));
+    }
+    commands
+}
+
+const SET_TEXT: &str = "language.set_text";
+
+/// The translation a typed field stands for: none when it is blank.
+fn typed_text(text: &LanguageText, typed: &str) -> Option<String> {
+    (!typed.trim().is_empty()).then(|| from_editable(&text.source, typed))
 }
 
 /// Keep what is typed with its language when another program gives that

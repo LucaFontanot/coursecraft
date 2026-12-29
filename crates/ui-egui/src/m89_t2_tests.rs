@@ -88,8 +88,8 @@ fn the_autosave_snapshot_includes_text_still_being_typed() {
 #[test]
 fn pending_inline_text_counts_as_an_unsaved_change() {
     let mut h = typing("Typed but not committed");
-    assert!(h.editor.pending_inline_stamp().is_some());
-    let first = h.editor.pending_inline_stamp();
+    assert!(h.editor.pending_draft_stamp().is_some());
+    let first = h.editor.pending_draft_stamp();
     h.editor
         .ui
         .inline_edit
@@ -98,7 +98,7 @@ fn pending_inline_text_counts_as_an_unsaved_change() {
         .buffer
         .push('!');
     assert_ne!(
-        h.editor.pending_inline_stamp(),
+        h.editor.pending_draft_stamp(),
         first,
         "more typing is a new stamp"
     );
@@ -112,7 +112,7 @@ fn pending_inline_text_counts_as_an_unsaved_change() {
         .clone();
     h.editor.ui.inline_edit.as_mut().expect("edit").buffer = original;
     assert_eq!(
-        h.editor.pending_inline_stamp(),
+        h.editor.pending_draft_stamp(),
         None,
         "no change, nothing pending"
     );
@@ -121,7 +121,7 @@ fn pending_inline_text_counts_as_an_unsaved_change() {
 #[test]
 fn without_an_inline_edit_the_snapshot_is_just_the_course() {
     let mut h = TestHarness::new(hello());
-    assert!(h.editor.pending_inline_stamp().is_none());
+    assert!(h.editor.pending_draft_stamp().is_none());
     let snapshot = h.editor.course_for_autosave();
     assert_eq!(snapshot, h.editor.session.course);
 }
