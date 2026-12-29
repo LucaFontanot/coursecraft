@@ -13280,11 +13280,8 @@ fn the_layout_popup_lists_layouts_and_adds_the_chosen_one() {
         .course
         .slide(&harness.editor.selection.slide)
         .expect("new slide selected");
-    assert!(new_slide
-        .objects
-        .iter()
-        .any(|object| object.name == "Title"
-            && matches!(&object.kind, ObjectKind::Text { text, .. } if text.is_empty())));
+    assert!(new_slide.objects.iter().any(|object| object.name == "Title"
+        && matches!(&object.kind, ObjectKind::Text { text, .. } if text.is_empty())));
     assert!(harness.find_text("Click to add title").is_some());
 }
 
