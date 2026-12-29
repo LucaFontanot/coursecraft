@@ -5,7 +5,7 @@ description: CourseCraft checks your course while you work. Open the list of pro
 
 # Find and fix problems
 
-CourseCraft checks the course while you work: buttons that lead nowhere, layers nobody can open, slides nobody reaches. You see the number of problems at the bottom left of the window.
+CourseCraft checks the course while you work: buttons that lead nowhere, layers nobody can open, slides nobody reaches. You see at the bottom left of the window how many things there are to check.
 
 ## Open the list
 
@@ -23,6 +23,8 @@ Each line says where the problem is, then what it is. The colour tells you how s
 - **Grey**, advice. Often the slide isn’t finished yet.
 
 Go from the top down. One mistake can cause several lines: if a slide has no way out, all the slides after it *cannot be reached*.
+
+The number on the button counts errors and warnings, both here and under [Accessibility](/docs/accessibility/check). It leaves out the lines in grey.
 
 ## Let CourseCraft fix it
 
@@ -76,7 +78,7 @@ If a line is about several objects, use **Jump to this object** to look at each.
 
 ## When it says No problems
 
-It means the parts fit together. It doesn’t mean that the text is right, or that the course is easy to follow. The advice on unfinished slides, and what you find under **Accessibility**, isn’t counted in the button either. Before you publish:
+It means the parts fit together. It doesn’t mean that the text is right, or that the course is easy to follow. The advice on unfinished slides and the notes under **Accessibility** aren’t counted. Before you publish:
 
 1. Open **Accessibility** and **Check by hand** in the same window. See [Make a course everyone can use](/docs/accessibility/check).
 2. Take the course in the [preview](/docs/check/preview).

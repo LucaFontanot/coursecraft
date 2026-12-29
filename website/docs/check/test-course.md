@@ -30,7 +30,7 @@ It plays the part of three learners:
 
 If you use [question banks](/docs/questions/banks), which draw other questions for each learner, it takes the course ten more times with different draws. **Question bank: 10/10 seeds passed** means that all went well.
 
-**Peak resume data**, also called *Peak suspend*, is the most the course had to remember, with the limit of the LMS, for instance 118 of 4096 characters. As long as the first number is well below the second, all is fine. If it goes over, in long courses with many questions and variables, choose **SCORM 2004** in the Publish window if your LMS accepts it: it has room for 64,000.
+**Peak resume data** is the most the course had to remember, with the limit of the LMS, for instance *118/4096 characters*. As long as the first number is well below the second, all is fine. If it goes over, in long courses with many questions and variables, choose **SCORM 2004** in the Publish window if your LMS accepts it: it has room for 64,000.
 
 ## When something is wrong
 
@@ -38,7 +38,7 @@ The result is in red, and a button says on which slide and why.
 
 ![A test in red. Pass, Fail and Resume are stuck on Three everyday hazards, and a button leads to that slide](images/test-course-stuck.webp)
 
-Click the button, then **Cancel** to close the Publish window. The slide is open behind it.
+Click the button. The Publish window closes and you are on that slide.
 
 | The result says | What it means | What to do |
 |---|---|---|

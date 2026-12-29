@@ -31,7 +31,7 @@ A new button does nothing until you give it a trigger.
 | goes to the next slide | **Jump to slide** | Target **Next** |
 | goes back to the menu slide | **Jump to slide** | Target **Specific slide** |
 | opens more text | **Show layer** | The layer with the text |
-| closes that text | **Hide layer** | **This layer (owner)** |
+| closes that text | **Hide layer** | **This layer** |
 | opens a website | **Open URL** | The address, starting with `https://` |
 | plays a recording | **Play media** | The audio or video |
 | ends the course | **Exit course** | None |
@@ -58,9 +58,7 @@ Select the button to see the **Button Tools > Format** tab.
 
 The label is ordinary text. Change its font, size and colour in **Home > Font**.
 
-::: warning After an outlined style, look at the other states
-A button keeps a colour of its own for the moments when the pointer is over it, when it is pressed and after it has been visited. An outlined Quick Style changes only the normal look. A purple label can then disappear on a purple background. Open the **States** panel and change the **Fill** of **Hover**, **Down** and **Visited**, as described in [States](/docs/interact/states).
-:::
+A button keeps a colour of its own for the moments when the pointer is over it, when it is pressed and after it has been visited. To change those looks, open the **States** panel. See [States](/docs/interact/states).
 
 To give several buttons the same look, select one, choose **Home > Format Painter** and click another.
 
@@ -76,7 +74,7 @@ In a **selection group** only one button at a time stays chosen. When the learne
 
 CourseCraft adds a **Selected** state to each button, which is the dark look in the film. You can change it like any other state.
 
-To put another button in the group later, select it and choose **Selection Group > Add to**. **Remove from group** takes it out. All the buttons of a group must be on the same layer. In **Properties** the name of the group stands beside **Button set**.
+To put another button in the group later, select it and choose **Selection Group > Add to**. **Remove from group** takes it out. All the buttons of a group must be on the same layer. In **Properties** the name of the group stands beside **Selection group**.
 
 To use the choice, add a trigger with the condition **Object state**: *if I ask for help is Selected*. If you want a score too, use a [question](/docs/questions/add) instead: it does all this for you.
 

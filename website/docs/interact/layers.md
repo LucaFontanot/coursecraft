@@ -43,7 +43,7 @@ You don’t have to close one layer before opening the next. A new layer hides t
 Learners need a way back to the slide.
 
 1. On the layer, draw a button with the label *Close*.
-2. Add a trigger to it, with the action **Hide layer**. It already says **This layer (owner)**, the layer the button is on.
+2. Add a trigger to it, with the action **Hide layer**. It already says **This layer**, the layer the button is on.
 
 Other ways to close it: opening another layer, going to another slide, or the setting **Hide this layer** when its timeline ends, for a message that goes away after a few seconds.
 

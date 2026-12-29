@@ -138,7 +138,7 @@ Learners move objects to the place where they belong. It takes more time than a 
 
 | Setting | What it does |
 |---|---|
-| **Snap to center** | A dropped card goes to the middle of the box. Turn it off when a box receives more than one, or they cover each other |
+| **Snap to centre** | A dropped card goes to the middle of the box. Turn it off when a box receives more than one, or they cover each other |
 | **Return if wrong** | A card in the wrong box goes back. It helps learners, but it gives the answer away |
 | **One per target** | Each box takes only one card |
 | **Show right/wrong states only after Submit** | Cards that change colour when they are right wait until the learner submits |

@@ -28,7 +28,7 @@ There are three types:
 |---|---|---|
 | **Number** | 0, 3, 12.5, -4 | Points, clicks, prices, ages |
 | **Text** | Any words | A name, a department, an answer |
-| **Boolean** | One of two values, **True** or **False** | *Has read the rules*, *is a manager* |
+| **True/false** | One of two values, **True** or **False** | *Has read the rules*, *is a manager* |
 
 Choose the type before you use the variable. Once a trigger or an object uses it, the type can’t change. The name can, with the pencil, and CourseCraft corrects it everywhere.
 
@@ -41,9 +41,7 @@ Objects where learners type, tick or slide keep the answer in a variable, and cr
 
 [Typing, ticking and sliding](/docs/interact/inputs) shows all these objects.
 
-::: warning Text counts when the learner has finished typing
-The course keeps the text when the learner presses <kbd>Enter</kbd> or clicks an empty place on the slide. If the learner types and goes straight to a button that opens another slide, the text is lost. Write *Type your name and press Enter* above the box.
-:::
+The course keeps the text when the learner presses <kbd>Enter</kbd> or clicks anywhere else, so a click on *Continue* right after typing keeps it too.
 
 ## Show it in a text
 
@@ -85,7 +83,7 @@ To add 1 to `Visits` when the learner clicks *Reception*:
 | **Round to decimals** | Rounds, with as many decimals as you say | 10 |
 | **Remove the sign (absolute)** | Turns -10 into 10 | 10 |
 
-The others need another type. **Toggle** is for **Boolean** and turns true into false and false into true. **Append text** is for **Text** and adds words at the end.
+The others need another type. **Toggle** is for **True/false** and turns true into false and false into true. **Append text** is for **Text** and adds words at the end.
 
 **Source** says where the value comes from:
 

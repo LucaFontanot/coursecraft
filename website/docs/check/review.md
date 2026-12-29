@@ -56,9 +56,9 @@ If the window **Comments from another course** appears, the file is probably the
 
 ## 4. Work through the comments
 
-Choose **View > Comments**. The panel opens on the right, with the comments of each slide together.
+Choose **View > Comments**. The panel opens on the right, with the comments of each slide together. The date and time of each are those of your own clock.
 
-![A slide with two numbered pins, and beside it the Comments panel with a comment by Maya marked as Fixed and a reply by Tom](images/review-comments.webp)
+![A slide with two numbered pins, and beside it the Comments panel with a comment by Maya, still open, and a reply by Tom](images/review-comments.webp)
 
 1. Click the name of the reviewer. CourseCraft goes to the slide and marks the spot.
 2. Correct the slide, or decide not to.

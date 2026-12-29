@@ -68,14 +68,12 @@ If any row is wrong, nothing is imported, and a message lists every problem with
 
 | Message | What to do |
 |---|---|
-| *the header row has no `type` column* | Check the names in the first row. If they are right, your program has put semicolons between the columns: see below |
+| *the header row has no `type` column* | Check the names in the first row. They must be in the first row, spelt as in the table above |
 | *type "multi_choice" is not known* | Copy the name of the kind from the table above |
 | *correct answer 7 but only 3 choices* | The number in **correct** points to an answer that isn’t there |
 | *a true_false question needs correct to be true or false* | Write `true` or `false` in English, whatever the language of the course |
 
-::: warning Commas, not semicolons
-In many countries spreadsheets save CSV files with semicolons between the columns. CourseCraft reads only commas. Open the file in a plain text editor to check. If you see semicolons, look for the option that sets the separator when you save, and choose the comma. Don’t replace them all by hand: the ones inside **correct**, such as `1;3`, must stay.
-:::
+The columns can be separated by commas, semicolons or tabs, whichever your spreadsheet writes. CourseCraft finds out from the first row.
 
 A file can have up to 2,000 rows and 5 MB.
 

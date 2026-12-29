@@ -17,7 +17,7 @@ To find a word on this page, press <kbd>Ctrl</kbd>+<kbd>F</kbd> (<kbd>⌘</kbd>+
 |---|---|---|
 | **Jump to slide** | Opens the **Next** slide, the **Previous** one, the **Last visited**, a **Specific slide** or the first slide of a **Scene** | A *Continue* button goes to the next slide |
 | **Show layer** | Opens a layer. **Other layers** says whether those already open stay | A click on *More* opens an explanation |
-| **Hide layer** | Closes a layer. **This layer (owner)** is the one the trigger is on | A cross closes a window |
+| **Hide layer** | Closes a layer. **This layer** is the one the trigger is on | A cross closes a window |
 | **Change state** | Gives an object another look, or hides and shows it | A lamp goes from *Off* to *On* |
 | **Set variable** | Changes a value: puts one in, adds, subtracts, takes one at random. See [Variables](/docs/interact/variables) | Add 1 to `Points` |
 | **Open URL** | Opens a web address, or starts an email with `mailto:`. In **A new tab**, **The same window** or **A window with a size** | Open the rules on your intranet |

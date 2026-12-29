@@ -16,7 +16,7 @@ Tabs, cards that turn over, a process in four steps: CourseCraft builds them for
 3. Click a card. The pieces appear on the slide, all selected.
 4. Press <kbd>F12</kbd> and click around, to see how it works before you change it.
 
-The pieces may cover your title. The quickest cure is to move the title, or to make its text smaller: the parts on layers don’t move with the buttons.
+The pieces go below your title, or below any other text in the top third of the slide. Only a title in the middle of the slide gets covered: move it up before you insert.
 
 ![The Insert interaction window with its twelve cards](images/ready-gallery.webp)
 
@@ -59,10 +59,9 @@ In the **Accordion**, each layer has its own copy of the three headings. When yo
 
 ## Check that everything can be read
 
-The colours come from your theme, in light and dark shades. Look at each interaction in the preview, and change the **Fill** or the text colour where the contrast is weak.
+The colours come from your theme, and the text on them is light or dark, whichever reads better. If you change a **Fill**, look at the text again in the preview.
 
-- In **Scenario choice** and **Hotspot reveal**, the panel that opens lets what is behind it show through. On its layer, select the panel and give it a plain **Fill**, such as white.
-- In **Accordion**, an open section hides everything else on the slide, your title too. Copy the title and paste it on each section’s layer.
+Long texts need the same care. A panel, a card or an open section of the **Accordion** doesn’t grow with its text: shorten the text, or make the box taller on its layer.
 
 ## Add or remove a part
 

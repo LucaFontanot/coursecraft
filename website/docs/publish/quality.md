@@ -12,10 +12,10 @@ Photos from a phone and films from a camera are much larger than a course needs.
 1. Choose **Publish** at the top right.
 2. Choose the link beside **Quality**. It says **Original** until you change it. **Course Info** opens on the page **Output quality**.
 3. Choose a **Preset**. **Standard** is right for most courses.
-4. Look at **Package size**, which says how large your media are now and about how large they will be.
+4. Look at **Package size**. The first number is about how large the published course is with the original files, the second with this preset.
 5. Choose **Close**. You’re back in the Publish window.
 
-![Output quality with the preset Standard. Package size says 10.3 MB, then about 3.5 MB](images/quality-window.webp)
+![Output quality with the preset Standard. Package size says about 15.6 MB, then 8.9 MB](images/quality-window.webp)
 
 | Preset | What it does | When to use it |
 |---|---|---|
@@ -27,18 +27,16 @@ Photos from a phone and films from a camera are much larger than a course needs.
 
 As an example, this is a course with five photos straight from a camera, about 2 MB each:
 
-| Preset | Size of the media |
+| Preset | Package size |
 |---|---|
-| **Original** | 10.3 MB |
-| **High** | about 4.7 MB |
-| **Standard** | about 3.5 MB |
-| **Light** | about 0.5 MB |
+| **Original** | about 15.6 MB |
+| **High** | about 10.0 MB |
+| **Standard** | about 8.9 MB |
+| **Light** | about 5.8 MB |
 
 If your pictures are already prepared for the web, you gain little. CourseCraft never replaces a file with a larger one: when the new copy isn’t smaller, it keeps the original.
 
-::: tip Count six megabytes more
-A course for an LMS or the web also contains the player, the program that shows the slides. It adds between 5 and 6 MB to the zip file, and **Package size** doesn’t count it.
-:::
+Between 5 and 6 MB of each are the player, the program that shows the slides. Every course for an LMS or the web contains it, and no preset makes it smaller.
 
 ## See if you like the result
 

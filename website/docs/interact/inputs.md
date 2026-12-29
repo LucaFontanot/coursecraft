@@ -40,11 +40,9 @@ A slider without words means nothing. Put a text beside it, and write a **Descri
 | **Multiline** | Room for several lines. Make the box taller too |
 | **Max chars** | The most letters it takes. 0 means no limit |
 
-::: warning Ask learners to press Enter
-The text is kept when the learner presses <kbd>Enter</kbd> or clicks an empty place on the slide. If they type and click a *Continue* button at once, the next slide opens without the text. Write *Type your name and press Enter* beside the box.
+The text is kept when the learner presses <kbd>Enter</kbd> or clicks anywhere else. If they type a name and click *Continue* at once, the name is kept first, then the button does its work.
 
-To be sure, start the *Continue* button in the state **Disabled**. Then add a trigger: **Change state**, *Continue* to **Normal**, when **Variable changes**, `FirstName`. The button wakes up only when the text has been kept.
-:::
+To make sure they write something, start the *Continue* button in the state **Disabled**. Then add a trigger: **Change state**, *Continue* to **Normal**, when **Variable changes**, `FirstName`. The button wakes up when there is a text. Tell learners to press <kbd>Enter</kbd> after typing, or they may wait for a button that is still grey.
 
 There is no special box for numbers: the answer is always a text. To get a number you can calculate with, use a slider or a dial.
 
@@ -64,7 +62,7 @@ Of radio buttons only one can be chosen. A click on another moves the dot.
 - **+ Add option** adds one, up to 20. There are always at least two.
 - The arrows change the order, the cross removes an option.
 
-When the slide opens, the chosen option is the one whose value is in the variable. To start with *Late shift* chosen, open the **Variables** panel and write `late` as the starting value. To start with none, leave it empty.
+When the slide opens, the chosen option is the one whose value is in the variable. To start with *Late shift* chosen, open the **Variables** panel and write `late` as the starting value. To start with none, leave it empty. If you change the value of the option chosen at the start, the starting value changes with it.
 
 ## Slider
 

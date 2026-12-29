@@ -31,15 +31,11 @@ First draw the things to move and the places to drop them. Give each a clear **N
 
 | Setting | What it does |
 |---|---|
-| **Snap to center** | On the target, the object moves to its middle. Turn it off when several things go to the same place, or they cover each other |
+| **Snap to centre** | On the target, the object moves to its middle. Turn it off when several things go to the same place, or they cover each other |
 | **Return on miss** | Dropped anywhere else, the object goes back to where it was. Without the tick it stays where the learner leaves it |
 | **Targets** | The objects that accept it. What counts is the middle of the dragged object: it must be over the target |
 
 With only the right place ticked and **Return on miss** on, a wrong answer corrects itself: the object goes back.
-
-::: warning Put the targets at the back
-If a target lies above the thing you drag, the thing disappears behind it when it lands. Right-click each target and choose **Arrange > Send to back**.
-:::
 
 ## Say that it is right
 

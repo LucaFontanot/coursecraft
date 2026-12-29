@@ -39,16 +39,13 @@ The learner reads **Try Again** as long as there are attempts left, and **Incorr
 With **Multiple choice** and **True / false** you can answer each mistake with its own words.
 
 1. In **Form View**, under **Display and scoring**, set **Feedback** to **By choice**. Each answer now has a **Feedback layer**, and all the wrong ones share **Incorrect**.
-2. Go back to **Slide View**. In the **Slide Layers** panel select **Incorrect** and click the **Duplicate** icon at the bottom.
-3. Double-click the name of the copy and give it a clear one, such as *Foot*.
-4. In **Form View**, choose *Foot* as the **Feedback layer** of the third answer.
-5. Write its text under **Feedback and branching**.
+2. Look at the messages under **Feedback and branching**. Where some answers share one, a line says so: *Same text as C: a change here changes them all.*
+3. Below that line choose **Separate text for** the answer that needs its own words. It gets a copy of the message, on a layer of its own.
+4. Write its text.
 
-![Form View with three answers, each with its own feedback layer and its own message](images/feedback-choice.webp)
+![Form View set to By choice. Under the message of an answer are the line Same text as, and the button Separate text for](images/feedback-choice.webp)
 
-::: warning Answers that share a layer share the words
-If two answers have the same **Feedback layer**, changing the message of one changes the other too. Make a copy of the layer first.
-:::
+The new layer is in the **Slide Layers** panel too, where you can change its look or give it a clearer name.
 
 To have no message at all, set **Feedback** to **None**. It suits a final test, where the results come at the end.
 

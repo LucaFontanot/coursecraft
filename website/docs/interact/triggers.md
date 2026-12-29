@@ -135,7 +135,7 @@ The preview can tell you. Press <kbd>Shift</kbd>+<kbd>F12</kbd> to preview the c
 
 ![The preview with the Why panel. After a click on Go on it says that trigger 2 was skipped and trigger 3 showed the layer Not yet](images/triggers-why.webp)
 
-**Open trigger** finds the trigger in the panel; close the preview to see it there. In the reasons an object can appear with its **ID**, a short technical name, which you find in **Properties > Object > Advanced**.
+**Open trigger** closes the preview and shows you the trigger, selected in the panel. In the reasons an object can appear with its **ID**, a short technical name, which you find in **Properties > Object > Advanced**.
 
 If there is nothing in the panel after your click, or the reason isn’t clear, go through this list:
 
@@ -153,7 +153,7 @@ A line at the top of the panel, such as *1 trigger on this slide needs attention
 ## Find a trigger in a long course
 
 - From three triggers on, the panel has a box to **filter** them by any word, and a menu to group them **By object** or **By event**. In a group you see what one button does, all together.
-- The small list at the top of the panel opens **All triggers**, with those of the whole course. Search, or tick **Only with a problem**. Click one to go to it. Tick several to turn them on or off, or delete them.
+- The small list at the top of the panel opens **All triggers**, with those of the whole course. Search, or tick **Only with a problem**. Click one to go to it: the panel shows it selected. Tick several to turn them on or off, or delete them.
 
 ## Next
 

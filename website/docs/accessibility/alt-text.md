@@ -11,11 +11,9 @@ A person who can’t see a picture hears a short description in its place, read 
 
 1. Click the picture.
 2. In **Properties > Object**, scroll down to **Picture**.
-3. Write the description in **Alt** and press <kbd>Enter</kbd>.
+3. Write the description in the box under **Alt** and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line.
 
-![A picture of a worker stepping over a cable is selected. In Properties the row Alt holds the beginning of its description](images/alt-text-picture.webp)
-
-The box shows only the first words of a long text. To see more, make the panel wider by dragging its left edge.
+![A picture of a worker stepping over a cable is selected. In Properties, the box under Alt holds its whole description](images/alt-text-picture.webp)
 
 ## Write a good description
 
@@ -67,7 +65,7 @@ An object with [states](/docs/interact/states) can have a description for each. 
 
 ## Find the pictures without a description
 
-**File > Check Course > Accessibility** lists them all. Click one to go to it. See [Make a course everyone can use](/docs/accessibility/check).
+**File > Check Course > Accessibility** lists them all, slide by slide. Click one to go to it. See [Make a course everyone can use](/docs/accessibility/check).
 
 ## Get suggestions from AI
 
@@ -78,7 +76,7 @@ If you have [set up AI](/docs/ai/setup), it can write a first version for all th
 3. Read each suggestion beside its picture and correct it. Remove the tick from those you don’t want.
 4. Choose **Apply**.
 
-For a single picture, use **Suggest** beside the **Alt** box.
+For a single picture, use **Suggest**, above the box on the right.
 
 ::: warning Read them all
 An AI describes what it sees. It doesn’t know why you put the picture there, and it can be wrong.

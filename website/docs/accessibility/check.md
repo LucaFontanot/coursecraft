@@ -26,7 +26,7 @@ An accessible course works for people who can’t see well, can’t hear, can’
 
 ![The Accessibility page of Check course. A red line says that a picture has no alt text, another that a slide title is empty](images/check-window.webp)
 
-Each line begins with how serious it is:
+The lines stand under the slide they belong to, and the slides with errors come first. **Whole course** holds what belongs to no single slide. Each line begins with how serious it is:
 
 - **error**, in red: some people can’t use this part. Correct it.
 - **warning**, in amber: probably a barrier. Look at it.
@@ -34,7 +34,7 @@ Each line begins with how serious it is:
 
 The number after **WCAG** is the rule it comes from, in the international guidelines for accessible content. You need it only if someone asks for it.
 
-The button at the bottom left of the main window counts the [problems of the course](/docs/check/problems), not these. It can say **No problems** while there is still something to do here, so open this page too.
+The button at the bottom left of the main window counts the errors and warnings of this page together with the [problems of the course](/docs/check/problems). It leaves out the notes, so it can say **No problems** while there is still something here to look at.
 
 ### What it finds
 

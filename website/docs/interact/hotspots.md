@@ -100,7 +100,7 @@ Select the spotlight and open **Spotlight Tools > Format**.
 | **Link Selected** | Lights up other objects too. Hold <kbd>Ctrl</kbd> and click them while the spotlight stays selected, then choose this |
 | **Unlink** | Lets go of the objects. The hole stays where you put it |
 | **Linked Objects** | The list of the objects it lights up |
-| **Veil Color**, **Opacity** | The colour of the dark part, and how dark it is |
+| **Veil Colour**, **Opacity** | The colour of the dark part, and how dark it is |
 | **Padding** | The space between a linked object and the edge of the hole |
 | **Change Shape** | Another shape for the hole you drew |
 | **Reveal**, **Hide** | How the light comes and goes: at once, slowly, or with the hole growing or closing in |

@@ -63,7 +63,7 @@ If you need other words, another order or more levels, make your own menu. The s
 | **Add a heading** | Adds words that open nothing |
 | **Add a link** | Adds a line that opens a web page |
 
-The buttons that add are at the end of the list. If part of a line is hidden at the right, drag the bar at the bottom.
+The buttons that add are at the end of the list.
 
 ::: warning A new slide isn’t added by itself
 Once the menu is yours, slides you add later aren’t in it. **Add the missing slides** appears at the end of the list and puts them in.

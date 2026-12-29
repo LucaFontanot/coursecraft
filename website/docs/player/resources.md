@@ -23,7 +23,7 @@ A tab appears only when there is something in it.
 
 A file travels inside the course, so learners can open it even if it is nowhere on the web. A link always shows the latest version, but it stops working if the page moves. For anything that changes often, use a link.
 
-The arrows change the order, and the bin deletes a line. If you don’t see the bin, drag the bar at the bottom to the right.
+The arrows change the order, and the bin deletes a line.
 
 ## Explain difficult words
 

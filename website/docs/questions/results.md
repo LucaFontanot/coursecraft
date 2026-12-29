@@ -58,7 +58,7 @@ A certificate is a slide with the learner’s name, the course, the score and th
 
 The words between per cent signs, such as `%Learner.Name%`, are places that CourseCraft fills in when the course plays. Leave them as they are. See [Links, symbols and values in text](/docs/objects/special-text).
 
-**Print** prints the slide, without the button. Learners can also choose to save it as a PDF, if their computer offers it.
+The **Print** button prints the slide, and leaves itself out. Learners can also choose to save it as a PDF, if their computer offers it.
 
 ::: warning The name comes from your learning platform
 In the preview, and in a course published for the web, there is no name, because nobody has signed in. Test the certificate on your platform.

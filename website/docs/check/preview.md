@@ -65,9 +65,9 @@ You click a button and nothing changes. Ask the preview:
 
 ![The Why panel says that a click on Variables card set two states, added one to explored and showed a layer. Below, the Variables panel shows explored at 3](images/preview-why.webp)
 
-Suppose it says *Trigger 19 was skipped: explored == 3 (explored is 1)*. The trigger waits until **explored** is 3, but it is still 1: the learner must open two more cards.
+Suppose it says *Trigger 19 was skipped: explored equals 3 (explored is 1)*. The trigger waits until **explored** is 3, but it is still 1: the learner must open two more cards.
 
-**Open trigger** opens the triggers of that slide. Close the preview to see them, and look for the number. **Clear** empties the panel.
+**Open trigger** closes the preview and shows that trigger, selected, in the **Triggers** panel. **Clear** empties the Why? panel.
 
 Keep **Variables** open beside it, with <kbd>F3</kbd>, to see each value change as you click.
 
