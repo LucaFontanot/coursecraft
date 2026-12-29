@@ -5526,6 +5526,7 @@ fn object_paste_rewrites_every_object_reference() {
             ..Default::default()
         });
         object.motion_paths.push(coursecraft_course::MotionPath {
+            clock: Default::default(),
             start_ms: None,
             id: "p1".into(),
             points: vec![
@@ -14389,6 +14390,7 @@ fn r5_01_registry_golden_lock() {
         ("edit.history", false, UndoScope::FullCourse, false),
         ("scene.add", true, UndoScope::FullCourse, false),
         ("scene.update", true, UndoScope::FullCourse, false),
+        ("scene.move", true, UndoScope::FullCourse, false),
         ("scene.delete", true, UndoScope::FullCourse, false),
         ("slide.add", true, UndoScope::FullCourse, false),
         ("slide.update", true, UndoScope::SingleSlide, true),

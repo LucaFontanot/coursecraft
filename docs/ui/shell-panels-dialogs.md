@@ -50,7 +50,7 @@ Top to bottom:
 
 ### Course Map
 
-✅ exists (`course_map.rs`). Parity items: scene cards with a header menu ▾ ⛔, start-section flag ✅ (a small flag on each scene's start slide and on the course start slide, in the Course Map and the navigator; **Set as start slide** in the slide right-click menus of both sets it),
+✅ exists (`course_map.rs`). Parity items: scene cards with a menu on their title ✅ (right-click: Rename, New slide, Move Scene Up, Move Scene Down, Delete scene; the same menu as a scene title in the Slides panel), start-section flag ✅ (a small flag on each scene's start slide and on the course start slide, in the Course Map and the navigator; **Set as start slide** in the slide right-click menus of both sets it),
 scene name, slide count and + (new slide at the end of the scene) on each card ✅, zoom (status bar, Ctrl/⌘ + wheel, pinch), Fit (also when the map is first opened), collapsible scene cards ✅ (`course_map_view.rs`; editor state only), jump lines for the selected slide and the one under the pointer, or for all with **Show all lines** ✅ (`course_map_lines.rs`: they run between and above the cards, never across a thumbnail), double-click a scene title to rename it ✅, double-click a slide's title to rename it inline in the map ✅ (the same inline rename starts with `F2` while a slide is selected), double-click a slide's thumbnail opens and pins a
 slide tab ✅ (Enter opens it in the preview tab; single-click selects it). Entering the Course Map or selecting a slide on it focuses the Slide tab of Properties in the right panel (`PropertiesTab::Slide`):
 
@@ -197,6 +197,7 @@ Animations… ✅ (the Animation section of Properties).
 
 New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to Scene ▸, Save as template, Save Slide as Picture ▸ (`1×`, `2×`, `4×`), Preview ▸
 ✅.
+A scene title has its own right-click menu: Rename, New slide, **Move Scene Up**, **Move Scene Down** (`scene.move`, disabled with the reason at either end), Delete scene. In the Slides panel dragging the title moves the scene too, with a line where it will land.
 **Restore placeholders** appears beside **Reset slide** only on slides with removed placeholders.
 
 ## Dialogs

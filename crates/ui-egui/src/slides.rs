@@ -2924,7 +2924,8 @@ fn handle_slide_drag(
 fn show_scene_header_menu(
     ui: &mut Ui,
     scene_id: &str,
-    can_delete: bool,
+    index: usize,
+    count: usize,
     next_title: &str,
     action_to_run: &mut Option<(&'static str, Json)>,
     scene_to_rename: &mut Option<String>,
@@ -2952,17 +2953,118 @@ fn show_scene_header_menu(
         ));
         ui.close();
     }
+    ui.separator();
+    for (label, to, able, reason) in [
+        (
+            crate::tl!("Move Scene Up"),
+            index.saturating_sub(1),
+            index > 0,
+            crate::tl!("This is already the first scene"),
+        ),
+        (
+            crate::tl!("Move Scene Down"),
+            index.saturating_add(1),
+            index.saturating_add(1) < count,
+            crate::tl!("This is already the last scene"),
+        ),
+    ] {
+        if crate::menu::menu_button(ui, label, None, able, Some(reason)).clicked() {
+            *action_to_run = Some((
+                "scene.move",
+                serde_json::json!({ "scene": scene_id, "index": to }),
+            ));
+            ui.close();
+        }
+    }
+    ui.separator();
     if crate::quiet_button_enabled(
         ui,
         crate::tl!("Delete scene"),
         crate::QuietTone::Danger,
-        can_delete,
+        count > 1,
         crate::tl!("A course needs at least one scene"),
     )
     .clicked()
     {
         *scene_to_delete = Some(scene_id.to_owned());
         ui.close();
+    }
+}
+
+/// The menu of a scene title in the Course Map: the same actions as in the Slides panel.
+/// Returns whether the title is to be renamed.
+pub(crate) fn show_map_scene_menu(editor: &mut Editor, ui: &mut Ui, scene_id: &str) -> bool {
+    let scenes = &editor.session.course.scenes;
+    let Some(index) = scenes.iter().position(|scene| scene.id == scene_id) else {
+        return false;
+    };
+    let count = scenes.len();
+    let next_title = crate::toolbar::next_slide_title(&editor.session.course);
+    let mut action = None;
+    let mut rename = None;
+    let mut delete = None;
+    show_scene_header_menu(
+        ui,
+        scene_id,
+        index,
+        count,
+        &next_title,
+        &mut action,
+        &mut rename,
+        &mut delete,
+    );
+    if let Some((cmd, params)) = action {
+        editor.run(cmd, params);
+    }
+    if delete.is_some() {
+        editor.ui.pending_delete_scene = delete;
+    }
+    rename.is_some()
+}
+
+/// A scene title being dragged in the Slides panel: mark where it would land, and move the
+/// scene there on release. `headers` holds the top of every scene, then the end of the last.
+fn handle_scene_drag(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    from: usize,
+    headers: &[f32],
+    released: bool,
+    panel_rect: Rect,
+) {
+    let Some(pointer) = ui.input(|i| i.pointer.interact_pos()) else {
+        return;
+    };
+    // The nearest gap between two scenes.
+    let Some((gap, y)) = headers
+        .iter()
+        .copied()
+        .enumerate()
+        .min_by(|a, b| (a.1 - pointer.y).abs().total_cmp(&(b.1 - pointer.y).abs()))
+    else {
+        return;
+    };
+    let to = if gap > from { gap - 1 } else { gap };
+    if released {
+        let scene = editor.session.course.scenes.get(from).map(|s| s.id.clone());
+        if let Some(scene) = scene.filter(|_| to != from) {
+            editor.run(
+                "scene.move",
+                serde_json::json!({ "scene": scene, "index": to }),
+            );
+        }
+        return;
+    }
+    ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    if to != from {
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.painter().line_segment(
+            [
+                pos2(panel_rect.min.x + coursecraft_render::PANEL_MARGIN, y),
+                pos2(panel_rect.max.x - coursecraft_render::PANEL_MARGIN, y),
+            ],
+            Stroke::new(2.0, p.accent),
+        );
     }
 }
 
@@ -3038,6 +3140,9 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
     // Every slide row laid out this frame when a slide drag is active.
     let dragging_slide = editor.ui.slide_drag.is_some();
     let mut slide_rows: Vec<(String, String, usize, Rect)> = Vec::new();
+    // Where every scene starts, and the scene title being dragged with whether it was let go.
+    let mut scene_tops: Vec<f32> = Vec::new();
+    let mut scene_drag: Option<(usize, bool)> = None;
     // Slide-flow arrows: the thumbnail of every slide, when the arrows are on.
     let flow_on = editor.ui.prefs.flow_arrows;
     let mut flow_rects: HashMap<&str, Rect> = HashMap::new();
@@ -3072,7 +3177,10 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             current_y += SCENE_TOP_GAP;
         }
 
-        // Scene caption header: double-click renames, right-click gives rename/delete.
+        scene_tops.push(current_y);
+
+        // Scene caption header: double-click renames, dragging moves the scene, right-click
+        // gives its menu.
         let header_rect =
             Rect::from_min_size(pos2(thumb_x, current_y), vec2(thumb_w, SCENE_HEADER_HEIGHT));
         let renaming = editor
@@ -3082,7 +3190,12 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             .is_some_and(|rename| rename.scene == scene.id);
         if header_rect.expand(4.0).intersects(clip_rect) || renaming {
             let header_id = ui.scope_id().with("scene_header").with(&scene.id);
-            let header_resp = ui.interact(header_rect, header_id, Sense::click());
+            let header_resp = ui.interact(header_rect, header_id, Sense::click_and_drag());
+            if header_resp.dragged_by(egui::PointerButton::Primary) {
+                scene_drag = Some((scene_idx, false));
+            } else if header_resp.drag_stopped_by(egui::PointerButton::Primary) {
+                scene_drag = Some((scene_idx, true));
+            }
             let scene_label =
                 craft_i18n::fmt(crate::tl!("Scene {title}"), &[("title", &scene.title)]);
             header_resp.widget_info(|| {
@@ -3096,7 +3209,8 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                 show_scene_header_menu(
                     ui,
                     &scene.id,
-                    scene_count > 1,
+                    scene_idx,
+                    scene_count,
                     &crate::toolbar::next_slide_title(&editor.session.course),
                     &mut action_to_run,
                     &mut scene_to_rename,
@@ -3628,6 +3742,11 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
 
             current_y += row_height;
         }
+    }
+
+    if let Some((from, released)) = scene_drag {
+        scene_tops.push(current_y);
+        handle_scene_drag(editor, ui, from, &scene_tops, released, panel_rect);
     }
 
     // Question banks, below the scenes.

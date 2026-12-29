@@ -13283,7 +13283,9 @@ fn the_layout_popup_lists_layouts_and_adds_the_chosen_one() {
     assert!(new_slide
         .objects
         .iter()
-        .any(|object| matches!(&object.kind, ObjectKind::Text { text, .. } if text == "Click to add a title")));
+        .any(|object| object.name == "Title"
+            && matches!(&object.kind, ObjectKind::Text { text, .. } if text.is_empty())));
+    assert!(harness.find_text("Click to add title").is_some());
 }
 
 #[test]

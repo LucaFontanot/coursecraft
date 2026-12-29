@@ -7,7 +7,7 @@ This is the page to give Claude Code, Codex or any other agent. It says how to g
 The CourseCraft app contains both agent tools, so there is nothing else to install.
 
 1. Open the app.
-2. Choose **Help ▸ Connect an AI agent**. This opens **AI settings** at **Agents**.
+2. Choose **AI ▸ Agents ▸ Connect an AI Agent…**. This opens **AI settings** at **Agents**.
 3. Connect the agent, or open **Set up by hand** and copy the line for your agent to run once in a terminal.
 
 The lines look like this, with your app's real location filled in:
@@ -73,7 +73,7 @@ Their `publish` uses `target/player-dist` when present (or `--player <folder>`),
 |---|---|
 | Command not found | The app moved. In **AI settings ▸ Agents**, open **Set up by hand**, copy a new line and run it |
 | "CourseCraft isn't reachable" | Open the desktop app. The web version has no automation channel |
-| Still not reachable | In the app, turn on **Help ▸ Allow automation**. It is on when the box is ticked |
+| Still not reachable | In the app, turn on **AI ▸ Agents ▸ Allow Automation**. It is on when the box is ticked |
 | macOS blocks the app | Open it once from Finder and allow it in System Settings ▸ Privacy & Security |
 | Typing a CLI command in a Windows terminal shows nothing | The Windows app has no console window. Capture the output, such as `CourseCraft.exe cli commands \| more`, or let your agent run it |
 
@@ -157,7 +157,7 @@ courses/old.ccraft     failed: step 0 (course.recolor): ...
 
 **Recipes** for agents are in `docs/recipes/`: [build-from-pdf](recipes/build-from-pdf.md), [accessibility-fix](recipes/accessibility-fix.md), [translate-and-check](recipes/translate-and-check.md), [rebrand-many](recipes/rebrand-many.md), [review-round](recipes/review-round.md).
 
-**`import-questions`** reads a CSV with a header row (case-insensitive, any order): `type` (`multiple_choice`, `multiple_response`, `true_false`, `fill_in`, `numeric`, `how_many` (a numeric question answered with a count), `word_bank`, `sequence`, `ranking` (a sequence with drop-downs)), `question`, `choice1` to `choice10`, `correct` (choice numbers such as `2` or `1;3`; `true` or `false`; accepted answers separated by `;` for fill-in; for numeric, accepted answers separated by `;`, each a plain number for an exact answer, `10:20` for a range with both ends included, `5±0.1` (or `5+-0.1`) for a number with a tolerance, or `>5`, `>=5`, `<5`, `<=5`, `!=5` — numbers use a point, as a comma would start a new column outside quotes; or, for word_bank, the extra bank words (distractors) separated by `;`, where `question` is the sentence with each blank's correct word in braces, like `The cat {sat} on the mat {ran}.` — at most 20 blanks and 40 bank words in all; for sequence and ranking, empty: `choice1` on are the items in the right order), and optional `feedback_correct`, `feedback_incorrect`, `points`, and (word bank only) `reuse` (`true` lets one bank word fill more than one blank; default false). Each row becomes a question slide in a new bank, or in the bank named by `--bank`. If any row is wrong nothing is imported and every problem is listed with its row number (the header is row 1). The file may be up to 5 MB and 2,000 rows. The app has File, Import, Questions from spreadsheet (CSV)…
+**`import-questions`** reads a CSV with a header row (case-insensitive, any order), its columns separated by commas, semicolons or tabs (told apart by the header row): `type` (`multiple_choice`, `multiple_response`, `true_false`, `fill_in`, `numeric`, `how_many` (a numeric question answered with a count), `word_bank`, `sequence`, `ranking` (a sequence with drop-downs)), `question`, `choice1` to `choice10`, `correct` (choice numbers such as `2` or `1;3`; `true` or `false`; accepted answers separated by `;` for fill-in; for numeric, accepted answers separated by `;`, each a plain number for an exact answer, `10:20` for a range with both ends included, `5±0.1` (or `5+-0.1`) for a number with a tolerance, or `>5`, `>=5`, `<5`, `<=5`, `!=5` — numbers use a point, not a comma; or, for word_bank, the extra bank words (distractors) separated by `;`, where `question` is the sentence with each blank's correct word in braces, like `The cat {sat} on the mat {ran}.` — at most 20 blanks and 40 bank words in all; for sequence and ranking, empty: `choice1` on are the items in the right order), and optional `feedback_correct`, `feedback_incorrect`, `points`, and (word bank only) `reuse` (`true` lets one bank word fill more than one blank; default false). Each row becomes a question slide in a new bank, or in the bank named by `--bank`. If any row is wrong nothing is imported and every problem is listed with its row number (the header is row 1). The file may be up to 5 MB and 2,000 rows. The app has File, Import, Questions from spreadsheet (CSV)…
 
 **`diff`** lists one line per change, grouped by slide in course order. It matches slides, objects, layers, variables and the rest by id, so moving a slide shows as a move. When both sides have media (a `.ccraft`, or a `media/` folder beside `course.json`) it also reports files added, removed or with different content.
 
@@ -398,6 +398,7 @@ edit.redo            Edit/Redo                Ctrl+Y     {}
 edit.history         Edit/History…            -          {}
 scene.add            Insert/New scene         -          {"id"?: id, "title"?: string}
 scene.update         -                        -          {"scene": id, "title"?: string, "start_slide"?: slide id|null}
+scene.move           -                        -          {"scene": id, "index": usize}
 scene.delete         Edit/Delete scene        -          {"scene": id}
 slide.add            Insert/New slide         Ctrl+M     {"id"?: id, "scene"?: id, "after"?: slide id, "title"?: string}
 slide.update         -                        -          {"slide": id, "title"?: string, "title_from_slide"?: bool|null, "duration_ms"?: u32, "revisit"?: "auto"|"reset"|"resume", "notes"?: string, "hide_from_menu"?: bool, "hide_master_graphics"?: bool, "cursor"?: SlideCursor|null}
@@ -553,8 +554,8 @@ object.set_emphasis  -                        -          {"slide": id, "object":
 object.remove_emphasis -                        -          {"slide": id, "object": id, "index": usize}
 object.copy_animation -                        -          {"slide": id, "from": id, "from_slide"?: id, "objects": id[]}
 interaction.insert   -                        -          {"slide": id, "kind": "tabs"|"accordion"|"flip_cards"|"hotspot_reveal"|"process_steps"|"timeline"|"reveal_grid"|"scenario_choice"}
-object.add_motion_path -                        -          {"slide": id, "object": id, "points"?: Point[], "preset"?: MotionPreset, "size"?: f32, "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool, "start_ms"?: u32, "restart"?: "stay"|"start_over"|"continue", "repeat"?: u32, "speed_px_s"?: f32}
-object.update_motion_path -                        -          {"slide": id, "object": id, "path": id, "points"?: Point[], "preset"?: MotionPreset, "size"?: f32, "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool, "start_ms"?: u32|null, "restart"?: "stay"|"start_over"|"continue", "repeat"?: u32, "speed_px_s"?: f32|null}
+object.add_motion_path -                        -          {"slide": id, "object": id, "points"?: Point[], "preset"?: MotionPreset, "size"?: f32, "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool, "start_ms"?: u32, "clock"?: "object"|"slide", "restart"?: "stay"|"start_over"|"continue", "repeat"?: u32, "speed_px_s"?: f32}
+object.update_motion_path -                        -          {"slide": id, "object": id, "path": id, "points"?: Point[], "preset"?: MotionPreset, "size"?: f32, "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool, "start_ms"?: u32|null, "clock"?: "object"|"slide", "restart"?: "stay"|"start_over"|"continue", "repeat"?: u32, "speed_px_s"?: f32|null}
 object.remove_motion_path -                        -          {"slide": id, "object": id, "path": id}
 text.set             -                        -          {"slide": id, "object": id, "text": string}
 text.style_range     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "bold"?: bool, "weight"?: 100..=900|null, "italic"?: bool, "underline"?: bool, "underline_style"?: "single"|"double"|"dotted"|"dashed"|"thick"|"wavy"|null, "underline_color"?: hex colour|null, "strikethrough"?: bool, "baseline"?: "normal"|"superscript"|"subscript", "letter_spacing"?: number, "caps"?: "none"|"all_caps"|"small_caps", "size"?: number, "color"?: string, "font"?: string, "highlight"?: Color|null, "shadow"?: bool}

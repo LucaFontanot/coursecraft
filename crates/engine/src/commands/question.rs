@@ -313,6 +313,35 @@ pub(super) fn set_layer_feedback_text(slide: &mut Slide, layer: Option<&str>, te
     }
 }
 
+/// Move a new question's prompt to the top of the slide when its layout puts it over the
+/// objects the question is answered with, and nothing is in the way there.
+fn lift_prompt_off_objects(slide: &mut Slide, slide_size: Size) {
+    let (w, h) = (slide_size.w as f32, slide_size.h as f32);
+    let Some(prompt) = coursecraft_course::question_layout::question_layout(slide, w, h, &[]).map(|l| l.prompt)
+    else {
+        return;
+    };
+    let top = coursecraft_course::question_layout::default_prompt_rect(w, h);
+    let Some(q) = &mut slide.question else {
+        return;
+    };
+    let answered_with = |o: &&Object| {
+        q.drag_items.iter().any(|d| d.item == o.id)
+            || q.drop_targets.contains(&o.id)
+            || q.hotspot_image.as_ref() == Some(&o.id)
+    };
+    if q.prompt_object.is_none()
+        && slide
+            .objects
+            .iter()
+            .filter(answered_with)
+            .any(|o| frames_overlap(prompt, o.frame))
+        && !slide.objects.iter().any(|o| frames_overlap(top, o.frame))
+    {
+        q.prompt_frame = Some(top);
+    }
+}
+
 pub(super) fn question_insert(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "question.insert";
     let was_valid = s.is_playable();
@@ -353,6 +382,7 @@ pub(super) fn question_insert(s: &mut Session, p: &Json) -> Result<Json> {
     }
     slide.question = Some(question);
     super::slide::apply_layout_to_question(&mut s.course, &sid, false, true);
+    lift_prompt_off_objects(slide_mut(s, &sid)?, slide_size);
     if custom && let Some(follow) = follow {
         follow.apply_source(&mut s.course, &sid);
     }
