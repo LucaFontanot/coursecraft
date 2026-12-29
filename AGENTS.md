@@ -48,8 +48,12 @@ It is built to the conventions of the ArtCraft Crafting Apps (storytold) so it c
    pictures or films that show it, the comparison table (a feature CourseCraft gains leaves
    "What CourseCraft doesn't have, for now"), and the site's own documentation in
    `website/docs/` (English only for now). Check with
-   `pnpm --dir website build`. How each part is made is in `website/README.md`. If the site
-   needs no change, say so in the commit or pull request.
+   `pnpm --dir website build`. How each part is made is in `website/README.md`.
+   This goes for **every** change to the program, bug fixes and renamed controls included: before
+   finishing, search `website/docs/` for the pages that describe what changed, check that their
+   steps, names, shortcuts, pictures and films still match the new version, and correct them at
+   once, never in a later change. If the site needs no change, say so in the commit or pull
+   request.
 
 ## Drive it headlessly
 
