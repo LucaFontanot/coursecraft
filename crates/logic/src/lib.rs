@@ -5483,6 +5483,10 @@ mod m108_b12_tests;
 #[cfg(test)]
 mod m109_s3_tests;
 #[cfg(test)]
+mod m115_content_tests;
+#[cfg(test)]
+mod m115_player_tests;
+#[cfg(test)]
 mod m41_swipe_tests;
 #[cfg(test)]
 mod m51_trace_tests;
@@ -5536,8 +5540,6 @@ mod m92_video_controls_tests;
 mod m92b_motion_tests;
 #[cfg(test)]
 mod m94_t2_hover_restore_tests;
-#[cfg(test)]
-mod m115_content_tests;
 #[cfg(test)]
 mod m94_t3_focus_tests;
 #[cfg(test)]

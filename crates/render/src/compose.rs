@@ -7216,13 +7216,16 @@ fn raise_dropped_objects(
         let above = items.iter().enumerate().rposition(|(index, item)| {
             index > at
                 && (index < split) == (at < split)
-                && targets.iter().any(|target| target != id && of(item, target))
+                && targets
+                    .iter()
+                    .any(|target| target != id && of(item, target))
                 && item.rect.contains(centre)
         });
         let Some(above) = above else { continue };
         let tail = items.split_off(above + 1);
-        let (own, rest): (Vec<_>, Vec<_>) =
-            std::mem::take(items).into_iter().partition(|item| of(item, id));
+        let (own, rest): (Vec<_>, Vec<_>) = std::mem::take(items)
+            .into_iter()
+            .partition(|item| of(item, id));
         *items = rest;
         items.extend(own);
         items.extend(tail);

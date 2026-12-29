@@ -7,8 +7,9 @@ use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec
 use serde_json::{Value, json};
 
 use crate::compose::{Hit, compose};
+use crate::drawer::DrawerTab;
 use crate::focus::{ExternalFocus, FocusManager, FocusTarget};
-use crate::player_frame::PlayerFrame;
+use crate::player_frame::{PlayerFrame, tab_rows};
 use crate::view::SlideView;
 
 fn course(slides: Value, variables: Value) -> Course {
@@ -242,5 +243,23 @@ fn a_layer_whose_button_appears_late_gets_the_focus_then() {
         } else {
             assert_eq!(focus.focused(), Some(&late));
         }
+    }
+}
+
+#[test]
+fn drawer_tabs_that_do_not_fit_go_on_another_row() {
+    let named = |width: f32| {
+        [
+            (DrawerTab::Menu, 40.0),
+            (DrawerTab::Resources, width),
+            (DrawerTab::Glossary, width),
+        ]
+    };
+    assert_eq!(tab_rows(&named(60.0), 240.0, 4.0).len(), 1);
+    let rows = tab_rows(&named(100.0), 240.0, 4.0);
+    assert_eq!(rows.len(), 2);
+    for row in &rows {
+        let total: f32 = row.iter().map(|(_, w)| w + 4.0).sum();
+        assert!((total - 244.0).abs() < 0.1, "every row is filled");
     }
 }

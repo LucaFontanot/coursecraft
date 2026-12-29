@@ -3315,10 +3315,9 @@ fn latin_line_tweak(
     )?;
     let face = coursecraft_media::system_font_vertical_align_metrics(bytes, face_index, &[arabic])?;
     let above = (face.ascent_em - line.ascent_em).max(0.0);
-    let below = ((face.row_height_em - face.ascent_em) - (line.row_height_em - line.ascent_em))
-        .max(0.0);
-    let offset =
-        line.ascent_em - face.ascent_em - 0.5 * (line.row_height_em - face.row_height_em);
+    let below =
+        ((face.row_height_em - face.ascent_em) - (line.row_height_em - line.ascent_em)).max(0.0);
+    let offset = line.ascent_em - face.ascent_em - 0.5 * (line.row_height_em - face.row_height_em);
     if above + below < 0.1 || !offset.is_finite() {
         return None;
     }
@@ -3474,11 +3473,13 @@ pub fn ensure_family_coverage(ctx: &egui::Context, family: &FontFamily, text: &s
     let reuse: Vec<String> = reuse
         .into_iter()
         .map(|key| {
-            let fitted = primary.zip(defs.font_data.get(&key)).and_then(|(line, data)| {
-                let (tweak, ending) =
-                    latin_line_tweak(line, data.bytes(), data.index, &pending)?;
-                Some((format!("{key}{ending}"), (**data).clone().tweak(tweak)))
-            });
+            let fitted = primary
+                .zip(defs.font_data.get(&key))
+                .and_then(|(line, data)| {
+                    let (tweak, ending) =
+                        latin_line_tweak(line, data.bytes(), data.index, &pending)?;
+                    Some((format!("{key}{ending}"), (**data).clone().tweak(tweak)))
+                });
             let Some((fitted_key, data)) = fitted else {
                 return key;
             };
