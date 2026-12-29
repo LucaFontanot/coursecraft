@@ -36,7 +36,7 @@ To make a whole picture or shape clickable, use a [trigger](/docs/interact/trigg
 
 For signs that aren’t on your keyboard, such as ©, €, → or ✓:
 
-1. Put the cursor where you want the sign.
+1. Put the cursor where you want the sign. If you select some words, the sign takes their place.
 2. Choose **Insert > Special Text > Symbol**.
 3. Pick a group on the left, **Common**, **Arrows**, **Shapes and ticks** or **Maths**, or search by name, for example `degree`.
 4. Click the sign and choose **Insert**. The window stays open for more signs.
@@ -55,7 +55,7 @@ To have it on every slide, add it once to a [slide master](/docs/slides/masters)
 
 CourseCraft remembers many things while someone takes the course: their name, how much they have done, their score. Each one has a name and is called a **variable**. A **reference** puts its value in a text.
 
-1. Double-click the text and put the cursor where the value goes.
+1. Double-click the text and put the cursor where the value goes, or select the words it should replace.
 2. Choose **Insert > Special Text > Reference**.
 3. Type a word in the box to find the variable, then click it.
 4. Choose **Insert**, then **Close**.

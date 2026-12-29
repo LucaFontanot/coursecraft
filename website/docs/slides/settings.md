@@ -38,7 +38,7 @@ Learners don’t need a screen of exactly this size: the slide grows or shrinks 
 
 ## Change the background
 
-For a colour, choose **Design > Background Styles** and click one of the squares. They come from your [theme](/docs/slides/themes). **Other colour** has all the rest, and **Use theme background** goes back.
+For a colour, choose **Design > Background Styles** and click one of the squares. They come from your [theme](/docs/slides/themes). **Other colour** has all the rest, and **Use theme background** goes back. To change several slides together, select them in the Slides panel first.
 
 It changes the open slide only. To change every slide, edit the background of the [slide master](/docs/slides/masters).
 

@@ -12,7 +12,7 @@ A shape is a drawn figure, such as a rectangle, a circle, an arrow or a star. Sh
 1. Choose **Insert > Shape**.
 2. Click the shape you want. Type in the search box to find one by name, for example `star`.
 3. Drag on the slide to draw it. Hold <kbd>Shift</kbd> for a perfect square or circle.
-4. Double-click the shape and type, if it needs words.
+4. Type, if the shape needs words. To change them later, double-click the shape.
 
 ![A rounded rectangle is chosen from Insert, Shape and drawn. Its orange diamond makes the corners rounder, and Your turn is typed in it](images/shapes-draw.mp4)
 
@@ -104,7 +104,7 @@ A **connector** is a line that stays attached. When you move an object, the line
 
 1. Select a curve, a freeform or a scribble.
 2. Choose **Format > Edit Points**. A small circle marks each point.
-3. Drag a point to move it. Double-click the line to add a point, or double-click a point to remove it.
+3. Drag a point to move it. Double-click the line to add a point there, or double-click a point to remove it.
 4. Click an empty part of the slide to finish.
 
 To turn an open freeform into an area you can fill with colour, tick **Closed** in **Properties**.

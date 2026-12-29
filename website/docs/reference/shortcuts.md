@@ -7,9 +7,9 @@ description: Every keyboard shortcut in CourseCraft for Windows, Linux and Mac, 
 
 A shortcut is a key, or a few keys together, that does the work of a menu. Learn three or four and you save the most time: save, undo, duplicate and preview.
 
-Press <kbd>?</kbd> in CourseCraft for a short list. The tables here have all of them.
+Press <kbd>?</kbd> in CourseCraft to see them all in a window. The tables here have them too, with a few words more.
 
-![The window Keyboard shortcuts in the app, with commands on the left and keys on the right](images/shortcuts-window.webp)
+![The window Keyboard shortcuts in the app, with commands and their keys in two columns, from File to General](images/shortcuts-window.webp)
 
 On a Mac, <kbd>⌘</kbd> takes the place of <kbd>Ctrl</kbd>, and <kbd>⌥</kbd> (Option) is the same key as <kbd>Alt</kbd>. Where only one column is given, the keys are the same on both.
 
@@ -41,7 +41,7 @@ With the cursor in a text or a box, letters are letters. Press <kbd>Esc</kbd> to
 | List of shortcuts | <kbd>?</kbd> | <kbd>?</kbd> |
 | Close a window, leave a tool, select nothing | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 
-In the search, <kbd>↑</kbd> and <kbd>↓</kbd> choose a command and <kbd>Enter</kbd> runs it.
+In the search, <kbd>↑</kbd> and <kbd>↓</kbd> choose a command and <kbd>Enter</kbd> runs it. The search opens while you type in a text too, and keeps what you typed.
 
 ## Edit
 
@@ -86,6 +86,9 @@ Click a slide in the list first.
 |---|---|---|
 | Move by one pixel | Arrow keys | Arrow keys |
 | Move by ten pixels | <kbd>Shift</kbd>+arrow keys | <kbd>Shift</kbd>+arrow keys |
+| Wider or narrower by one pixel | <kbd>Ctrl</kbd>+<kbd>→</kbd> or <kbd>←</kbd> | <kbd>⌘</kbd>+<kbd>→</kbd> or <kbd>←</kbd> |
+| Taller or shorter by one pixel | <kbd>Ctrl</kbd>+<kbd>↓</kbd> or <kbd>↑</kbd> | <kbd>⌘</kbd>+<kbd>↓</kbd> or <kbd>↑</kbd> |
+| Resize by ten pixels | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+arrow keys | <kbd>⌘</kbd>+<kbd>Shift</kbd>+arrow keys |
 | Add to the selection | <kbd>Shift</kbd>+click or <kbd>Ctrl</kbd>+click | <kbd>Shift</kbd>+click or <kbd>⌘</kbd>+click |
 | Drag a copy away | <kbd>Alt</kbd>+drag | <kbd>⌥</kbd>+drag |
 | Move without stopping at the guides | Start dragging, then hold <kbd>Ctrl</kbd> | Start dragging, then hold <kbd>⌘</kbd> |
@@ -106,7 +109,7 @@ While you crop a picture, the arrow keys move it, with <kbd>Shift</kbd> by more.
 
 ## Text and tables
 
-Put the cursor in the text first.
+Put the cursor in the text first. Bold, italic and underline also work with the whole box selected.
 
 | Do this | Windows and Linux | Mac |
 |---|---|---|
@@ -133,6 +136,8 @@ In the text of a button, <kbd>Enter</kbd> finishes too.
 | Select a stretch of a clip | <kbd>Alt</kbd>+drag its bar | <kbd>⌥</kbd>+drag its bar |
 | Open the menu of a row | <kbd>Shift</kbd>+<kbd>F10</kbd> | <kbd>Shift</kbd>+<kbd>F10</kbd> |
 | See fewer seconds, or more | <kbd>Ctrl</kbd>+mouse wheel | <kbd>⌘</kbd>+mouse wheel |
+| Show the whole slide | <kbd>Alt</kbd>+<kbd>0</kbd> | <kbd>⌥</kbd>+<kbd>0</kbd> |
+| Show a second as wide on every slide | <kbd>Alt</kbd>+<kbd>1</kbd> | <kbd>⌥</kbd>+<kbd>1</kbd> |
 | Move left and right | <kbd>Shift</kbd>+mouse wheel | <kbd>Shift</kbd>+mouse wheel |
 
 For the marks of single points of a list, the arrows move by a tenth of a second, and by a hundredth with <kbd>Shift</kbd>.

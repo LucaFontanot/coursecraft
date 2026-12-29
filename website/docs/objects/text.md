@@ -56,7 +56,7 @@ The commands are in the **Font** group of the **Home** tab. Rest the pointer on 
 | **Font** | The list starts with **Theme Fonts**, the two your theme uses for headings and body text. Choose from these to keep the course consistent |
 | **Font size** | Choose from the list, or type a number and press <kbd>Enter</kbd> |
 | **Grow Font**, **Shrink Font** | One step larger or smaller |
-| **Bold**, **Italic**, **Underline** | While you edit a text, also <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd> and <kbd>Ctrl</kbd>+<kbd>U</kbd> |
+| **Bold**, **Italic**, **Underline** | Also <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd> and <kbd>Ctrl</kbd>+<kbd>U</kbd>, while you edit a text or with the whole box selected |
 | **Strikethrough** | A line through the words, for example an old price |
 | **Text Shadow** | A soft shadow behind the letters. It helps when text lies on a picture |
 | **Character Spacing** | The space between letters, from **Very Tight** to **Very Loose** |
@@ -88,6 +88,8 @@ A **text style** is a font, a size and a colour saved under a name. If all your 
 
 1. Select a text box.
 2. In **Properties**, open **Text style** and choose **Heading 1** to **Heading 4** or **Normal Text**.
+
+**Home > Text Styles** has the same styles. To make your own, give a text the look you want, select its box and choose **Home > Text Styles > New Style from Selection**. The style takes the look that all the words of the box share.
 
 Styles work on text boxes, not on shapes or buttons.
 
@@ -122,7 +124,7 @@ Text that is too long runs out of its box, over what is below. The best cure is 
 2. Choose **More…** and go down to **Text Box**.
 3. Open **Autofit**.
 
-![The Text Box settings: Autofit, VAlign, Wrap, Direction, Insets, Columns and Column gap](images/text-box.webp)
+![The Text Box settings: Autofit, Vertical align, Wrap, the four choices of Direction, and Insets](images/text-box.webp)
 
 | Autofit | What happens | When to use it |
 |---|---|---|
@@ -133,7 +135,7 @@ Text that is too long runs out of its box, over what is below. The best cure is 
 
 The other settings here:
 
-- **VAlign** puts the text at the **Top**, in the **Middle** or at the **Bottom** of the box. It’s also in **Home > Paragraph > Align Text**.
+- **Vertical align** puts the text at the **Top**, in the **Middle** or at the **Bottom** of the box. It’s also in **Home > Paragraph > Align Text**.
 - **Wrap text** starts a new line at the edge of the box. Without it, the box becomes as wide as the text.
 - **Insets** are the margins between the edge of the box and the text: left, top, right and bottom. Useful when the box has a colour.
 

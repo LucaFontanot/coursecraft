@@ -77,8 +77,10 @@ A new style replaces the colours and lines you gave to single cells. Choose the 
 
 Without opening the cell, you find the same settings in **Properties**, under **Table > Cell**. There, **Align** puts the text left, centred or right.
 
-::: warning One cell at a time
-The text settings change one cell, also when you select several. The size, the font and the alignment must be set in each cell.
+To change several cells together, select them first, then use the commands on the **Home** tab or in **Properties**. Links are the exception: add them one cell at a time.
+
+::: warning Typing replaces the text
+When a cell is selected but not open, what you type takes the place of its text. To add to the text, double-click the cell first.
 :::
 
 ## Find more options

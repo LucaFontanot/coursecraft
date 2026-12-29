@@ -64,6 +64,8 @@ If you have no number for a place, leave it empty. The chart shows a gap, which 
 4. Choose **Replace grid**. The new numbers take the place of the old ones.
 5. Choose **Apply**.
 
+It’s quicker without the box: click a cell of the numbers in **Chart data** and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. If what you copied has names in its first row and column, it replaces the whole table. Numbers alone go in from the cell you clicked.
+
 ## Add a title and labels
 
 Select the chart. The most used settings are on the **Design** tab, and all of them are in **Properties**, under **Chart**.

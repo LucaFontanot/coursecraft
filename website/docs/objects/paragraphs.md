@@ -70,7 +70,7 @@ Text that is easy to read has air between its lines.
 
 ## Align the text
 
-Four signs set where the lines start and end: **Align Left**, **Center**, **Align Right** and **Justify**, which makes both edges straight. Keep longer text to the left. Centred text is for titles and buttons.
+Four signs set where the lines start and end: **Align Left**, **Centre**, **Align Right** and **Justify**, which makes both edges straight. Keep longer text to the left. Centred text is for titles and buttons.
 
 **Align Text** does the same from top to bottom, with **Top**, **Middle** and **Bottom**.
 

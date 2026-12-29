@@ -29,9 +29,11 @@ A short course can stay in one scene. Add scenes when you have more than eight o
 
 Learners who choose **Next** on the last slide of a scene go on to the next scene.
 
-::: tip Decide the order of the scenes early
-A new scene always goes to the end, and a scene can’t be dragged to another place. You can still move its slides, one by one, into other scenes.
-:::
+## Move a scene
+
+A new scene goes to the end. To put it elsewhere, right-click its name and choose **Move Scene Up** or **Move Scene Down**. All its slides go with it.
+
+In the Slides panel you can also drag the name of the scene. A line shows where it will land.
 
 ## Move a slide
 
@@ -74,7 +76,7 @@ Collapsing changes only what you see, not the course.
 ## Delete a scene
 
 1. Go back to a slide. The Slides panel, on the left, lists the scenes with their slides.
-2. Right-click the name of the scene and choose **Delete scene**.
+2. Right-click the name of the scene and choose **Delete scene**. In the Course Map the same menu opens on the name of the scene.
 3. CourseCraft says how many slides go with it. Confirm.
 
 To keep some of the slides, move them to another scene first. A course always has at least one scene.

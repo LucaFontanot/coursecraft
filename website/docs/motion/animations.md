@@ -20,7 +20,7 @@ There are three kinds, and an object can have all of them.
 1. Select the object on the slide.
 2. Open the **Animations** tab.
 3. Click the arrow beside **Grow** to see every effect.
-4. Rest the pointer on an effect to try it on the slide.
+4. Rest the pointer on an effect to try it on the slide. The list opens beside the object, so you can see it.
 5. Click the one you want.
 
 ![The list of entrance effects opens, the pointer rests on some of them, and Rise up is chosen for a picture](images/animations-choose.mp4)
@@ -66,7 +66,7 @@ Only the choices that make sense for the effect are there.
 
 ![By paragraph is chosen for a list. The slide plays and its three lines appear one at a time](images/animations-paragraphs.mp4)
 
-In the timeline, a small arrow appears beside the name of the text. Click it to see one bar for each line, and drag them to choose when each line comes in.
+In the timeline, a small arrow appears beside the name of the text. Click it to see one bar for each line, and drag them to choose when each line comes in. A line pushes the ones it reaches, so they keep their order.
 
 **By letter** writes the text like a typewriter. Keep it for a few words.
 

@@ -29,7 +29,7 @@ Every object also has a row in the **Timeline**, below the slide. Click the row 
 Do this to move, colour or line up many objects at once.
 
 - **One by one:** click the first, then hold <kbd>Shift</kbd> and click the others. Click a selected one again to leave it out.
-- **All in an area:** press on an empty part of the slide and drag a box. Everything the box touches is selected.
+- **All in an area:** press on an empty part of the slide and drag a box. Drag it downwards, and everything it touches is selected. Drag it upwards, and only what is entirely inside: the box then has a dashed line. Hold <kbd>Shift</kbd> to add to what is already selected.
 - **Everything on the slide:** press <kbd>Ctrl</kbd>+<kbd>A</kbd> (<kbd>⌘</kbd>+<kbd>A</kbd> on a Mac; everywhere on this page, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>).
 
 What you change in Properties now changes all the selected objects. A dash in a box means that their values differ.
@@ -54,7 +54,17 @@ A **pixel** is one of the tiny dots that make a picture on a screen. A new slide
 - **Resize:** drag a handle. Hold <kbd>Shift</kbd> on a corner to keep the proportions, so that a face in a picture doesn’t become wide or thin.
 - **Turn:** drag the round handle. Hold <kbd>Shift</kbd> to turn in steps of 15 degrees.
 
-With several objects selected, the handles around them resize all of them together.
+From the keyboard, hold <kbd>Ctrl</kbd> and press an arrow key:
+
+| Keys | What happens |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>→</kbd> or <kbd>←</kbd> | The object gets one pixel wider or narrower |
+| <kbd>Ctrl</kbd>+<kbd>↓</kbd> or <kbd>↑</kbd> | It gets one pixel taller or shorter |
+| The same with <kbd>Shift</kbd> | Ten pixels at a time |
+
+The top left corner stays where it is. With **Lock aspect ratio** ticked, as described below, both sides change together.
+
+With several objects selected, the handles around them resize all of them together. The keys change each one by the same number of pixels.
 
 ## Set an exact size and position
 
@@ -65,7 +75,7 @@ Useful when three cards on three slides must sit in exactly the same place.
 3. Type the numbers. **X** is the distance from the left of the slide, **Y** the distance from the top.
 4. Choose **More…** for the other settings.
 
-![The Size and Position settings: position 110 and 220, size 240 by 180, rotation, then lock aspect ratio, scale, flip and lock](images/select-size.webp)
+![The Size and Position settings: position 110 and 270, size 240 by 180, rotation and timing, then Lock aspect ratio and From](images/select-size.webp)
 
 | Setting | What it does |
 |---|---|
@@ -95,7 +105,7 @@ When you want a neat row and don’t want to do it by eye:
 
 | Command | What it does |
 |---|---|
-| **Align left**, **Align center**, **Align right** | Lines up the left edges, the centres or the right edges |
+| **Align left**, **Align centre**, **Align right** | Lines up the left edges, the centres or the right edges |
 | **Align top**, **Align middle**, **Align bottom** | Lines up the tops, the middles or the bottoms |
 | **Distribute horizontally**, **Distribute vertically** | Makes the gaps equal. The first and the last object stay where they are, so you need at least three |
 | **Match width**, **Match height** | Gives all the objects the width or the height of the one you selected first |

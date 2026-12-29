@@ -49,7 +49,7 @@ Words in capital letters and words with numbers, such as `EN397`, aren’t check
 CourseCraft checks the language of the course. Set it first:
 
 1. Choose **File > Course Info…**.
-2. Under **General**, type the short code of the language in **Language**: `it` for Italian, `fr` for French, `en-GB` for British English.
+2. Under **General**, choose it from the **Language** list. The list has a search field, and the box beside it takes a short code, such as `en-GB` for British English.
 
 British and American English are included. For other languages, CourseCraft needs a **dictionary**, a pair of files with the words of that language. The kind it reads is called Hunspell, which many free office programs use too.
 

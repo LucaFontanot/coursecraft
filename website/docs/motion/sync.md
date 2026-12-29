@@ -42,7 +42,7 @@ Click the small arrow beside the name of the list. Each line has its own bar. Dr
 
 ## Use the words of the voice
 
-CourseCraft can write down what the voice says, with the time of each word. This is a **transcript**. It is made on your computer, after a download. It works in English. [Captions](/docs/media/captions) explains how to make one.
+CourseCraft can write down what the voice says, with the time of each word. This is a **transcript**. It is made on your computer, after a download. Some models follow the language of the course, the others know English only. [Captions](/docs/media/captions) explains how to make one.
 
 A narration made with the **Kokoro (offline)** voice has its transcript already.
 

@@ -9,7 +9,7 @@ The **timeline** is the strip under the slide that says when each thing on it ap
 
 Think of a cooking programme. First the title, then the ingredients, then the finished dish. The timeline is the running order of your slide.
 
-![The timeline of a slide with a sound, a picture, a list and a title. Six numbers mark the parts explained below](images/timeline-parts.webp)
+![The timeline of a slide with a sound, a picture, a list and a title. Seven numbers mark the parts explained below](images/timeline-parts.webp)
 
 1. **Play** and, beside it, **Stop**.
 2. The **playhead**, the green line that shows the moment you are looking at.
@@ -17,6 +17,7 @@ Think of a cooking programme. First the title, then the ingredients, then the fi
 4. The eye hides an object, the lock protects it.
 5. The **bar** of an object. It starts when the object appears and ends when it goes away.
 6. **Duration**, the length of the slide in seconds.
+7. **Fixed scale**, which gives a second [the same length on every slide](#see-more-or-less-time).
 
 If you see only the names of the tabs, click the small arrow at their right to open the panel. To make it taller, drag its top edge up.
 
@@ -105,6 +106,15 @@ They are most useful when you [match movement to a voice](/docs/motion/sync).
 ## See more or less time
 
 On a long slide the bars become thin. Hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) and turn the wheel of the mouse over the timeline to see fewer seconds, larger. Hold <kbd>Shift</kbd> and turn it to move left and right.
+
+Normally the whole slide fits in the timeline, so a second is wide on a short slide and narrow on a long one. With **Fixed scale** it is as wide on every slide, and you can compare them. Click the button with the arrows beside **Duration**, or right-click an empty part of the timeline and tick **Fixed scale**.
+
+| Keys | What you see |
+|---|---|
+| <kbd>Alt</kbd>+<kbd>0</kbd> | The whole slide |
+| <kbd>Alt</kbd>+<kbd>1</kbd> | The fixed scale, at its usual width |
+
+CourseCraft remembers the choice for the next slides and the next time. If the panel is narrow the button is hidden, but the menu still has the choice.
 
 ::: details Every choice in the menu of a bar
 Right-click a bar to find these.

@@ -60,7 +60,7 @@ If you have already written the structure of the course, you can get all its sli
 |---|---|
 | `#` | A new scene |
 | `##` | A new slide, with this title |
-| `-` | A line of text on the slide. A slide with a question has no other text, so put these lines on a slide before it |
+| `-` | A line of text on the slide. On a slide with a question these lines go between the question and the answers, or in the slide’s notes if they don’t fit |
 | `>` | A note for yourself or the narrator |
 | `?` | A question |
 | `[x]` and `[ ]` | The right answer and a wrong one. A question needs one right answer and at least one wrong |
