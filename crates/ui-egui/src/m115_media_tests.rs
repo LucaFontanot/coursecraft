@@ -144,3 +144,94 @@ fn pictures_are_decoded_by_workers_that_wake_the_window_and_end() {
     let replaced = png(20, 20);
     assert_eq!(thumbs.get("a.png", &replaced, THUMB_PX), Thumb::Waiting);
 }
+
+#[test]
+fn files_that_arrive_after_the_course_are_not_reported_missing() {
+    let mut h = TestHarness::new_with_size(course(), (1280.0, 900.0));
+    let missing = |h: &TestHarness| {
+        h.editor
+            .ui
+            .validation_issues
+            .iter()
+            .any(|issue| issue.message.contains("photo_000.png"))
+    };
+    h.editor
+        .set_media(vec![("other.png".to_owned(), png(4, 4))]);
+    assert!(missing(&h));
+    h.editor
+        .set_media(vec![("photo_000.png".to_owned(), png(4, 4))]);
+    assert!(!missing(&h));
+}
+
+#[test]
+fn a_file_imported_into_the_library_is_saved_until_it_is_deleted_there() {
+    let mut h = TestHarness::new_with_size(course(), (1280.0, 900.0));
+    let saved = |h: &TestHarness, src: &str| h.editor.used_media().iter().any(|(s, _)| s == src);
+    let src = h
+        .editor
+        .import_to_library("spare.png", &png(4, 4))
+        .expect("imported");
+    assert!(saved(&h, &src));
+    // The file of an object that was never in the library is not kept.
+    let dropped = h
+        .editor
+        .add_media_bytes("dropped.png", &png(5, 5))
+        .expect("added");
+    assert!(!saved(&h, &dropped));
+    // Opened again, the unused file still belongs to the course.
+    let media = h.editor.used_media();
+    h.editor.set_project_media(media);
+    assert!(saved(&h, &src));
+}
+
+#[test]
+fn a_second_audio_window_waits_for_the_first() {
+    use crate::ribbon::{spec::UiAction, ui_available};
+    let mut h = TestHarness::new_with_size(course(), (1280.0, 900.0));
+    assert!(ui_available(&h.editor, UiAction::RecordNarration).is_ok());
+    h.editor.open_speech_dialog();
+    for action in [
+        UiAction::RecordNarration,
+        UiAction::NarrationFromText,
+        UiAction::NarrationAgain,
+    ] {
+        assert_eq!(
+            ui_available(&h.editor, action),
+            Err(crate::audio_ai::AUDIO_WINDOW_OPEN)
+        );
+    }
+    h.editor.ui.speech.open = false;
+    assert!(ui_available(&h.editor, UiAction::RecordNarration).is_ok());
+}
+
+#[test]
+fn narration_takes_the_notes_still_being_typed() {
+    let mut h = TestHarness::new_with_size(course(), (1280.0, 900.0));
+    h.idle_frame();
+    h.editor.ui.properties.slide_notes = "Words just typed".to_owned();
+    h.editor.open_narration_from_notes("slide");
+    assert_eq!(h.editor.ui.speech.text, "Words just typed");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn the_notes_can_be_read_while_recording() {
+    let mut course = course();
+    course.scenes[0].slides[0].notes = "Read me aloud".to_owned();
+    let mut h = TestHarness::new_with_size(course, (1280.0, 900.0));
+    h.editor.open_record_narration();
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text("Read me aloud").is_some());
+}
+
+#[test]
+fn the_package_size_counts_the_player() {
+    let mut h = TestHarness::new_with_size(course(), (1280.0, 900.0));
+    h.editor.player_size = Some(|| 5 * 1024 * 1024);
+    h.editor
+        .open_course_info(crate::course_settings::CourseSettingsTab::Output);
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.find_text_containing("5.0 MB").is_some());
+}

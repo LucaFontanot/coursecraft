@@ -244,7 +244,20 @@ fn m52_b01_image_alt_and_shape_preserve_crop_and_outline() {
     h.idle_frame();
 
     // Edit Alt text
-    let alt_pos = find_widget_on_row(&mut h, "Alt", egui::accesskit::Role::TextInput);
+    let label = h.scroll_right_panel_to("Alt").expect("Alt row");
+    let alt_pos = h
+        .last_widgets
+        .iter()
+        .filter(|w| {
+            matches!(
+                w.role,
+                egui::accesskit::Role::TextInput | egui::accesskit::Role::MultilineTextInput
+            ) && w.bounds.center().y > label.y
+                && w.bounds.x_range().contains(label.x)
+        })
+        .min_by(|a, b| a.bounds.min.y.total_cmp(&b.bounds.min.y))
+        .map(|w| w.bounds.center())
+        .expect("Alt field");
     h.type_field_then_enter(alt_pos, "Updated alt");
     h.idle_frame();
 

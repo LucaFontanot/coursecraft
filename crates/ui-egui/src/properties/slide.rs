@@ -817,6 +817,7 @@ pub(super) fn show_slide_tab(
     // With the Notes panel open the notes live there instead of duplicating them here.
     if section_applies(editor, Section::SlideNotes) {
         show_section(editor, ui, Section::SlideNotes, false, |editor, ui, _| {
+            let audio_window = editor.audio_window_open();
             let notes_tr = crate::languages::property_translation(
                 editor,
                 &format!("slide/{slide_id}/notes"),
@@ -827,7 +828,7 @@ pub(super) fn show_slide_tab(
                     ui,
                     &mut editor.ui.properties,
                     slide,
-                    &mut narrate_requested,
+                    (&mut narrate_requested, audio_window),
                     52.0,
                     false,
                     notes_tr.as_ref(),
@@ -843,6 +844,8 @@ pub(super) fn show_slide_tab(
     });
 
     if narrate_requested {
+        // Opening the window stores the typed notes itself.
+        actions_to_run.retain(|(_, params)| params.get("notes").is_none());
         editor.open_narration_from_notes(&slide_id);
     }
     if mouse_requested {
@@ -1449,7 +1452,8 @@ fn notes_editor(
     ui: &mut Ui,
     props: &mut PropertiesState,
     slide: &coursecraft_course::Slide,
-    narrate_requested: &mut bool,
+    // Set when Narrate… is pressed; and whether an audio window is open already.
+    (narrate_requested, audio_window): (&mut bool, bool),
     height: f32,
     // Off inside the Notes section, whose header already names it.
     with_label: bool,
@@ -1461,7 +1465,14 @@ fn notes_editor(
             ui.label(coursecraft_render::body(tl!("Notes")).color(p.text_secondary));
         }
         ui.with_layout(crate::i18n::trailing_layout(), |ui| {
-            if crate::quiet_button(ui, tl!("Narrate…"), crate::QuietTone::Accent, true).clicked()
+            if crate::quiet_button_enabled(
+                ui,
+                tl!("Narrate…"),
+                crate::QuietTone::Accent,
+                !audio_window,
+                tl!(crate::audio_ai::AUDIO_WINDOW_OPEN),
+            )
+            .clicked()
             {
                 *narrate_requested = true;
             }
@@ -1537,6 +1548,7 @@ pub fn show_notes_panel(editor: &mut Editor, ui: &mut Ui) {
     };
     let mut actions_to_run = Vec::new();
     let mut narrate_requested = false;
+    let audio_window = editor.audio_window_open();
     egui::Frame::NONE
         .inner_margin(egui::Margin::same(coursecraft_render::PANEL_MARGIN as i8))
         .show(ui, |ui| {
@@ -1545,7 +1557,7 @@ pub fn show_notes_panel(editor: &mut Editor, ui: &mut Ui) {
                 ui,
                 &mut editor.ui.properties,
                 slide,
-                &mut narrate_requested,
+                (&mut narrate_requested, audio_window),
                 height,
                 true,
                 notes_tr.as_ref(),
@@ -1554,6 +1566,8 @@ pub fn show_notes_panel(editor: &mut Editor, ui: &mut Ui) {
             }
         });
     if narrate_requested {
+        // Opening the window stores the typed notes itself.
+        actions_to_run.retain(|(_, params)| params.get("notes").is_none());
         editor.open_narration_from_notes(&slide_id);
     }
     finish(editor, actions_to_run);

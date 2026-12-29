@@ -227,6 +227,9 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
         ),
         ContextOp::VideoControls => video_controls_available(editor),
         ContextOp::MediaVolume => media_volume_available(editor),
+        ContextOp::EditCaptions | ContextOp::AudioEditor if editor.audio_window_open() => {
+            Err(crate::audio_ai::AUDIO_WINDOW_OPEN)
+        }
         ContextOp::EditCaptions | ContextOp::ImportCaptions | ContextOp::MediaCompression => need(
             matches!(
                 kind,

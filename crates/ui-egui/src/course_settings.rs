@@ -979,15 +979,17 @@ fn show_cover_and_media_rows(
             }
         });
         form.row(ui, crate::tl!("Volume"), |ui, rem_w| {
-            let response = ui.add_sized(
-                [rem_w, coursecraft_render::CONTROL_COMPACT],
-                egui::Slider::new(
-                    &mut editor.ui.course_settings.background_volume,
-                    0.0..=100.0,
+            let response = crate::widgets::with_slider_rail(ui, |ui| {
+                ui.add_sized(
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    egui::Slider::new(
+                        &mut editor.ui.course_settings.background_volume,
+                        0.0..=100.0,
+                    )
+                    .suffix("%")
+                    .max_decimals(0),
                 )
-                .suffix("%")
-                .max_decimals(0),
-            );
+            });
             editor.ui.course_settings.background_volume_rect = Some(response.rect);
             let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if response.drag_stopped() || response.lost_focus() || enter {
@@ -1131,12 +1133,14 @@ fn show_duck_rows(editor: &mut crate::Editor, ui: &mut egui::Ui, form: &Form) ->
         return changed;
     }
     form.row(ui, crate::tl!("Lowered volume"), |ui, rem_w| {
-        let response = ui.add_sized(
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
-            egui::Slider::new(&mut settings.background_duck_to, 0.0..=100.0)
-                .suffix("%")
-                .max_decimals(0),
-        );
+        let response = crate::widgets::with_slider_rail(ui, |ui| {
+            ui.add_sized(
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                egui::Slider::new(&mut settings.background_duck_to, 0.0..=100.0)
+                    .suffix("%")
+                    .max_decimals(0),
+            )
+        });
         let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if response.drag_stopped() || response.lost_focus() || enter {
             let level = (settings.background_duck_to / 100.0).clamp(0.0, 1.0);

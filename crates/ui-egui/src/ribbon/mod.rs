@@ -803,6 +803,7 @@ fn speech_available(editor: &Editor, action: UiAction) -> Result<(), &'static st
         };
     }
     ai_question_available(editor)?;
+    editor.audio_window_free()?;
     match action {
         UiAction::Transcribe => crate::transcription::ribbon_clip(editor).map(|_| ()),
         UiAction::CaptionsFromTranscript => {
@@ -881,7 +882,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
             } else if state {
                 Err(STATE)
             } else {
-                Ok(())
+                editor.audio_window_free()
             }
         }
         UiAction::AiInsertText => ai_insert_text_available(editor),

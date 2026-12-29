@@ -1958,7 +1958,9 @@ pub(crate) fn add_inspector_slider(ui: &mut Ui, slider: egui::Slider<'_>) -> Res
     let rem_w = ui.available_width().max(30.0);
     let gap = ui.spacing().item_spacing.x;
     ui.spacing_mut().slider_width = (rem_w - SLIDER_VALUE_WIDTH - gap).max(20.0);
-    ui.add_sized([rem_w, coursecraft_render::CONTROL_COMPACT], slider)
+    crate::widgets::with_slider_rail(ui, |ui| {
+        ui.add_sized([rem_w, coursecraft_render::CONTROL_COMPACT], slider)
+    })
 }
 
 /// A drag value laid out from the left of `size`, like the combos and text fields beside it
@@ -6198,6 +6200,7 @@ fn show_object_properties(
     let mut font_requests: Vec<crate::EditorRequest> = Vec::new();
     let mut replace_image_requested = false;
     let mut replace_audio_requested = false;
+    let audio_window = editor.audio_window_open();
     let mut edit_audio_requested = false;
     let mut edit_video_requested = false;
     let mut replace_video_requested = false;
@@ -7840,31 +7843,39 @@ fn show_object_properties(
                     show_video_controls_row(ui, &slide.id, &obj.id, *controls, actions_to_run);
                 });
 
-                inspector_row(ui, "Captions", |ui| {
-                    show_captions_row(
-                        ui,
-                        props,
-                        &slide.id,
-                        &obj.id,
-                        captions,
-                        caption_source_ok,
-                        &mut edit_captions_requested,
-                        &mut pick_captions_requested,
-                        &mut generate_captions_requested,
-                        actions_to_run,
-                    );
+                crate::audio_ai::while_no_audio_window(ui, audio_window, |ui| {
+                    inspector_row(ui, "Captions", |ui| {
+                        show_captions_row(
+                            ui,
+                            props,
+                            &slide.id,
+                            &obj.id,
+                            captions,
+                            caption_source_ok,
+                            &mut edit_captions_requested,
+                            &mut pick_captions_requested,
+                            &mut generate_captions_requested,
+                            actions_to_run,
+                        );
+                    });
                 });
 
-                crate::transcription::show_transcript_row(
+                crate::audio_ai::while_no_audio_window(
                     ui,
-                    transcript_word_count,
-                    active_transcribe,
-                    transcription_available,
-                    transcript_media_present,
-                    &mut transcribe_requested,
-                    &mut cancel_transcribe_requested,
-                    &mut sync_to_narration_requested,
-                    &mut captions_from_transcript_requested,
+                    audio_window && active_transcribe.is_none(),
+                    |ui| {
+                        crate::transcription::show_transcript_row(
+                            ui,
+                            transcript_word_count,
+                            active_transcribe,
+                            transcription_available,
+                            transcript_media_present,
+                            &mut transcribe_requested,
+                            &mut cancel_transcribe_requested,
+                            &mut sync_to_narration_requested,
+                            &mut captions_from_transcript_requested,
+                        );
+                    },
                 );
 
                 show_media_trim_row(ui, props, &slide.id, &obj.id, *trim, actions_to_run);
@@ -8053,13 +8064,15 @@ fn show_object_properties(
                 }
                 if more_link(&mut editor.ui.panels, ui, Section::ObjectVideo) {
                     show_video_more_rows(ui, &slide.id, obj, media_file_ms, actions_to_run);
-                    caption_tracks::show_caption_track_rows(
-                        ui,
-                        props,
-                        (&slide.id, obj),
-                        editor.session.course.main_language(),
-                        actions_to_run,
-                    );
+                    crate::audio_ai::while_no_audio_window(ui, audio_window, |ui| {
+                        caption_tracks::show_caption_track_rows(
+                            ui,
+                            props,
+                            (&slide.id, obj),
+                            editor.session.course.main_language(),
+                            actions_to_run,
+                        );
+                    });
                 }
             }
         }
@@ -8120,39 +8133,49 @@ fn show_object_properties(
                     }
                 });
 
-                crate::narration_again::show_narration_row(
-                    ui,
-                    (&editor.session.course, slide),
-                    obj,
-                    &mut props.narration_ask,
-                );
-                show_media_volume_row(ui, props, &slide.id, &obj.id, *volume, actions_to_run);
-
-                inspector_row(ui, "Captions", |ui| {
-                    show_captions_row(
+                crate::audio_ai::while_no_audio_window(ui, audio_window, |ui| {
+                    crate::narration_again::show_narration_row(
                         ui,
-                        props,
-                        &slide.id,
-                        &obj.id,
-                        captions,
-                        caption_source_ok,
-                        &mut edit_captions_requested,
-                        &mut pick_captions_requested,
-                        &mut generate_captions_requested,
-                        actions_to_run,
+                        (&editor.session.course, slide),
+                        obj,
+                        &mut props.narration_ask,
                     );
                 });
+                show_media_volume_row(ui, props, &slide.id, &obj.id, *volume, actions_to_run);
 
-                crate::transcription::show_transcript_row(
+                crate::audio_ai::while_no_audio_window(ui, audio_window, |ui| {
+                    inspector_row(ui, "Captions", |ui| {
+                        show_captions_row(
+                            ui,
+                            props,
+                            &slide.id,
+                            &obj.id,
+                            captions,
+                            caption_source_ok,
+                            &mut edit_captions_requested,
+                            &mut pick_captions_requested,
+                            &mut generate_captions_requested,
+                            actions_to_run,
+                        );
+                    });
+                });
+
+                crate::audio_ai::while_no_audio_window(
                     ui,
-                    transcript_word_count,
-                    active_transcribe,
-                    transcription_available,
-                    transcript_media_present,
-                    &mut transcribe_requested,
-                    &mut cancel_transcribe_requested,
-                    &mut sync_to_narration_requested,
-                    &mut captions_from_transcript_requested,
+                    audio_window && active_transcribe.is_none(),
+                    |ui| {
+                        crate::transcription::show_transcript_row(
+                            ui,
+                            transcript_word_count,
+                            active_transcribe,
+                            transcription_available,
+                            transcript_media_present,
+                            &mut transcribe_requested,
+                            &mut cancel_transcribe_requested,
+                            &mut sync_to_narration_requested,
+                            &mut captions_from_transcript_requested,
+                        );
+                    },
                 );
 
                 show_media_trim_row(ui, props, &slide.id, &obj.id, *trim, actions_to_run);
@@ -8175,8 +8198,10 @@ fn show_object_properties(
                         if ui.button(tl!("Replace audio…")).clicked() {
                             replace_audio_requested = true;
                         }
-                        let edit_resp =
-                            ui.add_enabled(audio_source_ok, egui::Button::new(tl!("Edit audio…")));
+                        let edit_resp = ui.add_enabled(
+                            audio_source_ok && !audio_window,
+                            egui::Button::new(tl!("Edit audio…")),
+                        );
                         if edit_resp.clicked() {
                             edit_audio_requested = true;
                         }
@@ -8184,18 +8209,23 @@ fn show_object_properties(
                             edit_resp.on_disabled_hover_text(tl!(
                                 "Audio file not found in the media library"
                             ));
+                        } else if audio_window {
+                            edit_resp
+                                .on_disabled_hover_text(tl!(crate::audio_ai::AUDIO_WINDOW_OPEN));
                         }
                     });
                 });
                 if more_link(&mut editor.ui.panels, ui, Section::ObjectAudio) {
                     show_audio_more_rows(ui, &slide.id, obj, media_file_ms, actions_to_run);
-                    caption_tracks::show_caption_track_rows(
-                        ui,
-                        props,
-                        (&slide.id, obj),
-                        editor.session.course.main_language(),
-                        actions_to_run,
-                    );
+                    crate::audio_ai::while_no_audio_window(ui, audio_window, |ui| {
+                        caption_tracks::show_caption_track_rows(
+                            ui,
+                            props,
+                            (&slide.id, obj),
+                            editor.session.course.main_language(),
+                            actions_to_run,
+                        );
+                    });
                 }
             }
         }
