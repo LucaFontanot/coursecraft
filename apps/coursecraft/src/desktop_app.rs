@@ -3926,6 +3926,30 @@ pub(crate) fn run_main() -> std::process::ExitCode {
     }
 }
 
+/// End this process after `wait`, when it has not ended by itself.
+pub(crate) fn end_process_after(wait: std::time::Duration) {
+    let _ = std::thread::Builder::new()
+        .name("exit-limit".into())
+        .spawn(move || {
+            std::thread::sleep(wait);
+            eprintln!("CourseCraft did not close in time and was ended");
+            // On Windows `exit` waits for the libraries to unload, which a stuck driver can
+            // block. Ending the process from outside does not wait.
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                let ended = std::process::Command::new("taskkill")
+                    .args(["/F", "/PID", &std::process::id().to_string()])
+                    .creation_flags(0x0800_0000)
+                    .status();
+                if ended.is_ok_and(|status| status.success()) {
+                    return;
+                }
+            }
+            std::process::exit(0);
+        });
+}
+
 pub(crate) fn editor_viewport_builder() -> egui::ViewportBuilder {
     #[cfg_attr(target_os = "macos", allow(unused_mut))]
     let mut viewport = egui::ViewportBuilder::default()
