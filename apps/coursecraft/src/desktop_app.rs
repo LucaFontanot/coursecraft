@@ -2862,12 +2862,14 @@ impl EditorApp {
     ) {
         let epoch = self.editor.course_epoch();
         let repaint_ctx = ctx.clone();
+        let language = self.editor.session.course.main_language().to_owned();
         if let Err(message) = self.transcribe.start_transcribe(
             &slide,
             &object,
             &media_src,
             &model_id,
             script_hint,
+            &language,
             bytes,
             epoch,
             std::sync::Arc::new(move || repaint_ctx.request_repaint()),
