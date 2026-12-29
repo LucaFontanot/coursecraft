@@ -144,7 +144,7 @@ pub use media_edit::{
 };
 pub use named_styles::{
     BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,
-    clear_run_look, is_builtin_text_style, style_link, style_of_text_box, text_style_by_id,
+    clear_run_look, fold_shared_run_look, is_builtin_text_style, style_link, style_of_text_box, text_style_by_id,
 };
 pub use object_words::{
     ENGLISH as ENGLISH_NAME_WORDS, NameWords, group_name_in, kind_name, name_without_author_in,
@@ -329,7 +329,7 @@ pub use text::{
 };
 pub use uid::{SlideIdentities, stable_uid};
 pub use validate::{
-    Issue, MAX_CONDITION_DEPTH, Severity, ValidationCache, is_missing_slide_reference_issue,
+    Issue, MAX_CONDITION_DEPTH, NO_RESULT_WARNING, Severity, ValidationCache, is_missing_slide_reference_issue,
 };
 
 /// Maximum characters taken from a slide's title placeholder when updating
@@ -1962,6 +1962,8 @@ mod m110_s3_tests;
 mod m110_s6_tests;
 #[cfg(test)]
 mod m112_s5_chart_tests;
+#[cfg(test)]
+mod m115_content_tests;
 #[cfg(test)]
 mod m29_state_validation_tests;
 #[cfg(test)]

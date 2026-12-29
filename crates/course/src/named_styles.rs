@@ -26,6 +26,62 @@ pub fn clear_run_look(runs: &mut [TextRun]) {
     }
 }
 
+/// Move the look every run shares into the box's own `style`: text selected whole and
+/// made large and bold is a large, bold box. Runs that differ keep their own look.
+pub fn fold_shared_run_look(style: &mut TextStyle, runs: &mut [TextRun]) {
+    /// The value every run with text sets the same way.
+    fn shared<T: Clone + PartialEq>(
+        runs: &[TextRun],
+        read: impl Fn(&TextRun) -> &Option<T>,
+    ) -> Option<T> {
+        let mut values = runs.iter().filter(|run| !run.text.is_empty()).map(read);
+        let first = values.next()?.clone()?;
+        values
+            .all(|value| value.as_ref() == Some(&first))
+            .then_some(first)
+    }
+    macro_rules! fold {
+        ($field:ident, $set:expr) => {
+            if let Some(value) = shared(runs, |run| &run.$field) {
+                #[allow(clippy::redundant_closure_call)]
+                ($set)(&mut *style, value);
+                for run in runs.iter_mut() {
+                    run.$field = None;
+                }
+            }
+        };
+    }
+    fold!(bold, |style: &mut TextStyle, bold| {
+        if style.bold != bold {
+            style.weight = None;
+        }
+        style.bold = bold;
+    });
+    fold!(weight, |style: &mut TextStyle, weight| style.weight =
+        Some(weight));
+    fold!(italic, |style: &mut TextStyle, value| style.italic = value);
+    fold!(underline, |style: &mut TextStyle, value| style.underline =
+        value);
+    fold!(strikethrough, |style: &mut TextStyle, value| style
+        .strikethrough =
+        value);
+    fold!(baseline, |style: &mut TextStyle, value| style.baseline =
+        value);
+    fold!(letter_spacing, |style: &mut TextStyle, value| style
+        .letter_spacing =
+        value);
+    fold!(size, |style: &mut TextStyle, value| style.size = value);
+    fold!(color, |style: &mut TextStyle, value| style.color = value);
+    fold!(font, |style: &mut TextStyle, value| style.font = value);
+    fold!(caps, |style: &mut TextStyle, value| style.caps = value);
+    fold!(underline_style, |style: &mut TextStyle, value| style
+        .underline_style =
+        Some(value));
+    fold!(underline_color, |style: &mut TextStyle, value| style
+        .underline_color =
+        Some(value));
+}
+
 /// How a text box relates to its named style.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StyleLink {
@@ -98,19 +154,24 @@ pub fn apply_named_style(
     true
 }
 
-/// The base style and first-paragraph formatting of a text box, as a named
-/// style would hold them. `None` when `kind` is not a text box. The paragraph
+/// The look and first-paragraph formatting of a text box, as a named style would
+/// hold them: its base style with what all of its text shares on top. `None` when `kind` is not a text box. The paragraph
 /// part is `None` when the box has no non-default paragraph formatting.
 #[must_use]
 pub fn style_of_text_box(kind: &ObjectKind) -> Option<(TextStyle, Option<Paragraph>)> {
     let ObjectKind::Text {
-        style, paragraphs, ..
+        style,
+        paragraphs,
+        runs,
+        ..
     } = kind
     else {
         return None;
     };
+    let mut style = style.clone();
+    fold_shared_run_look(&mut style, &mut runs.clone());
     let first = paragraphs.first().filter(|p| **p != Paragraph::default());
-    Some((style.clone(), first.cloned()))
+    Some((style, first.cloned()))
 }
 
 /// How `object` relates to the named style it is linked to.

@@ -176,7 +176,7 @@ impl AutopilotReport {
             ""
         };
         parts.push(format!(
-            "Peak suspend: {}/{} chars{}",
+            "Peak resume data: {}/{} characters{}",
             self.peak_suspend_bytes, self.suspend_limit, overflow_tag
         ));
         if !self.lms_violations.is_empty() {

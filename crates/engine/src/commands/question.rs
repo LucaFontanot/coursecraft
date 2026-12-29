@@ -1495,6 +1495,13 @@ pub(super) fn question_add_region(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "id": id }))
 }
 
+/// What the author reads when the last correct region would go.
+fn one_correct_region() -> EngineError {
+    EngineError::Invalid(
+        "A hotspot question needs at least one correct region. Add another one first.".to_owned(),
+    )
+}
+
 pub(super) fn question_update_region(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "question.update_region";
     let was_valid = s.is_playable();
@@ -1530,7 +1537,7 @@ pub(super) fn question_update_region(s: &mut Session, p: &Json) -> Result<Json> 
         && q.regions[pos].correct
         && q.regions.iter().filter(|r| r.correct).count() <= 1
     {
-        return Err(bad(C, "hotspot needs at least one correct region"));
+        return Err(one_correct_region());
     }
     let region = &mut q.regions[pos];
     if let Some(sh) = shape {
@@ -1570,7 +1577,7 @@ pub(super) fn question_remove_region(s: &mut Session, p: &Json) -> Result<Json> 
     let q = question_of(s, &sid)?;
     require_kind(q, QuestionKind::Hotspot, C)?;
     if q.regions.len() <= 1 {
-        return Err(bad(C, "hotspot needs at least one region"));
+        return Err(one_correct_region());
     }
     let Some(pos) = q.regions.iter().position(|r| r.id == id) else {
         return Err(EngineError::NotFound(format!(
@@ -1578,7 +1585,7 @@ pub(super) fn question_remove_region(s: &mut Session, p: &Json) -> Result<Json> 
         )));
     };
     if q.regions[pos].correct && q.regions.iter().filter(|r| r.correct).count() <= 1 {
-        return Err(bad(C, "cannot remove the only correct region"));
+        return Err(one_correct_region());
     }
     q.regions.remove(pos);
     keep_valid(s, was_valid)?;

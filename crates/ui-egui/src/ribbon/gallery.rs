@@ -72,7 +72,7 @@ const THEMES: &[ThemePreset] = &[
     },
     ThemePreset {
         name: "Lagoon",
-        accent: "#0E8A8A",
+        accent: "#0C8080",
         background: "#F4FBFB",
         text: "#123536",
         text_2: "#18494A",
@@ -87,7 +87,7 @@ const THEMES: &[ThemePreset] = &[
     },
     ThemePreset {
         name: "Meadow",
-        accent: "#3B8A3E",
+        accent: "#37823A",
         background: "#F7FAF2",
         text: "#1E2D1A",
         text_2: "#30452A",
@@ -102,7 +102,7 @@ const THEMES: &[ThemePreset] = &[
     },
     ThemePreset {
         name: "Ember",
-        accent: "#D2522B",
+        accent: "#C84B25",
         background: "#FFF8F3",
         text: "#33201A",
         text_2: "#543027",
@@ -162,7 +162,7 @@ const THEMES: &[ThemePreset] = &[
     },
     ThemePreset {
         name: "Ink",
-        accent: "#E04F6D",
+        accent: "#E55A76",
         background: "#101820",
         text: "#EDEFF2",
         text_2: "#D9E8ED",
@@ -236,6 +236,10 @@ fn m100_52_builtin_theme_presets_fill_all_slots_and_pass_contrast() {
         for slot in ALL_THEME_COLOR_SLOTS {
             read(slot);
         }
+        let accent = read(Slot::Accent);
+        let label = coursecraft_course::button_label_color(accent, None);
+        let ratio = coursecraft_course::contrast_ratio(label, accent);
+        assert!(ratio >= 4.5, "{} button label: {ratio}", preset.name);
         for (fg, bg) in [
             (Slot::Text, Slot::Background),
             (Slot::Text2, Slot::Background2),

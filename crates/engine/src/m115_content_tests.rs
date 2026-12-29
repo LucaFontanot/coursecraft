@@ -184,3 +184,164 @@ fn warnings(s: &Session) -> Vec<String> {
         .map(|i| i.message)
         .collect()
 }
+
+const KINDS: [&str; 8] = [
+    "tabs",
+    "accordion",
+    "flip_cards",
+    "hotspot_reveal",
+    "process_steps",
+    "timeline",
+    "reveal_grid",
+    "scenario_choice",
+];
+
+/// A slide with a title, and an interaction of `kind` on it.
+fn with_interaction(kind: &str) -> Session {
+    let mut s = Session::blank("Interactions");
+    run(
+        &mut s,
+        "object.add_text",
+        json!({ "slide": "slide1", "text": "Our title",
+            "frame": { "x": 80, "y": 40, "w": 1000, "h": 70 } }),
+    );
+    run(
+        &mut s,
+        "interaction.insert",
+        json!({ "slide": "slide1", "kind": kind }),
+    );
+    s
+}
+
+#[test]
+fn an_interaction_starts_below_the_title_and_stays_on_the_slide() {
+    for kind in KINDS {
+        let s = with_interaction(kind);
+        let slide = s.course.slide("slide1").unwrap();
+        let height = s.course.slide_size.h as f32;
+        let added = slide.objects.iter().skip(1);
+        for object in added.chain(slide.layers.iter().flat_map(|l| &l.objects)) {
+            assert!(object.frame.y >= 110.0, "{kind}: {}", object.name);
+            assert!(
+                object.frame.y + object.frame.h <= height,
+                "{kind}: {}",
+                object.name
+            );
+        }
+    }
+}
+
+#[test]
+fn an_interaction_reads_well_and_brings_no_warning_about_revisiting() {
+    for kind in KINDS {
+        let s = with_interaction(kind);
+        let findings = s.course.audit().findings;
+        assert!(
+            !findings
+                .iter()
+                .any(|f| f.check == "contrast" && f.slide.as_deref() == Some("slide1")),
+            "{kind}: {findings:?}"
+        );
+        assert!(
+            !warnings(&s).iter().any(|w| w.contains("When revisiting")),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn an_open_accordion_section_leaves_the_rest_of_the_slide() {
+    let s = with_interaction("accordion");
+    let slide = s.course.slide("slide1").unwrap();
+    for layer in &slide.layers {
+        assert!(!layer.hide_base_objects);
+        assert_eq!(layer.hidden_base_objects.len(), 3);
+        assert!(!layer.hidden_base_objects.contains(&slide.objects[0].id));
+        for (i, a) in layer.objects.iter().enumerate() {
+            for b in layer.objects.iter().skip(i + 1) {
+                assert!(apart(&a.frame, &b.frame), "{} {}", a.name, b.name);
+            }
+        }
+    }
+}
+
+#[test]
+fn panels_over_the_slide_are_solid() {
+    for kind in ["hotspot_reveal", "scenario_choice"] {
+        let s = with_interaction(kind);
+        let slide = s.course.slide("slide1").unwrap();
+        for object in slide.layers.iter().flat_map(|l| &l.objects) {
+            if let ObjectKind::Shape { fill, .. } = &object.kind {
+                assert_eq!(fill.0.len(), 7, "{kind}: {}", fill.0);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_style_takes_the_size_and_weight_of_the_selected_text() {
+    let mut s = Session::blank("Styles");
+    let frame = json!({ "x": 80, "y": 40, "w": 1000, "h": 70 });
+    let id = run(
+        &mut s,
+        "object.add_text",
+        json!({ "slide": "slide1", "text": "Large", "frame": frame }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let slide = s.course.slide_mut("slide1").unwrap();
+    if let Some(object) = slide.objects.iter_mut().find(|o| o.id == id)
+        && let ObjectKind::Text { runs, .. } = &mut object.kind
+    {
+        *runs = vec![coursecraft_course::TextRun {
+            text: "Large".into(),
+            size: Some(40.0),
+            bold: Some(true),
+            ..Default::default()
+        }];
+    }
+    run(
+        &mut s,
+        "text_style.create",
+        json!({ "name": "Big", "from_object": { "slide": "slide1", "object": id } }),
+    );
+    let style = &s.course.text_styles[0].style;
+    assert!(style.bold);
+    assert_eq!(style.size, 40.0);
+}
+
+#[test]
+fn the_last_correct_region_is_refused_in_plain_words() {
+    let mut s = Session::blank("Hotspot");
+    run(
+        &mut s,
+        "question.insert",
+        json!({ "slide": "slide1", "kind": "hotspot" }),
+    );
+    let question = s.course.slide("slide1").unwrap().question.as_ref().unwrap();
+    let id = question
+        .regions
+        .iter()
+        .find(|r| r.correct)
+        .unwrap()
+        .id
+        .clone();
+    for (command, p) in [
+        (
+            "question.remove_region",
+            json!({ "slide": "slide1", "id": id }),
+        ),
+        (
+            "question.update_region",
+            json!({ "slide": "slide1", "id": id, "correct": false }),
+        ),
+    ] {
+        let message = s.execute(command, &p).unwrap_err().to_string();
+        assert!(
+            message.contains("A hotspot question needs at least one correct region."),
+            "{message}"
+        );
+        assert!(!message.contains("question."), "{message}");
+    }
+}
