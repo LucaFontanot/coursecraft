@@ -2,6 +2,14 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+Small fixes to what 0.23.0 brought.
+
+- **Autosave keeps what you are typing in a panel:** text in Properties, notes, the question form, the states list or a translation box reaches the autosave while you are still in the field. Before, a crash lost it.
+- **Chart translations and colours stay with their row:** in the chart data window, a row or series you move, add or delete keeps its own translation, also when two are identical, and its own colour when the course changes meanwhile. Scripts can say where each row came from with `categories_from` and `series_from` in `chart.set_data`.
+- **Works offline, renamed courses:** when a learner's browser has no room for a course in an LMS, the copy kept under the course's old title is deleted to make room.
+
 ## 0.23.0
 
 One course can now hold several languages, and learners choose theirs. Published courses can keep working without a connection, slides can turn into a readable column on phones, and packages published from Rise open as courses you can edit. Motion paths, quizzes, triggers, components, charts and the player all gained a lot too. Most of this release is the work of Luca. Thanks to Luca!
