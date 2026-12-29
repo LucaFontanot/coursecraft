@@ -42,8 +42,8 @@ Drag it. Thin green lines, the **smart guides**, appear when its edge or its cen
 
 | To | Do this |
 |---|---|
-| Move in a straight line | Hold <kbd>Shift</kbd> while you drag |
-| Move freely, without stopping at the guides | Hold <kbd>Ctrl</kbd> while you drag |
+| Move in a straight line | Start dragging, then hold <kbd>Shift</kbd> |
+| Move freely, without stopping at the guides | Start dragging, then hold <kbd>Ctrl</kbd> |
 | Move by one pixel | Press an arrow key |
 | Move by ten pixels | Hold <kbd>Shift</kbd> and press an arrow key |
 

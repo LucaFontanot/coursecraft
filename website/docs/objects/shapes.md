@@ -62,7 +62,7 @@ A **gradient** goes softly from one colour to another.
 
 ![The Style settings of a shape: a linear gradient from purple to blue-green, with an angle and a place for each colour](images/shapes-gradient.webp)
 
-**Picture** in the same list fills the shape with a photo. **Stretch** makes the picture fill the shape once, **Tile** repeats it like floor tiles.
+**Picture** in the same list fills the shape with a picture that is already in the course: choose it in **Image**. **Picture fit** says how it fills the shape. **Fill** covers it and keeps the proportions, **Stretch** forces the picture into the shape, and **Tile** repeats it like floor tiles.
 
 ### Set the details of the border
 
@@ -122,7 +122,7 @@ New shapes in this course now look like it. Those you already drew don’t chang
 
 Click the shape with the right mouse button and choose **Shape**:
 
-- **Replace with Picture…** puts a picture in its place, with the same position, animations and triggers. It suits a first draft where grey boxes hold the place of photos.
+- **Replace with Picture…** puts a picture in its place, with the same animations and triggers. The picture keeps its proportions and stays inside the space of the shape. It suits a first draft where grey boxes hold the place of photos.
 - **Save as Picture** makes an image file you can use elsewhere, in its own size or two or four times larger.
 
 ## Next

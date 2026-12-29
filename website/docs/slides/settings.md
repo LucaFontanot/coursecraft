@@ -101,7 +101,7 @@ Use it for a series of slides that plays like a film. Where there is something t
 
 ### Change the mouse pointer
 
-Beside **Mouse cursor**, choose **Change…**. You can choose a ready-made pointer, such as **Crosshair** for a slide where people look for hazards, or **Import picture…** to use a small picture of your own, for instance a magnifying glass.
+Beside **Mouse cursor**, choose **Change…**. You can choose a ready-made pointer, such as **Crosshair** for a slide where people look for hazards, or **Import picture…** to use a small picture of your own, for instance a magnifying glass. Then click the picture under **Hotspot** to set the point that clicks.
 
 **Hidden** shows no pointer at all. Use it only on slides where there is nothing to click.
 

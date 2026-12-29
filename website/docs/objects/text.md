@@ -56,7 +56,7 @@ The commands are in the **Font** group of the **Home** tab. Rest the pointer on 
 | **Font** | The list starts with **Theme Fonts**, the two your theme uses for headings and body text. Choose from these to keep the course consistent |
 | **Font size** | Choose from the list, or type a number and press <kbd>Enter</kbd> |
 | **Grow Font**, **Shrink Font** | One step larger or smaller |
-| **Bold**, **Italic**, **Underline** | Also <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd> and <kbd>Ctrl</kbd>+<kbd>U</kbd> |
+| **Bold**, **Italic**, **Underline** | While you edit a text, also <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd> and <kbd>Ctrl</kbd>+<kbd>U</kbd> |
 | **Strikethrough** | A line through the words, for example an old price |
 | **Text Shadow** | A soft shadow behind the letters. It helps when text lies on a picture |
 | **Character Spacing** | The space between letters, from **Very Tight** to **Very Loose** |
@@ -84,18 +84,10 @@ Choose **More…** there, for:
 
 ## Use the same look everywhere with a style
 
-A **text style** is a font, a size and a colour saved under a name. If all your subtitles use one style, you can change them all at once.
+A **text style** is a font, a size and a colour saved under a name. If all your subtitles use one style, they all look the same.
 
 1. Select a text box.
 2. In **Properties**, open **Text style** and choose **Heading 1** to **Heading 4** or **Normal Text**.
-
-To make your own:
-
-1. Give a text box the look you want and keep it selected.
-2. Choose **Home > Text Styles > New Style from Selection**. You get a style called **Style 1**.
-3. Choose **Home > Text Styles > Manage Styles…**, click its name and type a better one, such as `Warning`.
-
-Your styles are then in both lists. To change every text that uses a style, change one of them, open the **⋯** beside **Text style** and choose **Update style from selection**.
 
 Styles work on text boxes, not on shapes or buttons.
 

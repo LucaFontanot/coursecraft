@@ -9,7 +9,7 @@ CourseCraft can read a text aloud and put the voice on the slide. Use it when yo
 
 ## Make the voice for a slide
 
-1. Click **Notes** under the slide and write what the voice should say.
+1. Click **Notes** under the slide and write what the voice should say. Then click an empty part of the slide, so that the notes are saved.
 2. Click **Narrate…**. The **Narration from text** window opens with your notes in it.
 3. Choose a **Voice source**. The next section compares them.
 4. Choose a **Voice**.
