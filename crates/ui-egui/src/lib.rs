@@ -980,6 +980,8 @@ pub struct Editor {
     pub library_templates_available: bool,
     pub file_ops_available: bool,
     pub publish_available: bool,
+    /// Bytes the web player adds to a published package, for the size on the Quality page.
+    pub player_size: Option<fn() -> u64>,
     pub title_info: Option<(String, bool)>,
     pub media: MediaStore,
     pub media_cache: coursecraft_render::MediaCache,
@@ -1209,6 +1211,7 @@ impl Editor {
             library_templates_available: false,
             file_ops_available: true,
             publish_available: true,
+            player_size: None,
             title_info: None,
             media: MediaStore::new(),
             media_cache: coursecraft_render::MediaCache::new(),
@@ -1865,6 +1868,24 @@ impl Editor {
         self.media_cache = coursecraft_render::MediaCache::new();
         self.ui.applied_cache_profile = None;
         self.sync_perf_profile(None);
+        // The course was checked before its files arrived: check again, so that a file that
+        // is here is not reported as missing.
+        self.refresh_validate_only();
+    }
+
+    /// [`Self::set_media`] for a saved project. A file in it that nothing uses was brought
+    /// into the Media Library by the author: it stays when the project is saved again.
+    pub fn set_project_media(&mut self, media: Vec<(String, std::sync::Arc<[u8]>)>) {
+        self.set_media(media);
+        self.media_library.kept = media_library::unused_srcs(self).into_iter().collect();
+    }
+
+    /// [`Self::add_media_bytes`] for Import in the Media Library: the file is saved with the
+    /// course even while nothing uses it, until the author deletes it there.
+    pub fn import_to_library(&mut self, file_name: &str, bytes: &[u8]) -> Option<String> {
+        let src = self.add_media_bytes(file_name, bytes)?;
+        self.media_library.kept.insert(src.clone());
+        Some(src)
     }
 
     /// Append a raw media entry directly into the editor's media store.
@@ -2134,9 +2155,11 @@ impl Editor {
     }
 
     /// Return the media assets referenced by any object in the course, suitable for saving,
-    /// with the `OFL.txt` beside a course font in its own folder.
-    /// Unused media is excluded from the result but kept in memory so undo can restore it;
-    /// in-memory media is only released when the project is replaced.
+    /// with the `OFL.txt` beside a course font in its own folder and the files the author
+    /// imported into the Media Library, used or not (publishing takes only the used ones).
+    /// Other unused media, such as the picture of a deleted object, is excluded from the
+    /// result but kept in memory so undo can restore it; in-memory media is only released
+    /// when the project is replaced.
     #[must_use]
     pub fn used_media(&self) -> Vec<(String, std::sync::Arc<[u8]>)> {
         let referenced = referenced_media_srcs(&self.session.course);
@@ -2147,6 +2170,7 @@ impl Editor {
             .iter()
             .filter(|(src, _)| {
                 referenced.contains(src)
+                    || self.media_library.kept.contains(src)
                     || licences.contains(src)
                     || sidecars.contains(src)
                     || folders.iter().any(|prefix| src.starts_with(prefix))

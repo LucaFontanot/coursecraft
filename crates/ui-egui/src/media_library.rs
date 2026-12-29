@@ -194,6 +194,8 @@ struct LibraryView {
 #[derive(Default)]
 pub struct MediaLibraryRuntime {
     pub(crate) thumbs: MediaThumbs,
+    /// Files the author brought into the library: saved with the course, used or not.
+    pub(crate) kept: BTreeSet<String>,
     /// Created on the first Play, so no audio device is opened before one.
     player: Option<TimelinePlayback>,
     now: Option<Playing>,
@@ -1556,6 +1558,9 @@ fn show_confirm(editor: &mut Editor, ctx: &Context) {
         editor
             .media
             .retain(|(src, _)| !to_delete.iter().any(|deleted| deleted == src));
+        for src in &to_delete {
+            editor.media_library.kept.remove(src);
+        }
         editor.media_cache = coursecraft_render::MediaCache::new();
         editor.clear_transcript_cache();
         if editor

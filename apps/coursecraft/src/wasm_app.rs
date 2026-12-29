@@ -620,6 +620,7 @@ pub(crate) fn run_main() {
         editor.set_low_memory_device(low_memory);
         editor.set_media(media);
         editor.set_publish_available(player_bundle::has_player());
+        editor.player_size = Some(player_bundle::packed_size);
         // Pack files can be opened and downloaded; there is no library folder.
         editor.set_theme_pack_support(false);
         editor.set_preview_device(web_preview_device());
@@ -1002,7 +1003,7 @@ impl EditorApp {
             match coursecraft_format::open_project(bytes) {
                 Ok(project) => {
                     self.editor.replace_course(project.course);
-                    self.editor.set_media(into_arc_media(project.media));
+                    self.editor.set_project_media(into_arc_media(project.media));
                     self.web_unsaved
                         .mark_saved_as(self.editor.session.revision, name.to_owned());
                     self.editor
