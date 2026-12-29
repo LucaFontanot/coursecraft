@@ -861,12 +861,18 @@ fn accessibility_tab(
                 );
                 format!(" {name}")
             });
-            let message = crate::issue_text::message_for_people(slide, &finding.message);
+            let message = crate::i18n::t_msg(&crate::issue_text::message_for_people(
+                slide,
+                &finding.message,
+            ));
             let label = crate::i18n::translate_with(
                 "{severity} [{criterion}]{object} — {message}",
                 &[
-                    ("severity", &finding.severity),
-                    ("criterion", &crate::i18n::ltr(&finding.criterion)),
+                    ("severity", &crate::i18n::t_msg(&finding.severity)),
+                    (
+                        "criterion",
+                        &crate::i18n::ltr(&crate::i18n::t_msg(&finding.criterion)),
+                    ),
                     ("object", &object),
                     ("message", &message),
                 ],
@@ -898,7 +904,7 @@ fn accessibility_tab(
             ui.label(
                 coursecraft_render::small(crate::i18n::translate_with(
                     "Fix: {fix}",
-                    &[("fix", &finding.fix)],
+                    &[("fix", &crate::i18n::t_msg(&finding.fix))],
                 ))
                 .color(p.text_secondary),
             );
@@ -978,6 +984,7 @@ fn check_window(editor: &mut Editor, ui: &mut Ui) {
                                             .and_then(|id| editor.session.course.slide(id)),
                                         &issue.message,
                                     );
+                                    let message = crate::i18n::t_msg(&message);
                                     let label = crate::i18n::translate_with(
                                         "{path} — {message}",
                                         &[("path", &path_label), ("message", &message)],

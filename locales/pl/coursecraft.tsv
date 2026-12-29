@@ -153,7 +153,6 @@
 	A draw slide has no question of its own	Slajd losujący nie ma własnego pytania
 	A draw slide has no question.	Slajd losujący nie ma pytania.
 	A failed quiz shows as failed, even after the course was completed.	Niezaliczony quiz jest oznaczany jako niezaliczony nawet po wcześniejszym ukończeniu kursu.
-	A file is kept as it is when re-encoding would not make it smaller. Resources are never re-encoded.	Plik pozostaje bez zmian, jeśli ponowne kodowanie go nie zmniejszy. Materiały nigdy nie są kodowane ponownie.
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	Darmowy, naturalnie brzmiący głos działający lokalnie na tym komputerze — po pobraniu bez konta i bez internetu. Generuje dźwięk wolniej niż w czasie rzeczywistym.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	Przyjazny styl: kremowe strony, miękkie zaokrąglone kształty i dwa ciepłe akcenty.
 	A labelled dot with a short note.	Oznaczona kropka z krótką notatką.
@@ -1901,7 +1900,6 @@
 	Field notes	Notatki z terenu
 	Figure eight	Ósemka
 	File	Plik
-	File name	Nazwa pliku
 	File not found: {path}	Nie znaleziono pliku: {path}
 	File not in the course. Choose image…	Pliku nie ma w kursie. Wybierz obraz…
 	File open is unavailable in this host	Otwieranie plików jest niedostępne w tym środowisku
@@ -2254,7 +2252,6 @@
 	Image	Obraz
 	Image shape	Kształt obrazu
 	Image {number} of {total}	Obraz {number} z {total}
-	Images	Obrazy
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)	Obrazy (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)	Obrazy (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)
 	Import	Importuj
@@ -3254,7 +3251,6 @@
 	On the slide	Na slajdzie
 	On this computer	Na tym komputerze
 	On this slide	Na tym slajdzie
-	On timeline	Na osi czasu
 	On touch screens, swipe left for Next and right for Previous.	Na ekranach dotykowych przesuń w lewo, aby przejść Dalej, a w prawo, aby wrócić Wstecz.
 	Once completed, the course stays completed; a failed quiz still records its score.	Po ukończeniu kurs pozostaje ukończony; niezaliczony quiz nadal zapisuje swój wynik.
 	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	Raz otwarty kurs działa dalej bez połączenia. Bez połączenia nie można go otworzyć z LMS.
@@ -3266,7 +3262,6 @@
 	One per target	Jeden na pole docelowe
 	One quarter	Jedna czwarta
 	One way takes {seconds} s	Przejście w jedną stronę trwa {seconds} s
-	Only a relative path can move on: turn Relative on	Tylko ścieżka względna może ruszać dalej: włącz Względna
 	Only available for Tablet or Phone	Dostępne tylko dla tabletu lub telefonu
 	Only clips have captions in this language. Remove them in the clip's properties.	Tylko klipy mają napisy w tym języku. Usuń je we właściwościach klipu.
 	Only if a condition is true	Tylko gdy warunek jest spełniony
@@ -3405,8 +3400,6 @@
 	PDF for review…	PDF do recenzji…
 	PNG	PNG
 	PNG image (*.png)	Obraz PNG (*.png)
-	Package size: {before} → about {after}	Rozmiar pakietu: {before} → ok. {after}
-	Package size: {size}	Rozmiar pakietu: {size}
 	Padding	Odstęp wewnętrzny
 	Pair left	Lewa strona pary
 	Pair prompts on the left with matching items on the right.	Połącz elementy po lewej z pasującymi po prawej.
@@ -3442,7 +3435,6 @@
 	Paste Special	Wklej specjalnie
 	Paste Special…	Wklej specjalnie…
 	Paste a document first	Najpierw wklej dokument
-	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Wklej konspekt: `#` zaczyna scenę, `##` slajd, `-` wiersz treści, `>` notatki prelegenta, `?` pytanie, a `[x]` / `[ ]` jego opcje.
 	Paste as	Wklej jako
 	Paste chart data	Wklej dane wykresu
 	Paste clipboard items using the destination theme formatting.	Wklej elementy ze schowka z formatowaniem motywu docelowego.
@@ -3493,7 +3485,6 @@
 	Pause timer	Wstrzymaj minutnik
 	Pause timer {timer}	Wstrzymaj minutnik {timer}
 	Pause {timeline}	Wstrzymaj {timeline}
-	Peak resume data: {peak} / {limit} chars	Maks. rozmiar danych wznowienia: {peak} / {limit} znaków
 	Peek in	Wyłonienie
 	Peek out	Schowanie
 	Pen	Pióro
@@ -3817,8 +3808,6 @@
 	Regroup	Zgrupuj ponownie
 	Regular	Normalny
 	Rejected rows: {n}	Odrzucone wiersze: {n}
-	Relative	Względne
-	Relative, orient, reverse and play back for the object's motion path.	Względna pozycja, orientacja, odwrócenie i powrót dla ścieżki ruchu obiektu.
 	Remainder (modulo)	Reszta z dzielenia (modulo)
 	Remove	Usuń
 	Remove All Cue Points	Usuń wszystkie punkty czasu
@@ -4251,8 +4240,6 @@
 	Select a clip on this timeline first	Najpierw zaznacz klip na tej osi czasu
 	Select a copy of a component to see what it follows	Zaznacz kopię komponentu, aby zobaczyć, za czym podąża
 	Select a draw slide to change its bank and count	Wybierz slajd losujący, aby zmienić jego bank i liczbę
-	Select a file to replace	Wybierz plik do zastąpienia
-	Select a file to save	Wybierz plik do zapisania
 	Select a former group member with at least one other former member on this layer	Zaznacz dawny element grupy z co najmniej jednym innym jej dawnym elementem na tej warstwie
 	Select a group first	Najpierw zaznacz grupę
 	Select a layer first	Najpierw wybierz warstwę
@@ -4323,7 +4310,6 @@
 	Select an object to delete	Zaznacz obiekt do usunięcia
 	Select an object to duplicate	Zaznacz obiekt do powielenia
 	Select an object with a motion path	Zaznacz obiekt ze ścieżką ruchu
-	Select an unused file to delete	Wybierz nieużywany plik do usunięcia
 	Select anything to edit it here.	Zaznacz dowolny element, aby edytować go tutaj.
 	Select at least one matched item to sync.	Zaznacz co najmniej jeden dopasowany element do synchronizacji.
 	Select at least one question to insert.	Wybierz co najmniej jedno pytanie do wstawienia.
@@ -4697,7 +4683,6 @@
 	Slides can't be pasted as text	Slajdów nie można wkleić jako tekstu
 	Slides from Outline…	Slajdy z konspektu…
 	Slides from a .pptx file.	Slajdy z pliku .pptx.
-	Slides from a text or Markdown document.	Slajdy z dokumentu tekstowego lub Markdown.
 	Slides from outline	Slajdy z konspektu
 	Slides from outline…	Slajdy z konspektu…
 	Slides in the menu	Slajdy w menu
@@ -4815,7 +4800,6 @@
 	Start over	Zacznij od nowa
 	Start screen	Ekran startowy
 	Start selected objects here	Rozpocznij zaznaczone obiekty tutaj
-	Start the path by itself at its start time. Off: only a trigger starts it.	Uruchamia ścieżkę automatycznie o czasie rozpoczęcia. Wyłączone: uruchamia ją tylko wyzwalacz.
 	Start this bullet here	Rozpocznij ten punkt tutaj
 	Start time for {name}	Czas rozpoczęcia dla {name}
 	Start timer	Uruchom minutnik
@@ -6099,7 +6083,6 @@
 	{collected}…	{collected}…
 	{count}	{count}
 	{count} triggers use "{name}". Deleting this cue also removes those triggers.	Wyzwalacze ({count}) używają „{name}”. Usunięcie tego punktu czasu usunie również te wyzwalacze.
-	{count} uses	Użycia: {count}
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{done} z {total}
 	{done} of {total} MB	{done} z {total} MB
@@ -6892,4 +6875,4 @@ timeline target	this layer	oś czasu tej warstwy
 timeline target	timeline	oś czasu
 verb	Format	Formatuj
 verb	Open…	Otwórz…
-# end-of-catalog 6881
+# end-of-catalog 6864

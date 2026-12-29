@@ -153,7 +153,6 @@
 	A draw slide has no question of its own	Slide ambil soal tidak memiliki pertanyaan sendiri
 	A draw slide has no question.	Slide ambil soal tidak memiliki pertanyaan.
 	A failed quiz shows as failed, even after the course was completed.	Kuis yang gagal tetap tampil gagal, bahkan setelah kursus diselesaikan.
-	A file is kept as it is when re-encoding would not make it smaller. Resources are never re-encoded.	File dipertahankan apa adanya jika encode ulang tidak memperkecil ukurannya. Sumber daya tidak pernah di-encode ulang.
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	Suara gratis yang terdengar alami dan berjalan di komputer ini, tanpa akun dan tanpa internet setelah diunduh. Proses pembuatan audionya lebih lambat dari durasi aslinya.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	Tampilan ramah: halaman krem, bentuk membulat lembut, dan dua aksen hangat.
 	A labelled dot with a short note.	Titik berlabel dengan catatan singkat.
@@ -1901,7 +1900,6 @@
 	Field notes	Catatan lapangan
 	Figure eight	Angka delapan
 	File	File
-	File name	Nama file
 	File not found: {path}	File tidak ditemukan: {path}
 	File not in the course. Choose image…	File tidak ada di kursus. Pilih gambar…
 	File open is unavailable in this host	Buka file tidak tersedia di host ini
@@ -2254,7 +2252,6 @@
 	Image	Gambar
 	Image shape	Bentuk gambar
 	Image {number} of {total}	Gambar {number} dari {total}
-	Images	Gambar
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)	Gambar (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)	Gambar (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)
 	Import	Impor
@@ -3254,7 +3251,6 @@
 	On the slide	Di slide
 	On this computer	Di komputer ini
 	On this slide	Di slide ini
-	On timeline	Di timeline
 	On touch screens, swipe left for Next and right for Previous.	Di layar sentuh, geser ke kiri untuk Berikutnya dan ke kanan untuk Sebelumnya.
 	Once completed, the course stays completed; a failed quiz still records its score.	Setelah selesai, kursus tetap berstatus selesai; kuis yang gagal tetap mencatat skornya.
 	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	Setelah dibuka, kursus terus berjalan tanpa koneksi. Kursus tidak dapat dibuka dari LMS tanpa koneksi.
@@ -3266,7 +3262,6 @@
 	One per target	Satu per target
 	One quarter	Seperempat
 	One way takes {seconds} s	Satu arah memakan waktu {seconds} dtk
-	Only a relative path can move on: turn Relative on	Hanya jalur relatif yang dapat melanjutkan: aktifkan Relatif
 	Only available for Tablet or Phone	Hanya tersedia untuk Tablet atau Ponsel
 	Only clips have captions in this language. Remove them in the clip's properties.	Hanya klip yang memiliki subtitel dalam bahasa ini. Hapus subtitel di properti klip.
 	Only if a condition is true	Hanya jika kondisi benar
@@ -3405,8 +3400,6 @@
 	PDF for review…	PDF untuk tinjauan…
 	PNG	PNG
 	PNG image (*.png)	Gambar PNG (*.png)
-	Package size: {before} → about {after}	Ukuran paket: {before} → sekitar {after}
-	Package size: {size}	Ukuran paket: {size}
 	Padding	Jarak dalam
 	Pair left	Sisi kiri pasangan
 	Pair prompts on the left with matching items on the right.	Pasangkan soal di sebelah kiri dengan item yang cocok di sebelah kanan.
@@ -3442,7 +3435,6 @@
 	Paste Special	Tempel Khusus
 	Paste Special…	Tempel Khusus…
 	Paste a document first	Tempel dokumen terlebih dahulu
-	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Tempel kerangka: `#` memulai scene, `##` memulai slide, `-` baris isi, `>` catatan pembicara, `?` pertanyaan, dan `[x]` / `[ ]` pilihannya.
 	Paste as	Tempel sebagai
 	Paste chart data	Tempel data bagan
 	Paste clipboard items using the destination theme formatting.	Tempel item papan klip menggunakan format tema tujuan.
@@ -3493,7 +3485,6 @@
 	Pause timer	Jeda timer
 	Pause timer {timer}	Jeda timer {timer}
 	Pause {timeline}	Jeda {timeline}
-	Peak resume data: {peak} / {limit} chars	Puncak data resume: {peak} / {limit} karakter
 	Peek in	Mengintip masuk
 	Peek out	Mengintip keluar
 	Pen	Pena
@@ -3817,8 +3808,6 @@
 	Regroup	Grupkan ulang
 	Regular	Reguler
 	Rejected rows: {n}	Baris ditolak: {n}
-	Relative	Relatif
-	Relative, orient, reverse and play back for the object's motion path.	Opsi relatif, ikuti arah jalur, balik, dan putar kembali untuk jalur gerak objek.
 	Remainder (modulo)	Sisa bagi (modulo)
 	Remove	Hapus
 	Remove All Cue Points	Hapus Semua Cue Point
@@ -4251,8 +4240,6 @@
 	Select a clip on this timeline first	Pilih klip di timeline ini terlebih dahulu
 	Select a copy of a component to see what it follows	Pilih salinan komponen untuk melihat apa yang diikutinya
 	Select a draw slide to change its bank and count	Pilih slide ambil soal untuk mengubah bank soal dan jumlahnya
-	Select a file to replace	Pilih file untuk diganti
-	Select a file to save	Pilih file untuk disimpan
 	Select a former group member with at least one other former member on this layer	Pilih bekas anggota grup bersama minimal satu bekas anggota lainnya di layer ini
 	Select a group first	Pilih grup terlebih dahulu
 	Select a layer first	Pilih layer terlebih dahulu
@@ -4323,7 +4310,6 @@
 	Select an object to delete	Pilih objek untuk dihapus
 	Select an object to duplicate	Pilih objek untuk diduplikat
 	Select an object with a motion path	Pilih objek yang memiliki jalur gerak
-	Select an unused file to delete	Pilih file tidak terpakai untuk dihapus
 	Select anything to edit it here.	Pilih apa saja untuk mengeditnya di sini.
 	Select at least one matched item to sync.	Pilih minimal satu item yang cocok untuk disinkronkan.
 	Select at least one question to insert.	Pilih minimal satu pertanyaan untuk disisipkan.
@@ -4697,7 +4683,6 @@
 	Slides can't be pasted as text	Slide tidak dapat ditempel sebagai teks
 	Slides from Outline…	Slide dari Kerangka…
 	Slides from a .pptx file.	Slide dari file .pptx.
-	Slides from a text or Markdown document.	Slide dari dokumen teks atau Markdown.
 	Slides from outline	Slide dari kerangka
 	Slides from outline…	Slide dari kerangka…
 	Slides in the menu	Slide di menu
@@ -4815,7 +4800,6 @@
 	Start over	Mulai dari awal
 	Start screen	Layar mulai
 	Start selected objects here	Mulai objek terpilih di sini
-	Start the path by itself at its start time. Off: only a trigger starts it.	Mulai jalur secara otomatis pada waktu mulainya. Jika mati, hanya trigger yang memulainya.
 	Start this bullet here	Mulai poin ini di sini
 	Start time for {name}	Waktu mulai untuk {name}
 	Start timer	Mulai timer
@@ -6099,7 +6083,6 @@
 	{collected}…	{collected}…
 	{count}	{count}
 	{count} triggers use "{name}". Deleting this cue also removes those triggers.	{count} trigger memakai "{name}". Menghapus cue ini juga menghapus trigger tersebut.
-	{count} uses	{count} pemakaian
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{done} dari {total}
 	{done} of {total} MB	{done} dari {total} MB
@@ -6892,4 +6875,4 @@ timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6881
+# end-of-catalog 6864

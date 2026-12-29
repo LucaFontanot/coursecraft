@@ -153,7 +153,6 @@
 	A draw slide has no question of its own	ড্র স্লাইডের নিজের কোনো প্রশ্ন থাকে না
 	A draw slide has no question.	ড্র স্লাইডে কোনো প্রশ্ন থাকে না।
 	A failed quiz shows as failed, even after the course was completed.	কোর্স সম্পন্ন হলেও কুইজে ফেল করলে ফেল দেখায়।
-	A file is kept as it is when re-encoding would not make it smaller. Resources are never re-encoded.	আবার এনকোড করলে ফাইল ছোট না হলে যেমন আছে তেমনই রাখা হয়। রিসোর্স কখনও আবার এনকোড করা হয় না।
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	স্বাভাবিক শোনায় এমন একটি ফ্রি ভয়েস, যা এই কম্পিউটারেই চলে; একবার ডাউনলোড হলে কোনো অ্যাকাউন্ট বা ইন্টারনেট লাগে না। এটি রিয়েল টাইমের চেয়ে ধীর গতিতে অডিও তৈরি করে।
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	আন্তরিক চেহারা: ক্রিম রঙের পাতা, নরম গোল কোণার শেপ আর দুটি উষ্ণ অ্যাক্সেন্ট রং।
 	A labelled dot with a short note.	ছোট নোটসহ লেবেল দেওয়া ডট।
@@ -1901,7 +1900,6 @@
 	Field notes	ফিল্ড নোট
 	Figure eight	ইংরেজি আট আকৃতি
 	File	ফাইল
-	File name	ফাইলের নাম
 	File not found: {path}	ফাইল পাওয়া যায়নি: {path}
 	File not in the course. Choose image…	ফাইলটি কোর্সে নেই। ছবি বেছে নিন…
 	File open is unavailable in this host	এই হোস্টে ফাইল খোলা যায় না
@@ -2254,7 +2252,6 @@
 	Image	ছবি
 	Image shape	ছবির শেপ
 	Image {number} of {total}	{total}টির মধ্যে {number} নম্বর ছবি
-	Images	ছবি
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)	ছবি (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)	ছবি (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)
 	Import	ইমপোর্ট
@@ -3254,7 +3251,6 @@
 	On the slide	স্লাইডে
 	On this computer	এই কম্পিউটারে
 	On this slide	এই স্লাইডে
-	On timeline	টাইমলাইনে
 	On touch screens, swipe left for Next and right for Previous.	টাচ স্ক্রিনে পরেরটির জন্য বাঁ দিকে এবং আগেরটির জন্য ডান দিকে সোয়াইপ করুন।
 	Once completed, the course stays completed; a failed quiz still records its score.	একবার সম্পন্ন হলে কোর্স সম্পন্নই থাকে; কুইজে ফেল করলেও স্কোর রেকর্ড হয়।
 	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	একবার খোলার পরে কোর্স সংযোগ ছাড়াই চলতে থাকে। সংযোগ ছাড়া LMS থেকে খোলা যায় না।
@@ -3266,7 +3262,6 @@
 	One per target	প্রতি টার্গেটে একটি
 	One quarter	এক চতুর্থাংশ
 	One way takes {seconds} s	একদিকে যেতে {seconds} সেকেন্ড লাগে
-	Only a relative path can move on: turn Relative on	শুধু রিলেটিভ পাথ এগিয়ে যেতে পারে: রিলেটিভ চালু করুন
 	Only available for Tablet or Phone	শুধু ট্যাবলেট বা ফোনের জন্য পাওয়া যায়
 	Only clips have captions in this language. Remove them in the clip's properties.	শুধু ক্লিপের ক্যাপশন এই ভাষায় আছে। ক্লিপের প্রপার্টি থেকে সেগুলি সরান।
 	Only if a condition is true	শুধু কোনো শর্ত সত্য হলে
@@ -3405,8 +3400,6 @@
 	PDF for review…	রিভিউয়ের জন্য PDF…
 	PNG	PNG
 	PNG image (*.png)	PNG ছবি (*.png)
-	Package size: {before} → about {after}	প্যাকেজের সাইজ: {before} → প্রায় {after}
-	Package size: {size}	প্যাকেজের সাইজ: {size}
 	Padding	প্যাডিং
 	Pair left	জোড়ার বাঁ দিক
 	Pair prompts on the left with matching items on the right.	বাঁ দিকের প্রশ্নের সাথে ডান দিকের আইটেম মেলান।
@@ -3442,7 +3435,6 @@
 	Paste Special	পেস্ট স্পেশাল
 	Paste Special…	পেস্ট স্পেশাল…
 	Paste a document first	আগে একটি ডকুমেন্ট পেস্ট করুন
-	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	একটি আউটলাইন পেস্ট করুন: `#` দিয়ে সিন শুরু হয়, `##` দিয়ে স্লাইড, `-` দিয়ে বডি লাইন, `>` দিয়ে স্পিকার নোট, `?` দিয়ে প্রশ্ন আর `[x]` / `[ ]` দিয়ে তার বিকল্প।
 	Paste as	যেভাবে পেস্ট করবেন
 	Paste chart data	চার্ট ডেটা পেস্ট করুন
 	Paste clipboard items using the destination theme formatting.	যেখানে পেস্ট করছেন সেখানকার থিমের ফরম্যাটিং দিয়ে ক্লিপবোর্ডের জিনিস পেস্ট করুন।
@@ -3493,7 +3485,6 @@
 	Pause timer	টাইমার পজ করুন
 	Pause timer {timer}	{timer} টাইমার পজ করুন
 	Pause {timeline}	{timeline} পজ করুন
-	Peak resume data: {peak} / {limit} chars	আবার শুরুর ডেটা সর্বোচ্চ: {limit}টির মধ্যে {peak}টি অক্ষর
 	Peek in	উঁকি দিয়ে আসা
 	Peek out	উঁকি দিয়ে যাওয়া
 	Pen	পেন
@@ -3817,8 +3808,6 @@
 	Regroup	আবার গ্রুপ করুন
 	Regular	রেগুলার
 	Rejected rows: {n}	বাতিল হওয়া সারি: {n}
-	Relative	রিলেটিভ
-	Relative, orient, reverse and play back for the object's motion path.	অবজেক্টের মোশন পাথের রিলেটিভ, দিক, উল্টো ও ফেরত চালানো।
 	Remainder (modulo)	ভাগশেষ (modulo)
 	Remove	সরান
 	Remove All Cue Points	সব কিউ পয়েন্ট সরান
@@ -4251,8 +4240,6 @@
 	Select a clip on this timeline first	আগে এই টাইমলাইনের একটি ক্লিপ সিলেক্ট করুন
 	Select a copy of a component to see what it follows	কী অনুসরণ করে তা দেখতে কম্পোনেন্টের একটি কপি সিলেক্ট করুন
 	Select a draw slide to change its bank and count	ব্যাঙ্ক ও সংখ্যা বদলাতে একটি ড্র স্লাইড সিলেক্ট করুন
-	Select a file to replace	বদলানোর জন্য একটি ফাইল সিলেক্ট করুন
-	Select a file to save	সেভ করার জন্য একটি ফাইল সিলেক্ট করুন
 	Select a former group member with at least one other former member on this layer	এই লেয়ারে আগের গ্রুপের অন্তত আরেকটি সদস্য আছে, এমন একটি সদস্য সিলেক্ট করুন
 	Select a group first	আগে একটি গ্রুপ সিলেক্ট করুন
 	Select a layer first	আগে একটি লেয়ার সিলেক্ট করুন
@@ -4323,7 +4310,6 @@
 	Select an object to delete	মুছতে একটি অবজেক্ট সিলেক্ট করুন
 	Select an object to duplicate	ডুপ্লিকেট করতে একটি অবজেক্ট সিলেক্ট করুন
 	Select an object with a motion path	মোশন পাথ আছে এমন একটি অবজেক্ট সিলেক্ট করুন
-	Select an unused file to delete	মোছার জন্য একটি অব্যবহৃত ফাইল সিলেক্ট করুন
 	Select anything to edit it here.	এখানে এডিট করতে যেকোনো কিছু সিলেক্ট করুন।
 	Select at least one matched item to sync.	সিঙ্ক করতে অন্তত একটি মিলে যাওয়া আইটেম সিলেক্ট করুন।
 	Select at least one question to insert.	ঢোকানোর জন্য অন্তত একটি প্রশ্ন সিলেক্ট করুন।
@@ -4697,7 +4683,6 @@
 	Slides can't be pasted as text	স্লাইড টেক্সট হিসেবে পেস্ট করা যায় না
 	Slides from Outline…	আউটলাইন থেকে স্লাইড…
 	Slides from a .pptx file.	একটি .pptx ফাইল থেকে স্লাইড।
-	Slides from a text or Markdown document.	টেক্সট বা Markdown ডকুমেন্ট থেকে স্লাইড।
 	Slides from outline	আউটলাইন থেকে স্লাইড
 	Slides from outline…	আউটলাইন থেকে স্লাইড…
 	Slides in the menu	মেনুতে স্লাইড
@@ -4815,7 +4800,6 @@
 	Start over	আবার শুরু থেকে
 	Start screen	শুরুর স্ক্রিন
 	Start selected objects here	সিলেক্ট করা অবজেক্ট এখান থেকে শুরু করুন
-	Start the path by itself at its start time. Off: only a trigger starts it.	শুরুর সময়ে পাথ নিজে থেকে শুরু করুন। বন্ধ থাকলে: শুধু ট্রিগারই শুরু করে।
 	Start this bullet here	এই বুলেট এখান থেকে শুরু করুন
 	Start time for {name}	{name}-এর শুরুর সময়
 	Start timer	টাইমার চালু করুন
@@ -6099,7 +6083,6 @@
 	{collected}…	{collected}…
 	{count}	{count}
 	{count} triggers use "{name}". Deleting this cue also removes those triggers.	{count}টি ট্রিগার "{name}" ব্যবহার করে। এই কিউ মুছলে সেই ট্রিগারগুলোও সরে যাবে।
-	{count} uses	{count} বার ব্যবহৃত
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{total}টির মধ্যে {done}টি
 	{done} of {total} MB	{total} MB-এর মধ্যে {done}
@@ -6892,4 +6875,4 @@ timeline target	this layer	এই লেয়ারের টাইমলাই
 timeline target	timeline	টাইমলাইন
 verb	Format	ফরম্যাট
 verb	Open…	খুলুন…
-# end-of-catalog 6881
+# end-of-catalog 6864

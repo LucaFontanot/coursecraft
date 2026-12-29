@@ -153,7 +153,6 @@
 	A draw slide has no question of its own	డ్రా స్లైడ్‌కు సొంత ప్రశ్న ఉండదు
 	A draw slide has no question.	డ్రా స్లైడ్‌కు ప్రశ్న ఉండదు.
 	A failed quiz shows as failed, even after the course was completed.	క్విజ్‌లో ఫెయిల్ అయితే, కోర్సు పూర్తయ్యాక కూడా ఫెయిల్‌గానే కనిపిస్తుంది.
-	A file is kept as it is when re-encoding would not make it smaller. Resources are never re-encoded.	రీ-ఎన్‌కోడ్ చేస్తే చిన్నది కాకపోతే ఫైల్‌ను అలాగే ఉంచుతాం. రిసోర్సెస్‌ను ఎప్పుడూ రీ-ఎన్‌కోడ్ చేయం.
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	ఒకసారి డౌన్‌లోడ్ చేసుకున్నాక అకౌంట్ లేకుండా, ఇంటర్నెట్ లేకుండానే ఈ కంప్యూటర్‌లో పని చేసే ఉచిత, సహజమైన వాయిస్. ఇది ఆడియోను రియల్ టైమ్ కంటే కొంచెం నెమ్మదిగా తయారు చేస్తుంది.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	స్నేహపూర్వక లుక్: క్రీమ్ పేజీలు, మృదువైన గుండ్రని ఆకారాలు, రెండు వెచ్చని యాక్సెంట్ రంగులు.
 	A labelled dot with a short note.	చిన్న నోట్ ఉన్న లేబుల్ చుక్క.
@@ -1901,7 +1900,6 @@
 	Field notes	ఫీల్డ్ నోట్స్
 	Figure eight	ఎనిమిది ఆకారం
 	File	ఫైల్
-	File name	ఫైల్ పేరు
 	File not found: {path}	ఫైల్ దొరకలేదు: {path}
 	File not in the course. Choose image…	ఫైల్ కోర్సులో లేదు. చిత్రం ఎంచుకో…
 	File open is unavailable in this host	ఇక్కడ ఫైల్ తెరవడం అందుబాటులో లేదు
@@ -2254,7 +2252,6 @@
 	Image	చిత్రం
 	Image shape	చిత్రం ఆకారం
 	Image {number} of {total}	{total} లో {number}వ చిత్రం
-	Images	చిత్రాలు
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)	చిత్రాలు (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)	చిత్రాలు (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)
 	Import	ఇంపోర్ట్ చేయి
@@ -3254,7 +3251,6 @@
 	On the slide	స్లైడ్‌లో
 	On this computer	ఈ కంప్యూటర్‌లో
 	On this slide	ఈ స్లైడ్‌లో
-	On timeline	టైమ్‌లైన్‌లో
 	On touch screens, swipe left for Next and right for Previous.	టచ్ స్క్రీన్‌లపై, తదుపరి కోసం ఎడమకు మరియు మునుపటి కోసం కుడికి స్వైప్ చేయండి.
 	Once completed, the course stays completed; a failed quiz still records its score.	ఒకసారి పూర్తయితే కోర్సు పూర్తయినట్టే ఉంటుంది; క్విజ్‌లో ఫెయిల్ అయినా స్కోర్ నమోదవుతుంది.
 	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	ఒకసారి తెరిచాక, కనెక్షన్ లేకుండా కోర్సు నడుస్తుంది. కనెక్షన్ లేకుండా LMS నుండి దాన్ని తెరవలేరు.
@@ -3266,7 +3262,6 @@
 	One per target	ఒక టార్గెట్‌కు ఒకటి
 	One quarter	పావు
 	One way takes {seconds} s	ఒక దిశకు {seconds} సె పడుతుంది
-	Only a relative path can move on: turn Relative on	సాపేక్ష పాత్ మాత్రమే ముందుకు కదలగలదు: రిలేటివ్‌ను ఆన్ చేయండి
 	Only available for Tablet or Phone	టాబ్లెట్ లేదా ఫోన్‌కు మాత్రమే
 	Only clips have captions in this language. Remove them in the clip's properties.	క్లిప్‌లకు మాత్రమే ఈ భాషలో క్యాప్షన్‌లు ఉన్నాయి. వాటిని క్లిప్ ప్రాపర్టీస్‌లో తీసివేయండి.
 	Only if a condition is true	ఒక షరతు నిజమైతే మాత్రమే
@@ -3405,8 +3400,6 @@
 	PDF for review…	రివ్యూ కోసం PDF…
 	PNG	PNG
 	PNG image (*.png)	PNG చిత్రం (*.png)
-	Package size: {before} → about {after}	ప్యాకేజ్ సైజ్: {before} → దాదాపు {after}
-	Package size: {size}	ప్యాకేజ్ సైజ్: {size}
 	Padding	ప్యాడింగ్
 	Pair left	జతలో ఎడమ వైపు
 	Pair prompts on the left with matching items on the right.	ఎడమ వైపు ఉన్నవాటిని కుడి వైపు సరిపోయే ఐటమ్‌లతో జత చేయండి.
@@ -3442,7 +3435,6 @@
 	Paste Special	పేస్ట్ స్పెషల్
 	Paste Special…	పేస్ట్ స్పెషల్…
 	Paste a document first	ముందు ఒక డాక్యుమెంట్ పేస్ట్ చేయండి
-	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	అవుట్‌లైన్ పేస్ట్ చేయండి: `#` కొత్త సీన్, `##` స్లైడ్, `-` బాడీ లైన్, `>` స్పీకర్ నోట్స్, `?` ప్రశ్న, `[x]` / `[ ]` దాని ఎంపికలను సూచిస్తాయి.
 	Paste as	ఇలా పేస్ట్ చేయి
 	Paste chart data	చార్ట్ డేటా పేస్ట్ చేయి
 	Paste clipboard items using the destination theme formatting.	ఇక్కడి థీమ్ ఫార్మాటింగ్‌తో క్లిప్‌బోర్డ్ ఐటమ్‌లు పేస్ట్ చేయండి.
@@ -3493,7 +3485,6 @@
 	Pause timer	టైమర్ పాజ్ చేయి
 	Pause timer {timer}	{timer} టైమర్ పాజ్ చేయి
 	Pause {timeline}	{timeline} పాజ్ చేయి
-	Peak resume data: {peak} / {limit} chars	పీక్ రెజ్యూమ్ డేటా: {peak} / {limit} అక్షరాలు
 	Peek in	తొంగి చూసి రా
 	Peek out	తొంగి చూసి వెళ్లు
 	Pen	పెన్
@@ -3817,8 +3808,6 @@
 	Regroup	మళ్లీ గ్రూప్ చేయి
 	Regular	రెగ్యులర్
 	Rejected rows: {n}	తిరస్కరించిన వరుసలు: {n}
-	Relative	రిలేటివ్
-	Relative, orient, reverse and play back for the object's motion path.	ఆబ్జెక్ట్ మోషన్ పాత్‌కు రిలేటివ్, ఓరియంట్, రివర్స్, వెనక్కి ప్లే.
 	Remainder (modulo)	శేషం (modulo)
 	Remove	తీసివేయి
 	Remove All Cue Points	అన్ని క్యూ పాయింట్‌లు తీసేయి
@@ -4251,8 +4240,6 @@
 	Select a clip on this timeline first	ముందు ఈ టైమ్‌లైన్‌లో ఒక క్లిప్ ఎంచుకోండి
 	Select a copy of a component to see what it follows	కాంపోనెంట్ కాపీ దేన్ని అనుసరిస్తుందో చూడటానికి దాన్ని ఎంచుకోండి
 	Select a draw slide to change its bank and count	బ్యాంక్, సంఖ్య మార్చడానికి ఒక డ్రా స్లైడ్ ఎంచుకోండి
-	Select a file to replace	రీప్లేస్ చేయడానికి ఒక ఫైల్ ఎంచుకోండి
-	Select a file to save	సేవ్ చేయడానికి ఒక ఫైల్ ఎంచుకోండి
 	Select a former group member with at least one other former member on this layer	ఈ లేయర్‌లో కనీసం మరో పాత ఆబ్జెక్ట్ ఉన్న పాత గ్రూప్ ఆబ్జెక్ట్‌ను ఎంచుకోండి
 	Select a group first	ముందు ఒక గ్రూప్ ఎంచుకోండి
 	Select a layer first	ముందు ఒక లేయర్ ఎంచుకోండి
@@ -4323,7 +4310,6 @@
 	Select an object to delete	తొలగించడానికి ఒక ఆబ్జెక్ట్ ఎంచుకోండి
 	Select an object to duplicate	డూప్లికేట్ చేయడానికి ఒక ఆబ్జెక్ట్ ఎంచుకోండి
 	Select an object with a motion path	మోషన్ పాత్ ఉన్న ఆబ్జెక్ట్ ఎంచుకోండి
-	Select an unused file to delete	తొలగించడానికి వాడని ఫైల్ ఎంచుకోండి
 	Select anything to edit it here.	ఇక్కడ సవరించడానికి ఏదైనా ఎంచుకోండి.
 	Select at least one matched item to sync.	సింక్ చేయడానికి కనీసం ఒక సరిపోలిన ఐటమ్ ఎంచుకోండి.
 	Select at least one question to insert.	ఇన్‌సర్ట్ చేయడానికి కనీసం ఒక ప్రశ్న ఎంచుకోండి.
@@ -4697,7 +4683,6 @@
 	Slides can't be pasted as text	స్లైడ్‌లను టెక్స్ట్‌గా పేస్ట్ చేయలేరు
 	Slides from Outline…	అవుట్‌లైన్ నుండి స్లైడ్‌లు…
 	Slides from a .pptx file.	.pptx ఫైల్ నుండి స్లైడ్‌లు.
-	Slides from a text or Markdown document.	టెక్స్ట్ లేదా Markdown డాక్యుమెంట్ నుండి స్లైడ్‌లు.
 	Slides from outline	అవుట్‌లైన్ నుండి స్లైడ్‌లు
 	Slides from outline…	అవుట్‌లైన్ నుండి స్లైడ్‌లు…
 	Slides in the menu	మెనూలోని స్లైడ్‌లు
@@ -4815,7 +4800,6 @@
 	Start over	మొదటి నుండి
 	Start screen	స్టార్ట్ స్క్రీన్
 	Start selected objects here	ఎంచుకున్న ఆబ్జెక్ట్‌లను ఇక్కడ మొదలుపెట్టు
-	Start the path by itself at its start time. Off: only a trigger starts it.	పాత్ దాని ప్రారంభ సమయానికి దానంతట అదే మొదలవుతుంది. ఆఫ్ చేస్తే: ట్రిగ్గర్ మాత్రమే మొదలుపెడుతుంది.
 	Start this bullet here	ఈ బుల్లెట్‌ను ఇక్కడ మొదలుపెట్టు
 	Start time for {name}	{name} మొదలయ్యే సమయం
 	Start timer	టైమర్ మొదలుపెట్టు
@@ -6099,7 +6083,6 @@
 	{collected}…	{collected}…
 	{count}	{count}
 	{count} triggers use "{name}". Deleting this cue also removes those triggers.	{count} ట్రిగ్గర్‌లు "{name}"ను వాడుతున్నాయి. ఈ క్యూ తొలగిస్తే ఆ ట్రిగ్గర్‌లు కూడా పోతాయి.
-	{count} uses	{count} చోట్ల వాడారు
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{total} లో {done}
 	{done} of {total} MB	{total} MBలో {done}
@@ -6892,4 +6875,4 @@ timeline target	this layer	ఈ లేయర్ టైమ్‌లైన్
 timeline target	timeline	టైమ్‌లైన్
 verb	Format	ఫార్మాట్ చేయి
 verb	Open…	తెరువు…
-# end-of-catalog 6881
+# end-of-catalog 6864

@@ -153,7 +153,6 @@
 	A draw slide has no question of its own	ड्रॉ स्लाइडचा स्वतःचा प्रश्न नसतो
 	A draw slide has no question.	ड्रॉ स्लाइडला प्रश्न नसतो.
 	A failed quiz shows as failed, even after the course was completed.	कोर्स पूर्ण झाला असला तरी नापास झालेली क्विझ नापास म्हणूनच दिसते.
-	A file is kept as it is when re-encoding would not make it smaller. Resources are never re-encoded.	पुन्हा एन्कोड केल्याने फाइल लहान होत नसेल, तर ती आहे तशीच ठेवली जाते. रिसोर्सेस कधीही पुन्हा एन्कोड केले जात नाहीत.
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	एक मोफत, नैसर्गिक आवाज जो या कॉम्प्युटरवर चालतो; एकदा डाउनलोड झाल्यावर अकाउंट किंवा इंटरनेट लागत नाही. ऑडिओ तयार होण्यासाठी प्रत्यक्ष वेळेपेक्षा थोडा जास्त वेळ लागतो.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	प्रसन्न लूक: क्रीम रंगाची पेजेस, मऊ गोलाकार आकृत्या आणि दोन उबदार ॲक्सेंट्स.
 	A labelled dot with a short note.	छोट्या नोटसह लेबल केलेला ठिपका.
@@ -1901,7 +1900,6 @@
 	Field notes	फील्ड नोट्स
 	Figure eight	आठचा आकार
 	File	फाइल
-	File name	फाइलचे नाव
 	File not found: {path}	फाइल सापडली नाही: {path}
 	File not in the course. Choose image…	फाइल कोर्समध्ये नाही. इमेज निवडा…
 	File open is unavailable in this host	या होस्टमध्ये फाइल उघडणे उपलब्ध नाही
@@ -2254,7 +2252,6 @@
 	Image	इमेज
 	Image shape	इमेज आकृती
 	Image {number} of {total}	{total} पैकी इमेज {number}
-	Images	इमेजेस
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)	इमेजेस (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)	इमेजेस (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)
 	Import	इम्पोर्ट करा
@@ -3254,7 +3251,6 @@
 	On the slide	स्लाइडवर
 	On this computer	या कॉम्प्युटरवर
 	On this slide	या स्लाइडवर
-	On timeline	टाइमलाइनवर
 	On touch screens, swipe left for Next and right for Previous.	टच स्क्रीनवर, पुढीलसाठी डावीकडे आणि मागीलसाठी उजवीकडे स्वाइप करा.
 	Once completed, the course stays completed; a failed quiz still records its score.	एकदा पूर्ण झाल्यावर कोर्स पूर्णच राहतो; नापास झालेल्या क्विझचा स्कोअर तरीही नोंदवला जातो.
 	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	एकदा उघडल्यावर कोर्स कनेक्शनशिवाय चालू राहतो. कनेक्शनशिवाय तो LMS मधून उघडता येत नाही.
@@ -3266,7 +3262,6 @@
 	One per target	प्रत्येक टार्गेटवर एक
 	One quarter	पाव
 	One way takes {seconds} s	एका दिशेने {seconds} सेकंद लागतात
-	Only a relative path can move on: turn Relative on	फक्त रिलेटिव्ह पाथ पुढे सरकू शकतो: रिलेटिव्ह सुरू करा
 	Only available for Tablet or Phone	फक्त टॅबलेट किंवा फोनसाठी उपलब्ध
 	Only clips have captions in this language. Remove them in the clip's properties.	या भाषेत फक्त क्लिप्सचे कॅप्शन्स आहेत. ते क्लिपच्या प्रॉपर्टीजमधून काढा.
 	Only if a condition is true	अट खरी असेल तरच
@@ -3405,8 +3400,6 @@
 	PDF for review…	रिव्ह्यूसाठी PDF…
 	PNG	PNG
 	PNG image (*.png)	PNG इमेज (*.png)
-	Package size: {before} → about {after}	पॅकेज आकार: {before} → सुमारे {after}
-	Package size: {size}	पॅकेज आकार: {size}
 	Padding	पॅडिंग
 	Pair left	जोडीची डावी बाजू
 	Pair prompts on the left with matching items on the right.	डावीकडील मुद्द्यांची उजवीकडील जुळणाऱ्या आयटम्सशी जोडी लावा.
@@ -3442,7 +3435,6 @@
 	Paste Special	पेस्ट स्पेशल
 	Paste Special…	पेस्ट स्पेशल…
 	Paste a document first	आधी डॉक्युमेंट पेस्ट करा
-	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	आउटलाइन पेस्ट करा: `#` ने सीन सुरू होतो, `##` ने स्लाइड, `-` ने मजकुराची ओळ, `>` ने स्पीकर नोट्स, `?` ने प्रश्न आणि `[x]` / `[ ]` ने त्याचे पर्याय.
 	Paste as	असे पेस्ट करा
 	Paste chart data	चार्ट डेटा पेस्ट करा
 	Paste clipboard items using the destination theme formatting.	टार्गेट थीमचे फॉर्मॅटिंग वापरून क्लिपबोर्ड आयटम्स पेस्ट करा.
@@ -3493,7 +3485,6 @@
 	Pause timer	टाइमर पॉझ करा
 	Pause timer {timer}	{timer} टाइमर पॉझ करा
 	Pause {timeline}	{timeline} पॉझ करा
-	Peak resume data: {peak} / {limit} chars	कमाल रिझ्यूम डेटा: {peak} / {limit} अक्षरे
 	Peek in	डोकावून आत येणे
 	Peek out	डोकावून बाहेर जाणे
 	Pen	पेन
@@ -3817,8 +3808,6 @@
 	Regroup	पुन्हा ग्रुप करा
 	Regular	रेग्युलर
 	Rejected rows: {n}	नाकारलेल्या ओळी: {n}
-	Relative	रिलेटिव्ह
-	Relative, orient, reverse and play back for the object's motion path.	ऑब्जेक्टच्या मोशन पाथसाठी रिलेटिव्ह, दिशा, उलट आणि परत प्ले करणे.
 	Remainder (modulo)	बाकी (modulo)
 	Remove	काढा
 	Remove All Cue Points	सर्व क्यू पॉइंट्स काढा
@@ -4251,8 +4240,6 @@
 	Select a clip on this timeline first	आधी या टाइमलाइनवरील क्लिप निवडा
 	Select a copy of a component to see what it follows	कंपोनंटची कॉपी निवडा म्हणजे ती कशाचे अनुसरण करते ते दिसेल
 	Select a draw slide to change its bank and count	बँक आणि संख्या बदलण्यासाठी ड्रॉ स्लाइड निवडा
-	Select a file to replace	रिप्लेस करण्यासाठी फाइल निवडा
-	Select a file to save	सेव्ह करण्यासाठी फाइल निवडा
 	Select a former group member with at least one other former member on this layer	आधी ग्रुपमध्ये असलेला ऑब्जेक्ट निवडा (त्याच ग्रुपमधील आणखी किमान एक ऑब्जेक्ट या लेयरवर असावा)
 	Select a group first	आधी ग्रुप निवडा
 	Select a layer first	आधी लेयर निवडा
@@ -4323,7 +4310,6 @@
 	Select an object to delete	हटवण्यासाठी ऑब्जेक्ट निवडा
 	Select an object to duplicate	डुप्लिकेट करण्यासाठी ऑब्जेक्ट निवडा
 	Select an object with a motion path	मोशन पाथ असलेला ऑब्जेक्ट निवडा
-	Select an unused file to delete	हटवण्यासाठी न वापरलेली फाइल निवडा
 	Select anything to edit it here.	एडिट करण्यासाठी येथे काहीही निवडा.
 	Select at least one matched item to sync.	सिंक करण्यासाठी किमान एक जुळलेला आयटम निवडा.
 	Select at least one question to insert.	इन्सर्ट करण्यासाठी किमान एक प्रश्न निवडा.
@@ -4697,7 +4683,6 @@
 	Slides can't be pasted as text	स्लाइड्स मजकूर म्हणून पेस्ट करता येत नाहीत
 	Slides from Outline…	आउटलाइनवरून स्लाइड्स…
 	Slides from a .pptx file.	.pptx फाइलमधून स्लाइड्स.
-	Slides from a text or Markdown document.	टेक्स्ट किंवा Markdown डॉक्युमेंटमधून स्लाइड्स.
 	Slides from outline	आउटलाइनवरून स्लाइड्स
 	Slides from outline…	आउटलाइनवरून स्लाइड्स…
 	Slides in the menu	मेनूमधील स्लाइड्स
@@ -4815,7 +4800,6 @@
 	Start over	पुन्हा सुरू करा
 	Start screen	सुरुवातीची स्क्रीन
 	Start selected objects here	निवडलेले ऑब्जेक्ट्स येथे सुरू करा
-	Start the path by itself at its start time. Off: only a trigger starts it.	त्याच्या सुरुवातीच्या वेळी पाथ आपोआप सुरू करा. बंद: फक्त ट्रिगरच तो सुरू करतो.
 	Start this bullet here	हा बुलेट येथे सुरू करा
 	Start time for {name}	{name} साठी सुरुवातीची वेळ
 	Start timer	टाइमर सुरू करा
@@ -6099,7 +6083,6 @@
 	{collected}…	{collected}…
 	{count}	{count}
 	{count} triggers use "{name}". Deleting this cue also removes those triggers.	{count} ट्रिगर्स "{name}" वापरतात. हा क्यू हटवल्याने ते ट्रिगर्स देखील निघून जातील.
-	{count} uses	{count} ठिकाणी वापर
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{total} पैकी {done}
 	{done} of {total} MB	{total} पैकी {done} MB
@@ -6892,4 +6875,4 @@ timeline target	this layer	या लेयरची टाइमलाइन
 timeline target	timeline	टाइमलाइन
 verb	Format	फॉर्मॅट करा
 verb	Open…	उघडा…
-# end-of-catalog 6881
+# end-of-catalog 6864

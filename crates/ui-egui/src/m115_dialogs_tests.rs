@@ -70,3 +70,21 @@ fn the_status_bar_counts_accessibility_findings() {
     assert!(findings > 0);
     assert!(crate::status::things_to_check(&h.editor) >= findings);
 }
+
+#[test]
+fn messages_built_while_the_program_runs_are_translated_with_their_parts() {
+    use crate::i18n::{I18N, Lang, set_current, t_msg};
+    set_current(I18N.from_code("it").unwrap());
+    let stuck = t_msg("Pass failed: Reached total step cap (9).");
+    let why = t_msg("not (Score >= 3) (Score is 5)");
+    let contrast = t_msg(
+        "Text \"Hello\" colour has 2.1:1 contrast against its background; 4.5:1 is the minimum here.",
+    );
+    set_current(Lang::EN);
+    assert_eq!(
+        stuck,
+        "Superamento: non riuscito, Raggiunto il limite totale di passi (9)."
+    );
+    assert_eq!(why, "non (Score >= 3) (Score è 5)");
+    assert!(contrast.starts_with("Testo \"Hello\": "), "{contrast}");
+}

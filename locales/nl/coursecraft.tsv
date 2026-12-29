@@ -153,7 +153,6 @@
 	A draw slide has no question of its own	Een vragenbankdia heeft geen eigen vraag
 	A draw slide has no question.	Een vragenbankdia heeft geen vraag.
 	A failed quiz shows as failed, even after the course was completed.	Een niet-gehaalde quiz wordt als gezakt getoond, ook nadat de cursus is voltooid.
-	A file is kept as it is when re-encoding would not make it smaller. Resources are never re-encoded.	Een bestand blijft ongewijzigd als opnieuw coderen het niet kleiner maakt. Bronnen worden nooit opnieuw gecodeerd.
 	A free, natural-sounding voice that runs on this computer, with no account and no internet once downloaded. It makes audio slower than real time.	Een gratis, natuurlijk klinkende stem die op deze computer draait, zonder account en zonder internet zodra deze is gedownload. Het aanmaken van audio duurt langer dan de afspeeltijd.
 	A friendly look: cream pages, soft rounded shapes and two warm accents.	Een vriendelijke stijl: crèmekleurige pagina's, zachte afgeronde vormen en twee warme accenten.
 	A labelled dot with a short note.	Een gelabelde stip met een korte toelichting.
@@ -1901,7 +1900,6 @@
 	Field notes	Veldnotities
 	Figure eight	Acht
 	File	Bestand
-	File name	Bestandsnaam
 	File not found: {path}	Bestand niet gevonden: {path}
 	File not in the course. Choose image…	Bestand staat niet in de cursus. Afbeelding kiezen…
 	File open is unavailable in this host	Bestanden openen is niet beschikbaar in deze omgeving
@@ -2254,7 +2252,6 @@
 	Image	Afbeelding
 	Image shape	Afbeeldingsvorm
 	Image {number} of {total}	Afbeelding {number} van {total}
-	Images	Afbeeldingen
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)	Afbeeldingen (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)
 	Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)	Afbeeldingen (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf)
 	Import	Importeren
@@ -3254,7 +3251,6 @@
 	On the slide	Op de dia
 	On this computer	Op deze computer
 	On this slide	Op deze dia
-	On timeline	Op tijdlijn
 	On touch screens, swipe left for Next and right for Previous.	Veeg op touchscreens naar links voor Volgende en naar rechts voor Vorige.
 	Once completed, the course stays completed; a failed quiz still records its score.	Zodra de cursus is voltooid, blijft deze voltooid; een niet-gehaalde quiz registreert nog wel de score.
 	Once open, the course plays on without a connection. It cannot be opened from the LMS without one.	Eenmaal geopend speelt de cursus verder zonder verbinding. Zonder verbinding kan hij niet vanuit het LMS worden geopend.
@@ -3266,7 +3262,6 @@
 	One per target	Eén per doelgebied
 	One quarter	Een kwart
 	One way takes {seconds} s	Eén richting duurt {seconds} s
-	Only a relative path can move on: turn Relative on	Alleen een relatief pad kan verder bewegen: zet Relatief aan
 	Only available for Tablet or Phone	Alleen beschikbaar voor tablet of telefoon
 	Only clips have captions in this language. Remove them in the clip's properties.	Alleen clips hebben ondertiteling in deze taal. Verwijder die in de eigenschappen van de clip.
 	Only if a condition is true	Alleen als een voorwaarde waar is
@@ -3405,8 +3400,6 @@
 	PDF for review…	PDF voor beoordeling…
 	PNG	PNG
 	PNG image (*.png)	PNG-afbeelding (*.png)
-	Package size: {before} → about {after}	Pakketgrootte: {before} → ongeveer {after}
-	Package size: {size}	Pakketgrootte: {size}
 	Padding	Binnenmarge
 	Pair left	Paar links
 	Pair prompts on the left with matching items on the right.	Koppel items links aan de bijbehorende items rechts.
@@ -3442,7 +3435,6 @@
 	Paste Special	Speciaal plakken
 	Paste Special…	Speciaal plakken…
 	Paste a document first	Plak eerst een document
-	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Plak een opzet: `#` begint een scène, `##` een dia, `-` een tekstregel, `>` sprekersnotities, `?` een vraag en `[x]` / `[ ]` de keuzes.
 	Paste as	Plakken als
 	Paste chart data	Grafiekgegevens plakken
 	Paste clipboard items using the destination theme formatting.	Items van het klembord plakken met de opmaak van het doelthema.
@@ -3493,7 +3485,6 @@
 	Pause timer	Timer pauzeren
 	Pause timer {timer}	Timer {timer} pauzeren
 	Pause {timeline}	De {timeline} pauzeren
-	Peak resume data: {peak} / {limit} chars	Piek hervattingsgegevens: {peak} / {limit} tekens
 	Peek in	Opduiken
 	Peek out	Wegduiken
 	Pen	Pen
@@ -3817,8 +3808,6 @@
 	Regroup	Opnieuw groeperen
 	Regular	Standaard
 	Rejected rows: {n}	Afgewezen rijen: {n}
-	Relative	Relatief
-	Relative, orient, reverse and play back for the object's motion path.	Relatief, richten, omkeren en terug afspelen voor het bewegingspad van het object.
 	Remainder (modulo)	Rest (modulo)
 	Remove	Verwijderen
 	Remove All Cue Points	Alle cuepunten verwijderen
@@ -4251,8 +4240,6 @@
 	Select a clip on this timeline first	Selecteer eerst een clip op deze tijdlijn
 	Select a copy of a component to see what it follows	Selecteer een kopie van een component om te zien wat ze volgt
 	Select a draw slide to change its bank and count	Selecteer een vragenbankdia om de bank en het aantal te wijzigen
-	Select a file to replace	Selecteer een bestand om te vervangen
-	Select a file to save	Selecteer een bestand om op te slaan
 	Select a former group member with at least one other former member on this layer	Selecteer een voormalig groepslid samen met minstens één ander voormalig groepslid op deze laag
 	Select a group first	Selecteer eerst een groep
 	Select a layer first	Selecteer eerst een laag
@@ -4323,7 +4310,6 @@
 	Select an object to delete	Selecteer een object om te verwijderen
 	Select an object to duplicate	Selecteer een object om te dupliceren
 	Select an object with a motion path	Selecteer een object met een bewegingspad
-	Select an unused file to delete	Selecteer een ongebruikt bestand om te verwijderen
 	Select anything to edit it here.	Selecteer iets om het hier te bewerken.
 	Select at least one matched item to sync.	Selecteer minstens één gekoppeld item om te synchroniseren.
 	Select at least one question to insert.	Selecteer minstens één vraag om in te voegen.
@@ -4697,7 +4683,6 @@
 	Slides can't be pasted as text	Dia's kunnen niet als tekst worden geplakt
 	Slides from Outline…	Dia's uit opzet…
 	Slides from a .pptx file.	Dia's uit een .pptx-bestand.
-	Slides from a text or Markdown document.	Dia's uit een tekst- of Markdown-document.
 	Slides from outline	Dia's uit opzet
 	Slides from outline…	Dia's uit opzet…
 	Slides in the menu	Dia's in het menu
@@ -4815,7 +4800,6 @@
 	Start over	Opnieuw beginnen
 	Start screen	Startscherm
 	Start selected objects here	Geselecteerde objecten hier starten
-	Start the path by itself at its start time. Off: only a trigger starts it.	Start het pad vanzelf op de starttijd. Uit: alleen een trigger start het.
 	Start this bullet here	Dit opsommingspunt hier starten
 	Start time for {name}	Starttijd voor {name}
 	Start timer	Timer starten
@@ -6099,7 +6083,6 @@
 	{collected}…	{collected}…
 	{count}	{count}
 	{count} triggers use "{name}". Deleting this cue also removes those triggers.	{count} triggers gebruiken "{name}". Als je deze cue verwijdert, worden die triggers ook verwijderd.
-	{count} uses	{count} keer gebruikt
 	{cur_cols}	{cur_cols}
 	{done} of {total}	{done} van {total}
 	{done} of {total} MB	{done} van {total} MB
@@ -6892,4 +6875,4 @@ timeline target	this layer	tijdlijn van deze laag
 timeline target	timeline	tijdlijn
 verb	Format	Opmaak
 verb	Open…	Openen…
-# end-of-catalog 6881
+# end-of-catalog 6864

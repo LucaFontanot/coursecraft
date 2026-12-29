@@ -2109,7 +2109,7 @@ fn show_autopilot_result(editor: &mut Editor, ui: &mut egui::Ui) {
     }
     if let Some(ref err) = editor.ui.publish.autopilot_error {
         ui.add_space(SPACE_SM);
-        ui.label(small(err.clone()).color(p.danger));
+        ui.label(small(crate::i18n::t_msg(err)).color(p.danger));
     }
 
     if let Some(report) = editor.ui.publish.autopilot_report.clone() {
@@ -2121,12 +2121,20 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
     let p = palette(ui.ctx());
     ui.add_space(SPACE_SM);
     let summary_color = if report.passed { p.text } else { p.danger };
-    ui.label(small(report.plain_summary()).color(summary_color));
+    let summary: Vec<String> = report
+        .summary_parts()
+        .iter()
+        .map(|part| crate::i18n::t_msg(part))
+        .collect();
+    ui.label(small(summary.join(", ")).color(summary_color));
 
     for v in report.lms_violations.iter().take(5) {
         let line = crate::i18n::translate_with(
             "{element} — {message}",
-            &[("element", &v.element), ("message", &v.message)],
+            &[
+                ("element", &v.element),
+                ("message", &crate::i18n::t_msg(&v.message)),
+            ],
         );
         ui.label(small(line).color(p.danger));
     }
@@ -2158,7 +2166,10 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
         };
         let label = crate::i18n::translate_with(
             "Go to slide \"{title}\" — {reason}",
-            &[("title", display_title), ("reason", &stuck.reason)],
+            &[
+                ("title", display_title),
+                ("reason", &crate::i18n::t_msg(&stuck.reason)),
+            ],
         );
         if editor.session.course.play_slide(&stuck.slide_id).is_some() {
             if ui.button(label).clicked() {
@@ -2176,11 +2187,14 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
         let text = match note.slide_title.as_deref() {
             Some(title) => crate::i18n::translate_with(
                 "{title}: {reason} — needs a manual test",
-                &[("title", title), ("reason", &note.reason)],
+                &[
+                    ("title", title),
+                    ("reason", &crate::i18n::t_msg(&note.reason)),
+                ],
             ),
             None => crate::i18n::translate_with(
                 "{reason} — needs a manual test",
-                &[("reason", &note.reason)],
+                &[("reason", &crate::i18n::t_msg(&note.reason))],
             ),
         };
         ui.label(small(text).color(p.text_secondary));
