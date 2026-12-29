@@ -50,7 +50,7 @@ const page = (build) =>
   '<meta name="coursecraft-standard" content="web">' +
   (build ? `<meta name="coursecraft-offline" content="${build}">` : "");
 
-function spawn(build, files, home, course, fetchFn, { estimate = true, byFolder = true } = {}) {
+function spawn(build, files, home, course, fetchFn, { estimate = true, byFolder = true, identity = "" } = {}) {
   const handlers = {};
   const self = {
     registration: { scope: home },
@@ -62,6 +62,7 @@ function spawn(build, files, home, course, fetchFn, { estimate = true, byFolder 
   const filled = source
     .replace('/*COURSE*/ ""', JSON.stringify(course))
     .replace('/*VERSION*/ ""', JSON.stringify(build))
+    .replace('/*IDENTITY*/ ""', JSON.stringify(identity))
     .replace("/*BY_FOLDER*/ true", byFolder ? "true" : "false")
     .replace("/*FILES*/ {}", JSON.stringify(files));
   vm.runInNewContext(filled, {
@@ -89,6 +90,25 @@ function spawn(build, files, home, course, fetchFn, { estimate = true, byFolder 
     activate: () => run("activate", {}),
   };
 }
+
+// An LMS launch of a course: `course` is its key (title and all), `identity` is not.
+const launch = (build, course, identity, folder, options = {}) =>
+  spawn(build, { "index.html": 1 }, "https://host.test/launch/" + folder + "/", course,
+    async () => new Response(page(build), { status: 200 }),
+    { byFolder: false, identity, ...options });
+// No room for as long as the copy named `name` is there: by the estimate, or on writing.
+const fullWhile = (name) => ({
+  quota: 1000,
+  get usage() { return stores.has(name) ? 1000 : 0; },
+  get writes() { return Infinity; },
+});
+const fullOnWriteWhile = (name) => ({
+  quota: 1000,
+  usage: 0,
+  get writes() { return stores.has(name) ? 0 : Infinity; },
+  set writes(_) {},
+});
+const OLD = "coursecraft-offline:old-title:v1";
 "#;
 
 #[test]
@@ -275,4 +295,87 @@ fn web_two_folder_deployments_keep_separate_caches_while_lms_cleans_old_launch()
 "#
     );
     run_node(&script).expect("Web folders should stay isolated while LMS cleans old launches");
+}
+
+#[test]
+fn a_duplicates_copy_survives_when_there_is_room() {
+    let script = format!(
+        r#"{HARNESS}
+(async () => {{
+  assert.equal(await launch("v1", "old-title", "same", 1).keep("v1"), "kept");
+  assert.equal(await launch("v2", "new-title", "same", 2).keep("v2"), "kept");
+  assert.ok(stores.has(OLD));
+}})().catch((e) => {{ console.error(e); process.exit(1); }});
+"#
+    );
+    run_node(&script).expect("with room nothing extra is deleted");
+}
+
+#[test]
+fn a_renamed_courses_old_copy_goes_when_there_is_no_room() {
+    let script = format!(
+        r#"{HARNESS}
+(async () => {{
+  for (const [full, estimate] of [[fullWhile, true], [fullOnWriteWhile, false]]) {{
+    stores.clear();
+    room = {{ quota: 1000, usage: 0, writes: Infinity }};
+    assert.equal(await launch("v1", "old-title", "same", 1).keep("v1"), "kept");
+    room = full(OLD);
+    assert.equal(await launch("v2", "new-title", "same", 2, {{ estimate }}).keep("v2"), "kept");
+    assert.deepEqual([...stores.keys()], ["coursecraft-offline:new-title:v2"]);
+  }}
+}})().catch((e) => {{ console.error(e); process.exit(1); }});
+"#
+    );
+    run_node(&script).expect("a renamed course's old copy should make room");
+}
+
+#[test]
+fn another_courses_copy_never_goes_for_room() {
+    let script = format!(
+        r#"{HARNESS}
+(async () => {{
+  assert.equal(await launch("v1", "old-title", "other", 1).keep("v1"), "kept");
+  room = fullWhile(OLD);
+  assert.equal(await launch("v2", "new-title", "same", 2).keep("v2"), "no-room");
+  assert.deepEqual([...stores.keys()], [OLD]);
+}})().catch((e) => {{ console.error(e); process.exit(1); }});
+"#
+    );
+    run_node(&script).expect("an unrelated course's copy must stay");
+}
+
+#[test]
+fn a_copy_without_an_identity_is_left() {
+    let script = format!(
+        r#"{HARNESS}
+(async () => {{
+  assert.equal(await launch("v1", "old-title", "same", 1).keep("v1"), "kept");
+  stores.get(OLD).delete("https://host.test/coursecraft-offline//identity");
+  room = fullWhile(OLD);
+  assert.equal(await launch("v2", "new-title", "same", 2).keep("v2"), "no-room");
+  assert.deepEqual([...stores.keys()], [OLD]);
+}})().catch((e) => {{ console.error(e); process.exit(1); }});
+"#
+    );
+    run_node(&script).expect("a copy made by an earlier build must stay");
+}
+
+#[test]
+fn a_web_copy_in_another_folder_never_goes_for_room() {
+    let script = format!(
+        r#"{HARNESS}
+(async () => {{
+  for (const byFolder of [true, false]) {{
+    stores.clear();
+    room = {{ quota: 1000, usage: 0, writes: Infinity }};
+    assert.equal(await launch("v1", "old-title", "same", "staging", {{ byFolder: true }}).keep("v1"), "kept");
+    room = fullWhile(OLD);
+    assert.equal(await launch("v2", "new-title", "same", "prod", {{ byFolder }}).keep("v2"), "no-room");
+    assert.deepEqual([...stores.keys()], [OLD]);
+  }}
+}})().catch((e) => {{ console.error(e); process.exit(1); }});
+"#
+    );
+    run_node(&script).expect("another folder's Web copy must stay");
 }

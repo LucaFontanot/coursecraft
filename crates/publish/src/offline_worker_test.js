@@ -47,7 +47,7 @@ async function fetchFile(request) {
   return new Response(host[file] ?? "no", { status: host[file] === undefined ? 404 : 200 });
 }
 
-function worker(build, files, home = HOME, course = "k") {
+function worker(build, files, home = HOME, course = "k", lms = undefined) {
   const handlers = {};
   const self = {
     registration: { scope: home },
@@ -56,7 +56,10 @@ function worker(build, files, home = HOME, course = "k") {
     skipWaiting() {},
     clients: { claim: async () => {} },
   };
+  // `lms` is the course's identity without its title, for a package an LMS serves.
   const filled = source
+    .replace("/*BY_FOLDER*/ true", lms === undefined ? "true" : "false")
+    .replace('/*IDENTITY*/ ""', JSON.stringify(lms ?? ""))
     .replace('/*COURSE*/ ""', JSON.stringify(course))
     .replace('/*VERSION*/ ""', JSON.stringify(build))
     .replace("/*FILES*/ {}", JSON.stringify(files));
@@ -162,6 +165,18 @@ const text = async (response) => (await response).text();
   room.writes = 2;
   assert.equal(await worker("v4", newer).keep("v4"), "no-room");
   assert.deepEqual(names(), []);
+
+  // A renamed course in an LMS: its old copy goes only to make room.
+  room.writes = Infinity;
+  await worker("v4", newer, HOME, "before", "id").keep("v4");
+  const renamed = worker("v4", newer, HOME, "after", "id");
+  assert.equal(await renamed.keep("v4"), "kept");
+  assert.equal(names().length, 2);
+  stores.delete("coursecraft-offline:after:v4");
+  const taken = () => (stores.has("coursecraft-offline:before:v4") ? 1000 : 0);
+  Object.defineProperty(room, "usage", { get: taken, configurable: true });
+  assert.equal(await renamed.keep("v4"), "kept");
+  assert.deepEqual(names(), ["coursecraft-offline:after:v4"]);
   console.log("ok");
 })().catch((error) => {
   console.error(error);
