@@ -63,7 +63,7 @@ coursecraft cli report fire-safety.ccraft -o report.md
 coursecraft cli publish fire-safety.ccraft --standard scorm12 -o fire-safety.zip
 ```
 
-The last line says `published 11 file(s)` and the size. After `--standard` you can write:
+The last line says `published 12 file(s)` and the size. After `--standard` you can write:
 
 | Word | What you get |
 |---|---|

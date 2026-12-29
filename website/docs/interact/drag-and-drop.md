@@ -73,7 +73,7 @@ Count the right answers with a [variable](/docs/interact/variables):
 4. Add a last trigger: **Show layer** *Well done* when **Variable changes**, `Sorted`, with the condition `Sorted` `>=` 3.
 
 ::: tip Without a mouse
-Everything here works with the keyboard too. <kbd>Tab</kbd> goes to an object, <kbd>Space</kbd> picks it up, the arrow keys choose the place, <kbd>Space</kbd> drops it and <kbd>Esc</kbd> gives up. It needs no work from you.
+Everything here works with the keyboard too. <kbd>Tab</kbd> goes to an object, <kbd>Space</kbd> picks it up and holds it over the first place. The arrow keys go to the other places, <kbd>Space</kbd> drops it and <kbd>Esc</kbd> gives up. It needs no work from you.
 :::
 
 ## When two objects touch

@@ -44,7 +44,7 @@ Your code has an object, `CourseCraft`, with three functions.
 
 The value must be of the right type. A text in a number variable is ignored: write `5`, not `"5"`.
 
-`getVar` reads the values as they are when the script starts. A `setVar` in the same script doesn’t change what `getVar` answers, so keep the value in a constant of your own.
+In the same script, `getVar` answers with the value you have already set. The triggers and the texts of the slide see it when the script ends. The built-in variables keep the value they had when the script started.
 
 ::: tip Jump without an ID
 Let the script change a variable, and let a trigger do the rest: **Jump to slide** when **Variable changes**. The trigger keeps working when you move or copy slides.

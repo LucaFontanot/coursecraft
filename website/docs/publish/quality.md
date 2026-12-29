@@ -36,8 +36,8 @@ As an example, this is a course with five photos straight from a camera, about 2
 
 If your pictures are already prepared for the web, you gain little. CourseCraft never replaces a file with a larger one: when the new copy isn’t smaller, it keeps the original.
 
-::: tip Count four megabytes more
-A course for an LMS or the web also contains the player, the program that shows the slides. It adds about 4 MB to the zip file, and **Package size** doesn’t count it.
+::: tip Count six megabytes more
+A course for an LMS or the web also contains the player, the program that shows the slides. It adds between 5 and 6 MB to the zip file, and **Package size** doesn’t count it.
 :::
 
 ## See if you like the result
