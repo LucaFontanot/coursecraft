@@ -15,12 +15,12 @@ An open-source, clean-room alternative to Articulate Storyline 360, written in p
 
 ## Screenshots
 
-<p align="center"><img src="docs/screenshots/tour.gif" alt="A tour of CourseCraft: the editor in dark and light and in several languages, slide designs, theme packs, charts, interactions, states, triggers, questions, the learner player and publishing" width="900"></p>
+<p align="center"><img src="docs/screenshots/tour.gif" alt="A tour of CourseCraft: the editor in dark and light and in several languages, a course in several languages, slide designs, theme packs, charts, interactions, states, triggers, questions, the learner player and publishing" width="900"></p>
 
 The sample course "Healthy Habits at Work" was built entirely with `coursecraft-cli` commands; its pictures were made with AI. The chart slide was added for these pictures, with made-up numbers. Tap or click any picture below to see it full size.
 
 <details>
-<summary><b>All screenshots (25)</b></summary>
+<summary><b>All screenshots (26)</b></summary>
 <br>
 <table>
 <tr><td width="50%" align="center"><a href="docs/screenshots/editor.jpg"><img src="docs/screenshots/editor.jpg" alt="The editor"></a><br><sub>The editor</sub></td><td width="50%" align="center"><a href="docs/screenshots/editor-dark-light.jpg"><img src="docs/screenshots/editor-dark-light.jpg" alt="Dark and light themes"></a><br><sub>Dark and light themes</sub></td></tr>
@@ -35,7 +35,7 @@ The sample course "Healthy Habits at Work" was built entirely with `coursecraft-
 <tr><td width="50%" align="center"><a href="docs/screenshots/publish.jpg"><img src="docs/screenshots/publish.jpg" alt="Publish to any LMS"></a><br><sub>Publish to any LMS</sub></td><td width="50%" align="center"><a href="docs/screenshots/slide-size.jpg"><img src="docs/screenshots/slide-size.jpg" alt="Slide size"></a><br><sub>Slide size</sub></td></tr>
 <tr><td width="50%" align="center"><a href="docs/screenshots/player-title.jpg"><img src="docs/screenshots/player-title.jpg" alt="Learner player"></a><br><sub>Learner player</sub></td><td width="50%" align="center"><a href="docs/screenshots/player-flip-cards.jpg"><img src="docs/screenshots/player-flip-cards.jpg" alt="Flip cards"></a><br><sub>Flip cards</sub></td></tr>
 <tr><td width="50%" align="center"><a href="docs/screenshots/player-quiz.jpg"><img src="docs/screenshots/player-quiz.jpg" alt="A quiz question"></a><br><sub>A quiz question</sub></td><td width="50%" align="center"><a href="docs/screenshots/player-menu.jpg"><img src="docs/screenshots/player-menu.jpg" alt="Slide menu"></a><br><sub>Slide menu</sub></td></tr>
-<tr><td width="50%" align="center"><a href="docs/screenshots/player-finish.jpg"><img src="docs/screenshots/player-finish.jpg" alt="Finish slide"></a><br><sub>Finish slide</sub></td></tr>
+<tr><td width="50%" align="center"><a href="docs/screenshots/player-finish.jpg"><img src="docs/screenshots/player-finish.jpg" alt="Finish slide"></a><br><sub>Finish slide</sub></td><td width="50%" align="center"><a href="docs/screenshots/translations.jpg"><img src="docs/screenshots/translations.jpg" alt="One course in several languages"></a><br><sub>One course in several languages</sub></td></tr>
 </table>
 </details>
 
@@ -68,7 +68,7 @@ Built to the conventions of the [ArtCraft](https://github.com/storytold) Craftin
 - **Interactive courses:** layers, triggers (written as a plain sentence in the Trigger dialog), variables, animation, and fourteen question types, from multiple choice to word bank, hotspot and freeform, with feedback, question banks, scoring by choice, results slides and a review that shows the right answers. Any slide can become a graded question.
 - **Data charts:** column, bar, stacked, line, pie and doughnut charts you edit in a small data grid or paste from a spreadsheet, with patterns for learners who can't tell colours apart and a data table for screen readers.
 - **Bring what you have:** import PowerPoint (with its masters, layouts, pictures and charts), Word, SCORM packages and packages published from Storyline or Rise. Importing Storyline `.story` files is experimental.
-- **Animation and transitions:** 25 entrance and exit effects, played as one, by paragraph or letter by letter, 12 emphasis effects layered on top, and 15 slide transitions, each previewed live while you pick it. Set individual paragraph entrance times in Animate or align them to cues you add while the Timeline plays. The Animation Painter copies animations from one object to others.
+- **Animation and transitions:** 25 entrance and exit effects, played as one, by paragraph or letter by letter, 12 emphasis effects layered on top, and 15 slide transitions, each previewed live while you pick it. Motion paths come in ready shapes, or draw and bend your own. Set individual paragraph entrance times in Animate or align them to cues you add while the Timeline plays. The Animation Painter copies animations from one object to others.
 - **Slide designs:** twenty designs for titles, sections, content, pictures, quotes and steps, drawn from your theme; switching a slide's design keeps its words and pictures.
 - **Theme packs:** colours, fonts and slide designs in one `.cctheme` file, with six built in; preview a pack before applying it, or save your own. See [docs/slide-designs.md](docs/slide-designs.md).
 - **Text formatting and themes:** expandable font weight rows, highlight colour, text shadow, Change Case, bullets and numbering, text direction, symbols, and inline variables. Themes support separate heading and body font weights and named colour slots, including link and visited link.
@@ -78,6 +78,9 @@ Built to the conventions of the [ArtCraft](https://github.com/storytold) Craftin
 - **Audio and video:** trim clips or cut any part out on the timeline (your file stays whole; learners get the clip without it), compress each one, write closed captions in the captions editor with one caption style for the whole course, record your webcam, and embed YouTube, Vimeo, web pages and PDFs. Media files up to 512 MiB import, `.mov` and `.m4v` included. Narration can use your computer's own voices or the optional offline Kokoro voice.
 - **Transcription on your own computer:** download a speech model once, and the desktop app turns narration into a word-timed transcript offline. Make captions from it, or start objects and bullets on the words where they are said.
 - **Courses in any script:** Arabic, Hebrew, Hindi, Chinese, Japanese, Korean, Thai and more on your slides, with right-to-left text and a player that mirrors itself for right-to-left courses.
+- **One course, several languages:** add a language in the Translations window, translate by hand, with AI or through XLIFF and CSV files, and publish one package where learners choose, or one per language.
+- **Phones and dropped connections:** a slide can become one readable column on a phone held upright. A published course can also keep working when the connection drops.
+- **Reusable components:** save a group of objects once and use it on many slides; change the original and every copy follows.
 - **Completion your way:** a course can count as complete by slides viewed, a percentage, a quiz result or a variable, when any or all of them are met. Next can stay locked until the videos on a slide are watched.
 - **Review rounds:** publish one `review.html` file that reviewers open from their own disk to pin comments on slides; their comments come back into the editor's Comments panel.
 - **Know why:** the Why? panel explains why a trigger did or didn't run, course logic is checked for mistakes before learners find them, and Test course shows how a course talks to an LMS without uploading it anywhere.

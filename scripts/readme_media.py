@@ -25,6 +25,7 @@ FONTS = ROOT / "crates" / "media" / "fonts"
 HABITS = ROOT / "examples" / "healthy-habits" / "course.json"
 DESIGNS = ROOT / "examples" / "slide-designs" / "course.json"
 CHARTS = WORK / "charts" / "course.json"
+LANGUAGES = WORK / "languages" / "course.json"
 PACKS = ["atlas", "signal", "orchard", "harbour", "kite", "ledger"]
 
 # name: (course, arguments of snapshot-editor)
@@ -47,9 +48,40 @@ EDITOR = {
     "animate": (HABITS, "--theme dark --slide habits --object h_title --inspector animate"),
     "video": (HABITS, "--theme dark --slide video --object v_video"),
     "player-window": (HABITS, "--theme dark --window player"),
+    "translations": (LANGUAGES, "--theme light --window translations"),
     "publish": (HABITS, "--theme light --window publish"),
     "why": (HABITS, "--theme dark --window why --size 1000x625"),
     "slide-size": (HABITS, "--theme light --window slide-size"),
+}
+# The first slide of the sample course in two more languages, for the Translations window.
+SPANISH = {
+    "course/title": "Hábitos saludables en el trabajo",
+    "scene/sc_welcome/title": "Bienvenida",
+    "slide/welcome/title": "Bienvenida",
+    "slide/welcome/notes": "Te damos la bienvenida a Hábitos saludables en el trabajo. En unos quince minutos "
+        "aprenderás pequeños hábitos para que cada jornada sea más tranquila.",
+    "slide/welcome/object/w_hero/alt": "Una mujer se estira feliz junto a un escritorio alto con el sol de la mañana",
+    "slide/welcome/object/w_eyebrow/text": "SERIE BIENESTAR  ·  UN EJEMPLO DE COURSECRAFT",
+    "slide/welcome/object/w_title/text": "Hábitos saludables\nen el trabajo",
+    "slide/welcome/object/w_sub/text":
+        "Pequeños cambios al moverte, respirar y conectar suman días más tranquilos y centrados.",
+    "slide/welcome/object/w_start/label": "Empezar el curso  →",
+    "slide/welcome/object/w_chip/text": "15 min  ·  3 lecciones  ·  test",
+    "slide/welcome/object/w_hint/text": "Pulsa Intro para empezar",
+    "slide/welcome/object/w_listen/label": "Escuchar otra vez",
+    "slide/welcome/object/w_pause/label": "Pausa",
+}
+HINDI = {
+    "course/title": "काम पर हेल्दी आदतें",
+    "scene/sc_welcome/title": "स्वागत",
+    "slide/welcome/title": "स्वागत",
+    "slide/welcome/object/w_title/text": "काम पर\nहेल्दी आदतें",
+    "slide/welcome/object/w_sub/text": "चलने, साँस लेने और लोगों से जुड़ने में छोटे बदलाव दिन को शांत और फ़ोकस्ड बनाते हैं।",
+    "slide/welcome/object/w_start/label": "कोर्स शुरू करें  →",
+    "slide/welcome/object/w_chip/text": "15 मिनट  ·  3 लेसन  ·  क्विज़",
+    "slide/welcome/object/w_hint/text": "शुरू करने के लिए Enter दबाएँ",
+    "slide/welcome/object/w_listen/label": "फिर से सुनें",
+    "slide/welcome/object/w_pause/label": "रोकें",
 }
 # name: (slide, player state)
 PLAYER = {
@@ -107,8 +139,37 @@ def chart_course():
         media.symlink_to(HABITS.parent / "media")
 
 
+def language_course(cli):
+    """A course of the sample's first slide, in Spanish and most of the way in Hindi."""
+    course = json.loads(HABITS.read_text())
+    course["scenes"] = course["scenes"][:1]
+    course["banks"] = []
+    course["masters"] = []
+    slides = course["scenes"][0]["slides"]
+    del slides[1:]
+    slides[0].pop("triggers", None)
+    for o in slides[0]["objects"]:
+        o.pop("triggers", None)
+    plain = WORK / "one-slide" / "course.json"
+    plain.parent.mkdir(parents=True, exist_ok=True)
+    plain.write_text(json.dumps(course))
+    media = plain.parent / "media"
+    if not media.exists():
+        media.symlink_to(HABITS.parent / "media")
+    steps = []
+    for tag, texts in (("es", SPANISH), ("hi", HINDI)):
+        steps.append({"command": "language.add", "params": {"language": tag, "parts": ["slides"]}})
+        steps += [{"command": "language.set_text", "params": {"language": tag, "id": key, "text": text}}
+                  for key, text in texts.items()]
+    script = WORK / "languages.script.json"
+    script.write_text(json.dumps(steps))
+    subprocess.run([cli, "run", str(plain), str(script), "-o", str(LANGUAGES)],
+                   check=True, stdout=subprocess.DEVNULL)
+
+
 def shoot(cli, only=None):
     chart_course()
+    language_course(cli)
     jobs = []
     for name, (course, args) in EDITOR.items():
         jobs.append((name, ["snapshot-editor", str(course), *args.split()]))
@@ -189,6 +250,7 @@ def docs_pictures():
         "languages": languages_sheet(),
         "language-hindi": shot("lang-hi"),
         "language-arabic": shot("lang-ar"),
+        "translations": shot("translations"),
         "slide-designs": shot("designs"),
         "theme-packs": packs_sheet(),
         "charts": shot("charts"),
@@ -216,7 +278,7 @@ def docs_pictures():
 
 # ---------------------------------------------------------------- the tour
 
-W, H = 1200, 675  # drawn at this size, saved at OUT_W
+W, H = 1200, 800  # drawn at this size, saved at OUT_W
 OUT_W = 1000
 FPS = 12
 INK, CORAL, SOFT = "#FFFFFF", "#E8775A", "#A9C9C2"
@@ -236,16 +298,16 @@ def ground():
 
 
 def card(title, line, picture, tag=None):
-    """A heading over a picture that runs off the bottom edge."""
+    """A heading over the whole picture, which sits in the middle of the room below it."""
     im = ground()
     d = ImageDraw.Draw(im)
-    d.rectangle([70, 34, 74, 92], fill=CORAL)
-    d.text((92, 27), title, font=font("Inter-Bold.ttf", 33), fill=INK)
-    d.text((92, 70), line, font=font("Inter-Regular.ttf", 19), fill=SOFT)
-    w = 1060
+    d.rectangle([80, 32, 84, 90], fill=CORAL)
+    d.text((102, 25), title, font=font("Inter-Bold.ttf", 33), fill=INK)
+    d.text((102, 68), line, font=font("Inter-Regular.ttf", 19), fill=SOFT)
+    w = 1040
     h = round(picture.height * w / picture.width)
     picture = picture.resize((w, h), Image.LANCZOS)
-    x, y = (W - w) // 2, 116
+    x, y = (W - w) // 2, 112 + (650 - h) // 2
     shade = Image.new("L", (W, H), 0)
     ImageDraw.Draw(shade).rounded_rectangle([x - 4, y + 2, x + w + 4, y + h + 8], 14, fill=120)
     im.paste((6, 20, 18), (0, 0), shade.filter(ImageFilter.GaussianBlur(12)))
@@ -256,20 +318,20 @@ def card(title, line, picture, tag=None):
         f = font("Inter-Bold.ttf", 20)
         tw = d.textlength(tag, font=f)
         d = ImageDraw.Draw(im)
-        d.rounded_rectangle([W - 70 - tw - 36, 40, W - 70, 80], 20, fill=CORAL)
-        d.text((W - 70 - tw - 18, 60), tag, font=f, fill="#1B1210", anchor="lm")
+        d.rounded_rectangle([W - 80 - tw - 36, 40, W - 80, 80], 20, fill=CORAL)
+        d.text((W - 80 - tw - 18, 60), tag, font=f, fill="#1B1210", anchor="lm")
     return im
 
 
 def plate(title, line, small):
     im = ground()
     icon = Image.open(ROOT / "apps/coursecraft/icons/coursecraft-1024.png").convert("RGBA").resize((132, 132), Image.LANCZOS)
-    im.paste(icon, (W // 2 - 66, 150), icon)
+    im.paste(icon, (W // 2 - 66, 212), icon)
     d = ImageDraw.Draw(im)
-    d.text((W // 2, 350), title, font=font("Inter-Bold.ttf", 62), fill=INK, anchor="mm")
-    d.text((W // 2, 412), line, font=font("Inter-Regular.ttf", 24), fill=SOFT, anchor="mm")
-    d.rectangle([W // 2 - 24, 450, W // 2 + 24, 454], fill=CORAL)
-    d.text((W // 2, 492), small, font=font("Inter-Regular.ttf", 19), fill=SOFT, anchor="mm")
+    d.text((W // 2, 412), title, font=font("Inter-Bold.ttf", 62), fill=INK, anchor="mm")
+    d.text((W // 2, 474), line, font=font("Inter-Regular.ttf", 24), fill=SOFT, anchor="mm")
+    d.rectangle([W // 2 - 24, 512, W // 2 + 24, 516], fill=CORAL)
+    d.text((W // 2, 554), small, font=font("Inter-Regular.ttf", 19), fill=SOFT, anchor="mm")
     return im
 
 
@@ -287,7 +349,7 @@ def wipe(a, b, frames=7):
         x = round(W * ease((i + 1) / (frames + 1)))
         im = b.copy()
         im.paste(a.crop((x, 0, W, H)), (x, 0))
-        ImageDraw.Draw(im).rectangle([x - 2, 116, x + 1, H], fill=CORAL)
+        ImageDraw.Draw(im).rectangle([x - 2, 112, x + 1, 762], fill=CORAL)
         out.append(im)
     return out
 
@@ -306,6 +368,7 @@ def tour():
         (card(*lang, s("lang-ar"), "Arabic"), 1.8, wipe),
         (card(*lang, s("lang-ja"), "Japanese"), 1.8, wipe),
         (card(*lang, s("lang-it"), "Italian"), 1.6, fade),
+        (card("One course, several languages", "Translate it in one window. Learners choose theirs.", s("translations")), 2.4, fade),
         (card("Twenty slide designs", "Switch the design and keep your words and pictures.", s("designs")), 2.4, fade),
         (card("Theme packs", "Colours, fonts and designs in one file. Six are built in.", packs_sheet()), 2.4, fade),
         (card("Charts you can edit", "Columns, bars, lines, pies and doughnuts, read out to screen readers.", s("charts")), 2.4, fade),
