@@ -15,7 +15,8 @@ use serde_json::{Map, Value as Json, json};
 use crate::{Course, PlayerSettings, PlayerTheme, Slide, SlidePlayerOverrides};
 
 /// Current schema version for `.ccplayer.json` player preset files.
-pub const PLAYER_PRESET_VERSION: u32 = 1;
+/// Version 2 writes the expanded player and theme fields; import accepts 1 and 2.
+pub const PLAYER_PRESET_VERSION: u32 = 2;
 
 /// Maximum accepted byte size for a `.ccplayer.json` player preset file.
 pub const MAX_PLAYER_PRESET_BYTES: usize = 512 * 1024;
@@ -48,7 +49,7 @@ pub struct PlayerPreset {
 }
 
 impl PlayerPreset {
-    /// Build a version 1 [`PlayerPreset`] from a course's current player
+    /// Build a [`PlayerPreset`] from a course's current player
     /// settings, player chrome theme, and chrome string overrides.
     ///
     /// [`PlayerSettings::english_labels`] stays behind: it speaks of the fonts

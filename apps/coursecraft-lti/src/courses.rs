@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::http::parse_form;
+use crate::server::{parse_origin, tool_path_prefix};
 
 /// The path segment of the course an older configuration serves.
 const FIRST_SEGMENT: &str = "course";
@@ -144,12 +145,7 @@ pub(crate) fn course_for_target<'c>(
     tool_url: &str,
     target: &str,
 ) -> Result<Target<'c>, NoCourse> {
-    let rest = target
-        .strip_prefix(tool_url.trim_end_matches('/'))
-        .and_then(|rest| rest.strip_prefix('/'))
-        .unwrap_or_default();
-    let rest = rest.split('#').next().unwrap_or_default();
-    let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
+    let (path, query) = target_relative(tool_url, target);
     if path == CLASS_LIST_PATH {
         let segment = parse_form(query)
             .remove("course")
@@ -173,6 +169,40 @@ pub(crate) fn course_for_target<'c>(
         course,
         class_list: false,
     })
+}
+
+/// Split `target` into its `(path, query)` below `tool_url` when their origins
+/// (normalized for ASCII case and default ports) and tool path prefix match.
+fn target_relative<'a>(tool_url: &str, target: &'a str) -> (&'a str, &'a str) {
+    let Some(tool_origin) = parse_origin(tool_url) else {
+        return ("", "");
+    };
+    let Some(target_origin) = parse_origin(target) else {
+        return ("", "");
+    };
+    if tool_origin != target_origin {
+        return ("", "");
+    }
+    let without_fragment = target.split('#').next().unwrap_or_default();
+    let (before_query, query) = without_fragment
+        .split_once('?')
+        .unwrap_or((without_fragment, ""));
+    let after_scheme = before_query.split_once("://").map_or("", |(_, rest)| rest);
+    let raw_path = after_scheme.split_once('/').map_or("", |(_, path)| path);
+    let prefix = tool_path_prefix(tool_url);
+    let path = if prefix.is_empty() {
+        raw_path
+    } else if raw_path == prefix {
+        ""
+    } else if let Some(rest) = raw_path
+        .strip_prefix(prefix)
+        .and_then(|rest| rest.strip_prefix('/'))
+    {
+        rest
+    } else {
+        return ("", "");
+    };
+    (path, query)
 }
 
 /// The title inside a published package.

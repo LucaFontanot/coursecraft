@@ -10,11 +10,13 @@ use coursecraft_course::ShapeKind;
 use egui::{Painter, Rect, vec2};
 
 use crate::compose::{ResolvedPath, ResolvedShadow};
-use crate::shape_fill::{fill_contours, point_in_polygon};
+use crate::shape_fill::fill_contours;
 use crate::shape_geometry::Pt;
 
 use super::apply_dim;
-use super::picture_fx::{PictureFx, distance_to_edges, fade_mesh, feather_mesh, outline_edges};
+use super::picture_fx::{
+    OutlineIndex, PictureFx, clip_mesh_to_rect, fade_mesh_with_budget, feather_mesh,
+};
 use super::shapes::{InnerShadowSpec, paint_inner_shadow_of_path, paint_inner_shadow_of_shape};
 
 /// The narrowest fade in screen points, so a hard inner shadow has a clean edge.
@@ -90,8 +92,8 @@ pub(super) fn paint_inner_shadows(
     }
     let ppp = painter.pixels_per_point();
     for spec in shadows.specs(fx.map_or(0.0, |fx| fx.soft)) {
-        paint_inner_shadow_of_shape(painter, rect, kind, adjust, &spec, |contours| {
-            inner_shadow_mesh(contours, &spec, ppp)
+        paint_inner_shadow_of_shape(painter, rect, kind, adjust, &spec, |contours, visible| {
+            inner_shadow_mesh(contours, &spec, ppp, visible)
         });
     }
 }
@@ -108,28 +110,41 @@ pub(super) fn paint_path_inner_shadows(
     }
     let ppp = painter.pixels_per_point();
     for spec in shadows.specs(0.0) {
-        paint_inner_shadow_of_path(painter, rect, path, &spec, |contours| {
-            inner_shadow_mesh(contours, &spec, ppp)
+        paint_inner_shadow_of_path(painter, rect, path, &spec, |contours, visible| {
+            inner_shadow_mesh(contours, &spec, ppp, visible)
         });
     }
 }
 
-fn inner_shadow_mesh(contours: &[Vec<Pt>], spec: &InnerShadowSpec, ppp: f32) -> egui::Mesh {
-    let Some(edges) = outline_edges(contours) else {
+fn inner_shadow_mesh(
+    contours: &[Vec<Pt>],
+    spec: &InnerShadowSpec,
+    ppp: f32,
+    visible: Option<Rect>,
+) -> egui::Mesh {
+    let Some(index) = OutlineIndex::from_contours(contours) else {
         return egui::Mesh::default();
     };
     let width = (spec.blur * 1.5).max(MIN_FADE);
-    let plain = fill_contours(contours, spec.color, ppp);
-    let mesh = fade_mesh(&plain, width, |p| {
+    let mut plain = fill_contours(contours, spec.color, ppp);
+    if let Some(clip) = visible {
+        plain = clip_mesh_to_rect(&plain, clip);
+        if plain.is_empty() {
+            return plain;
+        }
+    }
+    let cap = width * 0.7 + 1.0;
+    let mesh = fade_mesh_with_budget(&plain, width, index.edge_count(), |p| {
         // Where the moved silhouette covers `p`, the depth under its edge is positive.
+        // Beyond `width * 2 / 3` inside the moved silhouette the shadow fades to 0, so
+        // distance queries can prune any BVH branch farther than `cap`.
         let moved = p - spec.offset;
-        let covered = contours
-            .iter()
-            .filter(|c| point_in_polygon((moved.x, moved.y), c))
-            .count()
-            % 2
-            == 1;
-        let edge = distance_to_edges(moved, &edges);
+        let covered = index.contains(moved);
+        let edge = if covered {
+            index.distance_capped(moved, cap)
+        } else {
+            index.distance(moved)
+        };
         let depth = if covered { edge } else { -edge };
         (width - (depth + width / 3.0)).max(0.0)
     });

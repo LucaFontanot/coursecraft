@@ -60,6 +60,15 @@ impl LookBuffers {
             .collect()
     }
 
+    /// True when any colour buffer differs from `theme`, including half-typed text.
+    #[must_use]
+    pub(crate) fn has_uncommitted(&self, theme: &PlayerTheme) -> bool {
+        self.colors
+            .iter()
+            .zip(saved(theme))
+            .any(|(typed, saved)| typed.trim() != saved)
+    }
+
     /// The colours that may be left to the light or dark mode.
     pub(crate) fn show_colors(&mut self, ui: &mut Ui, theme: &PlayerTheme) -> Option<Json> {
         use crate::i18n::looked_up_later;
@@ -216,7 +225,7 @@ pub(crate) fn show_corners(ui: &mut Ui, theme: &PlayerTheme) -> Option<Json> {
             .add(
                 DragValue::new(&mut radius)
                     .range(0..=MAX_PLAYER_RADIUS)
-                    .suffix(" pt"),
+                    .suffix(crate::tl!(" pt")),
             )
             .labelled_by(label.id);
         if response.changed() {

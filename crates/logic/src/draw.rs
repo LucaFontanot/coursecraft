@@ -53,7 +53,8 @@ pub(crate) fn play_order_with_origin(course: &Course, seed: u32) -> Vec<(&Slide,
     // Per bank: the parts a draw takes whole, shuffled, taken ones left out.
     let mut per_bank: BTreeMap<&str, Vec<Vec<&Slide>>> = BTreeMap::new();
 
-    for slide in course.slides() {
+    let slides: Vec<&Slide> = course.slides().collect();
+    for (index, &slide) in slides.iter().enumerate() {
         let Some(draw) = &slide.draw else {
             out.push((slide, None));
             continue;
@@ -64,13 +65,20 @@ pub(crate) fn play_order_with_origin(course: &Course, seed: u32) -> Vec<(&Slide,
         let left = per_bank
             .entry(bank.id.as_str())
             .or_insert_with(|| shuffled_units(bank, seed));
-        // What another draw from this bank always includes is kept for it.
-        let reserved: BTreeSet<&str> = course
-            .slides()
-            .filter(|s| s.id != slide.id)
+        // What a later draw from this bank always includes (and does not also exclude)
+        // is kept for it.
+        let reserved: BTreeSet<&str> = slides
+            .get(index + 1..)
+            .unwrap_or_default()
+            .iter()
             .filter_map(|s| s.draw.as_ref())
             .filter(|d| d.bank == draw.bank)
-            .flat_map(|d| d.always.iter().map(String::as_str))
+            .flat_map(|d| {
+                d.always
+                    .iter()
+                    .filter(|id| !d.never.contains(id))
+                    .map(String::as_str)
+            })
             .collect();
         let picked = pick_units(left, draw, &reserved);
         let mut kept = Vec::with_capacity(left.len());

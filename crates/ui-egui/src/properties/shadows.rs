@@ -4,7 +4,7 @@ use coursecraft_course::{Color, MAX_SHADOWS_PER_OBJECT, Shadow, ShadowLayer};
 use egui::{DragValue, Ui};
 
 use super::shape_text::{alpha_to_percent, apply_color_alpha, set_color_alpha_percent};
-use super::{add_drag_left, inspector_row, is_committed, show_color_field};
+use super::{add_drag_left, inspector_row, inspector_row_literal, is_committed, show_color_field};
 use crate::drag_preview::{DragPhase, track_drag_value};
 
 /// What the rows did this frame.
@@ -52,7 +52,7 @@ pub(super) fn show_more_shadows(
     for (index, layer) in shadow.more.iter_mut().enumerate() {
         ui.push_id(("more_shadow", index), |ui| {
             let title = craft_i18n::fmt(tl!("Shadow {n}"), &[("n", &(index + 2).to_string())]);
-            inspector_row(ui, &title, |ui| {
+            inspector_row_literal(ui, &title, |ui| {
                 if crate::widgets::icon_button_danger(
                     ui,
                     coursecraft_render::Icon::Trash,

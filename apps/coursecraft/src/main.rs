@@ -1122,22 +1122,31 @@ impl EditorApp {
             let close_requested = ui.ctx().input(|i| i.viewport().close_requested());
             // A running manual save finishes first; its end resumes any close.
             if let Some(action) = self.poll_save() {
-                // An edit made during the save is asked about, never dropped.
-                self.guard_unsaved(action, ui.ctx());
+                // An edit made to the course during the save is asked about, never
+                // dropped. Do not re-prompt for an open modal dialog draft that was
+                // already warned about once before the save started.
+                if self.project.is_dirty(&self.editor.session) {
+                    self.pending_action = Some(action);
+                } else {
+                    self.execute_pending_action(action, ui.ctx());
+                }
             }
             if close_requested && !self.is_saving() {
                 self.editor.flush_pending_edits();
             }
-            if should_intercept_close(
-                close_requested,
-                self.project.is_dirty(&self.editor.session) || self.is_saving(),
-                self.allow_close,
-            ) {
+            let needs_close_check = close_requested && !self.allow_close;
+            if needs_close_check
+                && should_intercept_close(
+                    close_requested,
+                    self.is_saving() || self.has_unsaved_work(),
+                    self.allow_close,
+                )
+            {
                 ui.ctx()
                     .send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 if self.is_saving() {
                     self.close_after_save();
-                } else {
+                } else if self.pending_action.is_none() {
                     self.pending_action = Some(PendingAction::CloseRequested);
                 }
             }
@@ -1787,7 +1796,8 @@ impl EditorApp {
 
             // Sync after `editor.show`, imports, requests, and modal actions so
             // `beforeunload` sees the post-frame dirty state even when idle.
-            let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
+            let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision)
+                || self.editor.has_unsaved_dialog_edits();
             let showing_welcome_without_course =
                 self.editor.ui.show_welcome && !self.editor.ui.has_loaded_course;
             self.web_dirty.store(

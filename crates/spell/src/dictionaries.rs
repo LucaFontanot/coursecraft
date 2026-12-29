@@ -219,9 +219,21 @@ impl Speller {
         if aff.len() > MAX_AFF_BYTES || dic.len() > MAX_DIC_BYTES {
             return fail("the dictionary is too large");
         }
+        let is_utf16_or_binary = |bytes: &[u8]| {
+            bytes.starts_with(&[0xff, 0xfe])
+                || bytes.starts_with(&[0xfe, 0xff])
+                || bytes.contains(&0)
+        };
+        if is_utf16_or_binary(aff) || is_utf16_or_binary(dic) {
+            return fail("the dictionary is not in a supported text encoding");
+        }
         let encoding = declared_encoding(aff)?;
         let decode = |bytes: &[u8]| {
-            let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes);
+            let bytes = if encoding == encoding_rs::UTF_8 {
+                bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes)
+            } else {
+                bytes
+            };
             encoding
                 .decode_without_bom_handling_and_without_replacement(bytes)
                 .map(std::borrow::Cow::into_owned)

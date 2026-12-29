@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	లేని స్లైడ్‌లను జోడించు
 	Add the missing slides to the menu	లేని స్లైడ్‌లను మెనూకు జోడించు
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ఫిల్టర్ చూపే వరుసలను, ఒక్కొక్కటి దాని స్లైడ్‌పై, కామెంట్‌లకు జోడించండి. స్లైడ్ లేని వరుస మొదటి స్లైడ్‌పైకి వెళ్తుంది.
+	Add the text in the main language first.	ముందుగా ప్రధాన భాషలో టెక్స్ట్‌ను జోడించండి.
 	Add timeline cue point	టైమ్‌లైన్ క్యూ పాయింట్ జోడించు
 	Add to	దీనికి జోడించు
 	Add to Quick Access Toolbar	క్విక్ యాక్సెస్ టూల్‌బార్‌కు జోడించు
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	పూర్తి చేసే ట్రిగ్గర్‌లు ఎప్పుడూ పని చేస్తాయి
 	Component	కాంపోనెంట్
 	Component saved	కాంపోనెంట్ సేవ్ అయింది
+	Component: {title}	కాంపోనెంట్: {title}
 	Components	కాంపోనెంట్‌లు
 	Components of this course	ఈ కోర్సు కాంపోనెంట్‌లు
 	Components…	కాంపోనెంట్‌లు…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	నరేషన్‌కు సింక్ చేయలేకపోయాం.
 	Could not update the selected text.	ఎంచుకున్న టెక్స్ట్‌ను అప్‌డేట్ చేయలేకపోయాం.
 	Couldn't add the audio. Nothing was changed.	ఆడియో జోడించలేకపోయాం. ఏదీ మారలేదు.
+	Couldn't apply the translation.	అనువాదాన్ని వర్తింపజేయలేకపోయాము.
+	Couldn't build the XLIFF: {error}	XLIFF రూపొందించలేకపోయాము: {error}
 	Couldn't build the package: {other}	ప్యాకేజ్ బిల్డ్ చేయలేకపోయాం: {other}
 	Couldn't create the zip file: {e}	జిప్ ఫైల్ తయారు చేయలేకపోయాం: {e}
 	Couldn't delete the copies: {error}	కాపీలను తొలగించలేకపోయాం: {error}
@@ -3127,6 +3132,7 @@
 	No title	టైటిల్ లేదు
 	No transcript is available for this clip.	ఈ క్లిప్‌కు ట్రాన్‌స్క్రిప్ట్ లేదు.
 	No transcription model is installed yet.	ఇంకా ఏ ట్రాన్‌స్క్రిప్షన్ మోడల్ ఇన్‌స్టాల్ కాలేదు.
+	No translation yet.	ఇంకా అనువాదం లేదు.
 	No triggers match the filter.	ఫిల్టర్‌కు సరిపోలే ట్రిగ్గర్‌లు లేవు.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	ఈ లేయర్‌లో ఇంకా ట్రిగ్గర్‌లు లేవు. ఆబ్జెక్ట్‌లు క్లిక్‌లు, టైమింగ్, వేరియబుల్‌లకు స్పందించేలా ట్రిగ్గర్‌లు చేస్తాయి.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	ఈ స్లైడ్‌లో ఇంకా ట్రిగ్గర్‌లు లేవు. ఆబ్జెక్ట్‌లు క్లిక్‌లు, టైమింగ్, వేరియబుల్‌లకు స్పందించేలా ట్రిగ్గర్‌లు చేస్తాయి.
@@ -3575,6 +3581,7 @@
 	Place a question answer	ప్రశ్న జవాబు పెట్టు
 	Place a question prompt	ప్రశ్న టెక్స్ట్ పెట్టు
 	Place on phones	ఫోన్‌లలో స్థానం
+	Place the answers of a question	ప్రశ్న జవాబులు పెట్టు
 	Place the button icon to the left or right of its label.	బటన్ ఐకాన్‌ను దాని లేబుల్‌కు ఎడమ లేదా కుడి వైపు పెట్టండి.
 	Place the legend above the plot area.	లెజెండ్‌ను ప్లాట్ ప్రాంతం పైన ఉంచండి.
 	Place the legend below the plot area.	లెజెండ్‌ను ప్లాట్ ప్రాంతం కింద ఉంచండి.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS సీన్‌లను మాడ్యూల్‌లుగా, స్లైడ్‌లను పేజీలుగా, ప్రశ్నలను దాని సొంత క్విజ్‌లుగా మారుస్తుంది. కోర్సు స్లైడ్‌లుగా ప్లే కాదు.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS కీ, సీక్రెట్ పబ్లిష్ ప్యాకేజ్ లోపల ఉంటాయి, అది ఉన్న ఎవరైనా చదవగలరు. ఈ కోర్సు స్టేట్‌మెంట్‌లు మాత్రమే పంపగల పరిమిత, write-only కీ వాడండి, మీ అకౌంట్ లేదా అడ్మిన్ కీ ఎప్పుడూ వాడకండి.
 	The address must start with http://, https:// or mailto:	అడ్రస్ http://, https:// లేదా mailto: తో మొదలవ్వాలి
+	The answer was cut off before it finished.	సమాధానం పూర్తి కాకముందే కట్ అయింది.
 	The answers of this kind are edited on the slide. Switch to Slide View.	ఈ రకం జవాబులను స్లైడ్‌పై సవరిస్తారు. స్లైడ్ వ్యూకు మారండి.
 	The bar and the menu take the theme's background and text, and change with the theme.	బార్, మెనూ థీమ్ నేపథ్యం, టెక్స్ట్ తీసుకుంటాయి, థీమ్‌తో పాటు మారుతాయి.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	బార్ స్లైడ్‌పై సాగుతుంది, మెనూకు, ప్రతి జాబితాకు ఒక ట్యాబ్ ఉంటుంది. ఫోన్‌లలో మెనూ బటన్ కనిపిస్తుంది.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	మెనూ ఈ ఎంట్రీలను ఈ క్రమంలో చూపుతుంది. స్లైడ్‌లు ఇప్పటికీ సీన్‌ల క్రమంలోనే ప్లే అవుతాయి.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	మెనూ ఎడమ వైపు తెరిచే ఉంటుంది, స్లైడ్ దాని పక్కన ఉంటుంది. బార్‌లో మెనూ బటన్ ఉండదు. ఫోన్‌లు, చిన్న విండోలు క్లాసిక్ లేఅవుట్ వాడతాయి.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	మెనూ స్లైడ్‌కు కుడివైపున, లేదా కుడి నుండి ఎడమకు రాసే కోర్సులో ఎడమవైపున, తెరిచే ఉంటుంది.
+	The model didn't translate this one.	మోడల్ దీనిని అనువదించలేదు.
 	The most points the quiz can award.	క్విజ్‌లో వచ్చే గరిష్ఠ పాయింట్‌లు.
 	The name the learner sees in the player	ప్లేయర్‌లో లెర్నర్‌కు కనిపించే పేరు
 	The narration was replaced.	నరేషన్ భర్తీ అయింది.
@@ -5231,6 +5240,8 @@
 	Theme {name}	థీమ్ {name}
 	Themes	థీమ్‌లు
 	There is no exported file to show.	చూపించడానికి ఎక్స్‌పోర్ట్ చేసిన ఫైల్ లేదు.
+	There is nothing to apply yet.	వర్తింపజేయడానికి ఇంకా ఏమీ లేదు.
+	There is nothing to save yet.	సేవ్ చేయడానికి ఇంకా ఏమీ లేదు.
 	These feedback files are too large to import	ఈ ఫీడ్‌బ్యాక్ ఫైళ్లు ఇంపోర్ట్ చేయడానికి మరీ పెద్దవి
 	These feedback files are too large to import at {file}	ఈ ఫీడ్‌బ్యాక్ ఫైళ్లు {file} దగ్గర ఇంపోర్ట్ చేయడానికి మరీ పెద్దవి
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name}లోని ఈ ఫైల్‌లు వేరే యాప్ లేదా కంప్యూటర్‌లో మారాయి: {list}, {more}. మీ దగ్గరున్న వాటితో ఓవర్‌రైట్ చేయండి, లేదా కాపీగా సేవ్ చేసి రెండింటినీ ఉంచుకోండి.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	ఇది {images}, దగ్గర్లోని స్లైడ్ టెక్స్ట్‌ను {destination}కి పంపుతుంది.
 	This sends {images} and nearby slide text to {host}, on this computer.	ఇది {images}, దగ్గర్లోని స్లైడ్ టెక్స్ట్‌ను ఈ కంప్యూటర్‌లోని {host}కి పంపుతుంది.
 	This sends {images} and nearby slide text to {host}.	ఇది {images}, దగ్గర్లోని స్లైడ్ టెక్స్ట్‌ను {host}కి పంపుతుంది.
+	This sends {pieces} from this course to the AI endpoint.	ఇది ఈ కోర్సు నుండి {pieces} AI ఎండ్‌పాయింట్‌కి పంపుతుంది.
+	This sends {pieces} from this course to {destination}.	ఇది ఈ కోర్సు నుండి {pieces} {destination}కి పంపుతుంది.
+	This sends {pieces} from this course to {host}, on this computer.	ఇది ఈ కోర్సు నుండి {pieces} ఈ కంప్యూటర్‌లోని {host}కి పంపుతుంది.
+	This sends {pieces} from this course to {host}.	ఇది ఈ కోర్సు నుండి {pieces} {host}కి పంపుతుంది.
 	This slide	ఈ స్లైడ్
 	This slide already has a question	ఈ స్లైడ్‌లో ఇప్పటికే ప్రశ్న ఉంది
 	This slide already uses the theme background	ఈ స్లైడ్ ఇప్పటికే థీమ్ బ్యాక్‌గ్రౌండ్‌ను వాడుతోంది
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…మరియు మరో {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ ప్లేస్‌హోల్డర్ లేదు: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	ఎంచుకున్న {total} స్లైడ్‌లలో {n} సరిపోలేదు: {reason}|ఎంచుకున్న {total} స్లైడ్‌లలో {n} సరిపోలేదు: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	బయట {n} ({n} ఆబ్జెక్ట్ స్లైడ్ బయట ఉంటుంది)|బయట {n} ({n} ఆబ్జెక్ట్‌లు స్లైడ్ బయట ఉంటాయి)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} చిత్రం ఉంది, ఈ డిజైన్‌లో {room} కు మాత్రమే చోటు ఉంది|{n} చిత్రాలు ఉన్నాయి, ఈ డిజైన్‌లో {room} కు మాత్రమే చోటు ఉంది
+@plural	{n} piece of text|{n} pieces of text	{n} టెక్స్ట్|{n} టెక్స్ట్‌లు
 @plural	{n} place|{n} places	{n} చోటు|{n} చోట్లు
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	అడిగిన దానికంటే ఎక్కువైన {n} ప్రశ్న వదిలేయబడింది.|అడిగిన దానికంటే ఎక్కువైన {n} ప్రశ్నలు వదిలేయబడ్డాయి.
 @plural	{n} question|{n} questions	{n} ప్రశ్న|{n} ప్రశ్నలు
@@ -6890,4 +6907,4 @@ timeline target	this layer	ఈ లేయర్ టైమ్‌లైన్
 timeline target	timeline	టైమ్‌లైన్
 verb	Format	ఫార్మాట్ చేయి
 verb	Open…	తెరువు…
-# end-of-catalog 6877
+# end-of-catalog 6896

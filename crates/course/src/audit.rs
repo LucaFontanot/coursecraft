@@ -1329,7 +1329,7 @@ impl Audit<'_> {
                 (UsePart::Prompt, &subject),
                 &master_below,
                 |below| {
-                    frame.map_or_else(&fallback_bg, |frame| {
+                    frame.map_or_else(fallback_bg, |frame| {
                         measure_background(course, slide, frame, below)
                     })
                 },
@@ -1400,7 +1400,7 @@ impl Audit<'_> {
                         (UsePart::Answer, &subject),
                         &master_below,
                         |below| {
-                            frame.map_or_else(&fallback_bg, |frame| {
+                            frame.map_or_else(fallback_bg, |frame| {
                                 measure_background(course, slide, frame, below)
                             })
                         },

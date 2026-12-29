@@ -1540,6 +1540,11 @@ pub struct PlayerState {
     /// suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub quiz_tries: BTreeMap<String, QuizTries>,
+    /// In a course with several quizzes, whether the current attempt of each was
+    /// submitted: quiz id (empty for the course-wide quiz). A quiz without an entry is
+    /// not known. Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quiz_submissions: BTreeMap<String, bool>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1968,6 +1973,13 @@ pub struct Player<'c> {
     actions_left: usize,
     /// Whether the action cap already warned for the current input.
     actions_warned: bool,
+    /// Trigger events this input may still run (see [`MAX_EVENTS_PER_INPUT`]).
+    /// Shared across the main queue, follow-up rounds and seeks; refilled per input.
+    events_left: usize,
+    /// Whether the event cap already warned for the current input.
+    events_warned: bool,
+    /// Whether `Input::Click` actually reached its target on the current input.
+    click_reached: bool,
     /// The current input is something the learner did (a click, a key, a seek), not
     /// time passing or media playing. Decides how a video start is credited.
     input_by_learner: bool,
@@ -2216,6 +2228,9 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            events_left: MAX_EVENTS_PER_INPUT,
+            events_warned: false,
+            click_reached: false,
             input_by_learner: false,
             seeking_timeline: false,
             hover_restores: BTreeMap::new(),
@@ -2263,6 +2278,9 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            events_left: MAX_EVENTS_PER_INPUT,
+            events_warned: false,
+            click_reached: false,
             input_by_learner: false,
             seeking_timeline: false,
             hover_restores: BTreeMap::new(),
@@ -2445,6 +2463,9 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            events_left: MAX_EVENTS_PER_INPUT,
+            events_warned: false,
+            click_reached: false,
             input_by_learner: false,
             seeking_timeline: false,
             hover_restores: BTreeMap::new(),
@@ -2492,6 +2513,11 @@ impl<'c> Player<'c> {
                     .cloned()
                     .collect();
             p.st.timeline_completed.extend(earlier);
+        }
+        // Progress saved without saying which quizzes were submitted: judge it now, before
+        // play changes what it is judged from.
+        if p.st.quiz_attempts != 0 {
+            p.record_submissions();
         }
         if !p.st.started && p.st.reviewing_from.is_none() && !p.st.visited.is_empty() {
             if !p.st.suspend_has_tracking_flags

@@ -298,16 +298,29 @@ fn triangulate_polygon(poly: &[Pt]) -> Vec<[Pt; 3]> {
             continue;
         };
         let convex = cross(sub(b, a), sub(c, b)) > EPS;
-        let ear = convex
-            && (0..count).all(|m| {
+        let ear = if convex {
+            let min_x = a.0.min(b.0).min(c.0) - EPS;
+            let max_x = a.0.max(b.0).max(c.0) + EPS;
+            let min_y = a.1.min(b.1).min(c.1) - EPS;
+            let max_y = a.1.max(b.1).max(c.1) + EPS;
+            (0..count).all(|m| {
                 if m == k || m == (k + count - 1) % count || m == (k + 1) % count {
                     return true;
                 }
                 indices
                     .get(m)
                     .and_then(|&index| points.get(index))
-                    .is_none_or(|&p| !blocks_ear(p, a, b, c))
-            });
+                    .is_none_or(|&p| {
+                        p.0 < min_x
+                            || p.0 > max_x
+                            || p.1 < min_y
+                            || p.1 > max_y
+                            || !blocks_ear(p, a, b, c)
+                    })
+            })
+        } else {
+            false
+        };
         if ear {
             triangles.push([a, b, c]);
             indices.remove(k);

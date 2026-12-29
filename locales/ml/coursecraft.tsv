@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	ഇല്ലാത്ത സ്ലൈഡുകൾ ചേർക്കുക
 	Add the missing slides to the menu	ഇല്ലാത്ത സ്ലൈഡുകൾ മെനുവിൽ ചേർക്കുക
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ഫിൽട്ടർ കാണിക്കുന്ന വരികൾ, ഓരോന്നും അതിന്റെ സ്ലൈഡിൽ, കമന്റുകളിൽ ചേർക്കുക. സ്ലൈഡ് ഇല്ലാത്ത വരി ആദ്യ സ്ലൈഡിൽ ചേരും.
+	Add the text in the main language first.	ആദ്യം പ്രധാന ഭാഷയിൽ ടെക്‌സ്റ്റ് ചേർക്കുക.
 	Add timeline cue point	ടൈംലൈൻ ക്യൂ പോയിന്റ് ചേർക്കുക
 	Add to	ഇതിലേക്ക് ചേർക്കുക
 	Add to Quick Access Toolbar	ക്വിക്ക് ആക്സസ് ടൂൾബാറിൽ ചേർക്കുക
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	പൂർത്തിയാക്കൽ ട്രിഗറുകൾ എപ്പോഴും സജീവമാണ്
 	Component	കമ്പോണന്റ്
 	Component saved	കമ്പോണന്റ് സേവ് ചെയ്തു
+	Component: {title}	കമ്പോണന്റ്: {title}
 	Components	കമ്പോണന്റുകൾ
 	Components of this course	ഈ കോഴ്സിലെ കമ്പോണന്റുകൾ
 	Components…	കമ്പോണന്റുകൾ…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	നരേഷനുമായി സിങ്ക് ചെയ്യാനായില്ല.
 	Could not update the selected text.	തിരഞ്ഞെടുത്ത ടെക്‌സ്റ്റ് അപ്ഡേറ്റ് ചെയ്യാനായില്ല.
 	Couldn't add the audio. Nothing was changed.	ഓഡിയോ ചേർക്കാനായില്ല. ഒന്നും മാറിയിട്ടില്ല.
+	Couldn't apply the translation.	വിവർത്തനം പ്രയോഗിക്കാൻ കഴിഞ്ഞില്ല.
+	Couldn't build the XLIFF: {error}	XLIFF നിർമ്മിക്കാൻ കഴിഞ്ഞില്ല: {error}
 	Couldn't build the package: {other}	പാക്കേജ് ഉണ്ടാക്കാനായില്ല: {other}
 	Couldn't create the zip file: {e}	zip ഫയൽ ഉണ്ടാക്കാനായില്ല: {e}
 	Couldn't delete the copies: {error}	കോപ്പികൾ ഡിലീറ്റ് ചെയ്യാനായില്ല: {error}
@@ -3127,6 +3132,7 @@
 	No title	ടൈറ്റിൽ ഇല്ല
 	No transcript is available for this clip.	ഈ ക്ലിപ്പിന് ട്രാൻസ്ക്രിപ്റ്റ് ലഭ്യമല്ല.
 	No transcription model is installed yet.	ട്രാൻസ്ക്രിപ്ഷൻ മോഡലുകളൊന്നും ഇതുവരെ ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല.
+	No translation yet.	ഇതുവരെ വിവർത്തനമില്ല.
 	No triggers match the filter.	ഫിൽട്ടറുമായി പൊരുത്തപ്പെടുന്ന ട്രിഗറുകളില്ല.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	ഈ ലെയറിൽ ഇതുവരെ ട്രിഗറുകളില്ല. ക്ലിക്കുകൾ, ടൈമിംഗ്, വേരിയബിളുകൾ എന്നിവയ്ക്ക് അനുസരിച്ച് ഒബ്ജക്റ്റുകളെ പ്രതികരിപ്പിക്കാൻ ട്രിഗറുകൾ സഹായിക്കുന്നു.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	ഈ സ്ലൈഡിൽ ഇതുവരെ ട്രിഗറുകളില്ല. ക്ലിക്കുകൾ, ടൈമിംഗ്, വേരിയബിളുകൾ എന്നിവയ്ക്ക് അനുസരിച്ച് ഒബ്ജക്റ്റുകളെ പ്രതികരിപ്പിക്കാൻ ട്രിഗറുകൾ സഹായിക്കുന്നു.
@@ -3575,6 +3581,7 @@
 	Place a question answer	ചോദ്യത്തിന്റെ ഉത്തരം വയ്ക്കുക
 	Place a question prompt	ചോദ്യ ടെക്‌സ്റ്റ് വയ്ക്കുക
 	Place on phones	ഫോണുകളിലെ സ്ഥാനം
+	Place the answers of a question	ചോദ്യത്തിന്റെ ഉത്തരങ്ങൾ വയ്ക്കുക
 	Place the button icon to the left or right of its label.	ബട്ടൺ ഐക്കൺ അതിന്റെ ലേബലിന്റെ ഇടത്തോ വലത്തോ വയ്ക്കുക.
 	Place the legend above the plot area.	ലെജൻഡ് പ്ലോട്ട് ഭാഗത്തിന് മുകളിൽ വയ്ക്കുക.
 	Place the legend below the plot area.	ലെജൻഡ് പ്ലോട്ട് ഭാഗത്തിന് താഴെ വയ്ക്കുക.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS സീനുകളെ മൊഡ്യൂളുകളും സ്ലൈഡുകളെ പേജുകളും ചോദ്യങ്ങളെ സ്വന്തം ക്വിസുകളുമാക്കുന്നു. കോഴ്സ് സ്ലൈഡുകളായി പ്ലേ ആകില്ല.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS കീയും സീക്രട്ടും പബ്ലിഷ് ചെയ്ത പാക്കേജിനുള്ളിൽ സൂക്ഷിക്കുന്നു, അത് കിട്ടുന്ന ആർക്കും വായിക്കാം. ഈ കോഴ്സിനുള്ള സ്റ്റേറ്റ്മെന്റുകൾ മാത്രം അയയ്ക്കാവുന്ന, എഴുതാൻ മാത്രമുള്ള ഒരു കീ ഉപയോഗിക്കുക; അക്കൗണ്ട് കീയോ അഡ്മിൻ കീയോ ഉപയോഗിക്കരുത്.
 	The address must start with http://, https:// or mailto:	വിലാസം http://, https:// അല്ലെങ്കിൽ mailto: എന്നതിൽ തുടങ്ങണം
+	The answer was cut off before it finished.	ഉത്തരം പൂർത്തിയാകുന്നതിന് മുമ്പ് മുറിഞ്ഞുപോയി.
 	The answers of this kind are edited on the slide. Switch to Slide View.	ഇത്തരം ഉത്തരങ്ങൾ സ്ലൈഡിലാണ് എഡിറ്റ് ചെയ്യുന്നത്. 'സ്ലൈഡ് വ്യൂ'വിലേക്ക് മാറുക.
 	The bar and the menu take the theme's background and text, and change with the theme.	ബാറും മെനുവും തീമിന്റെ പശ്ചാത്തലവും ടെക്‌സ്റ്റും എടുക്കും, തീമിനൊപ്പം മാറും.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	ബാർ സ്ലൈഡിന് മുകളിലൂടെ പോകുന്നു, മെനുവിനും ഓരോ പട്ടികയ്ക്കും ഒരു ടാബ് ഉണ്ട്. ഫോണുകളിൽ ഒരു മെനു ബട്ടൺ കാണും.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	മെനു ഈ എൻട്രികൾ ഈ ക്രമത്തിൽ കാണിക്കുന്നു. സ്ലൈഡുകൾ ഇപ്പോഴും സീനുകളുടെ ക്രമത്തിൽ തന്നെ പ്ലേ ആകും.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	മെനു ഇടതുവശത്ത് തുറന്നിരിക്കും, സ്ലൈഡ് അതിനടുത്ത് കാണും. ബാറിൽ മെനു ബട്ടൺ ഇല്ല. ഫോണുകളിലും ചെറിയ വിൻഡോകളിലും ക്ലാസിക് ലേഔട്ട് ഉപയോഗിക്കും.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	മെനു സ്ലൈഡിന്റെ വലതുവശത്ത്, അല്ലെങ്കിൽ വലത്തുനിന്ന് ഇടത്തോട്ടുള്ള കോഴ്സിൽ ഇടതുവശത്ത്, തുറന്നുതന്നെ നിൽക്കും.
+	The model didn't translate this one.	മോഡൽ ഇത് വിവർത്തനം ചെയ്തില്ല.
 	The most points the quiz can award.	ക്വിസിൽ നേടാവുന്ന പരമാവധി പോയിന്റുകൾ.
 	The name the learner sees in the player	പ്ലെയറിൽ പഠിതാവ് കാണുന്ന പേര്
 	The narration was replaced.	നരേഷൻ മാറ്റിസ്ഥാപിച്ചു.
@@ -5231,6 +5240,8 @@
 	Theme {name}	തീം {name}
 	Themes	തീമുകൾ
 	There is no exported file to show.	കാണിക്കാൻ എക്സ്പോർട്ട് ചെയ്ത ഫയൽ ഇല്ല.
+	There is nothing to apply yet.	പ്രയോഗിക്കാൻ ഇതുവരെ ഒന്നുമില്ല.
+	There is nothing to save yet.	സേവ് ചെയ്യാൻ ഇതുവരെ ഒന്നുമില്ല.
 	These feedback files are too large to import	ഈ ഫീഡ്ബാക്ക് ഫയലുകൾ ഇംപോർട്ട് ചെയ്യാൻ പറ്റാത്തത്ര വലുതാണ്
 	These feedback files are too large to import at {file}	{file}-ൽ എത്തിയപ്പോൾ ഫീഡ്ബാക്ക് ഫയലുകൾ ഇംപോർട്ട് ചെയ്യാൻ പറ്റാത്തത്ര വലുതായി
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name}-ലെ ഈ ഫയലുകൾ മറ്റൊരു ആപ്പോ കമ്പ്യൂട്ടറോ മാറ്റിയിട്ടുണ്ട്: {list}, {more}. ഇവിടെയുള്ളവ ഉപയോഗിച്ച് അവയ്ക്ക് മുകളിൽ സേവ് ചെയ്യാം, അല്ലെങ്കിൽ ഒരു കോപ്പി സേവ് ചെയ്ത് രണ്ടും സൂക്ഷിക്കാം.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	ഇത് {images}-ഉം അടുത്തുള്ള സ്ലൈഡ് ടെക്‌സ്റ്റും {destination}-ലേക്ക് അയയ്ക്കും.
 	This sends {images} and nearby slide text to {host}, on this computer.	ഇത് {images}-ഉം അടുത്തുള്ള സ്ലൈഡ് ടെക്‌സ്റ്റും ഈ കമ്പ്യൂട്ടറിലെ {host}-ലേക്ക് അയയ്ക്കും.
 	This sends {images} and nearby slide text to {host}.	ഇത് {images}-ഉം അടുത്തുള്ള സ്ലൈഡ് ടെക്‌സ്റ്റും {host}-ലേക്ക് അയയ്ക്കും.
+	This sends {pieces} from this course to the AI endpoint.	ഇത് ഈ കോഴ്‌സിലെ {pieces} AI എൻഡ്‌പോയിന്റിലേക്ക് അയയ്ക്കും.
+	This sends {pieces} from this course to {destination}.	ഇത് ഈ കോഴ്‌സിലെ {pieces} {destination}-ലേക്ക് അയയ്ക്കും.
+	This sends {pieces} from this course to {host}, on this computer.	ഇത് ഈ കോഴ്‌സിലെ {pieces} ഈ കമ്പ്യൂട്ടറിലെ {host}-ലേക്ക് അയയ്ക്കും.
+	This sends {pieces} from this course to {host}.	ഇത് ഈ കോഴ്‌സിലെ {pieces} {host}-ലേക്ക് അയയ്ക്കും.
 	This slide	ഈ സ്ലൈഡ്
 	This slide already has a question	ഈ സ്ലൈഡിൽ ഇതിനകം ഒരു ചോദ്യമുണ്ട്
 	This slide already uses the theme background	ഈ സ്ലൈഡ് ഇതിനകം തീം പശ്ചാത്തലം ഉപയോഗിക്കുന്നുണ്ട്
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…കൂടാതെ {count} എണ്ണം കൂടി.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ പ്ലേസ്ഹോൾഡർ കാണാനില്ല: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	തിരഞ്ഞെടുത്ത {total} സ്ലൈഡുകളിൽ {n} എണ്ണം ചേരുന്നില്ല: {reason}|തിരഞ്ഞെടുത്ത {total} സ്ലൈഡുകളിൽ {n} എണ്ണം ചേരുന്നില്ല: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} പുറത്ത് ({n} ഒബ്ജക്റ്റ് സ്ലൈഡിന് പുറത്താകും)|{n} പുറത്ത് ({n} ഒബ്ജക്റ്റുകൾ സ്ലൈഡിന് പുറത്താകും)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} ചിത്രം ഉണ്ട്, ഈ ഡിസൈനിൽ {room} എണ്ണത്തിന് മാത്രമേ ഇടമുള്ളൂ|{n} ചിത്രങ്ങൾ ഉണ്ട്, ഈ ഡിസൈനിൽ {room} എണ്ണത്തിന് മാത്രമേ ഇടമുള്ളൂ
+@plural	{n} piece of text|{n} pieces of text	{n} ടെക്‌സ്റ്റ്|{n} ടെക്‌സ്റ്റുകൾ
 @plural	{n} place|{n} places	{n} സ്ഥലം|{n} സ്ഥലങ്ങൾ
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	ആവശ്യപ്പെട്ടതിലും അധികമായ {n} ചോദ്യം ഒഴിവാക്കി.|ആവശ്യപ്പെട്ടതിലും അധികമായ {n} ചോദ്യങ്ങൾ ഒഴിവാക്കി.
 @plural	{n} question|{n} questions	{n} ചോദ്യം|{n} ചോദ്യങ്ങൾ
@@ -6890,4 +6907,4 @@ timeline target	this layer	ഈ ലെയറിന്റെ ടൈംലൈൻ
 timeline target	timeline	ടൈംലൈൻ
 verb	Format	ഫോർമാറ്റ് ചെയ്യുക
 verb	Open…	തുറക്കുക…
-# end-of-catalog 6877
+# end-of-catalog 6896

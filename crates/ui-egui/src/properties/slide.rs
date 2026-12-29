@@ -701,12 +701,22 @@ pub(super) fn show_slide_tab(
                 if !is_master {
                     show_master_picker_row(editor, ui, &slide_id, actions_to_run);
                 }
+                let title_tr = (!is_master)
+                    .then(|| {
+                        crate::languages::property_translation(
+                            editor,
+                            &format!("slide/{slide_id}/title"),
+                            coursecraft_course::LanguagePart::Player,
+                        )
+                    })
+                    .flatten();
                 if let Some(slide) = editor.session.course.slide(&slide_id) {
                     actions_to_run.extend(show_slide_options_controls(
                         &mut editor.ui.properties,
                         slide,
                         ui,
                         is_master,
+                        title_tr.as_ref(),
                     ));
                     if !is_master {
                         show_slide_cursor_row(slide, ui, &mut mouse_requested);
@@ -821,6 +831,11 @@ pub(super) fn show_slide_tab(
     // With the Notes panel open the notes live there instead of duplicating them here.
     if section_applies(editor, Section::SlideNotes) {
         show_section(editor, ui, Section::SlideNotes, false, |editor, ui, _| {
+            let notes_tr = crate::languages::property_translation(
+                editor,
+                &format!("slide/{slide_id}/notes"),
+                coursecraft_course::LanguagePart::Captions,
+            );
             if let Some(slide) = editor.session.course.slide(&slide_id)
                 && let Some(act) = notes_editor(
                     ui,
@@ -829,6 +844,7 @@ pub(super) fn show_slide_tab(
                     &mut narrate_requested,
                     52.0,
                     false,
+                    notes_tr.as_ref(),
                 )
             {
                 actions_to_run.push(act);
@@ -927,31 +943,68 @@ fn show_slide_options_controls(
     slide: &coursecraft_course::Slide,
     ui: &mut Ui,
     is_master: bool,
+    title_tr: Option<&crate::languages::PropertyTranslation>,
 ) -> Vec<(&'static str, Json)> {
     let mut actions_to_run = Vec::new();
 
-    inspector_row(ui, "Slide title", |ui| {
-        let rem_w = ui.available_width().max(30.0);
-        let r = crate::widgets::text_field_sized(
-            ui,
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
-            TextEdit::singleline(&mut props.slide_title)
+    inspector_row(ui, "Slide title", |ui| match title_tr {
+        Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+            crate::languages::show_needs_main_language_notice(ui);
+        }
+        Some(
+            tr @ crate::languages::PropertyTranslation::Unit {
+                language,
+                unit_id,
+                value,
+                source,
+            },
+        ) => {
+            let rem_w = ui.available_width().max(30.0);
+            let mut edit = TextEdit::singleline(&mut props.slide_title)
                 .align(egui::Align2::LEFT_CENTER)
                 .desired_width(rem_w)
-                .id_salt("prop_slide_title"),
-        );
-        props.slide_title_rect = Some(r.rect);
-        if is_committed(&r, ui)
-            && !props.slide_title.trim().is_empty()
-            && props.slide_title.trim() != slide.title
-        {
-            actions_to_run.push((
-                "slide.update",
-                serde_json::json!({
-                    "slide": slide.id,
-                    "title": props.slide_title.trim(),
-                }),
-            ));
+                .id_salt("prop_slide_title");
+            if let Some(hint) = tr.hint() {
+                edit = edit.hint_text(hint);
+            }
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                edit,
+            );
+            props.slide_title_rect = Some(r.rect);
+            if is_committed(&r, ui) && props.slide_title != *value {
+                actions_to_run.push(crate::languages::set_property_translation_action(
+                    language,
+                    unit_id,
+                    source,
+                    &props.slide_title,
+                ));
+            }
+        }
+        None => {
+            let rem_w = ui.available_width().max(30.0);
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                TextEdit::singleline(&mut props.slide_title)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .desired_width(rem_w)
+                    .id_salt("prop_slide_title"),
+            );
+            props.slide_title_rect = Some(r.rect);
+            if is_committed(&r, ui)
+                && !props.slide_title.trim().is_empty()
+                && props.slide_title.trim() != slide.title
+            {
+                actions_to_run.push((
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "title": props.slide_title.trim(),
+                    }),
+                ));
+            }
         }
     });
 
@@ -1414,6 +1467,7 @@ fn notes_editor(
     height: f32,
     // Off inside the Notes section, whose header already names it.
     with_label: bool,
+    notes_tr: Option<&crate::languages::PropertyTranslation>,
 ) -> Option<(&'static str, Json)> {
     let p = coursecraft_render::palette(ui.ctx());
     ui.horizontal(|ui| {
@@ -1427,28 +1481,69 @@ fn notes_editor(
             }
         });
     });
-    let r = crate::widgets::text_field_sized(
-        ui,
-        [ui.available_width(), height.max(52.0)],
-        TextEdit::multiline(&mut props.slide_notes)
-            .id_salt("prop_slide_notes")
-            .desired_rows(3),
-    );
-    (is_committed(&r, ui) && props.slide_notes != slide.notes).then(|| {
-        (
-            "slide.update",
-            serde_json::json!({
-                "slide": slide.id,
-                "notes": props.slide_notes.trim(),
-            }),
-        )
-    })
+    match notes_tr {
+        Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+            crate::languages::show_needs_main_language_notice(ui);
+            None
+        }
+        Some(
+            tr @ crate::languages::PropertyTranslation::Unit {
+                language,
+                unit_id,
+                value,
+                source,
+            },
+        ) => {
+            let mut edit = TextEdit::multiline(&mut props.slide_notes)
+                .id_salt("prop_slide_notes")
+                .desired_rows(3);
+            if let Some(hint) = tr.hint() {
+                edit = edit.hint_text(hint);
+            }
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [ui.available_width(), height.max(52.0)],
+                edit,
+            );
+            (is_committed(&r, ui) && props.slide_notes != *value).then(|| {
+                crate::languages::set_property_translation_action(
+                    language,
+                    unit_id,
+                    source,
+                    &props.slide_notes,
+                )
+            })
+        }
+        None => {
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [ui.available_width(), height.max(52.0)],
+                TextEdit::multiline(&mut props.slide_notes)
+                    .id_salt("prop_slide_notes")
+                    .desired_rows(3),
+            );
+            (is_committed(&r, ui) && props.slide_notes != slide.notes).then(|| {
+                (
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "notes": props.slide_notes.trim(),
+                    }),
+                )
+            })
+        }
+    }
 }
 
 /// The Notes dock panel: the current slide's notes, filling the panel.
 pub fn show_notes_panel(editor: &mut Editor, ui: &mut Ui) {
     prepare(editor, ui);
     let slide_id = editor.selection.slide.clone();
+    let notes_tr = crate::languages::property_translation(
+        editor,
+        &format!("slide/{slide_id}/notes"),
+        coursecraft_course::LanguagePart::Captions,
+    );
     let Some(slide) = editor.session.course.slide(&slide_id) else {
         ui.add_space(8.0);
         ui.label(tl!("Select a slide to write its notes."));
@@ -1467,6 +1562,7 @@ pub fn show_notes_panel(editor: &mut Editor, ui: &mut Ui) {
                 &mut narrate_requested,
                 height,
                 true,
+                notes_tr.as_ref(),
             ) {
                 actions_to_run.push(act);
             }

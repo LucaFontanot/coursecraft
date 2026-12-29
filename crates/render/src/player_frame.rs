@@ -1310,7 +1310,8 @@ impl PlayerFrame {
             self.update_visibility(dt, now, over_strip, focused, player.player_paused());
 
         let drawer = drawer_rect(full, self.drawer_progress, menu_at_right);
-        let (notice_text, notice_banner) = self.notice_area_layout(ui, player, under_bar);
+        let notice_base = Rect::from_min_max(Pos2::new(stage.min.x, under_bar.min.y), stage.max);
+        let (notice_text, notice_banner) = self.notice_area_layout(ui, player, notice_base);
         let notice_banner_rect = notice_banner.as_ref().map(|l| l.rect);
         let review_text = review_banner_text(player);
         let review_base = match &notice_banner {
@@ -2663,13 +2664,16 @@ pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
     let plain =
         course.quizzes.is_empty() && !course.quiz.is_some_and(|quiz| quiz.review_only_wrong);
     let reviewed: Vec<usize> = if plain {
-        // One quiz reviewed whole: the place among all answered questions, practice too.
+        // One quiz reviewed whole: the place among all answered questions not skipped
+        // in review, practice too.
         player
             .play_order()
             .iter()
             .enumerate()
             .filter(|(_, slide)| {
-                slide.question.is_some() && player.state().answers.contains_key(&slide.id)
+                slide.question.is_some()
+                    && player.shown_in_review(slide)
+                    && player.state().answers.contains_key(&slide.id)
             })
             .map(|(i, _)| i)
             .collect()

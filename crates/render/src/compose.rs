@@ -4440,6 +4440,8 @@ struct QuestionCompose<'a> {
     drops: Option<&'a BTreeMap<String, String>>,
     /// `correctAnswer` chrome string, filled per row.
     correct_answer: &'a str,
+    /// Whether review names the right answers. Off, no room is kept for them.
+    names_right: bool,
     dimmed: bool,
 }
 
@@ -4793,7 +4795,7 @@ fn push_list_rows(
         });
         let mut rect = row_rect(grid, i, row_h, stride);
         let mut line = rect;
-        if view.reviewing {
+        if view.reviewing && view.names_right {
             (rect, line) = reviewed_match_rects(rect, stride, view.slide_h);
         }
         push_item(
@@ -5191,7 +5193,7 @@ fn push_right_words(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>, grid:
 /// The line under a sequence that is wrong in review: the right order.
 fn right_order(view: &QuestionCompose<'_>, order: &[String]) -> Option<String> {
     let choices = &view.question.choices;
-    if !view.reviewing || order.iter().eq(choices.iter().map(|c| &c.id)) {
+    if !view.reviewing || !view.names_right || order.iter().eq(choices.iter().map(|c| &c.id)) {
         return None;
     }
     let right: Vec<String> = choices.iter().map(|c| c.text.clone()).collect();
@@ -5523,8 +5525,6 @@ fn flow_word_bank(
         y: row_top.unwrap_or(layout.grid.row_top),
         ..WordFlow::default()
     };
-    let right_words = question.word_bank_blanks();
-    let mut sentence = String::new();
     let mut pieces = items
         .iter()
         .enumerate()
@@ -5545,14 +5545,9 @@ fn flow_word_bank(
                 };
                 let text = text.unwrap_or_default();
                 let size = measure(&text, 0.0);
-                sentence.push_str(&text);
-                sentence.push(' ');
                 flow.put(i, egui::vec2(size.x, size.y.max(40.0)), 0.0);
             }
-            WordBankToken::Blank(blank) => {
-                // The right word tells the direction of a sentence that is all blanks.
-                sentence.extend(right_words.get(blank).map(String::as_str));
-                sentence.push(' ');
+            WordBankToken::Blank(_) => {
                 let Some((i, word)) = pieces.next() else {
                     break;
                 };
@@ -5572,8 +5567,7 @@ fn flow_word_bank(
     }
     flow.new_line(0.0);
     // A right-to-left sentence starts at the right edge.
-    let rtl =
-        craft_text::bidi::Paragraph::new(&sentence, craft_text::bidi::Direction::Auto).is_rtl();
+    let rtl = word_bank_runs_right_to_left(items, question);
     for (i, rect) in flow.placed {
         let Some(item) = items.get_mut(i) else {
             continue;
@@ -5582,6 +5576,24 @@ fn flow_word_bank(
         item.rect = egui::Rect::from_min_size(egui::pos2(left + x, rect.min.y), rect.size());
     }
     place_correct_answers(items, slide_size.h as f32);
+}
+
+/// Whether the first strong character of a word bank's sentence is right-to-left. The right
+/// words stand for the blanks, which tells the direction of a sentence that is all blanks.
+pub(crate) fn word_bank_runs_right_to_left(items: &[DrawItem], question: &Question) -> bool {
+    let right_words = question.word_bank_blanks();
+    let mut sentence = String::new();
+    for item in items {
+        match &item.visual {
+            Visual::WordBankText { text, .. } => sentence.push_str(text),
+            Visual::WordBankBlank { blank, .. } => {
+                sentence.extend(right_words.get(*blank).map(String::as_str));
+            }
+            _ => continue,
+        }
+        sentence.push(' ');
+    }
+    craft_text::bidi::Paragraph::new(&sentence, craft_text::bidi::Direction::Auto).is_rtl()
 }
 
 /// Words and blanks set in lines, from x = 0.
@@ -5841,16 +5853,16 @@ fn adjust_matching_and_word_bank(
         .count();
     if match_count > 0 {
         let (row_h, stride) = row_metrics(new_grid, match_count);
-        let reviewing = items
+        let has_right_lines = items
             .iter()
-            .any(|it| matches!(it.visual, Visual::MatchRow { mark: Some(_), .. }));
+            .any(|it| matches!(it.visual, Visual::CorrectAnswer { .. }));
         let mut match_idx = 0usize;
         let mut i = 0usize;
         while i < items.len() {
             if matches!(items[i].visual, Visual::MatchRow { .. }) {
                 let mut new_rect = row_rect(new_grid, match_idx, row_h, stride);
                 let mut line = new_rect;
-                if reviewing {
+                if has_right_lines {
                     (new_rect, line) = reviewed_match_rects(new_rect, stride, slide_h);
                 }
                 items[i].rect = new_rect;
@@ -6699,6 +6711,7 @@ fn push_resting_question_items(
             answer_correct: player.state().answers.get(&slide.id).map(|a| a.correct),
             drops: reviewing.then_some(&player.state().drops),
             correct_answer: player.course().chrome_string("correctAnswer"),
+            names_right: player.review_shows_correct(),
             dimmed: false,
         },
         items,
@@ -7977,6 +7990,7 @@ pub fn compose_authoring_layers_with_override(
                 answer_correct: None,
                 drops: None,
                 correct_answer: course.chrome_string("correctAnswer"),
+                names_right: true,
                 dimmed: dim_base,
             },
             &mut items,

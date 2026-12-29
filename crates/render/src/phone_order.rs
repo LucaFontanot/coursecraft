@@ -363,6 +363,10 @@ fn node_owners(slide: &Slide) -> HashMap<String, Owner<'_>> {
         for kind in [
             "choice",
             "fill-in",
+            "count",
+            "count-step",
+            "sequence",
+            "sequence-row",
             "match",
             "word-bank-text",
             "word-bank-blank",
@@ -370,6 +374,11 @@ fn node_owners(slide: &Slide) -> HashMap<String, Owner<'_>> {
         ] {
             owners.insert(format!("{kind}:{}", slide.id), Owner::Question);
         }
+        let correct_owner = question
+            .input_object
+            .as_deref()
+            .map_or(Owner::Question, Owner::Object);
+        owners.insert(format!("correct-answer:{}", slide.id), correct_owner);
         for choice in &question.choices {
             if let Some(object) = choice.object.as_deref() {
                 let key = format!("choice:{}:{}", slide.id, choice.id);

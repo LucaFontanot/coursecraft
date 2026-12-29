@@ -15,6 +15,7 @@ use coursecraft_course::{
 };
 use serde_json::{Value as Json, json};
 
+use super::language::{SameItem, item_origins, move_texts, reordered};
 use super::{
     MAX_DURATION_MS, bad, clamp_frame, fresh_id, fresh_id_in, keep_valid, kind_prefix, layer_mut,
     obj, opt, remap_object_glue, remap_object_glues, remap_trigger, remove_dangling_triggers, req,
@@ -3479,6 +3480,23 @@ pub(super) fn object_set_backdrop(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let sid: String = req(C, p, "slide")?;
     let ids = object_or_objects_param(C, p)?;
+    // Validate blur before serde deserialisation, which clamps on file load.
+    if let Some(Json::Object(map)) = obj(C, p)?.get("backdrop")
+        && let Some(blur_val) = map.get("blur")
+    {
+        let valid = blur_val.as_f64().is_some_and(|v| {
+            v.is_finite() && (0.0..=f64::from(coursecraft_course::MAX_BACKDROP_BLUR)).contains(&v)
+        });
+        if !valid {
+            return Err(bad(
+                C,
+                format!(
+                    "`backdrop.blur` must be 0..={}",
+                    coursecraft_course::MAX_BACKDROP_BLUR
+                ),
+            ));
+        }
+    }
     let backdrop = opt::<Backdrop>(C, p, "backdrop")?.filter(|b| !b.is_none());
     let mut changed = 0;
     {
@@ -3862,6 +3880,8 @@ pub(super) fn object_set_input(s: &mut Session, p: &Json) -> Result<Json> {
         .clone();
     let parse = |key: &str| -> Result<Option<Json>> { Ok(patch.get(key).cloned()) };
     let mut changed = 0;
+    // Radio groups whose options changed, with where each new option came from.
+    let mut option_moves = Vec::new();
     {
         let slide = slide_mut(s, &sid)?;
         for id in &ids {
@@ -4007,11 +4027,27 @@ pub(super) fn object_set_input(s: &mut Session, p: &Json) -> Result<Json> {
                 *min = if min.is_finite() { *min } else { 0.0 };
                 *max = if max.is_finite() { *max } else { 100.0 };
             }
+            if let (
+                ObjectKind::RadioGroup { options: old, .. },
+                ObjectKind::RadioGroup { options: new, .. },
+            ) = (&object.kind, &next)
+                && old != new
+            {
+                // Values are unique in a playable course.
+                let passes: [SameItem<RadioOption>; 2] = [|a, b| a == b, |a, b| a.value == b.value];
+                option_moves.push((id.clone(), old.len(), item_origins(old, new, &passes)));
+            }
             if object.kind != next {
                 object.kind = next;
                 changed += 1;
             }
         }
+    }
+    for (object, old_len, origins) in &option_moves {
+        let moves = reordered(*old_len, origins, |i| {
+            format!("/{sid}/object/{object}/options/{i}/label")
+        });
+        move_texts(&mut s.course, &moves);
     }
     if changed == 0 {
         s.skip_undo = true;

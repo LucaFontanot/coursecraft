@@ -58,6 +58,21 @@
         }
       });
     }).catch(function () {});
+    if (window.caches) {
+      var folderKey = new URL("/coursecraft-offline//folder", home).href;
+      caches.keys().then(function (names) {
+        names.forEach(function (name) {
+          if (name.indexOf("coursecraft-offline:") !== 0) { return; }
+          caches.open(name).then(function (cache) {
+            return cache.match(folderKey);
+          }).then(function (res) {
+            return res ? res.text() : null;
+          }).then(function (text) {
+            if (text === home) { return caches.delete(name); }
+          }).catch(function () {});
+        });
+      }).catch(function () {});
+    }
   }
 
   // This folder's own registration. A course above this folder has another.

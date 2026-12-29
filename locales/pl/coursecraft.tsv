@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pkt
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Dodaj brakujące slajdy
 	Add the missing slides to the menu	Dodaj brakujące slajdy do menu
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Dodaj do komentarzy wiersze pokazywane przez filtr, każdy na swoim slajdzie. Wiersz bez slajdu trafi na pierwszy.
+	Add the text in the main language first.	Najpierw dodaj tekst w języku głównym.
 	Add timeline cue point	Dodaj punkt czasu na osi
 	Add to	Dodaj do
 	Add to Quick Access Toolbar	Dodaj do paska narzędzi Szybki dostęp
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Wyzwalacze ukończenia są zawsze aktywne
 	Component	Komponent
 	Component saved	Zapisano komponent
+	Component: {title}	Komponent: {title}
 	Components	Komponenty
 	Components of this course	Komponenty tego kursu
 	Components…	Komponenty…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Nie udało się zsynchronizować z narracją.
 	Could not update the selected text.	Nie udało się zaktualizować zaznaczonego tekstu.
 	Couldn't add the audio. Nothing was changed.	Nie udało się dodać dźwięku. Nic nie zostało zmienione.
+	Couldn't apply the translation.	Nie udało się zastosować tłumaczenia.
+	Couldn't build the XLIFF: {error}	Nie udało się utworzyć pliku XLIFF: {error}
 	Couldn't build the package: {other}	Nie udało się zbudować pakietu: {other}
 	Couldn't create the zip file: {e}	Nie udało się utworzyć pliku ZIP: {e}
 	Couldn't delete the copies: {error}	Nie udało się usunąć kopii: {error}
@@ -3127,6 +3132,7 @@
 	No title	Brak tytułu
 	No transcript is available for this clip.	Brak transkrypcji dla tego klipu.
 	No transcription model is installed yet.	Nie zainstalowano jeszcze żadnego modelu transkrypcji.
+	No translation yet.	Brak jeszcze tłumaczenia.
 	No triggers match the filter.	Żadne wyzwalacze nie pasują do filtra.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	Brak wyzwalaczy na tej warstwie. Wyzwalacze sprawiają, że obiekty reagują na kliknięcia, czas i zmienne.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	Brak wyzwalaczy na tym slajdzie. Wyzwalacze sprawiają, że obiekty reagują na kliknięcia, czas i zmienne.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Umieść odpowiedź na pytanie
 	Place a question prompt	Umieść treść pytania
 	Place on phones	Umieść na telefonach
+	Place the answers of a question	Umieść odpowiedzi na pytanie
 	Place the button icon to the left or right of its label.	Umieść ikonę przycisku po lewej lub prawej stronie etykiety.
 	Place the legend above the plot area.	Umieść legendę nad obszarem wykresu.
 	Place the legend below the plot area.	Umieść legendę pod obszarem wykresu.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS zamienia sceny w moduły, slajdy w strony, a pytania we własne quizy. Kurs nie jest odtwarzany jako slajdy.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	Klucz i sekret LRS są zapisane w opublikowanym pakiecie i może je odczytać każdy, kto ma do niego dostęp. Używaj ograniczonego klucza tylko do zapisu dla tego jednego kursu — nigdy klucza konta ani administratora.
 	The address must start with http://, https:// or mailto:	Adres musi zaczynać się od http://, https:// lub mailto:
+	The answer was cut off before it finished.	Odpowiedź została ucięta przed końcem.
 	The answers of this kind are edited on the slide. Switch to Slide View.	Odpowiedzi tego typu edytuje się na slajdzie. Przełącz na Widok slajdu.
 	The bar and the menu take the theme's background and text, and change with the theme.	Pasek i menu przyjmują tło i tekst motywu i zmieniają się razem z nim.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	Pasek biegnie nad slajdem i ma kartę menu oraz każdej listy. Telefony pokazują przycisk menu.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Menu pokazuje te pozycje w tej kolejności. Slajdy nadal są odtwarzane w kolejności scen.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Menu pozostaje otwarte po lewej stronie, a slajd wyświetla się obok. Pasek nie ma przycisku menu. Telefony i małe okna używają układu klasycznego.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Menu pozostaje otwarte po prawej stronie slajdu, a w kursie od prawej do lewej po lewej.
+	The model didn't translate this one.	Model nie przetłumaczył tego tekstu.
 	The most points the quiz can award.	Maksymalna liczba punktów możliwa do zdobycia w quizie.
 	The name the learner sees in the player	Nazwa widoczna dla uczestnika w odtwarzaczu
 	The narration was replaced.	Zastąpiono narrację.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Motyw {name}
 	Themes	Motywy
 	There is no exported file to show.	Nie ma wyeksportowanego pliku do pokazania.
+	There is nothing to apply yet.	Nie ma jeszcze nic do zastosowania.
+	There is nothing to save yet.	Nie ma jeszcze nic do zapisania.
 	These feedback files are too large to import	Te pliki z uwagami są za duże do zaimportowania
 	These feedback files are too large to import at {file}	Te pliki z uwagami są za duże do zaimportowania (przy {file})
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	Te pliki w projekcie „{name}” zostały zmienione przez inną aplikację lub komputer: {list} i {more}. Nadpisz je swoją wersją albo zachowaj obie, zapisując kopię.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	Wysyła {images} i pobliski tekst ze slajdu do {destination}.
 	This sends {images} and nearby slide text to {host}, on this computer.	Wysyła {images} i pobliski tekst ze slajdu do {host} na tym komputerze.
 	This sends {images} and nearby slide text to {host}.	Wysyła {images} i pobliski tekst ze slajdu do {host}.
+	This sends {pieces} from this course to the AI endpoint.	Wysyła {pieces} z tego kursu do punktu końcowego AI.
+	This sends {pieces} from this course to {destination}.	Wysyła {pieces} z tego kursu do {destination}.
+	This sends {pieces} from this course to {host}, on this computer.	Wysyła {pieces} z tego kursu do {host} na tym komputerze.
+	This sends {pieces} from this course to {host}.	Wysyła {pieces} z tego kursu do {host}.
 	This slide	Ten slajd
 	This slide already has a question	Ten slajd zawiera już pytanie
 	This slide already uses the theme background	Ten slajd używa już tła motywu
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…i jeszcze {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Brakujący symbol zastępczy: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} z {total} zaznaczonych slajdów nie pasuje: {reason}|{n} z {total} zaznaczonych slajdów nie pasują: {reason}|{n} z {total} zaznaczonych slajdów nie pasuje: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} poza slajdem ({n} obiekt znajdzie się poza slajdem)|{n} poza slajdem ({n} obiekty znajdą się poza slajdem)|{n} poza slajdem ({n} obiektów znajdzie się poza slajdem)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} obraz, ten projekt ma miejsce na {room}|{n} obrazy, ten projekt ma miejsce na {room}|{n} obrazów, ten projekt ma miejsce na {room}
+@plural	{n} piece of text|{n} pieces of text	{n} fragment tekstu|{n} fragmenty tekstu|{n} fragmentów tekstu
 @plural	{n} place|{n} places	{n} miejsce|{n} miejsca|{n} miejsc
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	Pominięto {n} pytanie ponad zamówioną liczbę.|Pominięto {n} pytania ponad zamówioną liczbę.|Pominięto {n} pytań ponad zamówioną liczbę.
 @plural	{n} question|{n} questions	{n} pytanie|{n} pytania|{n} pytań
@@ -6890,4 +6907,4 @@ timeline target	this layer	oś czasu tej warstwy
 timeline target	timeline	oś czasu
 verb	Format	Formatuj
 verb	Open…	Otwórz…
-# end-of-catalog 6877
+# end-of-catalog 6896

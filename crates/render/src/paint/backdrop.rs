@@ -17,7 +17,9 @@ use std::sync::{Arc, Mutex};
 use coursecraft_course::{Backdrop, BlendMode, Color, MAX_BACKDROPS_PER_SLIDE, Rgba, Theme};
 use egui::{Color32, Painter, Pos2, Rect, Vec2, pos2, vec2};
 
-use super::{Highlight, items_drawn_bounds, rect_is_finite, visual_media};
+use super::{
+    Highlight, group_transformed_bounds, items_drawn_bounds, rect_is_finite, visual_media,
+};
 use crate::compose::{DrawItem, Hit, ObjectFx, Visual};
 use crate::layout::SlideTransform;
 use crate::media::{MediaCache, MediaFetch, MediaSource};
@@ -25,6 +27,14 @@ use crate::offscreen::{ItemRasterizer, ItemsView};
 
 /// Longest side of the image the mix is worked out in.
 const MAX_SIDE: f32 = 2048.0;
+
+/// Most pixels in a sharp blend working image before it is coarsened: a whole slide on a screen
+/// with two pixels per point stays sharp.
+const MAX_WORK_PIXELS: f32 = 2048.0 * 1152.0;
+
+/// Most pixels in a blurred backdrop working image before it is coarsened: a card of 512 by 512
+/// points on a screen with two pixels per point is not.
+const MAX_BLUR_PIXELS: f32 = 1024.0 * 1024.0;
 
 /// Longest side of that image while the content keeps changing.
 const REDUCED_SIDE: f32 = 256.0;
@@ -154,6 +164,9 @@ fn silhouette(item: &DrawItem) -> Option<DrawItem> {
     body.backdrop = None;
     body.shadow = None;
     body.glow = None;
+    if let Some(ga) = &mut body.group_anim {
+        Arc::make_mut(ga).sample.tint = None;
+    }
     let solid = |fx: &ObjectFx| ObjectFx {
         reflection: None,
         soft_edge: fx.soft_edge,
@@ -623,7 +636,13 @@ fn paint_mixed(
     let slide = Rect::from_min_size(phase.to_pos2(), slide_size * scale);
     let t = SlideTransform::from_parts(scale, slide, slide_size);
 
-    let drawn = items_drawn_bounds(&t, std::slice::from_ref(item), scene.offset)?.expand(2.0);
+    let drawn = {
+        let base = items_drawn_bounds(&t, std::slice::from_ref(item), scene.offset)?;
+        match item.group_anim.as_ref() {
+            Some(ga) => group_transformed_bounds(&t, base, ga, scene.offset).expand(2.0),
+            None => base.expand(2.0),
+        }
+    };
     let clip = {
         let clip = scene.painter.clip_rect().translate(-shift);
         if rect_is_finite(clip) { clip } else { slide }
@@ -631,10 +650,14 @@ fn paint_mixed(
     if !rect_is_finite(drawn) || !drawn.intersects(clip) {
         return None;
     }
-    let shown = if drawn.width().max(drawn.height()) * ppp > MAX_SIDE {
-        drawn.intersect(grown_to(clip.expand(CELL / ppp / 2.0), CELL / ppp))
-    } else {
+    let stills = crate::offscreen::draws_stills(ctx);
+    let shown = if clip.expand(2.0).contains_rect(drawn) {
         drawn
+    } else if stills {
+        drawn.intersect(clip)
+    } else {
+        let cell = (CELL / ppp).min(clip.width().min(clip.height()).max(1.0));
+        drawn.intersect(grown_to(clip.expand(cell * 0.5), cell))
     };
     let bounds = on_pixels(shown, ppp);
     let longest = bounds.width().max(bounds.height()) * ppp;
@@ -648,10 +671,21 @@ fn paint_mixed(
         return None;
     }
 
+    let max_pixels = if blur_shows {
+        MAX_BLUR_PIXELS
+    } else {
+        MAX_WORK_PIXELS
+    };
+    let raw_pixels = (bounds.width() * ppp) * (bounds.height() * ppp);
+    let area_scale = if raw_pixels > max_pixels && raw_pixels.is_finite() {
+        (max_pixels / raw_pixels).sqrt()
+    } else {
+        1.0
+    };
     let size = |limit: f32| {
-        let ppp = ppp * (limit / longest).min(1.0);
-        let side = |points: f32| (points * ppp).round().clamp(1.0, MAX_SIDE) as u32;
-        (side(bounds.width()), side(bounds.height()), ppp)
+        let eff_ppp = ppp * (limit / longest).min(1.0).min(area_scale);
+        let side = |points: f32| (points * eff_ppp).round().clamp(1.0, MAX_SIDE) as u32;
+        (side(bounds.width()), side(bounds.height()), eff_ppp)
     };
     let (width, height, _) = size(MAX_SIDE);
     let view = View {
@@ -673,7 +707,6 @@ fn paint_mixed(
 
     let now = Moment::now(ctx);
     let pass = now.pass;
-    let stills = crate::offscreen::draws_stills(ctx);
     let cache = shared_cache(ctx);
     let mut cache = locked(&cache);
     let cache = &mut *cache;
@@ -908,6 +941,8 @@ fn mix(
     if count == 0 || layers.behind.len() != bytes || !fits(layers.own) || !fits(layers.mask) {
         return None;
     }
+    #[cfg(debug_assertions)]
+    crate::media::test_counts::note_backdrop_pixels(count as u64);
     let behind: Vec<[u8; 4]> = layers
         .behind
         .as_chunks::<4>()

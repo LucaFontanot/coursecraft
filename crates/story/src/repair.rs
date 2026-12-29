@@ -31,6 +31,10 @@ const REMOVABLE_FIELDS: &[&str] = &[
     "exit",
     "condition",
     "link",
+    "random_start",
+    "empty_when_zero",
+    "next_when",
+    "previous_when",
 ];
 
 /// Parse `course` and validate it, removing refused parts until it is valid.
@@ -147,6 +151,10 @@ fn describe(t: &Target, message: &str) -> String {
         Some("layers") => "layer",
         Some("groups") => "group",
         Some("variables") => "variable",
+        Some("random_start") => "random start",
+        Some("empty_when_zero") => "empty when zero",
+        Some("next_when") => "Next button condition",
+        Some("previous_when") => "Previous button condition",
         Some(other) => other,
         None => "item",
     };
@@ -247,5 +255,52 @@ mod tests {
         let t = removable("scenes/0/slides/1/objects/4/kind/src");
         assert_eq!(t.and_then(|t| t.index), Some(4));
         assert_eq!(removable("/title"), None);
+    }
+
+    #[test]
+    fn invalid_random_start_empty_when_zero_and_button_locks_are_removed_in_place() {
+        let course = json!({
+            "schema_version": coursecraft_course::SCHEMA_VERSION,
+            "id": "made-up",
+            "title": "Made up",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                {
+                    "name": "Score",
+                    "value": 0,
+                    "random_start": { "min": 1e20, "max": 2e20 }
+                },
+                {
+                    "name": "Label",
+                    "value": "hi",
+                    "empty_when_zero": true
+                }
+            ],
+            "scenes": [{ "id": "scene1", "title": "One", "slides": [{
+                "id": "slide1",
+                "title": "One",
+                "player": {
+                    "next_when": { "compare": { "variable": "MissingVar", "op": "eq", "value": 1 } },
+                    "previous_when": { "compare": { "variable": "MissingVar", "op": "eq", "value": 1 } }
+                },
+                "objects": []
+            }] }],
+        });
+        let mut report = ImportReport::default();
+        let repaired = validated(course, &mut report).expect("repaired course validates");
+        assert_eq!(repaired.variables.len(), 2);
+        assert_eq!(repaired.variables[0].name, "Score");
+        assert!(repaired.variables[0].random_start.is_none());
+        assert_eq!(repaired.variables[1].name, "Label");
+        assert!(!repaired.variables[1].empty_when_zero);
+        let slide = &repaired.scenes[0].slides[0];
+        assert!(
+            slide
+                .player
+                .as_ref()
+                .is_none_or(|p| p.next_when.is_none() && p.previous_when.is_none())
+        );
+        assert_eq!(report.notes.len(), 4);
+        assert!(report.notes.iter().all(|n| n.kind == NoteKind::Repaired));
     }
 }

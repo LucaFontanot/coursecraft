@@ -172,8 +172,9 @@ fn labels_a_package_shows_in_english_are_not_the_authors() {
     let imported = import_scorm(&published(&course.to_json().unwrap()), "T").unwrap();
     assert_eq!(imported.report.kind, ImportKind::Restored);
     assert_eq!(
-        serde_json::to_value(&imported.course).unwrap(),
-        serde_json::to_value(&source).unwrap()
+        imported.course.to_json().unwrap(),
+        source.to_json().unwrap(),
+        "both save as the same file"
     );
 }
 

@@ -248,7 +248,10 @@ pub struct PropertiesState {
     pub last_synced_revision: u64,
     pub last_synced_selection: crate::Selection,
     pub last_synced_editing_state: Option<String>,
+    pub last_synced_language: Option<String>,
     pub extra_cache_key: (u64, String, String, String, String),
+    /// The canvas language the extra's buffers were filled in.
+    pub extra_language: Option<String>,
     pub extra_name: String,
     pub extra_text: String,
     pub extra_alt: String,
@@ -451,6 +454,11 @@ pub struct PropertiesState {
     pub input_end_angle: f32,
     pub input_label: String,
     pub input_options: Vec<coursecraft_course::RadioOption>,
+    /// Beside `input_options`, moved and removed with them: the main-language
+    /// label of each option whose buffer shows a translation.
+    pub input_option_main: Vec<Option<String>>,
+    /// `input_placeholder` or `input_label` shows a translation.
+    pub input_text_translated: bool,
     /// Inspector rects for headless tests.
     pub input_variable_rect: Option<Rect>,
     pub input_option_rects: Vec<Rect>,
@@ -505,6 +513,8 @@ pub struct PropertiesState {
     /// The `(slide, object)` the cell buffers above were filled from, so moving
     /// to the same cell coordinate on another table refills them.
     pub table_cell_owner: Option<(String, String)>,
+    /// What `text_body` was filled from when it shows a cell's translation.
+    pub(crate) table_cell_translation: Option<crate::languages::PropertyTranslation>,
     pub table_cell_fill: String,
 
     // Accessibility buffers
@@ -588,6 +598,8 @@ impl Default for PropertiesState {
             last_synced_revision: u64::MAX,
             last_synced_selection: crate::Selection::default(),
             last_synced_editing_state: None,
+            last_synced_language: None,
+            extra_language: None,
             extra_cache_key: (
                 u64::MAX,
                 String::new(),
@@ -740,6 +752,8 @@ impl Default for PropertiesState {
             input_end_angle: 135.0,
             input_label: String::new(),
             input_options: Vec::new(),
+            input_option_main: Vec::new(),
+            input_text_translated: false,
             input_variable_rect: None,
             input_option_rects: Vec::new(),
             marker_title: String::new(),
@@ -790,6 +804,7 @@ impl Default for PropertiesState {
             table_inner_width: 1.0,
             table_cell: None,
             table_cell_owner: None,
+            table_cell_translation: None,
             chart: table_chart::ChartPropDrafts::default(),
             table_cell_fill: "#FFFFFF".into(),
             description: String::new(),
@@ -1011,6 +1026,17 @@ impl PropertiesState {
         revision: u64,
         editing_state: Option<&crate::StateEditSession>,
     ) {
+        self.sync_with_language(course, selection, revision, editing_state, None);
+    }
+
+    pub(crate) fn sync_with_language(
+        &mut self,
+        course: &Course,
+        selection: &crate::Selection,
+        revision: u64,
+        editing_state: Option<&crate::StateEditSession>,
+        lang: Option<crate::languages::PropertyLanguage<'_>>,
+    ) {
         let active_state_name = editing_state
             .filter(|s| {
                 s.is_custom()
@@ -1018,54 +1044,31 @@ impl PropertiesState {
                     && selection.object.as_deref() == Some(s.object_id.as_str())
             })
             .map(|s| s.state_name.clone());
+        let lang_tag = lang.map(|l| l.tag.to_owned());
         if self.last_synced_revision == revision
             && &self.last_synced_selection == selection
             && self.last_synced_editing_state == active_state_name
+            && self.last_synced_language == lang_tag
         {
             return;
         }
         if &self.last_synced_selection != selection {
             self.marker_width_undo_revision = None;
         }
+        // The table's Text box reads the course again after any change to it.
+        self.table_cell_translation = None;
         self.last_synced_revision = revision;
         self.marker_width_draft = None;
         self.last_synced_selection = selection.clone();
         self.last_synced_editing_state = active_state_name.clone();
+        self.last_synced_language = lang_tag;
+        self.input_text_translated = false;
 
         let Some(slide) = course.slide(&selection.slide) else {
             return;
         };
 
-        self.slide_title = slide.title.clone();
-        self.slide_duration_ms = slide.duration_ms;
-        self.slide_background = course.slide_background(slide).0.clone();
-        self.slide_background_layers = slide.background_layers.clone();
-        self.slide_notes = slide.notes.clone();
-        self.slide_revisit = slide.revisit;
-
-        if let Some(ref t) = slide.transition {
-            self.slide_transition_effect = t.effect.id().to_owned();
-            self.slide_transition_fx = t.effect.as_effect().unwrap_or_default();
-            self.slide_transition_duration_ms = t.duration_ms;
-        } else {
-            self.slide_transition_effect = "none".to_owned();
-            self.slide_transition_fx = AnimEffect::default();
-            self.slide_transition_duration_ms = 500;
-        }
-
-        if selection.is_multi() {
-            self.sync_multi(course, slide, selection);
-        }
-
-        self.cue_edits.clear();
-        self.cue_row_rects.clear();
-        self.media_cut_edits.clear();
-        self.media_cut_row_rects.clear();
-        self.text_size_seen = f32::NAN;
-        self.text_letter_spacing_seen = f32::NAN;
-        self.line_spacing_seen = f32::NAN;
-        self.space_before_seen = f32::NAN;
-        self.space_after_seen = f32::NAN;
+        self.sync_slide_fields(course, slide, selection, lang);
 
         if let Some(ref obj_id) = selection.object
             && let Some((obj, _)) = slide.object(obj_id)
@@ -1388,6 +1391,7 @@ impl PropertiesState {
                 ObjectKind::RadioGroup { variable, options } => {
                     self.input_variable = variable.clone();
                     self.input_options = options.clone();
+                    self.input_option_main = vec![None; options.len()];
                 }
                 ObjectKind::Timer {
                     duration_ms,
@@ -1461,7 +1465,154 @@ impl PropertiesState {
                 }
                 ObjectKind::Chart { .. } => {}
             }
+            if let Some(l) = lang {
+                self.sync_language_overlay(&slide.id, obj, edit_state, l);
+            }
             self.panel_target = obj.panel.clone().unwrap_or_default();
+        }
+    }
+
+    fn sync_slide_fields(
+        &mut self,
+        course: &Course,
+        slide: &coursecraft_course::Slide,
+        selection: &crate::Selection,
+        lang: Option<crate::languages::PropertyLanguage<'_>>,
+    ) {
+        self.slide_title = slide.title.clone();
+        self.slide_duration_ms = slide.duration_ms;
+        self.slide_background = course.slide_background(slide).0.clone();
+        self.slide_background_layers = slide.background_layers.clone();
+        self.slide_notes = slide.notes.clone();
+        self.slide_revisit = slide.revisit;
+        if let Some(l) = lang {
+            if course.master(&slide.id).is_none() {
+                crate::languages::PropertyLanguage::sync_field(
+                    l.slide(&slide.id, "title", coursecraft_course::LanguagePart::Player),
+                    &mut self.slide_title,
+                );
+            }
+            crate::languages::PropertyLanguage::sync_field(
+                l.slide(
+                    &slide.id,
+                    "notes",
+                    coursecraft_course::LanguagePart::Captions,
+                ),
+                &mut self.slide_notes,
+            );
+        }
+
+        if let Some(ref t) = slide.transition {
+            self.slide_transition_effect = t.effect.id().to_owned();
+            self.slide_transition_fx = t.effect.as_effect().unwrap_or_default();
+            self.slide_transition_duration_ms = t.duration_ms;
+        } else {
+            self.slide_transition_effect = "none".to_owned();
+            self.slide_transition_fx = AnimEffect::default();
+            self.slide_transition_duration_ms = 500;
+        }
+
+        if selection.is_multi() {
+            self.sync_multi(course, slide, selection);
+        }
+
+        self.cue_edits.clear();
+        self.cue_row_rects.clear();
+        self.media_cut_edits.clear();
+        self.media_cut_row_rects.clear();
+        self.text_size_seen = f32::NAN;
+        self.text_letter_spacing_seen = f32::NAN;
+        self.line_spacing_seen = f32::NAN;
+        self.space_before_seen = f32::NAN;
+        self.space_after_seen = f32::NAN;
+    }
+
+    fn sync_language_overlay(
+        &mut self,
+        slide_id: &str,
+        obj: &coursecraft_course::Object,
+        edit_state: Option<&coursecraft_course::StateDef>,
+        l: crate::languages::PropertyLanguage<'_>,
+    ) {
+        let desc_field = match edit_state {
+            Some(state) => format!("state/{}/description", state.name),
+            None => "description".to_owned(),
+        };
+        crate::languages::PropertyLanguage::sync_field(
+            l.object(slide_id, &obj.id, &desc_field),
+            &mut self.description,
+        );
+        let text_field = match edit_state {
+            Some(state) => format!("state/{}/text", state.name),
+            None => "text".to_owned(),
+        };
+        let label_field = match edit_state {
+            Some(state) => format!("state/{}/text", state.name),
+            None => "label".to_owned(),
+        };
+        match &obj.kind {
+            ObjectKind::Text { .. } | ObjectKind::Shape { .. } => {
+                crate::languages::PropertyLanguage::sync_field(
+                    l.object(slide_id, &obj.id, &text_field),
+                    &mut self.text_body,
+                );
+            }
+            ObjectKind::Button { .. } => {
+                crate::languages::PropertyLanguage::sync_field(
+                    l.object(slide_id, &obj.id, &label_field),
+                    &mut self.button_label,
+                );
+                self.text_body = self.button_label.clone();
+            }
+            ObjectKind::Hotspot { .. } => {
+                crate::languages::PropertyLanguage::sync_field(
+                    l.object(slide_id, &obj.id, "label"),
+                    &mut self.hotspot_label,
+                );
+            }
+            ObjectKind::Image { .. } => {
+                crate::languages::PropertyLanguage::sync_field(
+                    l.object(slide_id, &obj.id, "alt"),
+                    &mut self.image_alt,
+                );
+            }
+            ObjectKind::TextEntry { .. } => {
+                let translation = l.object(slide_id, &obj.id, "placeholder");
+                self.input_text_translated = translation.is_some();
+                crate::languages::PropertyLanguage::sync_field(
+                    translation,
+                    &mut self.input_placeholder,
+                );
+            }
+            ObjectKind::Checkbox { .. } => {
+                let translation = l.object(slide_id, &obj.id, "label");
+                self.input_text_translated = translation.is_some();
+                crate::languages::PropertyLanguage::sync_field(translation, &mut self.input_label);
+            }
+            ObjectKind::RadioGroup { .. } => {
+                for (index, (option, main)) in self
+                    .input_options
+                    .iter_mut()
+                    .zip(self.input_option_main.iter_mut())
+                    .enumerate()
+                {
+                    let translation =
+                        l.object(slide_id, &obj.id, &format!("options/{index}/label"));
+                    *main = translation.is_some().then(|| option.label.clone());
+                    crate::languages::PropertyLanguage::sync_field(translation, &mut option.label);
+                }
+            }
+            ObjectKind::Marker { .. } => {
+                crate::languages::PropertyLanguage::sync_field(
+                    l.object(slide_id, &obj.id, "title"),
+                    &mut self.marker_title,
+                );
+                crate::languages::PropertyLanguage::sync_field(
+                    l.object(slide_id, &obj.id, "body"),
+                    &mut self.marker_body,
+                );
+            }
+            _ => {}
         }
     }
 
@@ -1827,7 +1978,17 @@ pub(crate) fn add_drag_left(ui: &mut Ui, size: [f32; 2], drag: DragValue<'_>) ->
 /// hover. The controls never grow the row: whatever they need beyond the width is cut at the
 /// row edge instead of pushing the following rows past the panel's right margin.
 pub fn inspector_row<R>(ui: &mut Ui, label: &str, add_contents: impl FnOnce(&mut Ui) -> R) -> R {
-    inspector_row_inner(ui, label, None, add_contents)
+    inspector_row_inner(ui, label, true, None, add_contents)
+}
+
+/// Like [`inspector_row`], for a label that is already translated or is proper data
+/// (such as a language's own name or a chart series name) and must not be looked up again.
+pub(super) fn inspector_row_literal<R>(
+    ui: &mut Ui,
+    label: &str,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    inspector_row_inner(ui, label, false, None, add_contents)
 }
 
 #[derive(Clone, Copy)]
@@ -2013,7 +2174,7 @@ pub(super) fn inspector_row_state<R>(
             ),
             reset_clicked: &mut reset_clicked,
         });
-    let res = inspector_row_inner(ui, label, indicator, add_contents);
+    let res = inspector_row_inner(ui, label, true, indicator, add_contents);
     if reset_clicked && let Some(ctx) = state_ctx {
         actions.push(patch_state_action(ctx, reset_patch));
     }
@@ -2023,19 +2184,23 @@ pub(super) fn inspector_row_state<R>(
 fn inspector_row_inner<R>(
     ui: &mut Ui,
     label: &str,
+    translate_label: bool,
     mut indicator: Option<OverrideIndicator<'_>>,
     add_contents: impl FnOnce(&mut Ui) -> R,
 ) -> R {
     use egui::text::{LayoutJob, TextWrapping};
     let p = coursecraft_render::palette(ui.ctx());
     // Keynote style: labels never carry a trailing colon. Every label of the shared Format,
-    // Text and Shape Style rows goes through the lookup here (`N109`); a label that was
-    // translated already is not in the catalog and stays as it is.
+    // Text and Shape Style rows goes through the lookup here (`N109`).
     let trimmed = label.trim_end_matches(':');
-    let label = match trimmed {
-        "Format" => crate::tc!("noun", "Format"),
-        "Position" => crate::tc!("object position", "Position"),
-        _ => tl!(trimmed),
+    let label = if translate_label {
+        match trimmed {
+            "Format" => crate::tc!("noun", "Format"),
+            "Position" => crate::tc!("object position", "Position"),
+            _ => tl!(trimmed),
+        }
+    } else {
+        trimmed
     };
     let row_h = coursecraft_render::CONTROL_COMPACT;
     let total_w = ui.available_width();
@@ -2840,7 +3005,10 @@ fn collect_state_extra_pending_edits(
 ) -> Vec<(&'static str, Json)> {
     let (cached_rev, prev_slide_id, prev_object_id, prev_state_name, prev_extra_id) =
         editor.ui.properties.extra_cache_key.clone();
-    if cached_rev != expected_rev || prev_slide_id.is_empty() {
+    if cached_rev != expected_rev
+        || prev_slide_id.is_empty()
+        || editor.ui.properties.extra_language != editor.ui.properties.last_synced_language
+    {
         return Vec::new();
     }
 
@@ -2879,35 +3047,67 @@ fn collect_state_extra_pending_edits(
         );
     }
 
+    let extra_lang_texts = props.last_synced_language.as_deref().map(|tag| {
+        (
+            tag,
+            coursecraft_format::languages::language_texts(&editor.session.course, tag)
+                .unwrap_or_default(),
+        )
+    });
+    let extra_lang =
+        extra_lang_texts
+            .as_ref()
+            .map(|(tag, texts)| crate::languages::PropertyLanguage {
+                course: &editor.session.course,
+                tag,
+                texts,
+            });
     match &extra.kind {
         coursecraft_course::StateExtraKind::Shape { text, fill, .. } => {
-            let cur = text.as_ref().map_or("", |t| t.text.as_str());
-            if props.extra_text != cur {
-                let fill_color = fill.clone();
-                let mut new_kind = extra.kind.clone();
-                if let coursecraft_course::StateExtraKind::Shape {
-                    text: ref mut st, ..
-                } = new_kind
-                {
-                    let (default_style, default_autofit) = default_shape_text_style_for_default(
-                        editor.session.course.editor.default_shape.as_ref(),
-                        &fill_color,
-                    );
-                    let entry = st.get_or_insert_with(|| coursecraft_course::ShapeText {
-                        text: String::new(),
-                        style: default_style,
-                        runs: Vec::new(),
-                        paragraphs: Vec::new(),
-                        autofit: default_autofit,
-                    });
-                    entry.text = props.extra_text.clone();
-                    entry.runs.clear();
+            let unit = format!("state/{prev_state_name}/extra/{prev_extra_id}/text");
+            if !extra_lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&prev_slide_id, &prev_object_id, &unit),
+                    &props.extra_text,
+                    &mut actions,
+                )
+            }) {
+                let cur = text.as_ref().map_or("", |t| t.text.as_str());
+                if props.extra_text != cur {
+                    let fill_color = fill.clone();
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Shape {
+                        text: ref mut st, ..
+                    } = new_kind
+                    {
+                        let (default_style, default_autofit) = default_shape_text_style_for_default(
+                            editor.session.course.editor.default_shape.as_ref(),
+                            &fill_color,
+                        );
+                        let entry = st.get_or_insert_with(|| coursecraft_course::ShapeText {
+                            text: String::new(),
+                            style: default_style,
+                            runs: Vec::new(),
+                            paragraphs: Vec::new(),
+                            autofit: default_autofit,
+                        });
+                        entry.text = props.extra_text.clone();
+                        entry.runs.clear();
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
                 }
-                push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
             }
         }
         coursecraft_course::StateExtraKind::Text { text, .. } => {
-            if props.extra_text != *text {
+            let unit = format!("state/{prev_state_name}/extra/{prev_extra_id}/text");
+            if !extra_lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&prev_slide_id, &prev_object_id, &unit),
+                    &props.extra_text,
+                    &mut actions,
+                )
+            }) && props.extra_text != *text
+            {
                 let mut new_kind = extra.kind.clone();
                 if let coursecraft_course::StateExtraKind::Text {
                     text: ref mut t,
@@ -2921,12 +3121,22 @@ fn collect_state_extra_pending_edits(
                 push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
             }
         }
-        coursecraft_course::StateExtraKind::Image { alt, .. } if props.extra_alt != *alt => {
-            let mut new_kind = extra.kind.clone();
-            if let coursecraft_course::StateExtraKind::Image { alt: ref mut a, .. } = new_kind {
-                *a = props.extra_alt.clone();
+        coursecraft_course::StateExtraKind::Image { alt, .. } => {
+            let unit = format!("state/{prev_state_name}/extra/{prev_extra_id}/alt");
+            if !extra_lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&prev_slide_id, &prev_object_id, &unit),
+                    &props.extra_alt,
+                    &mut actions,
+                )
+            }) && props.extra_alt != *alt
+            {
+                let mut new_kind = extra.kind.clone();
+                if let coursecraft_course::StateExtraKind::Image { alt: ref mut a, .. } = new_kind {
+                    *a = props.extra_alt.clone();
+                }
+                push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
             }
-            push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
         }
         _ => {}
     }
@@ -3079,11 +3289,23 @@ fn collect_object_pending_edits(
     slide: &coursecraft_course::Slide,
     obj: &coursecraft_course::Object,
     prev_editing_state: Option<&str>,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let edit_state = prev_editing_state.and_then(|name| obj.states.iter().find(|s| s.name == name));
     let state_name = edit_state.and(prev_editing_state);
 
+    let desc_field = match state_name {
+        Some(name) => format!("state/{name}/description"),
+        None => "description".to_owned(),
+    };
+    let desc_handled = lang.is_some_and(|l| {
+        crate::languages::PropertyLanguage::flush_field(
+            l.object(&slide.id, &obj.id, &desc_field),
+            &props.description,
+            actions,
+        )
+    });
     if state_name.is_none() {
         if props.name != obj.name && !props.name.trim().is_empty() && props.name.trim() != obj.name
         {
@@ -3096,23 +3318,26 @@ fn collect_object_pending_edits(
                 }),
             ));
         }
-        let cur_desc = obj.description.as_deref().unwrap_or("");
-        if props.description != cur_desc && props.description.trim() != cur_desc {
-            let value = if props.description.trim().is_empty() {
-                Json::Null
-            } else {
-                Json::String(props.description.trim().to_owned())
-            };
-            actions.push((
-                "object.update",
-                serde_json::json!({
-                    "slide": slide.id,
-                    "object": obj.id,
-                    "description": value,
-                }),
-            ));
+        if !desc_handled {
+            let cur_desc = obj.description.as_deref().unwrap_or("");
+            if props.description != cur_desc && props.description.trim() != cur_desc {
+                let value = if props.description.trim().is_empty() {
+                    Json::Null
+                } else {
+                    Json::String(props.description.trim().to_owned())
+                };
+                actions.push((
+                    "object.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "description": value,
+                    }),
+                ));
+            }
         }
-    } else if let (Some(state), Some(name)) = (edit_state, state_name)
+    } else if !desc_handled
+        && let (Some(state), Some(name)) = (edit_state, state_name)
         && props.description.trim() != state.description.as_deref().unwrap_or("").trim()
     {
         actions.push(a11y::state_description_action(
@@ -3132,7 +3357,7 @@ fn collect_object_pending_edits(
         | ObjectKind::Path { .. }
         | ObjectKind::Image { .. }
         | ObjectKind::Hotspot { .. } => {
-            collect_visual_kind_edits(props, slide, obj, edit_state, state_name, actions);
+            collect_visual_kind_edits(props, slide, obj, edit_state, state_name, lang, actions);
         }
         ObjectKind::Audio { .. } | ObjectKind::Video { .. } | ObjectKind::Lottie { .. } => {
             if state_name.is_none() {
@@ -3141,7 +3366,7 @@ fn collect_object_pending_edits(
         }
         _ => {
             if state_name.is_none() {
-                collect_interactive_kind_edits(props, slide, obj, actions);
+                collect_interactive_kind_edits(props, slide, obj, lang, actions);
             }
         }
     }
@@ -3173,6 +3398,7 @@ fn collect_visual_kind_edits(
     obj: &coursecraft_course::Object,
     edit_state: Option<&coursecraft_course::StateDef>,
     state_name: Option<&str>,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let push_state_patch = |patch: Json, actions: &mut Vec<(&'static str, Json)>| {
@@ -3191,31 +3417,54 @@ fn collect_visual_kind_edits(
 
     match &obj.kind {
         ObjectKind::Text { text, .. } => {
-            let state_text = edit_state.and_then(crate::states::state_plain_text);
-            let eff_text = state_text.as_deref().unwrap_or(text.as_str());
-            if props.text_body != eff_text {
-                if state_name.is_some() {
-                    push_state_patch(
-                        state_text_patch(edit_state, &obj.kind, &props.text_body),
-                        actions,
-                    );
-                } else {
-                    actions.push((
-                        "text.set",
-                        serde_json::json!({
-                            "slide": slide.id,
-                            "object": obj.id,
-                            "text": props.text_body,
-                        }),
-                    ));
+            let field = match state_name {
+                Some(sname) => format!("state/{sname}/text"),
+                None => "text".to_owned(),
+            };
+            if !lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&slide.id, &obj.id, &field),
+                    &props.text_body,
+                    actions,
+                )
+            }) {
+                let state_text = edit_state.and_then(crate::states::state_plain_text);
+                let eff_text = state_text.as_deref().unwrap_or(text.as_str());
+                if props.text_body != eff_text {
+                    if state_name.is_some() {
+                        push_state_patch(
+                            state_text_patch(edit_state, &obj.kind, &props.text_body),
+                            actions,
+                        );
+                    } else {
+                        actions.push((
+                            "text.set",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "text": props.text_body,
+                            }),
+                        ));
+                    }
                 }
             }
         }
         ObjectKind::Button { label, fill, .. } => {
+            let field = match state_name {
+                Some(sname) => format!("state/{sname}/text"),
+                None => "label".to_owned(),
+            };
+            let label_handled = lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&slide.id, &obj.id, &field),
+                    &props.button_label,
+                    actions,
+                )
+            });
             let state_text = edit_state.and_then(crate::states::state_plain_text);
             let eff_label = state_text.as_deref().unwrap_or(label.as_str());
             let eff_fill = edit_state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
-            let label_changed = props.button_label != eff_label;
+            let label_changed = !label_handled && props.button_label != eff_label;
             let fill_trimmed = props.button_fill.trim();
             let fill_changed = fill_trimmed != eff_fill.0.as_str()
                 && parse_color(&Color(fill_trimmed.to_owned())).is_some();
@@ -3256,7 +3505,7 @@ fn collect_visual_kind_edits(
             }
         }
         ObjectKind::Shape { .. } => {
-            collect_shape_pending_edits(props, slide, obj, edit_state, state_name, actions);
+            collect_shape_pending_edits(props, slide, obj, edit_state, state_name, lang, actions);
         }
         ObjectKind::Path { path } => {
             let eff_outline = edit_state
@@ -3319,25 +3568,39 @@ fn collect_visual_kind_edits(
                 ));
             }
         }
-        ObjectKind::Image { alt, .. }
-            if state_name.is_none()
-                && props.image_alt != alt.as_str()
-                && props.image_alt.trim() != alt.as_str() =>
-        {
-            let kind = patch_object_kind(&obj.kind, |map| {
-                map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
-            });
-            actions.push((
-                "object.update",
-                serde_json::json!({
-                    "slide": slide.id,
-                    "object": obj.id,
-                    "kind": kind,
-                }),
-            ));
+        ObjectKind::Image { alt, .. } if state_name.is_none() => {
+            if !lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&slide.id, &obj.id, "alt"),
+                    &props.image_alt,
+                    actions,
+                )
+            }) && props.image_alt != alt.as_str()
+                && props.image_alt.trim() != alt.as_str()
+            {
+                let kind = patch_object_kind(&obj.kind, |map| {
+                    map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
+                });
+                actions.push((
+                    "object.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "kind": kind,
+                    }),
+                ));
+            }
         }
         ObjectKind::Hotspot { label, .. }
-            if state_name.is_none() && props.hotspot_label != label.as_str() =>
+            if state_name.is_none()
+                && !lang.is_some_and(|l| {
+                    crate::languages::PropertyLanguage::flush_field(
+                        l.object(&slide.id, &obj.id, "label"),
+                        &props.hotspot_label,
+                        actions,
+                    )
+                })
+                && props.hotspot_label != label.as_str() =>
         {
             actions.push((
                 "object.set_hotspot",
@@ -3358,6 +3621,7 @@ fn collect_shape_pending_edits(
     obj: &coursecraft_course::Object,
     edit_state: Option<&coursecraft_course::StateDef>,
     state_name: Option<&str>,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let ObjectKind::Shape {
@@ -3384,12 +3648,23 @@ fn collect_shape_pending_edits(
         && eff_outline.is_some_and(|o| o.color.0.as_str() != outline_color_trimmed)
         && parse_color(&Color(outline_color_trimmed.to_owned())).is_some();
 
+    let text_field = match state_name {
+        Some(sname) => format!("state/{sname}/text"),
+        None => "text".to_owned(),
+    };
+    let text_handled = lang.is_some_and(|l| {
+        crate::languages::PropertyLanguage::flush_field(
+            l.object(&slide.id, &obj.id, &text_field),
+            &props.text_body,
+            actions,
+        )
+    });
     let state_text = edit_state.and_then(crate::states::state_plain_text);
     let eff_text = state_text
         .as_deref()
         .or_else(|| text.as_ref().map(|t| t.text.as_str()))
         .unwrap_or("");
-    let text_changed = props.text_body != eff_text;
+    let text_changed = !text_handled && props.text_body != eff_text;
 
     if let Some(sname) = state_name {
         let push = |patch: Json, actions: &mut Vec<(&'static str, Json)>| {
@@ -3575,127 +3850,28 @@ fn collect_interactive_kind_edits(
     props: &PropertiesState,
     slide: &coursecraft_course::Slide,
     obj: &coursecraft_course::Object,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
-    let state_name: Option<&str> = None;
     match &obj.kind {
-        ObjectKind::Web { source, .. } => {
-            if state_name.is_none() {
-                if props.web_is_url {
-                    if let Some(url) = coursecraft_course::normalize_web_url(&props.web_url)
-                        && !matches!(source, coursecraft_course::WebSource::Url { url: old } if old == &url)
-                    {
-                        actions.push((
-                            "object.set_web_source",
-                            serde_json::json!({
-                                "slide": slide.id,
-                                "object": obj.id,
-                                "source": { "type": "url", "url": url },
-                            }),
-                        ));
-                    }
-                } else {
-                    let path = props.web_path.trim();
-                    let entry = props.web_entry.trim();
-                    let entry = if entry.is_empty() {
-                        coursecraft_course::WEB_DEFAULT_ENTRY
-                    } else {
-                        entry
-                    };
-                    if !path.is_empty()
-                        && !matches!(
-                            source,
-                            coursecraft_course::WebSource::Folder { path: old_path, entry: old_entry }
-                                if old_path == path && old_entry == entry
-                        )
-                    {
-                        actions.push((
-                            "object.set_web_source",
-                            serde_json::json!({
-                                "slide": slide.id,
-                                "object": obj.id,
-                                "source": { "type": "folder", "path": path, "entry": entry },
-                            }),
-                        ));
-                    }
-                }
-            }
-        }
-        ObjectKind::TextEntry {
-            variable,
-            placeholder,
-            ..
-        } => {
-            if state_name.is_none()
-                && (props.input_variable != *variable || props.input_placeholder != *placeholder)
+        ObjectKind::Web { source, .. } => collect_web_edits(props, slide, obj, source, actions),
+        ObjectKind::Table { .. } => {
+            if let Some(cell) = props.table_cell
+                && props
+                    .table_cell_owner
+                    .as_ref()
+                    .is_some_and(|(s, o)| *s == slide.id && *o == obj.id)
             {
-                actions.push((
-                    "object.set_input",
-                    serde_json::json!({
-                        "slide": slide.id,
-                        "object": obj.id,
-                        "patch": input_patch(&obj.kind, props),
-                    }),
-                ));
+                table_chart::flush_cell_translation(props, &slide.id, &obj.id, cell, lang, actions);
             }
         }
-        ObjectKind::Checkbox { variable, label } => {
-            if state_name.is_none()
-                && (props.input_variable != *variable || props.input_label != *label)
-            {
-                actions.push((
-                    "object.set_input",
-                    serde_json::json!({
-                        "slide": slide.id,
-                        "object": obj.id,
-                        "patch": input_patch(&obj.kind, props),
-                    }),
-                ));
-            }
-        }
-        ObjectKind::RadioGroup { variable, options } => {
-            if state_name.is_none()
-                && (props.input_variable != *variable || props.input_options != *options)
-            {
-                actions.push((
-                    "object.set_input",
-                    serde_json::json!({
-                        "slide": slide.id,
-                        "object": obj.id,
-                        "patch": input_patch(&obj.kind, props),
-                    }),
-                ));
-            }
-        }
-        ObjectKind::Slider { variable, .. } | ObjectKind::Dial { variable, .. } => {
-            if state_name.is_none() && props.input_variable != *variable {
-                actions.push((
-                    "object.set_input",
-                    serde_json::json!({
-                        "slide": slide.id,
-                        "object": obj.id,
-                        "patch": input_patch(&obj.kind, props),
-                    }),
-                ));
-            }
-        }
-        ObjectKind::ProgressMeter { variable, .. } => {
-            if state_name.is_none() && props.input_variable != *variable {
-                actions.push((
-                    "object.set_meter",
-                    serde_json::json!({
-                        "slide": slide.id,
-                        "object": obj.id,
-                        "patch": {
-                            "variable": props.input_variable,
-                            "min": props.input_min,
-                            "max": props.input_max,
-                            "style": props.meter_style,
-                            "show_value": props.meter_show_value,
-                        },
-                    }),
-                ));
-            }
+        ObjectKind::TextEntry { .. }
+        | ObjectKind::Checkbox { .. }
+        | ObjectKind::RadioGroup { .. }
+        | ObjectKind::Slider { .. }
+        | ObjectKind::Dial { .. }
+        | ObjectKind::ProgressMeter { .. } => {
+            collect_input_kind_edits(props, slide, obj, lang, actions);
         }
         ObjectKind::Marker {
             title,
@@ -3704,47 +3880,246 @@ fn collect_interactive_kind_edits(
             label_width,
             ..
         } => {
-            let mut patch = serde_json::Map::new();
-            if let Some(width) = props.marker_width_draft.filter(|width| width.is_finite())
-                && Some(width) != *label_width
+            collect_marker_edits(
+                props,
+                slide,
+                obj,
+                title,
+                body,
+                color.as_ref(),
+                *label_width,
+                lang,
+                actions,
+            );
+        }
+        ObjectKind::Chart { .. } => props.chart.pending(&slide.id, obj, lang, actions),
+        _ => {}
+    }
+}
+
+fn collect_web_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    source: &coursecraft_course::WebSource,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    if props.web_is_url {
+        if let Some(url) = coursecraft_course::normalize_web_url(&props.web_url)
+            && !matches!(source, coursecraft_course::WebSource::Url { url: old } if old == &url)
+        {
+            actions.push((
+                "object.set_web_source",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "source": { "type": "url", "url": url },
+                }),
+            ));
+        }
+        return;
+    }
+    let path = props.web_path.trim();
+    let entry = props.web_entry.trim();
+    let entry = if entry.is_empty() {
+        coursecraft_course::WEB_DEFAULT_ENTRY
+    } else {
+        entry
+    };
+    if !path.is_empty()
+        && !matches!(
+            source,
+            coursecraft_course::WebSource::Folder { path: old_path, entry: old_entry }
+                if old_path == path && old_entry == entry
+        )
+    {
+        actions.push((
+            "object.set_web_source",
+            serde_json::json!({
+                "slide": slide.id,
+                "object": obj.id,
+                "source": { "type": "folder", "path": path, "entry": entry },
+            }),
+        ));
+    }
+}
+
+fn collect_input_kind_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    match &obj.kind {
+        ObjectKind::TextEntry {
+            variable,
+            placeholder,
+            ..
+        } => {
+            let ph_handled = lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&slide.id, &obj.id, "placeholder"),
+                    &props.input_placeholder,
+                    actions,
+                )
+            });
+            if props.input_variable != *variable
+                || (!ph_handled && props.input_placeholder != *placeholder)
             {
-                patch.insert(
-                    "label_width".into(),
-                    serde_json::json!(width.clamp(80.0, 800.0)),
-                );
-            }
-            if state_name.is_none() {
-                if props.marker_title != *title {
-                    patch.insert("title".into(), serde_json::json!(props.marker_title));
+                let mut patch = input_patch(&obj.kind, props);
+                if ph_handled && let Some(map) = patch.as_object_mut() {
+                    map.insert("placeholder".into(), serde_json::json!(placeholder));
                 }
-                if props.marker_body != *body {
-                    patch.insert("body".into(), serde_json::json!(props.marker_body));
-                }
-                if !props.marker_use_theme_color {
-                    let c_trimmed = props.marker_color.trim();
-                    if color.as_ref().map(|c| c.0.as_str()) != Some(c_trimmed)
-                        && parse_color(&Color(c_trimmed.to_owned())).is_some()
-                    {
-                        patch.insert("color".into(), serde_json::json!(c_trimmed));
-                    }
-                }
-            }
-            if !patch.is_empty() {
                 actions.push((
-                    "object.set_marker",
+                    "object.set_input",
                     serde_json::json!({
                         "slide": slide.id,
                         "object": obj.id,
-                        "patch": Json::Object(patch),
+                        "patch": patch,
                     }),
                 ));
             }
         }
-        ObjectKind::Timer { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Table { .. } => {}
-        ObjectKind::Chart { .. } if state_name.is_none() => {
-            props.chart.pending(&slide.id, obj, actions);
+        ObjectKind::Checkbox { variable, label } => {
+            let label_handled = lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(&slide.id, &obj.id, "label"),
+                    &props.input_label,
+                    actions,
+                )
+            });
+            if props.input_variable != *variable || (!label_handled && props.input_label != *label)
+            {
+                let mut patch = input_patch(&obj.kind, props);
+                if label_handled && let Some(map) = patch.as_object_mut() {
+                    map.insert("label".into(), serde_json::json!(label));
+                }
+                actions.push((
+                    "object.set_input",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": patch,
+                    }),
+                ));
+            }
+        }
+        ObjectKind::RadioGroup { variable, options } => {
+            if let Some(l) = lang {
+                for (index, option) in props.input_options.iter().enumerate() {
+                    crate::languages::PropertyLanguage::flush_field(
+                        l.object(&slide.id, &obj.id, &format!("options/{index}/label")),
+                        &option.label,
+                        actions,
+                    );
+                }
+            }
+            // Translated labels go back to the main words in the patch, so only
+            // a changed value, variable or main label shows here.
+            let patch = input_patch(&obj.kind, props);
+            let patched = serde_json::json!({ "variable": variable, "options": options });
+            if patch != patched {
+                actions.push((
+                    "object.set_input",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": patch,
+                    }),
+                ));
+            }
+        }
+        ObjectKind::Slider { variable, .. } | ObjectKind::Dial { variable, .. }
+            if props.input_variable != *variable =>
+        {
+            actions.push((
+                "object.set_input",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "patch": input_patch(&obj.kind, props),
+                }),
+            ));
+        }
+        ObjectKind::ProgressMeter { variable, .. } if props.input_variable != *variable => {
+            actions.push((
+                "object.set_meter",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "patch": {
+                        "variable": props.input_variable,
+                        "min": props.input_min,
+                        "max": props.input_max,
+                        "style": props.meter_style,
+                        "show_value": props.meter_show_value,
+                    },
+                }),
+            ));
         }
         _ => {}
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_marker_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    title: &str,
+    body: &str,
+    color: Option<&Color>,
+    label_width: Option<f32>,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let mut patch = serde_json::Map::new();
+    if let Some(width) = props.marker_width_draft.filter(|width| width.is_finite())
+        && Some(width) != label_width
+    {
+        patch.insert(
+            "label_width".into(),
+            serde_json::json!(width.clamp(80.0, 800.0)),
+        );
+    }
+    let title_handled = lang.is_some_and(|l| {
+        crate::languages::PropertyLanguage::flush_field(
+            l.object(&slide.id, &obj.id, "title"),
+            &props.marker_title,
+            actions,
+        )
+    });
+    let body_handled = lang.is_some_and(|l| {
+        crate::languages::PropertyLanguage::flush_field(
+            l.object(&slide.id, &obj.id, "body"),
+            &props.marker_body,
+            actions,
+        )
+    });
+    if !title_handled && props.marker_title != title {
+        patch.insert("title".into(), serde_json::json!(props.marker_title));
+    }
+    if !body_handled && props.marker_body != body {
+        patch.insert("body".into(), serde_json::json!(props.marker_body));
+    }
+    if !props.marker_use_theme_color {
+        let c_trimmed = props.marker_color.trim();
+        if color.map(|c| c.0.as_str()) != Some(c_trimmed)
+            && parse_color(&Color(c_trimmed.to_owned())).is_some()
+        {
+            patch.insert("color".into(), serde_json::json!(c_trimmed));
+        }
+    }
+    if !patch.is_empty() {
+        actions.push((
+            "object.set_marker",
+            serde_json::json!({
+                "slide": slide.id,
+                "object": obj.id,
+                "patch": Json::Object(patch),
+            }),
+        ));
     }
 }
 
@@ -3866,9 +4241,27 @@ pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> Pendi
 
     let mut actions: Vec<(&'static str, Json)> = Vec::new();
     let course = &editor.session.course;
+    let pending_lang_texts = props.last_synced_language.as_deref().map(|tag| {
+        (
+            tag,
+            coursecraft_format::languages::language_texts(course, tag).unwrap_or_default(),
+        )
+    });
+    let pending_lang = pending_lang_texts
+        .as_ref()
+        .map(|(tag, texts)| crate::languages::PropertyLanguage { course, tag, texts });
 
     if let Some(slide) = course.slide(&prev_slide_id) {
-        if props.slide_title != slide.title
+        let title_handled = course.master(&slide.id).is_none()
+            && pending_lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.slide(&slide.id, "title", coursecraft_course::LanguagePart::Player),
+                    &props.slide_title,
+                    &mut actions,
+                )
+            });
+        if !title_handled
+            && props.slide_title != slide.title
             && !props.slide_title.trim().is_empty()
             && props.slide_title.trim() != slide.title
         {
@@ -3880,7 +4273,21 @@ pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> Pendi
                 }),
             ));
         }
-        if props.slide_notes != slide.notes && props.slide_notes.trim() != slide.notes {
+        let notes_handled = pending_lang.is_some_and(|l| {
+            crate::languages::PropertyLanguage::flush_field(
+                l.slide(
+                    &slide.id,
+                    "notes",
+                    coursecraft_course::LanguagePart::Captions,
+                ),
+                &props.slide_notes,
+                &mut actions,
+            )
+        });
+        if !notes_handled
+            && props.slide_notes != slide.notes
+            && props.slide_notes.trim() != slide.notes
+        {
             actions.push((
                 "slide.update",
                 serde_json::json!({
@@ -4038,6 +4445,7 @@ pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> Pendi
                 slide,
                 obj,
                 prev_editing_state.as_deref(),
+                pending_lang,
                 &mut actions,
             );
         }
@@ -4079,19 +4487,41 @@ pub(crate) fn prepare(editor: &mut Editor, ui: &Ui) -> bool {
         .map(|s| s.state_name.clone());
     let selection_changed = editor.ui.properties.last_synced_selection != editor.selection;
     let state_changed = editor.ui.properties.last_synced_editing_state != active_state_name;
+    let canvas_lang = editor
+        .ui
+        .languages
+        .canvas_language(&editor.session.course)
+        .map(ToOwned::to_owned);
+    let lang_changed = editor.ui.properties.last_synced_language != canvas_lang;
     // A focused numeric field keeps its typed text inside the widget until
     // it loses focus, so syncing to the new selection now would rebind the
     // widget before the text is parsed into the old object's value.
     // Surrender focus and let the panel draw the old selection once more
     // (see `show_properties_panel`); the sync happens next frame.
-    if selection_changed || state_changed {
+    if selection_changed || state_changed || lang_changed {
         editor.flush_panel_edits();
     }
-    editor.ui.properties.sync(
+    let sync_lang_texts = canvas_lang.as_ref().map(|tag| {
+        editor
+            .ui
+            .course
+            .languages
+            .texts(&editor.session.course, editor.session.revision, tag)
+    });
+    let sync_lang = canvas_lang
+        .as_deref()
+        .zip(sync_lang_texts.as_deref())
+        .map(|(tag, texts)| crate::languages::PropertyLanguage {
+            course: &editor.session.course,
+            tag,
+            texts: texts.as_slice(),
+        });
+    editor.ui.properties.sync_with_language(
         &editor.session.course,
         &editor.selection,
         editor.session.revision,
         editor.ui.editing_state.as_ref().filter(|s| s.is_custom()),
+        sync_lang,
     );
     editor.ui.properties.inline_selection = if editor.ui.inline_edit.is_some() {
         editor.ui.inline_edit_selection.clone()
@@ -4101,9 +4531,14 @@ pub(crate) fn prepare(editor: &mut Editor, ui: &Ui) -> bool {
 
     // Spell data is computed once per frame here, where the editor is mutable,
     // and read by the Text Content box without threading `Editor` through the
-    // whole inspector.
+    // whole inspector. Skip when viewing translated slide text (different language).
     let spelled = if editor.ui.properties_tab == PropertiesTab::Object
         && !editor.ui.properties.text_body.is_empty()
+        && editor
+            .ui
+            .languages
+            .canvas_slide_language(&editor.session.course)
+            .is_none()
     {
         let spell_text = editor.ui.properties.text_body.clone();
         editor.spell_words(&spell_text)
@@ -5867,6 +6302,27 @@ fn show_object_properties(
     };
 
     let course_epoch = editor.course_epoch();
+    let canvas_lang_snapshot = editor
+        .ui
+        .languages
+        .canvas_language(&editor.session.course)
+        .map(ToOwned::to_owned)
+        .map(|tag| {
+            let texts = editor.ui.course.languages.texts(
+                &editor.session.course,
+                editor.session.revision,
+                &tag,
+            );
+            (tag, texts)
+        });
+    let prop_lang =
+        canvas_lang_snapshot
+            .as_ref()
+            .map(|(tag, texts)| crate::languages::PropertyLanguage {
+                course: &editor.session.course,
+                tag,
+                texts: texts.as_slice(),
+            });
     let props = &mut editor.ui.properties;
     let lists = &editor.ui.properties_lists;
     let system_fonts = editor.ui.system_fonts.as_deref();
@@ -6800,6 +7256,11 @@ fn show_object_properties(
                 let eff_autofit = state_ctx_ref
                     .and_then(|ctx| ctx.state.autofit)
                     .unwrap_or(*autofit);
+                let text_field = match state_ctx_ref {
+                    Some(ctx) => format!("state/{}/text", ctx.state_name),
+                    None => "text".to_owned(),
+                };
+                let text_tr = prop_lang.and_then(|l| l.object(&slide.id, &obj.id, &text_field));
                 let mut preview = None;
                 if let Some(action) = show_text_controls(
                     ui,
@@ -6817,6 +7278,7 @@ fn show_object_properties(
                     TextControlsOptions {
                         rows: Some(SectionRows::Common),
                         content_locked: obj.locked,
+                        text_translation: text_tr,
                         ..Default::default()
                     },
                     system_fonts,
@@ -6867,6 +7329,11 @@ fn show_object_properties(
                 let eff_label = state_label.as_deref().unwrap_or(label.as_str());
                 let fill_style_json = serde_json::to_value(fill_style).unwrap_or(Json::Null);
                 let label_overridden = state_label.is_some();
+                let label_field = match state_ctx_ref {
+                    Some(ctx) => format!("state/{}/text", ctx.state_name),
+                    None => "label".to_owned(),
+                };
+                let label_tr = prop_lang.and_then(|l| l.object(&slide.id, &obj.id, &label_field));
                 let mut row_actions: Vec<(&'static str, Json)> = Vec::new();
                 inspector_row_state(
                     ui,
@@ -6878,14 +7345,28 @@ fn show_object_properties(
                     actions_to_run,
                     |ui| {
                         let actions_to_run = &mut row_actions;
+                        if matches!(
+                            label_tr,
+                            Some(crate::languages::PropertyTranslation::NeedsMainLanguage)
+                        ) {
+                            crate::languages::show_needs_main_language_notice(ui);
+                            return;
+                        }
                         let rem_w = ui.available_width().max(30.0);
                         let added = ui.add_enabled_ui(!obj.locked, |ui| {
+                            let mut edit = TextEdit::singleline(&mut props.button_label)
+                                .align(egui::Align2::LEFT_CENTER)
+                                .id_salt("prop_btn_label");
+                            if let Some(hint) = label_tr
+                                .as_ref()
+                                .and_then(crate::languages::PropertyTranslation::hint)
+                            {
+                                edit = edit.hint_text(hint);
+                            }
                             crate::widgets::text_field_sized(
                                 ui,
                                 [rem_w, coursecraft_render::CONTROL_COMPACT],
-                                TextEdit::singleline(&mut props.button_label)
-                                    .align(egui::Align2::LEFT_CENTER)
-                                    .id_salt("prop_btn_label"),
+                                edit,
                             )
                         });
                         added.response.on_disabled_hover_text(tl!(
@@ -6893,7 +7374,27 @@ fn show_object_properties(
                         ));
                         let r = added.inner;
                         props.btn_label_rect = Some(r.rect);
-                        if !obj.locked && is_committed(&r, ui) && props.button_label != eff_label {
+                        if let Some(crate::languages::PropertyTranslation::Unit {
+                            language,
+                            unit_id,
+                            value,
+                            source,
+                        }) = &label_tr
+                        {
+                            if !obj.locked && is_committed(&r, ui) && props.button_label != *value {
+                                actions_to_run.push(
+                                    crate::languages::set_property_translation_action(
+                                        language,
+                                        unit_id,
+                                        source,
+                                        &props.button_label,
+                                    ),
+                                );
+                            }
+                        } else if !obj.locked
+                            && is_committed(&r, ui)
+                            && props.button_label != eff_label
+                        {
                             if let Some(ctx) = state_ctx_ref {
                                 actions_to_run.push(patch_state_action(
                                     ctx,
@@ -7039,6 +7540,11 @@ fn show_object_properties(
                     let eff_autofit = state_ctx_ref
                         .and_then(|ctx| ctx.state.autofit)
                         .or(base_autofit);
+                    let text_field = match state_ctx_ref {
+                        Some(ctx) => format!("state/{}/text", ctx.state_name),
+                        None => "text".to_owned(),
+                    };
+                    let text_tr = prop_lang.and_then(|l| l.object(&slide.id, &obj.id, &text_field));
                     let mut preview = None;
                     if let Some(action) = show_text_controls(
                         ui,
@@ -7056,6 +7562,7 @@ fn show_object_properties(
                         TextControlsOptions {
                             rows: Some(SectionRows::Common),
                             content_locked: obj.locked,
+                            text_translation: text_tr,
                             ..Default::default()
                         },
                         system_fonts,
@@ -7214,6 +7721,8 @@ fn show_object_properties(
                         state_ctx: state_ctx_ref,
                         media_names: &lists.media_names,
                         locked: obj.locked,
+                        alt_translation: prop_lang
+                            .and_then(|l| l.object(&slide.id, &obj.id, "alt")),
                     },
                     &mut editor.pending_image_pick,
                     &mut replace_image_requested,
@@ -7698,10 +8207,12 @@ fn show_object_properties(
                 state_locked: state_edit_locked,
                 inline_cell: table_inline_cell,
                 cell_range: table_cell_range,
+                lang: prop_lang,
             },
         );
     }
 
+    let mut open_chart_data_id: Option<String> = None;
     if matches!(obj.kind, ObjectKind::Chart { .. })
         && begin_section(&mut editor.ui.panels, ui, Section::ObjectChart)
         && table_chart::show_chart_controls(
@@ -7712,18 +8223,25 @@ fn show_object_properties(
             obj,
             &lists.font_families,
             state_edit_locked,
+            prop_lang,
             actions_to_run,
         )
-        && let Ok(Some(state)) = crate::chart_data::open_state(
+    {
+        if prop_lang
+            .and_then(|l| l.course.course_language(l.tag))
+            .is_some_and(|l| l.translates(coursecraft_course::LanguagePart::Slides))
+        {
+            open_chart_data_id = Some(obj.id.clone());
+        } else if let Ok(Some(state)) = crate::chart_data::open_state(
             course_epoch,
             editor.session.revision,
             &editor.session.course,
             state_edit_locked,
             slide.id.clone(),
             obj,
-        )
-    {
-        editor.ui.chart_data = Some(state);
+        ) {
+            editor.ui.chart_data = Some(state);
+        }
     }
 
     // Behaviour: what the object's kind does, its panel and dragging.
@@ -7855,25 +8373,62 @@ fn show_object_properties(
                         ));
                     }
                 });
+                let hotspot_tr = prop_lang.and_then(|l| l.object(&slide.id, &obj.id, "label"));
                 ui.add_enabled_ui(state_ctx_ref.is_none(), |ui| {
-                    inspector_row(ui, "Accessible name", |ui| {
-                        let rem_w = ui.available_width().max(30.0);
-                        let r = crate::widgets::text_field_sized(
-                            ui,
-                            [rem_w, coursecraft_render::CONTROL_COMPACT],
-                            TextEdit::singleline(&mut props.hotspot_label)
+                    inspector_row(ui, "Accessible name", |ui| match &hotspot_tr {
+                        Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                            crate::languages::show_needs_main_language_notice(ui);
+                        }
+                        Some(
+                            tr @ crate::languages::PropertyTranslation::Unit {
+                                language,
+                                unit_id,
+                                value,
+                                source,
+                            },
+                        ) => {
+                            let rem_w = ui.available_width().max(30.0);
+                            let mut edit = TextEdit::singleline(&mut props.hotspot_label)
                                 .align(egui::Align2::LEFT_CENTER)
-                                .id_salt("prop_hotspot_label"),
-                        );
-                        if is_committed(&r, ui) && props.hotspot_label != label.as_str() {
-                            actions_to_run.push((
-                                "object.set_hotspot",
-                                serde_json::json!({
-                                    "slide": slide.id,
-                                    "object": obj.id,
-                                    "label": props.hotspot_label,
-                                }),
-                            ));
+                                .id_salt("prop_hotspot_label");
+                            if let Some(hint) = tr.hint() {
+                                edit = edit.hint_text(hint);
+                            }
+                            let r = crate::widgets::text_field_sized(
+                                ui,
+                                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                                edit,
+                            );
+                            if is_committed(&r, ui) && props.hotspot_label != *value {
+                                actions_to_run.push(
+                                    crate::languages::set_property_translation_action(
+                                        language,
+                                        unit_id,
+                                        source,
+                                        &props.hotspot_label,
+                                    ),
+                                );
+                            }
+                        }
+                        None => {
+                            let rem_w = ui.available_width().max(30.0);
+                            let r = crate::widgets::text_field_sized(
+                                ui,
+                                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                                TextEdit::singleline(&mut props.hotspot_label)
+                                    .align(egui::Align2::LEFT_CENTER)
+                                    .id_salt("prop_hotspot_label"),
+                            );
+                            if is_committed(&r, ui) && props.hotspot_label != label.as_str() {
+                                actions_to_run.push((
+                                    "object.set_hotspot",
+                                    serde_json::json!({
+                                        "slide": slide.id,
+                                        "object": obj.id,
+                                        "label": props.hotspot_label,
+                                    }),
+                                ));
+                            }
                         }
                     });
                 })
@@ -7906,6 +8461,7 @@ fn show_object_properties(
                     &obj.id,
                     &obj.name,
                     &obj.kind,
+                    prop_lang,
                     actions_to_run,
                 );
             }
@@ -8031,7 +8587,7 @@ fn show_object_properties(
                 );
             }
             ObjectKind::Marker { .. } => {
-                show_marker_controls(ui, props, &slide.id, &obj.id, actions_to_run);
+                show_marker_controls(ui, props, &slide.id, &obj.id, prop_lang, actions_to_run);
             }
             ObjectKind::ScrollPanel { content_height, .. } => {
                 let fit_height = {
@@ -8136,6 +8692,9 @@ fn show_object_properties(
         CropAction::Cancel => editor.cancel_crop(),
     }
 
+    if let Some(chart_id) = open_chart_data_id {
+        crate::languages::translate_in_place(editor, &chart_id, None);
+    }
     editor.pending_requests.append(&mut font_requests);
 }
 
@@ -8204,7 +8763,9 @@ pub(super) fn button_fill_rows(
                             ));
                         } else {
                             let mut kind = base_kind.clone();
-                            kind["label"] = serde_json::json!(props.button_label);
+                            if props.last_synced_language.is_none() {
+                                kind["label"] = serde_json::json!(props.button_label);
+                            }
                             kind["fill"] = serde_json::json!("#00000000");
                             kind["fill_style"] = Json::Null;
                             actions_to_run.push((
@@ -8237,7 +8798,9 @@ pub(super) fn button_fill_rows(
                             ));
                         } else {
                             let mut kind = base_kind.clone();
-                            kind["label"] = serde_json::json!(props.button_label);
+                            if props.last_synced_language.is_none() {
+                                kind["label"] = serde_json::json!(props.button_label);
+                            }
                             kind["fill"] = serde_json::json!(next_color);
                             kind["fill_style"] = crate::properties::fill_style_json(&next_style);
                             actions_to_run.push((
@@ -8266,7 +8829,9 @@ pub(super) fn button_fill_rows(
                             ));
                         } else {
                             let mut kind = base_kind.clone();
-                            kind["label"] = serde_json::json!(props.button_label);
+                            if props.last_synced_language.is_none() {
+                                kind["label"] = serde_json::json!(props.button_label);
+                            }
                             kind["fill"] = serde_json::json!(props.button_fill.trim());
                             kind["fill_style"] = fill_style_json.clone();
                             actions_to_run.push((

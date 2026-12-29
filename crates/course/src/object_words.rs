@@ -9,6 +9,7 @@
 //! The rule is here; its words are [`NameWords`], which the editor fills in the
 //! language of its interface and the documents ([`ENGLISH`]) in English.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use crate::{Object, ObjectKind, PlaceholderKind, Slide};
@@ -68,23 +69,19 @@ pub fn kind_name(kind: &ObjectKind) -> &'static str {
 }
 
 /// The first line with something on it of the text the object shows, if any.
-fn own_text(kind: &ObjectKind) -> Option<&str> {
-    let text = match kind {
-        ObjectKind::Text { text, .. } => text,
-        ObjectKind::Button { label, .. }
-        | ObjectKind::Checkbox { label, .. }
-        | ObjectKind::Hotspot { label, .. } => label,
-        ObjectKind::Shape {
-            text: Some(shape_text),
-            ..
-        } => &shape_text.text,
-        ObjectKind::Marker { title, .. } => title,
-        ObjectKind::Chart {
-            title: Some(title), ..
-        } => title,
-        _ => return None,
-    };
-    text.lines().map(str::trim).find(|line| !line.is_empty())
+fn own_text(kind: &ObjectKind) -> Option<String> {
+    let owned = crate::object_words(kind).or_else(|| match kind {
+        ObjectKind::Checkbox { label, .. } | ObjectKind::Hotspot { label, .. } => {
+            Some(label.clone())
+        }
+        ObjectKind::Marker { title, .. } => Some(title.clone()),
+        _ => None,
+    })?;
+    owned
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .map(ToOwned::to_owned)
 }
 
 fn shorten(line: &str) -> String {
@@ -109,15 +106,15 @@ fn placeholder_name(name: &str) -> Option<PlaceholderKind> {
 
 /// The author's name or the object's own text, before shortening, and whether
 /// it is the text.
-fn explicit_name<'a>(object: &'a Object, words: &NameWords) -> Option<(&'a str, bool)> {
+fn explicit_name<'a>(object: &'a Object, words: &NameWords) -> Option<(Cow<'a, str>, bool)> {
     let name = object.name.trim();
     let place = placeholder_name(name);
     if name.is_empty() || place.is_some() {
         own_text(&object.kind)
-            .map(|line| (line, true))
-            .or_else(|| place.map(|kind| ((words.place)(kind), false)))
+            .map(|line| (Cow::Owned(line), true))
+            .or_else(|| place.map(|kind| (Cow::Borrowed((words.place)(kind)), false)))
     } else {
-        Some((name, false))
+        Some((Cow::Borrowed(name), false))
     }
 }
 
@@ -144,15 +141,15 @@ fn kind_and_number(slide: &Slide, object: &Object, words: &NameWords) -> String 
 fn name_among(slide: &Slide, siblings: &[Object], object: &Object, words: &NameWords) -> String {
     let reads_as = |other: &Object, base: &str| {
         explicit_name(other, words).is_some_and(|(name, is_text)| {
-            name == base || (is_text && base.ends_with('…') && shorten(name) == base)
+            name.as_ref() == base || (is_text && base.ends_with('…') && shorten(&name) == base)
         })
     };
     let (base, before) = match explicit_name(object, words) {
         Some((name, is_text)) => {
             let base = if is_text {
-                shorten(name)
+                shorten(&name)
             } else {
-                name.to_owned()
+                name.into_owned()
             };
             let before = siblings
                 .iter()
@@ -211,7 +208,7 @@ pub fn object_name_in(slide: &Slide, id: &str, words: &NameWords) -> Option<Stri
 #[must_use]
 pub fn name_without_author_in(slide: &Slide, object: &Object, words: &NameWords) -> String {
     match own_text(&object.kind) {
-        Some(line) => shorten(line),
+        Some(line) => shorten(&line),
         None => kind_and_number(slide, object, words),
     }
 }

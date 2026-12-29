@@ -63,7 +63,10 @@ pub fn fill_translation_csv(
             ("", xml_safe_text(unit.text))
         };
         let target = match targets.get(&unit.id) {
-            Some(target) if unit.runs.is_some() => target.clone(),
+            Some(target) if unit.runs.is_some() => {
+                parse_marked_text(target)?;
+                target.clone()
+            }
             Some(target) => parse_marked_text(target)?.text(),
             None => String::new(),
         };
@@ -106,6 +109,8 @@ impl Columns {
         if id.is_empty() {
             return Err(XliffError::Csv("a row has no id".to_owned()));
         }
+        // A file of an earlier build may name chart words otherwise.
+        let id = coursecraft_course::present_text_id(&id).into_owned();
         let (source, target) = (cell(self.source), cell(self.target));
         if source.len().saturating_add(target.len()) > MAX_UNIT_BYTES {
             return Err(XliffError::UnitTooLarge);
@@ -140,6 +145,7 @@ impl Columns {
 /// Returns [`XliffError`] for a missing column, broken quoting, or a file,
 /// row count or cell over the XLIFF limits.
 pub fn parse_translation_csv(text: &str) -> Result<XliffDocument, XliffError> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let limits = ReviewCsvLimits {
         max_bytes: MAX_XLIFF_BYTES,
         max_rows: MAX_UNITS,

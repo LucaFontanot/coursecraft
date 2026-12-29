@@ -1,6 +1,6 @@
 use coursecraft_course::{Event, QuestionKind, Scoring, Slide, Value};
 
-use super::quiz::{clear_quizzes, fill_in_variable};
+use super::quiz::{clear_quizzes, clock_key, fill_in_variable};
 use super::{Queue, warn};
 use crate::{Answer, Effect, LearnerResponse, Player};
 
@@ -877,11 +877,10 @@ impl<'c> Player<'c> {
         };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
-        // A quiz taken again reopens the waiting result only when that result is its own.
-        let reporting = self.course.reporting_quiz_set().map(|set| &set.id);
-        if (quiz.is_none() || reporting.is_none() || reporting == quiz.map(|set| &set.id))
-            && !kept.has(self.course.reporting_quiz_set())
-        {
+        // Reopen the reporting quiz's waiting result whenever this retry clears any of
+        // its questions (including when retrying the reporting quiz itself).
+        let reporting = self.course.reporting_quiz_set();
+        if begun.contains(clock_key(reporting)) && !kept.has(reporting) {
             self.reopen_quiz_report();
         }
         clear_quizzes(

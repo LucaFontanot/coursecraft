@@ -178,6 +178,17 @@ fn build_rows(course: &Course) -> Vec<TriggerRow> {
             crate::i18n::translate_with("Slide Master: {title}", &[("title", title_or_id(master))]);
         slide_rows(course, master, &place, &format!("/masters/{i}"), &mut rows);
     }
+    for (i, component) in course.components.iter().enumerate() {
+        let place =
+            crate::i18n::translate_with("Component: {title}", &[("title", title_or_id(component))]);
+        slide_rows(
+            course,
+            component,
+            &place,
+            &format!("/components/{i}"),
+            &mut rows,
+        );
+    }
     for (bi, bank) in course.banks.iter().enumerate() {
         let bank_name = if bank.title.trim().is_empty() {
             &bank.id
@@ -555,6 +566,10 @@ pub(crate) fn open_trigger(editor: &mut Editor, (slide_id, layer_id, index): &Ke
         if let Some(kind) = layer_id.as_deref().and_then(FeedbackKind::from_layer_id) {
             editor.select_feedback_layout(kind);
         }
+    } else if editor.session.course.component(slide_id).is_some() {
+        editor.enter_component_view(slide_id);
+        editor.selection.layer.clone_from(layer_id);
+        editor.selection.clear_objects();
     } else {
         if editor.session.course.master(slide_id).is_some() {
             editor.enter_master_view();

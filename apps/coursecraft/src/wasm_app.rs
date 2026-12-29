@@ -819,6 +819,11 @@ impl EditorApp {
         action: web_state::WebPendingAction,
         ctx: &egui::Context,
     ) {
+        self.editor.flush_pending_edits();
+        if self.editor.has_unsaved_dialog_edits() {
+            self.web_unsaved.pending = Some(action);
+            return;
+        }
         let rev = self.editor.session.revision;
         if let Some(ready) = self.web_unsaved.request_or_run(action, rev) {
             self.execute_web_pending_action(ready, ctx);

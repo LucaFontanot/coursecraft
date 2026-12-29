@@ -233,12 +233,21 @@ impl Config {
             Some(dir) => resolve(&self.base_dir, dir),
             None => self.base_dir.join(default_state_dir(&self.file_name)),
         };
-        let opened = if is_in_a_course(&dir, courses) {
-            Err(OpenError::Folder(std::io::Error::other(
+        let inside_err = || {
+            OpenError::Folder(std::io::Error::other(
                 "it is inside a course folder, where anyone could read it",
-            )))
+            ))
+        };
+        let opened = if is_in_a_course(&dir, courses) {
+            Err(inside_err())
         } else {
-            StateStore::open(&dir)
+            StateStore::open(&dir).and_then(|state| {
+                if is_in_a_course(&dir, courses) {
+                    Err(inside_err())
+                } else {
+                    Ok(state)
+                }
+            })
         };
         state_or_memory(opened, named.is_some())
     }
@@ -293,20 +302,45 @@ pub fn check_text(cfg: &ToolConfig) -> String {
     )
 }
 
-/// Whether `dir`, or the nearest folder above it that exists, is inside a course folder.
+/// Resolve `path` component by component, canonicalizing every existing prefix and
+/// collapsing `.` and `..` so non-existent intermediate segments cannot hide a course folder.
+fn resolve_for_check(path: &Path) -> PathBuf {
+    let mut cur = if path.is_absolute() {
+        PathBuf::new()
+    } else {
+        std::env::current_dir()
+            .ok()
+            .map(|cwd| std::fs::canonicalize(&cwd).unwrap_or(cwd))
+            .unwrap_or_default()
+    };
+    for component in path.components() {
+        match component {
+            std::path::Component::Prefix(prefix) => cur.push(prefix.as_os_str()),
+            std::path::Component::RootDir => cur.push(std::path::Component::RootDir.as_os_str()),
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                cur.pop();
+                if let Ok(canon) = std::fs::canonicalize(&cur) {
+                    cur = canon;
+                }
+            }
+            std::path::Component::Normal(part) => {
+                cur.push(part);
+                if let Ok(canon) = std::fs::canonicalize(&cur) {
+                    cur = canon;
+                }
+            }
+        }
+    }
+    cur
+}
+
+/// Whether `dir` resolves inside any served course folder.
 fn is_in_a_course(dir: &Path, courses: &[ServedCourse]) -> bool {
-    let existing = dir.ancestors().find_map(|folder| {
-        let folder = if folder.as_os_str().is_empty() {
-            Path::new(".")
-        } else {
-            folder
-        };
-        std::fs::canonicalize(folder).ok()
-    });
-    existing.is_some_and(|existing| {
-        courses.iter().any(|course| {
-            std::fs::canonicalize(course.dir()).is_ok_and(|course| existing.starts_with(course))
-        })
+    let resolved = resolve_for_check(dir);
+    courses.iter().any(|course| {
+        let course_dir = resolve_for_check(course.dir());
+        resolved.starts_with(course_dir)
     })
 }
 

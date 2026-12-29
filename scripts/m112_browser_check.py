@@ -236,8 +236,13 @@ def smooth_drag_video_seek_to_end(page):
     # Drag the player's own seek bar with real mouse moves, as a learner would.
     bar = page.locator("#coursecraft_a11y").get_by_role("slider", name="Video position")
     bar.wait_for(state="attached", timeout=15000)
+    # The bar is on the page a frame before it has its place there.
+    poll_until(
+        lambda: (bar.bounding_box() or {"width": 0})["width"] > 60,
+        timeout_s=15.0,
+        message="no seek bar to drag",
+    )
     box = bar.bounding_box()
-    assert box and box["width"] > 60, f"no seek bar to drag: {box}"
     y = box["y"] + box["height"] / 2
     start_x = box["x"] + box["width"] * 0.05
     end_x = box["x"] + box["width"] * 0.92

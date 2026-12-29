@@ -15,7 +15,7 @@ type SavedClock = (usize, u16, QuestionClock);
 /// One slide's visited objects: slide index, layout key, object indices.
 type SavedVisited = (usize, u16, Vec<u64>);
 
-/// Sections 13 to 17, read but not yet applied to a course, or about to be written.
+/// Sections 13 to 18, read but not yet applied to a course, or about to be written.
 #[derive(Debug, Default)]
 pub(super) struct Further {
     /// By [`name_key`] of the quiz id, the empty name for the course-wide quiz.
@@ -24,6 +24,8 @@ pub(super) struct Further {
     pub(super) language: Option<String>,
     pub(super) question_clocks: Vec<SavedClock>,
     pub(super) quiz_tries: Vec<(u32, QuizTries)>,
+    /// By [`name_key`] of the quiz id: whether its current attempt was submitted.
+    pub(super) quiz_submissions: Vec<(u32, bool)>,
 }
 
 impl Further {
@@ -43,6 +45,11 @@ impl Further {
                 .iter()
                 .map(|(quiz, tries)| (name_key(quiz), *tries))
                 .collect(),
+            quiz_submissions: st
+                .quiz_submissions
+                .iter()
+                .map(|(quiz, submitted)| (name_key(quiz), *submitted))
+                .collect(),
         }
     }
 
@@ -52,6 +59,7 @@ impl Further {
             && self.language.is_none()
             && self.question_clocks.is_empty()
             && self.quiz_tries.is_empty()
+            && self.quiz_submissions.is_empty()
     }
 
     pub(super) fn push(&self, buf: &mut Vec<u8>) {
@@ -86,6 +94,14 @@ impl Further {
             encode_varint(u64::from(tries.used), buf);
             buf.push(u8::from(tries.taken));
         }
+        // Section 18 is left out when empty, so a text without it stays as it was.
+        if !self.quiz_submissions.is_empty() {
+            encode_varint(self.quiz_submissions.len() as u64, buf);
+            for (quiz, submitted) in &self.quiz_submissions {
+                buf.extend_from_slice(&quiz.to_le_bytes());
+                buf.push(u8::from(*submitted));
+            }
+        }
     }
 
     /// Reads what [`Self::push`] wrote, for a play order of `n` slides.
@@ -96,6 +112,7 @@ impl Further {
             language: read_language(c)?,
             question_clocks: read_question_clocks(c, n)?,
             quiz_tries: read_quiz_tries(c)?,
+            quiz_submissions: read_quiz_submissions(c)?,
         })
     }
 
@@ -119,6 +136,7 @@ impl Further {
         apply_visited_objects(slides, mapped, &self.visited_objects, strict, st)?;
         apply_question_clocks(slides, mapped, &self.question_clocks, strict, st)?;
         apply_quiz_tries(course, &self.quiz_tries, strict, st)?;
+        apply_quiz_submissions(course, &self.quiz_submissions, strict, st)?;
         apply_quiz_clocks(course, &self.quiz_clocks, strict, st)
     }
 }
@@ -134,7 +152,7 @@ fn saved_language<'a>(course: &'a Course, st: &PlayerState) -> Option<&'a str> {
 }
 
 /// The language tag, or nothing for the main language.
-pub(super) fn read_language(c: &mut Cursor<'_>) -> Result<Option<String>, SuspendError> {
+fn read_language(c: &mut Cursor<'_>) -> Result<Option<String>, SuspendError> {
     let len = c.read_bounded_count()?;
     if len == 0 {
         return Ok(None);
@@ -167,10 +185,7 @@ fn question_clocks(slides: &[&Slide], st: &PlayerState) -> Vec<SavedClock> {
         .collect()
 }
 
-pub(super) fn read_question_clocks(
-    c: &mut Cursor<'_>,
-    n: usize,
-) -> Result<Vec<SavedClock>, SuspendError> {
+fn read_question_clocks(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedClock>, SuspendError> {
     let count = c.read_bounded_count()?;
     let mut out = Vec::with_capacity(count);
     for _ in 0..count {
@@ -194,7 +209,7 @@ pub(super) fn read_question_clocks(
     Ok(out)
 }
 
-pub(super) fn read_quiz_clocks(c: &mut Cursor<'_>) -> Result<Vec<(u32, QuizClock)>, SuspendError> {
+fn read_quiz_clocks(c: &mut Cursor<'_>) -> Result<Vec<(u32, QuizClock)>, SuspendError> {
     let count = c.read_bounded_count()?;
     let mut out = Vec::with_capacity(count);
     for _ in 0..count {
@@ -217,7 +232,7 @@ pub(super) fn read_quiz_clocks(c: &mut Cursor<'_>) -> Result<Vec<(u32, QuizClock
     Ok(out)
 }
 
-pub(super) fn read_quiz_tries(c: &mut Cursor<'_>) -> Result<Vec<(u32, QuizTries)>, SuspendError> {
+fn read_quiz_tries(c: &mut Cursor<'_>) -> Result<Vec<(u32, QuizTries)>, SuspendError> {
     let count = c.read_bounded_count()?;
     let mut out = Vec::with_capacity(count);
     for _ in 0..count {
@@ -231,6 +246,52 @@ pub(super) fn read_quiz_tries(c: &mut Cursor<'_>) -> Result<Vec<(u32, QuizTries)
         out.push((key, QuizTries { used, taken }));
     }
     Ok(out)
+}
+
+/// Section 18, or nothing where the text ends before it.
+fn read_quiz_submissions(c: &mut Cursor<'_>) -> Result<Vec<(u32, bool)>, SuspendError> {
+    if c.is_empty() {
+        return Ok(Vec::new());
+    }
+    let count = c.read_bounded_count()?;
+    if count == 0 {
+        return Err(SuspendError::TrailingBytes);
+    }
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        let key = c.read_u32()?;
+        let submitted = match c.read_byte()? {
+            0 => false,
+            1 => true,
+            _ => return Err(SuspendError::CorruptData),
+        };
+        out.push((key, submitted));
+    }
+    Ok(out)
+}
+
+/// Puts the record of submissions into `st`. That of a quiz that is gone is dropped, or is
+/// corrupt data with `strict` (the same build). From another build only "not submitted" is
+/// taken: a submitted result is judged again from the answers that were kept.
+fn apply_quiz_submissions(
+    course: &Course,
+    saved: &[(u32, bool)],
+    strict: bool,
+    st: &mut PlayerState,
+) -> Result<(), SuspendError> {
+    for (key, submitted) in saved {
+        let quiz = std::iter::once("")
+            .chain(course.quizzes.iter().map(|quiz| quiz.id.as_str()))
+            .find(|id| !course.quizzes.is_empty() && name_key(id) == *key);
+        match quiz {
+            Some(id) if strict || !*submitted => {
+                st.quiz_submissions.insert(id.to_owned(), *submitted);
+            }
+            None if strict => return Err(SuspendError::CorruptData),
+            Some(_) | None => {}
+        }
+    }
+    Ok(())
 }
 
 /// Puts the saved attempts into `st`. Those of a quiz that is gone or has no limit any more
@@ -346,10 +407,7 @@ fn visited_objects(slides: &[&Slide], st: &PlayerState) -> Vec<SavedVisited> {
     saved
 }
 
-pub(super) fn read_visited_objects(
-    c: &mut Cursor<'_>,
-    n: usize,
-) -> Result<Vec<SavedVisited>, SuspendError> {
+fn read_visited_objects(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedVisited>, SuspendError> {
     let count = c.read_bounded_count()?;
     let mut out = Vec::with_capacity(count);
     for _ in 0..count {

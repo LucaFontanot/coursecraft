@@ -828,3 +828,116 @@ fn a_layer_in_place_of_the_slide_starts_at_its_top_and_the_slide_comes_back_as_i
     phone.run(&mut player, vec![]);
     assert!((phone.at("last").top() - last.top()).abs() < 0.5);
 }
+
+/// A word bank slide of `sentence`, on a phone, with what it draws of the sentence and of the
+/// words of the bank.
+fn word_bank_slide(sentence: &str) -> (Course, Phone) {
+    let course = course(json!({
+        "id": "s", "title": "Q", "duration_ms": 5000, "objects": [],
+        "question": {
+            "kind": "word_bank", "prompt": "Fill in", "choices": [],
+            "word_bank_text": sentence, "word_bank_distractors": []
+        }
+    }));
+    (course, Phone::new())
+}
+
+fn drawn(phone: &Phone, bank: bool) -> Vec<Rect> {
+    phone
+        .view
+        .last_items()
+        .iter()
+        .filter(|item| match item.visual {
+            Visual::WordBankText { .. } | Visual::WordBankBlank { .. } => !bank,
+            Visual::WordBankWord { .. } => bank,
+            _ => false,
+        })
+        .map(|item| phone.screen(item.rect))
+        .collect()
+}
+
+#[test]
+fn a_right_to_left_word_bank_runs_and_wraps_from_the_right_in_the_column() {
+    let words =
+        "القطة {جلست} على السجادة الحمراء الكبيرة {بجانب} النافذة المفتوحة في {الصباح} الباكر";
+    let (course, mut phone) = word_bank_slide(words);
+    let mut player = started(&course);
+    phone.run(&mut player, vec![]);
+    let right = PHONE.x - drawn(&phone, false)[0].right();
+    for bank in [false, true] {
+        let rects = drawn(&phone, bank);
+        let edge = PHONE.x - right;
+        assert!((rects[0].right() - edge).abs() < 0.1, "{rects:?}");
+        let mut lines = 1;
+        for pair in rects.windows(2) {
+            let (before, after) = (pair[0], pair[1]);
+            if after.top() > before.bottom() - 1.0 {
+                lines += 1;
+                assert!((after.right() - edge).abs() < 0.1, "{after:?}");
+            } else {
+                assert!(after.right() < before.left(), "{before:?} {after:?}");
+            }
+        }
+        assert!(bank || lines > 1, "the sentence wraps: {rects:?}");
+        assert!(rects.iter().all(|r| r.left() >= right - 0.1), "{rects:?}");
+    }
+
+    // A word picked from the bank goes into the blank it is put in.
+    let stage = |phone: &Phone, bank: bool, at: usize| {
+        let transform = phone.view.last_transform().unwrap();
+        let shown = drawn(phone, bank)[at];
+        Rect::from_two_pos(
+            transform.to_slide_pos(shown.min),
+            transform.to_slide_pos(shown.max),
+        )
+    };
+    let word = stage(&phone, true, 0);
+    phone.view.reveal_in_column(word, None);
+    phone.run(&mut player, vec![]);
+    let at = drawn(&phone, true)[0].center();
+    phone.click(&mut player, at);
+    let blank = stage(&phone, false, 1);
+    phone.view.reveal_in_column(blank, None);
+    phone.run(&mut player, vec![]);
+    let at = drawn(&phone, false)[1].center();
+    phone.click(&mut player, at);
+    assert!(player.word_bank_fills()[0].is_some());
+
+    // And one dragged from the bank too. The second blank is the seventh part.
+    let word = stage(&phone, true, 0);
+    phone.view.reveal_in_column(word, None);
+    phone.run(&mut player, vec![]);
+    let from = drawn(&phone, true)[0].center();
+    let to = drawn(&phone, false)[6].center();
+    assert!(
+        to.y > 0.0 && from.y < PHONE.y,
+        "both are in the window: {from:?} {to:?}"
+    );
+    phone.run(
+        &mut player,
+        vec![Event::PointerMoved(from), button(from, true)],
+    );
+    phone.run(&mut player, vec![Event::PointerMoved(from.lerp(to, 0.5))]);
+    phone.run(&mut player, vec![Event::PointerMoved(to)]);
+    phone.run(&mut player, vec![button(to, false)]);
+    assert!(player.word_bank_fills()[1].is_some());
+}
+
+#[test]
+fn a_word_bank_of_only_blanks_and_a_left_to_right_one_start_at_their_own_edges() {
+    let start = |sentence: &str| {
+        let (course, mut phone) = word_bank_slide(sentence);
+        let mut player = started(&course);
+        phone.run(&mut player, vec![]);
+        drawn(&phone, false)
+    };
+    let left_to_right = start("The {cat} sat.");
+    let margin = left_to_right[0].left();
+    assert!(left_to_right[1].left() > left_to_right[0].right());
+    let blanks = start("{القطة} {جلست}");
+    assert!(
+        (blanks[0].right() - (PHONE.x - margin)).abs() < 0.1,
+        "{blanks:?}"
+    );
+    assert!(blanks[1].right() < blanks[0].left(), "{blanks:?}");
+}

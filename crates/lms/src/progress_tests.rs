@@ -6,7 +6,7 @@ use coursecraft_logic::{Effect, Input, Player};
 use serde_json::{Value as Json, json};
 
 use crate::tests::{Call, Fake2004Api, FakeApi};
-use crate::{LmsBridge, Standard};
+use crate::{CallAnswer, CmiApi, LmsBridge, Standard};
 
 /// A slide with a required video and a question, then a second slide.
 fn course(tracking: Json) -> Course {
@@ -222,5 +222,275 @@ fn a_fresh_start_does_not_fail_a_held_completion_in_scorm2004() {
         }];
         let _ = bridge.after_input(&mut api, &course, player.state(), &passed, 20);
         assert_eq!(api.store["cmi.success_status"], "passed", "{mode:?}");
+    }
+}
+
+/// A question, then a results slide that submits on entry, with Retry if asked for.
+fn exit_course(retry: bool, attempts: u32, resume: &str) -> Course {
+    let mut triggers = vec![json!({ "when": { "event": "timeline_starts" },
+        "action": { "action": "submit_results" } })];
+    if retry {
+        triggers.push(json!({ "when": { "event": "click", "object": "again" },
+            "action": { "action": "retry_quiz" } }));
+    }
+    let course = json!({
+        "schema_version": 1, "id": "x", "title": "Exit",
+        "build_id": "11111111-1111-4111-8111-111111111111",
+        "player": { "resume": resume, "show_submit": true },
+        "quiz": { "passing_percent": 80, "attempts": attempts },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "q1", "title": "One", "question": {
+                "kind": "multiple_choice", "prompt": "P", "points": 10,
+                "choices": [{ "id": "a", "text": "A", "correct": true },
+                            { "id": "b", "text": "B" }] } },
+            { "id": "q2", "title": "Two", "question": {
+                "kind": "multiple_choice", "prompt": "P", "points": 10,
+                "choices": [{ "id": "c", "text": "C", "correct": true },
+                            { "id": "d", "text": "D" }] } },
+            { "id": "r", "title": "Results", "triggers": triggers, "objects": [
+                { "id": "again", "kind": { "type": "button", "label": "Again" },
+                  "frame": { "x": 0, "y": 0, "w": 100, "h": 40 } }] }
+        ] }]
+    });
+    Course::from_json(&course.to_string()).expect("course")
+}
+
+/// An LMS of either SCORM version, kept from one launch to the next.
+enum Lms {
+    V12(FakeApi),
+    V2004(Fake2004Api),
+}
+
+impl Lms {
+    fn both() -> [Self; 2] {
+        [Self::V12(FakeApi::new()), Self::V2004(Fake2004Api::new())]
+    }
+
+    fn api(&mut self) -> &mut dyn CmiApi {
+        match self {
+            Self::V12(api) => api,
+            Self::V2004(api) => api,
+        }
+    }
+
+    fn standard(&self) -> Standard {
+        match self {
+            Self::V12(_) => Standard::Scorm12,
+            Self::V2004(_) => Standard::Scorm2004,
+        }
+    }
+
+    fn exit(&mut self) -> String {
+        let key = match self {
+            Self::V12(_) => "cmi.core.exit",
+            Self::V2004(_) => "cmi.exit",
+        };
+        self.api().get_value(key)
+    }
+
+    /// The exit value of a session that does not stay suspended.
+    fn normal(&self) -> &'static str {
+        match self {
+            Self::V12(_) => "",
+            Self::V2004(_) => "normal",
+        }
+    }
+
+    fn result(&mut self) -> (String, String) {
+        let (status, score) = match self {
+            Self::V12(_) => ("cmi.core.lesson_status", "cmi.core.score.raw"),
+            Self::V2004(_) => ("cmi.success_status", "cmi.score.raw"),
+        };
+        (self.api().get_value(status), self.api().get_value(score))
+    }
+}
+
+/// `&mut dyn CmiApi` as the bridge takes it.
+struct Dyn<'a>(&'a mut dyn CmiApi);
+
+impl CmiApi for Dyn<'_> {
+    fn initialize(&mut self) -> bool {
+        self.0.initialize()
+    }
+    fn get_value(&mut self, key: &str) -> String {
+        self.0.get_value(key)
+    }
+    fn set_value(&mut self, key: &str, value: &str) -> bool {
+        self.0.set_value(key, value)
+    }
+    fn commit(&mut self) -> bool {
+        self.0.commit()
+    }
+    fn finish(&mut self) -> bool {
+        self.0.finish()
+    }
+    fn last_error(&mut self) -> String {
+        self.0.last_error()
+    }
+    fn last_answer(&self) -> CallAnswer {
+        self.0.last_answer()
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Open {
+    Resume,
+    StartOver,
+}
+
+fn launch<'c>(lms: &mut Lms, course: &'c Course, open: Open) -> (LmsBridge, Player<'c>) {
+    let mut bridge = LmsBridge::for_standard(lms.standard());
+    let (plan, _) = bridge.start(&mut Dyn(lms.api()), course);
+    let mut player = match plan.resume {
+        Some(state) if open == Open::Resume => Player::resume(course, state).expect("resume"),
+        Some(state) => {
+            let before = Player::resume(course, state).expect("resume");
+            bridge.start_over(&mut Dyn(lms.api()));
+            Player::start_over_from(course, 0, &before).expect("player")
+        }
+        None => Player::new(course).expect("player"),
+    };
+    send(lms, course, &mut bridge, &mut player, &[Input::Start]);
+    (bridge, player)
+}
+
+fn send(
+    lms: &mut Lms,
+    course: &Course,
+    bridge: &mut LmsBridge,
+    player: &mut Player<'_>,
+    inputs: &[Input],
+) {
+    for input in inputs {
+        let effects = player.handle(input);
+        let _ = bridge.after_input(&mut Dyn(lms.api()), course, player.state(), &effects, 10);
+    }
+}
+
+fn pick(choice: &str) -> [Input; 3] {
+    [
+        Input::SelectChoice {
+            choice: choice.into(),
+        },
+        Input::Submit,
+        Input::Next,
+    ]
+}
+
+/// Answer both questions wrong, reach the results and close.
+fn fail(lms: &mut Lms, course: &Course) {
+    let (mut bridge, mut player) = launch(lms, course, Open::Resume);
+    send(lms, course, &mut bridge, &mut player, &pick("b"));
+    send(lms, course, &mut bridge, &mut player, &pick("d"));
+    assert_eq!(player.state().answers.len(), 2);
+    assert_eq!(player.state().quiz_attempts, 1);
+    let _ = bridge.finish_session(&mut Dyn(lms.api()), 20);
+}
+
+#[test]
+fn a_new_attempt_after_a_failure_stays_suspended_until_it_fails() {
+    let course = exit_course(false, 0, "ask");
+    for mut lms in Lms::both() {
+        fail(&mut lms, &course);
+        assert_eq!(lms.exit(), lms.normal());
+
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::StartOver);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("a"));
+        let _ = bridge.checkpoint(&mut Dyn(lms.api()), 20);
+        assert_eq!(lms.exit(), "suspend", "a hidden page");
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 30);
+        assert_eq!(lms.exit(), "suspend", "started over");
+
+        // The LMS still holds the failure, which is not of this attempt.
+        let (mut bridge, _) = launch(&mut lms, &course, Open::Resume);
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 40);
+        assert_eq!(lms.exit(), "suspend", "resumed, not submitted");
+
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::Resume);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("d"));
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 50);
+        assert_eq!(lms.exit(), lms.normal(), "the new attempt failed");
+
+        // Resumed after that failure, with nothing to take it again with.
+        let (mut bridge, _) = launch(&mut lms, &course, Open::Resume);
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 60);
+        assert_eq!(lms.exit(), lms.normal());
+    }
+}
+
+#[test]
+fn a_new_attempt_that_fails_in_the_same_launch_exits_normally() {
+    let course = exit_course(false, 0, "ask");
+    for mut lms in Lms::both() {
+        // The LMS also holds a completion, which a failure does not replace.
+        fail(&mut lms, &course);
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::StartOver);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("b"));
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("d"));
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 30);
+        assert_eq!(lms.exit(), lms.normal());
+    }
+}
+
+#[test]
+fn a_course_that_never_resumes_does_not_carry_a_failure_into_the_next_launch() {
+    let course = exit_course(false, 0, "never");
+    for mut lms in Lms::both() {
+        fail(&mut lms, &course);
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::Resume);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("a"));
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 30);
+        assert_eq!(lms.exit(), "suspend");
+    }
+}
+
+#[test]
+fn a_passed_result_is_not_lowered_by_a_new_attempt() {
+    let course = exit_course(false, 0, "ask");
+    for mut lms in Lms::both() {
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::Resume);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("a"));
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("c"));
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 20);
+        let passed = lms.result();
+        assert_eq!(passed, ("passed".into(), "100".into()));
+
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::StartOver);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("b"));
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("d"));
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 30);
+        assert_eq!(lms.result(), passed);
+        assert_eq!(lms.exit(), "suspend");
+    }
+}
+
+#[test]
+fn starting_over_with_no_attempts_left_keeps_the_failure() {
+    let course = exit_course(true, 1, "ask");
+    for mut lms in Lms::both() {
+        fail(&mut lms, &course);
+        let (mut bridge, _) = launch(&mut lms, &course, Open::StartOver);
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 30);
+        assert_eq!(lms.exit(), lms.normal());
+    }
+}
+
+#[test]
+fn restarting_the_course_after_a_failure_suspends_the_new_attempt() {
+    let course = exit_course(false, 0, "ask");
+    for mut lms in Lms::both() {
+        let (mut bridge, mut player) = launch(&mut lms, &course, Open::Resume);
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("b"));
+        send(&mut lms, &course, &mut bridge, &mut player, &pick("d"));
+        let fresh = Player::new(&course).expect("player");
+        let _ = bridge.after_input(
+            &mut Dyn(lms.api()),
+            &course,
+            fresh.state(),
+            &[Effect::Restarted],
+            30,
+        );
+        let _ = bridge.finish_session(&mut Dyn(lms.api()), 40);
+        assert_eq!(lms.exit(), "suspend");
     }
 }

@@ -57,6 +57,7 @@ pub mod question_layout;
 pub mod recolor;
 mod retheme;
 pub mod scaffold;
+mod schema_version;
 mod slide_navigation;
 mod text_levels;
 mod text_scroll;
@@ -112,7 +113,7 @@ pub use effects::{
 };
 pub use learner_prefs::{LearnerPrefs, TextSize};
 pub use narration::{
-    MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine,
+    MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, NARRATION_SPEED_RANGE, Narration, SpeechEngine,
     narration_follows_component, outdated_narrations,
 };
 pub use text_levels::{
@@ -156,8 +157,8 @@ pub use retheme::{
 };
 pub use theme_pack::{
     MAX_PACK_MASTERS, MAX_PACK_TEMPLATES, MAX_PACK_VARIANTS, PACK_FORMAT_VERSION, PackColors,
-    PackDescription, PackVariant, is_plain_link_url, pack_variant_issues, shown_plainly,
-    theme_pack_course_issues, theme_pack_media_keys,
+    PackDescription, PackVariant, is_plain_link_url, pack_variant_issues,
+    required_pack_format_version, shown_plainly, theme_pack_course_issues, theme_pack_media_keys,
 };
 pub use transcript::{
     MAX_TRANSCRIPT_BYTES, MAX_TRANSCRIPT_WORDS, MAX_WORD_CHARS, SentenceSpan,
@@ -666,7 +667,11 @@ impl Course {
                 Err(newer(u64::from(course.schema_version)))
             }
             Ok(mut course) => {
+                old_files::update_course_language_text_ids(&mut course.languages);
                 course.repair_objects(true);
+                if course.schema_version == 1 && course.required_schema_version() == 2 {
+                    course.schema_version = 2;
+                }
                 Ok(course)
             }
             // A newer file may use fields this build does not know, so say
@@ -729,18 +734,23 @@ impl Course {
 
     /// Serialise to pretty JSON.
     ///
+    /// Writes `schema_version: 1` when the course uses only features CourseCraft
+    /// 0.22.1 can read, and `2` otherwise (see [`Course::required_schema_version`]).
+    ///
     /// # Errors
     /// Only if a value cannot be represented in JSON (e.g. a non-finite number).
     pub fn to_json(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string_pretty(self)
+        serde_json::to_string_pretty(&schema_version::CourseForSave::new(self))
     }
 
     /// Serialise to compact (single-line, no whitespace) JSON for published packages.
     ///
+    /// Writes `schema_version` from [`Course::required_schema_version`].
+    ///
     /// # Errors
     /// Only if a value cannot be represented in JSON (e.g. a non-finite number).
     pub fn to_json_compact(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string(self)
+        serde_json::to_string(&schema_version::CourseForSave::new(self))
     }
 
     /// All slides in play order (scene order, then slide order). Masters and

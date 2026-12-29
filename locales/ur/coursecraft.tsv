@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	غائب سلائیڈز شامل کریں
 	Add the missing slides to the menu	غائب سلائیڈز مینو میں شامل کریں
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	فلٹر جو قطاریں دکھا رہا ہے انہیں تبصروں میں شامل کریں، ہر ایک کو اس کی سلائیڈ پر۔ بغیر سلائیڈ والی قطار پہلی پر جاتی ہے۔
+	Add the text in the main language first.	پہلے بنیادی زبان میں ٹیکسٹ شامل کریں۔
 	Add timeline cue point	ٹائم لائن کیو پوائنٹ شامل کریں
 	Add to	میں شامل کریں
 	Add to Quick Access Toolbar	کوئیک ایکسیس ٹول بار میں شامل کریں
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	تکمیل کے ٹرگرز ہمیشہ فعال رہتے ہیں
 	Component	کمپوننٹ
 	Component saved	کمپوننٹ سیو ہو گیا
+	Component: {title}	کمپوننٹ: {title}
 	Components	کمپوننٹس
 	Components of this course	اس کورس کے کمپوننٹس
 	Components…	کمپوننٹس…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	نریشن سے سنک نہیں ہو سکا۔
 	Could not update the selected text.	منتخب ٹیکسٹ اپ ڈیٹ نہیں ہو سکا۔
 	Couldn't add the audio. Nothing was changed.	آڈیو شامل نہیں ہو سکا۔ کوئی تبدیلی نہیں کی گئی۔
+	Couldn't apply the translation.	ترجمہ لاگو نہیں کیا جا سکا۔
+	Couldn't build the XLIFF: {error}	XLIFF تیار نہیں کیا جا سکا: {error}
 	Couldn't build the package: {other}	پیکج نہیں بن سکا: {other}
 	Couldn't create the zip file: {e}	zip فائل نہیں بن سکی: {e}
 	Couldn't delete the copies: {error}	کاپیاں ڈیلیٹ نہیں ہو سکیں: {error}
@@ -3127,6 +3132,7 @@
 	No title	بغیر عنوان
 	No transcript is available for this clip.	اس کلپ کے لیے کوئی ٹرانسکرپٹ دستیاب نہیں ہے۔
 	No transcription model is installed yet.	ابھی کوئی ٹرانسکرپشن ماڈل انسٹال نہیں ہے۔
+	No translation yet.	ابھی تک کوئی ترجمہ نہیں ہے۔
 	No triggers match the filter.	فلٹر سے کوئی ٹرگر نہیں ملا۔
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	اس لیئر پر ابھی کوئی ٹرگر نہیں ہے۔ ٹرگرز آبجیکٹس کو کلکس، ٹائمنگ اور ویری ایبلز پر ردعمل دینے کے قابل بناتے ہیں۔
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	اس سلائیڈ پر ابھی کوئی ٹرگر نہیں ہے۔ ٹرگرز آبجیکٹس کو کلکس، ٹائمنگ اور ویری ایبلز پر ردعمل دینے کے قابل بناتے ہیں۔
@@ -3575,6 +3581,7 @@
 	Place a question answer	سوال کا جواب رکھیں
 	Place a question prompt	سوال کا ٹیکسٹ رکھیں
 	Place on phones	فونز پر جگہ
+	Place the answers of a question	سوال کے جوابات رکھیں
 	Place the button icon to the left or right of its label.	بٹن کے آئیکن کو اس کے لیبل کے بائیں یا دائیں رکھیں۔
 	Place the legend above the plot area.	لیجنڈ کو پلاٹ ایریا کے اوپر رکھیں۔
 	Place the legend below the plot area.	لیجنڈ کو پلاٹ ایریا کے نیچے رکھیں۔
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS سینز کو ماڈیولز، سلائیڈز کو صفحات اور سوالات کو اپنے کوئزز میں بدل دیتا ہے۔ کورس سلائیڈز کے طور پر نہیں چلتا۔
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS کی اور سیکریٹ پبلش کیے گئے پیکج کے اندر سیو ہوتے ہیں اور جس کے پاس بھی یہ پیکج ہو وہ انہیں پڑھ سکتا ہے۔ صرف محدود، رائٹ اونلی کی استعمال کریں جو صرف اس کورس کے اسٹیٹمنٹس بھیج سکے، کبھی اپنی اکاؤنٹ یا ایڈمن کی استعمال نہ کریں۔
 	The address must start with http://, https:// or mailto:	ایڈریس http://، https:// یا mailto: سے شروع ہونا چاہیے
+	The answer was cut off before it finished.	جواب مکمل ہونے سے پہلے ہی کٹ گیا۔
 	The answers of this kind are edited on the slide. Switch to Slide View.	اس قسم کے جوابات سلائیڈ پر ایڈٹ کیے جاتے ہیں۔ سلائیڈ ویو پر جائیں۔
 	The bar and the menu take the theme's background and text, and change with the theme.	بار اور مینو تھیم کا پس منظر اور ٹیکسٹ لیتے ہیں اور تھیم کے ساتھ بدلتے ہیں۔
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	بار سلائیڈ کے اوپر چلتی ہے، مینو اور ہر فہرست کے لیے ایک ٹیب کے ساتھ۔ فونز پر مینو بٹن دکھتا ہے۔
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	مینو یہ اندراجات اسی ترتیب میں دکھاتا ہے۔ سلائیڈز پھر بھی سینز کی ترتیب میں چلتی ہیں۔
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	مینو بائیں طرف کھلا رہتا ہے اور سلائیڈ اس کے برابر میں دکھائی دیتی ہے۔ بار میں مینو بٹن نہیں ہوتا۔ فون اور چھوٹی ونڈوز کلاسک لے آؤٹ استعمال کرتی ہیں۔
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	مینو سلائیڈ کے دائیں کھلا رہتا ہے، یا دائیں سے بائیں کورس میں بائیں۔
+	The model didn't translate this one.	ماڈل نے اس کا ترجمہ نہیں کیا۔
 	The most points the quiz can award.	کوئز میں ملنے والے زیادہ سے زیادہ پوائنٹس۔
 	The name the learner sees in the player	پلیئر میں لرنر کو نظر آنے والا نام
 	The narration was replaced.	نریشن ری پلیس ہو گئی۔
@@ -5231,6 +5240,8 @@
 	Theme {name}	تھیم {name}
 	Themes	تھیمز
 	There is no exported file to show.	دکھانے کے لیے کوئی ایکسپورٹ شدہ فائل نہیں ہے۔
+	There is nothing to apply yet.	ابھی لاگو کرنے کے لیے کچھ نہیں ہے۔
+	There is nothing to save yet.	ابھی محفوظ کرنے کے لیے کچھ نہیں ہے۔
 	These feedback files are too large to import	یہ فیڈبیک فائلیں امپورٹ کرنے کے لیے بہت بڑی ہیں
 	These feedback files are too large to import at {file}	یہ فیڈبیک فائلیں {file} پر امپورٹ کرنے کے لیے بہت بڑی ہیں
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} میں یہ فائلیں کسی دوسری ایپ یا کمپیوٹر نے بدل دی ہیں: {list} اور {more}۔ انہیں یہاں موجود فائلوں سے اوور رائٹ کریں، یا کاپی سیو کر کے دونوں رکھیں۔
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	یہ {images} اور سلائیڈ کا قریبی ٹیکسٹ {destination} کو بھیجتا ہے۔
 	This sends {images} and nearby slide text to {host}, on this computer.	یہ {images} اور سلائیڈ کا قریبی ٹیکسٹ اس کمپیوٹر پر موجود {host} کو بھیجتا ہے۔
 	This sends {images} and nearby slide text to {host}.	یہ {images} اور سلائیڈ کا قریبی ٹیکسٹ {host} کو بھیجتا ہے۔
+	This sends {pieces} from this course to the AI endpoint.	یہ اس کورس سے {pieces} AI اینڈ پوائنٹ کو بھیجتا ہے۔
+	This sends {pieces} from this course to {destination}.	یہ اس کورس سے {pieces} {destination} کو بھیجتا ہے۔
+	This sends {pieces} from this course to {host}, on this computer.	یہ اس کورس سے {pieces} اس کمپیوٹر پر موجود {host} کو بھیجتا ہے۔
+	This sends {pieces} from this course to {host}.	یہ اس کورس سے {pieces} {host} کو بھیجتا ہے۔
 	This slide	یہ سلائیڈ
 	This slide already has a question	اس سلائیڈ پر پہلے سے ایک سوال موجود ہے
 	This slide already uses the theme background	یہ سلائیڈ پہلے سے تھیم کا بیک گراؤنڈ استعمال کر رہی ہے
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…اور {count} مزید۔
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ غائب پلیس ہولڈر: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	منتخب {total} میں سے {n} سلائیڈ فٹ نہیں ہوتی: {reason}|منتخب {total} میں سے {n} سلائیڈز فٹ نہیں ہوتیں: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} باہر ({n} آبجیکٹ سلائیڈ سے باہر ہو گا)|{n} باہر ({n} آبجیکٹس سلائیڈ سے باہر ہوں گے)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} تصویر، اس ڈیزائن میں {room} کی گنجائش ہے|{n} تصاویر، اس ڈیزائن میں {room} کی گنجائش ہے
+@plural	{n} piece of text|{n} pieces of text	{n} ٹیکسٹ|{n} ٹیکسٹ
 @plural	{n} place|{n} places	{n} جگہ|{n} جگہیں
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	مانگے گئے سے زیادہ {n} سوال چھوڑ دیا گیا۔|مانگے گئے سے زیادہ {n} سوالات چھوڑ دیے گئے۔
 @plural	{n} question|{n} questions	{n} سوال|{n} سوالات
@@ -6890,4 +6907,4 @@ timeline target	this layer	اس لیئر کی ٹائم لائن
 timeline target	timeline	ٹائم لائن
 verb	Format	فارمیٹ کریں
 verb	Open…	کھولیں…
-# end-of-catalog 6877
+# end-of-catalog 6896

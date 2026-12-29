@@ -11,6 +11,9 @@ pub const MAX_NARRATION_CHARS: usize = 100_000;
 /// The longest voice id or name a narration keeps, in characters.
 pub const MAX_NARRATION_VOICE_CHARS: usize = 200;
 
+/// Valid speaking speed multiplier for a saved narration.
+pub const NARRATION_SPEED_RANGE: std::ops::RangeInclusive<f32> = 0.25..=4.0;
+
 /// What spoke a narration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

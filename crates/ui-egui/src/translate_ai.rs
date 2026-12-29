@@ -159,6 +159,12 @@ impl TranslateState {
     fn is_busy(&self) -> bool {
         self.open && (self.running || !self.rows.is_empty())
     }
+
+    /// True when the dialog has unapplied translation rows waiting to be applied.
+    #[must_use]
+    pub(crate) fn has_unapplied_work(&self) -> bool {
+        self.rows.iter().any(|row| !row.target.trim().is_empty())
+    }
 }
 
 impl Editor {
@@ -208,7 +214,8 @@ impl Editor {
         }
         let target = self.ui.translate.target_language.trim().to_string();
         if !is_language_tag_valid(&target) {
-            self.ui.translate.notice = Some("Use a tag such as fr, en-GB or pt-BR.".to_string());
+            self.ui.translate.notice =
+                Some(crate::tl!("Use a tag such as fr, en-GB or pt-BR.").to_string());
             return false;
         }
         if !same_language_tag(&target, &self.ui.translate.made_for) {
@@ -232,7 +239,7 @@ impl Editor {
                 source: unit.text.clone(),
                 target: String::new(),
                 failure: None,
-                problem: Some("No translation yet.".to_string()),
+                problem: Some(crate::tl!("No translation yet.").to_string()),
             })
             .collect();
         let queue = batch_units(&units);
@@ -542,9 +549,9 @@ fn apply_batch(editor: &mut Editor, parsed: coursecraft_ai::TranslationBatch, tr
             TranslationOutcome::Missing => {
                 row.target.clear();
                 row.failure = Some(if truncated {
-                    "The answer was cut off before it finished.".to_string()
+                    crate::tl!("The answer was cut off before it finished.").to_string()
                 } else {
-                    "The model didn't translate this one.".to_string()
+                    crate::tl!("The model didn't translate this one.").to_string()
                 });
             }
             TranslationOutcome::Rejected(reason) => {
@@ -638,7 +645,7 @@ fn row_problem(row: &TranslateRow) -> Option<String> {
         return Some(
             row.failure
                 .clone()
-                .unwrap_or_else(|| "No translation yet.".to_string()),
+                .unwrap_or_else(|| crate::tl!("No translation yet.").to_string()),
         );
     }
     translation_problem(&row.source, &row.target, row.id.starts_with("chrome/"))
@@ -1120,14 +1127,17 @@ fn apply_translation(editor: &mut Editor) {
     }
     let targets = valid_targets(editor);
     if targets.is_empty() {
-        editor.ui.translate.notice = Some("There is nothing to apply yet.".to_string());
+        editor.ui.translate.notice = Some(crate::tl!("There is nothing to apply yet.").to_string());
         return;
     }
     let target_language = editor.ui.translate.target_language.trim().to_string();
     let xliff = match fill_xliff(&editor.session.course, &target_language, &targets) {
         Ok(text) => text,
         Err(error) => {
-            editor.ui.translate.notice = Some(format!("Couldn't build the XLIFF: {error}"));
+            editor.ui.translate.notice = Some(crate::i18n::translate_with(
+                "Couldn't build the XLIFF: {error}",
+                &[("error", &error.to_string())],
+            ));
             return;
         }
     };
@@ -1157,7 +1167,7 @@ fn apply_translation(editor: &mut Editor) {
                 .last_error
                 .as_ref()
                 .map(|(message, _)| message.clone())
-                .unwrap_or_else(|| "Couldn't apply the translation.".to_string());
+                .unwrap_or_else(|| crate::tl!("Couldn't apply the translation.").to_string());
             editor.ui.translate.notice = Some(message);
         }
     }
@@ -1166,35 +1176,44 @@ fn apply_translation(editor: &mut Editor) {
 fn save_translation(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
     let targets = valid_targets(editor);
     if targets.is_empty() {
-        editor.ui.translate.notice = Some("There is nothing to save yet.".to_string());
+        editor.ui.translate.notice = Some(crate::tl!("There is nothing to save yet.").to_string());
         return;
     }
     let target_language = editor.ui.translate.target_language.trim().to_string();
     match fill_xliff(&editor.session.course, &target_language, &targets) {
         Ok(xliff) => requests.push(EditorRequest::SaveTranslation { xliff }),
         Err(error) => {
-            editor.ui.translate.notice = Some(format!("Couldn't build the XLIFF: {error}"));
+            editor.ui.translate.notice = Some(crate::i18n::translate_with(
+                "Couldn't build the XLIFF: {error}",
+                &[("error", &error.to_string())],
+            ));
         }
     }
 }
 
 fn consent_line(editor: &Editor, count: usize) -> String {
-    let pieces = if count == 1 {
-        "1 piece of text".to_string()
-    } else {
-        format!("{count} pieces of text")
-    };
+    let pieces = crate::i18n::trn_count(count, "{n} piece of text", "{n} pieces of text");
     if let Some(destination) = crate::ai_settings::agent_destination(editor.ui.ai.source) {
-        return format!("This sends {pieces} from this course to {destination}.");
+        return crate::i18n::translate_with(
+            "This sends {pieces} from this course to {destination}.",
+            &[("pieces", &pieces), ("destination", destination)],
+        );
     }
     let host = coursecraft_ai::endpoint_host(&editor.ui.ai.config);
     let local = coursecraft_ai::endpoint_is_local(&editor.ui.ai.config);
     match host {
-        Some(host) if local => {
-            format!("This sends {pieces} from this course to {host}, on this computer.")
-        }
-        Some(host) => format!("This sends {pieces} from this course to {host}."),
-        None => format!("This sends {pieces} from this course to the AI endpoint."),
+        Some(host) if local => crate::i18n::translate_with(
+            "This sends {pieces} from this course to {host}, on this computer.",
+            &[("pieces", &pieces), ("host", &host.to_string())],
+        ),
+        Some(host) => crate::i18n::translate_with(
+            "This sends {pieces} from this course to {host}.",
+            &[("pieces", &pieces), ("host", &host.to_string())],
+        ),
+        None => crate::i18n::translate_with(
+            "This sends {pieces} from this course to the AI endpoint.",
+            &[("pieces", &pieces)],
+        ),
     }
 }
 
@@ -1376,7 +1395,7 @@ fn field_label(field: &str) -> String {
         "label" => crate::tl!("Button label").to_string(),
         "alt" => crate::tl!("Alt text").to_string(),
         "description" => crate::tl!("Description").to_string(),
-        "image" => crate::tl!("Picture").to_string(),
+        "image" | "fill" => crate::tl!("Picture").to_string(),
         "audio" => crate::tl!("Sound").to_string(),
         "video" => crate::tl!("Video").to_string(),
         "captions" => crate::tl!("Captions").to_string(),

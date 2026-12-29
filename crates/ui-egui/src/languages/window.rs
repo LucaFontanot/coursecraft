@@ -271,7 +271,11 @@ pub(crate) fn show_translations_window(
     )
     .open(&mut open)
     .close_on_escape(
-        editor.ui.languages.removing.is_none() && editor.ui.languages.closing.is_none(),
+        editor.ui.languages.removing.is_none()
+            && editor.ui.languages.closing.is_none()
+            && editor.ui.translation_report.is_none()
+            && (editor.ui.languages.form.is_none()
+                || editor.ui.languages.category != TranslationsCategory::Languages),
     )
     .width(dialog::DIALOG_LARGE)
     .height(dialog::DIALOG_LARGE_HEIGHT)
@@ -342,7 +346,8 @@ fn finish(
     let settled = settle(editor);
     if close {
         forget_gone_texts(editor);
-        if !settled || editor.ui.languages.unstored() > 0 {
+        let state = &editor.ui.languages;
+        if !settled || state.unstored() > 0 || state.typed_new_language() {
             editor.ui.languages.closing = Some(Closing::Window);
             return;
         }
@@ -672,6 +677,8 @@ fn add_form(
             .then(|| crate::tl!("Choose at least one thing to translate"))
     });
     ui.add_space(coursecraft_render::SPACE_MD);
+    let escaped = !egui::Popup::is_any_open(ui.ctx())
+        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     let clicked = Actions::new()
         .cancel(crate::tl!("Cancel"))
         .primary_enabled(
@@ -686,6 +693,11 @@ fn add_form(
             parts: parts.clone(),
         }),
         Some(_) => {
+            state.form = None;
+            state.refused = None;
+            return;
+        }
+        None if escaped => {
             state.form = None;
             state.refused = None;
             return;
@@ -715,10 +727,15 @@ fn change_form(
                 .desired_width(200.0),
         )
     });
+    // Escape also makes the field lose focus: read it first, or that stores the name.
+    let escaped = !egui::Popup::is_any_open(ui.ctx())
+        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     if field.changed() {
         state.name = Some(name.clone());
     }
-    if field.lost_focus() && state.name.is_some() {
+    if escaped {
+        state.name = None;
+    } else if field.lost_focus() && state.name.is_some() {
         edits.push(Edit::Rename {
             language: row.tag.clone(),
             name,
@@ -742,7 +759,7 @@ fn change_form(
         ));
     }
     ui.add_space(coursecraft_render::SPACE_MD);
-    if Actions::new().cancel(crate::tl!("Done")).show(ui).is_some() {
+    if Actions::new().cancel(crate::tl!("Done")).show(ui).is_some() || escaped {
         edits.push(Edit::Show(TranslationsCategory::Languages));
     }
 }
@@ -971,6 +988,7 @@ fn fits(role: MediaRole, name: &str) -> bool {
     match role {
         MediaRole::Image
         | MediaRole::StateImage
+        | MediaRole::StateExtraImage
         | MediaRole::PictureFill
         | MediaRole::ChoicePicture
         | MediaRole::VideoPoster => matches!(

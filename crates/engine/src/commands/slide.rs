@@ -855,9 +855,23 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
                 ),
             ));
         }
-        Some(value) => Some(
-            serde_json::from_value(value.clone()).map_err(|e| bad(C, format!("`layers`: {e}")))?,
-        ),
+        Some(value) => {
+            if let Some(arr) = value.as_array() {
+                for item in arr {
+                    if let Some(op) = item.as_object().and_then(|m| m.get("opacity"))
+                        && !op
+                            .as_f64()
+                            .is_some_and(|v| v.is_finite() && (0.0..=1.0).contains(&v))
+                    {
+                        return Err(bad(C, "`layers[].opacity` must be 0..=1"));
+                    }
+                }
+            }
+            Some(
+                serde_json::from_value(value.clone())
+                    .map_err(|e| bad(C, format!("`layers`: {e}")))?,
+            )
+        }
     };
     if bg.is_none() && fill.is_none() && layers.is_none() {
         return Err(bad(

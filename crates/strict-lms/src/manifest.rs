@@ -81,6 +81,7 @@ pub enum PackageStandardKind {
     Xapi,
     Lti,
     Web,
+    Cartridge,
 }
 
 impl PackageStandardKind {
@@ -92,6 +93,7 @@ impl PackageStandardKind {
             Self::Xapi => "xapi",
             Self::Lti => "lti",
             Self::Web => "web",
+            Self::Cartridge => "cartridge",
         }
     }
 }
@@ -361,7 +363,10 @@ pub fn validate_package(standard: PackageStandardKind, files: &[(&str, &[u8])]) 
     let by_path: BTreeMap<&str, &[u8]> = files.iter().copied().collect();
     let file_paths: Vec<&str> = files.iter().map(|(p, _)| *p).collect();
 
-    if standard != PackageStandardKind::Scorm12 {
+    if !matches!(
+        standard,
+        PackageStandardKind::Scorm12 | PackageStandardKind::Cartridge
+    ) {
         match by_path.get("coursecraft-package.json") {
             Some(bytes) => {
                 if let Ok(val) = serde_json::from_slice::<Value>(bytes) {
@@ -472,6 +477,25 @@ pub fn validate_package(standard: PackageStandardKind, files: &[(&str, &[u8])]) 
                 }
             }
         }
+        PackageStandardKind::Cartridge => {
+            if let Some(bytes) = by_path.get("imsmanifest.xml") {
+                if let Ok(xml) = std::str::from_utf8(bytes) {
+                    violations.extend(validate_cartridge_manifest(xml, &by_path, &file_paths));
+                } else {
+                    violations.push(manifest_violation(
+                        "MANIFEST-UTF8",
+                        "imsmanifest.xml",
+                        "imsmanifest.xml is not valid UTF-8",
+                    ));
+                }
+            } else {
+                violations.push(manifest_violation(
+                    "MANIFEST-MISSING",
+                    "imsmanifest.xml",
+                    "missing imsmanifest.xml",
+                ));
+            }
+        }
     }
 
     if let Some(course_bytes) = by_path.get("course.json")
@@ -528,7 +552,9 @@ pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> L
             .collect(),
         PackageStandardKind::Cmi5 => named("url").map(|e| e.text.as_str()).collect(),
         PackageStandardKind::Xapi => named("launch").map(|e| e.text.as_str()).collect(),
-        PackageStandardKind::Lti | PackageStandardKind::Web => Vec::new(),
+        PackageStandardKind::Lti | PackageStandardKind::Web | PackageStandardKind::Cartridge => {
+            Vec::new()
+        }
     };
     for href in raw {
         // A query may hold an address; only the page's own says where it is.
@@ -553,6 +579,215 @@ fn is_asset(resource: &XmlElem) -> bool {
     ["adlcp:scormType", "adlcp:scormtype"]
         .iter()
         .any(|name| resource.attrs.get(*name).map(String::as_str) == Some("asset"))
+}
+
+/// Validate an IMS Common Cartridge `imsmanifest.xml` and any held QTI XML files.
+fn validate_cartridge_manifest(
+    xml: &str,
+    by_path: &BTreeMap<&str, &[u8]>,
+    package_files: &[&str],
+) -> Vec<Violation> {
+    let mut violations = Vec::new();
+    let parsed = match parse_xml(xml) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            violations.push(e.violation("MANIFEST-CARTRIDGE-XML", "imsmanifest.xml"));
+            return violations;
+        }
+    };
+
+    let Some(root) = parsed.first() else {
+        violations.push(manifest_violation(
+            "MANIFEST-CARTRIDGE-EMPTY",
+            "/",
+            "imsmanifest.xml has no root element",
+        ));
+        return violations;
+    };
+
+    if local_name(&root.name) != "manifest" {
+        violations.push(manifest_violation(
+            "MANIFEST-CARTRIDGE-ROOT",
+            "/",
+            format!("expected <manifest>, got <{}>", quoted(&root.name)),
+        ));
+    }
+
+    let xmlns = root.attrs.get("xmlns").map(String::as_str).unwrap_or("");
+    if !xmlns.starts_with("http://www.imsglobal.org/xsd/imscc") {
+        violations.push(manifest_violation(
+            "MANIFEST-CARTRIDGE-XMLNS",
+            "/manifest/@xmlns",
+            "expected an IMS Common Cartridge xmlns",
+        ));
+    }
+
+    let root_id = root
+        .attrs
+        .get("identifier")
+        .map(String::as_str)
+        .unwrap_or("");
+    if !is_xml_ncname(root_id) {
+        violations.push(manifest_violation(
+            "MANIFEST-NCNAME",
+            "/manifest/@identifier",
+            format!(
+                "manifest identifier `{}` is not a valid XML NCName",
+                quoted(root_id)
+            ),
+        ));
+    }
+
+    let res_ids: HashSet<&str> = parsed
+        .iter()
+        .filter(|e| local_name(&e.name) == "resource")
+        .filter_map(|e| e.attrs.get("identifier").map(String::as_str))
+        .collect();
+
+    for item in parsed.iter().filter(|e| local_name(&e.name) == "item") {
+        let item_id = item
+            .attrs
+            .get("identifier")
+            .map(String::as_str)
+            .unwrap_or("");
+        if !is_xml_ncname(item_id) {
+            add(
+                &mut violations,
+                manifest_violation(
+                    "MANIFEST-NCNAME",
+                    "/manifest/organizations/organization/item/@identifier",
+                    format!(
+                        "item identifier `{}` is not a valid XML NCName",
+                        quoted(item_id)
+                    ),
+                ),
+            );
+        }
+        let iref = item
+            .attrs
+            .get("identifierref")
+            .map(String::as_str)
+            .unwrap_or("");
+        if !iref.is_empty() && !res_ids.contains(iref) {
+            add(
+                &mut violations,
+                manifest_violation(
+                    "MANIFEST-ITEM-REF",
+                    "/manifest/organizations/organization/item/@identifierref",
+                    format!(
+                        "item identifierref `{}` does not match any <resource>",
+                        quoted(iref)
+                    ),
+                ),
+            );
+        }
+    }
+
+    let pkg_set: HashSet<&str> = package_files.iter().copied().collect();
+    for res in parsed.iter().filter(|e| local_name(&e.name) == "resource") {
+        let res_id = res
+            .attrs
+            .get("identifier")
+            .map(String::as_str)
+            .unwrap_or("");
+        if !is_xml_ncname(res_id) {
+            add(
+                &mut violations,
+                manifest_violation(
+                    "MANIFEST-NCNAME",
+                    "/manifest/resources/resource/@identifier",
+                    format!(
+                        "resource identifier `{}` is not a valid XML NCName",
+                        quoted(res_id)
+                    ),
+                ),
+            );
+        }
+        let res_type = res.attrs.get("type").map(String::as_str).unwrap_or("");
+        if res_type.is_empty() {
+            add(
+                &mut violations,
+                manifest_violation(
+                    "MANIFEST-CARTRIDGE-RESOURCE-TYPE",
+                    "/manifest/resources/resource/@type",
+                    "resource has no type attribute",
+                ),
+            );
+        }
+        let href = res.attrs.get("href").map(String::as_str).unwrap_or("");
+        if !href.is_empty() {
+            match decode_scorm_href(href) {
+                Ok(decoded) => {
+                    if !pkg_set.contains(decoded.as_str()) {
+                        add(
+                            &mut violations,
+                            manifest_violation(
+                                "MANIFEST-MISSING-FILE",
+                                "/manifest/resources/resource/@href",
+                                format!("resource href `{}` is not in the package", quoted(href)),
+                            ),
+                        );
+                    }
+                }
+                Err(reason) => {
+                    add(
+                        &mut violations,
+                        manifest_violation(
+                            "MANIFEST-RESOURCE-HREF",
+                            "/manifest/resources/resource/@href",
+                            format!("resource href `{}` is invalid: {reason}", quoted(href)),
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    validate_scorm_file_hrefs(&parsed, &mut violations);
+    validate_scorm_file_list(&parsed, package_files, &mut violations);
+
+    // Check held XML files referenced by the manifest (such as QTI assessments).
+    for file_elem in parsed.iter().filter(|e| local_name(&e.name) == "file") {
+        let Some(href) = file_elem.attrs.get("href").map(String::as_str) else {
+            continue;
+        };
+        let Ok(decoded) = decode_scorm_href(href) else {
+            continue;
+        };
+        if !decoded.to_ascii_lowercase().ends_with(".xml") {
+            continue;
+        }
+        let Some(&bytes) = by_path.get(decoded.as_str()) else {
+            continue;
+        };
+        if bytes.is_empty() {
+            // Either a 0-byte XML file or one too large to hold; the caller knows
+            // the unpacked size and reports the empty ones.
+            continue;
+        }
+        match std::str::from_utf8(bytes) {
+            Ok(text) => {
+                if let Err(e) = parse_xml(text) {
+                    add(
+                        &mut violations,
+                        e.violation("MANIFEST-CARTRIDGE-QTI-XML", &decoded),
+                    );
+                }
+            }
+            Err(_) => {
+                add(
+                    &mut violations,
+                    manifest_violation(
+                        "MANIFEST-CARTRIDGE-QTI-XML",
+                        &decoded,
+                        format!("{} is not valid UTF-8 XML", quoted(&decoded)),
+                    ),
+                );
+            }
+        }
+    }
+
+    violations
 }
 
 fn validate_scorm_manifest(
@@ -970,6 +1205,9 @@ fn parse_xml(xml: &str) -> Result<Vec<XmlElem>, XmlError> {
             _ => {}
         }
         buf.clear();
+    }
+    if !stack.is_empty() {
+        return Err(XmlError::Malformed);
     }
     Ok(elems)
 }

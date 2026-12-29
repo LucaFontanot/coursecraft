@@ -1437,7 +1437,7 @@ Every question type checked in the editor, Preview and the published course afte
 
 ## M114 Translations, captions and player per language
 
-Design: `docs/superpowers/specs/2026-12-27-lingue-sottotitoli-player-design.md`.
+Design: `docs/superpowers/specs/2026-12-27-translations-captions-player-design.md`.
 
 1. ✅ **Translations window.** One window from the Slides tab for the languages of the course; each language chooses what is translated (slide texts, media, player, captions); a globe at the bottom right changes the language shown. Built, pending release.
 2. **Texts and media on the slide.** With another language shown, a text or a clip changed on the slide changes that language only. Texts work now with a double-click; media and Properties do not yet.

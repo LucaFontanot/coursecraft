@@ -5,7 +5,7 @@
 use coursecraft_course::TimelineTarget;
 
 use super::{Queue, TraceSink, warn};
-use crate::{Effect, MAX_EVENTS_PER_INPUT, Player};
+use crate::{Effect, Player};
 
 /// Timeline seeks one input may run. Two seeks that trigger each other end here.
 pub(super) const MAX_SEEKS_PER_INPUT: usize = 64;
@@ -87,11 +87,10 @@ impl<'c> Player<'c> {
     }
 
     /// Run the seeks actions asked for, and those that the crossed events ask for in turn.
-    /// Their events come out of `budget`. Returns false when it ran out.
+    /// Their events come out of the input's event budget. Returns false when it ran out.
     pub(super) fn run_pending_seeks(
         &mut self,
         left: &mut usize,
-        budget: &mut usize,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
     ) -> bool {
@@ -100,14 +99,9 @@ impl<'c> Player<'c> {
                 if self.st.exited || seek.epoch != self.st.epoch {
                     continue;
                 }
-                if *budget == 0 {
+                if self.events_left == 0 {
                     self.pending_seeks.clear();
-                    warn(
-                        out,
-                        format!(
-                            "more than {MAX_EVENTS_PER_INPUT} events from one input; stopping (trigger loop?)"
-                        ),
-                    );
+                    self.warn_event_cap(out);
                     return false;
                 }
                 if *left == 0 {
@@ -125,7 +119,7 @@ impl<'c> Player<'c> {
                 let ms = u64::from(seek.ms);
                 match &seek.layer {
                     Some(id) => {
-                        self.seek_layer(id, ms, &mut q, out, trace.as_deref_mut(), budget);
+                        self.seek_layer(id, ms, &mut q, out, trace.as_deref_mut());
                     }
                     None => {
                         let Some(slide) = self.slides.get(self.st.slide).copied() else {
@@ -134,7 +128,7 @@ impl<'c> Player<'c> {
                         // Parts of a video it passes over are skipped, as when the
                         // learner seeks.
                         self.seeking_timeline = true;
-                        self.seek_base(ms, slide, &mut q, out, trace.as_deref_mut(), budget);
+                        self.seek_base(ms, slide, &mut q, out, trace.as_deref_mut());
                         self.seeking_timeline = false;
                     }
                 }

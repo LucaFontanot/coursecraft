@@ -925,6 +925,7 @@ fn show_insert_text_window(
     .open(&mut open)
     .show_with_footer(ctx, |dialog| {
         dialog.body(|ui| {
+            crate::languages::show_main_language_note(editor, ui);
             let state = &mut editor.ui.ai_write.insert;
             section(ui, crate::tl!("What should this text say?"));
             let prompt_edit = TextEdit::multiline(&mut state.prompt)
@@ -1057,6 +1058,7 @@ fn show_edit_text_window(
     .open(&mut open)
     .show_with_footer(ctx, |dialog| {
         dialog.body(|ui| {
+            crate::languages::show_main_language_note(editor, ui);
             let state = &mut editor.ui.ai_write.edit;
             section(ui, crate::tl!("How to rewrite the selected text"));
             ui.horizontal_wrapped(|ui| {
@@ -1219,6 +1221,7 @@ fn show_summary_window(
     .open(&mut open)
     .show_with_footer(ctx, |dialog| {
         dialog.body(|ui| {
+            crate::languages::show_main_language_note(editor, ui);
             let state = &mut editor.ui.ai_write.summary;
             section(ui, crate::tl!("What should the summary cover?"));
             ui.horizontal(|ui| {

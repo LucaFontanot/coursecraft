@@ -1594,10 +1594,14 @@ pub(super) fn handle_canvas_double_click(
             return;
         }
         // The prompt and the answers are written in the Question panel, not in what is under
-        // them on the slide.
+        // them on the slide. While another language is shown, translate them in place instead.
         if !editor.is_editing_custom_state()
-            && super::question_items::hit(editor, items, slide_pos, t.scale()).is_some()
+            && let Some((item_key, item_rect)) =
+                super::question_items::hit(editor, items, slide_pos, t.scale())
         {
+            if crate::languages::translate_question_in_place(editor, &item_key, item_rect) {
+                return;
+            }
             crate::dock::request_bottom_tab(editor, crate::BottomTab::Question);
             return;
         }

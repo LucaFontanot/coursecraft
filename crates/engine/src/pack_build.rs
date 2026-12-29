@@ -1126,6 +1126,9 @@ pub fn build_theme_pack<'a>(
     if unused > 0 {
         left_out.push(LeftOut::UnusedFiles(unused));
     }
+    let version = coursecraft_course::required_pack_format_version(&out);
+    out.schema_version = version;
+    description.format_version = version;
     Ok(BuiltPack {
         pack: ThemePack {
             description,

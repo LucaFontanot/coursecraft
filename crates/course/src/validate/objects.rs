@@ -1231,6 +1231,14 @@ fn check_object_effects(cx: &mut Ctx<'_>, o: &Object) {
     {
         cx.err_at("backdrop", "backdrop blur must be finite and within 0..=50");
     }
+    if let Some(order) = o.phone.and_then(|phone| phone.order)
+        && !(1..=crate::MAX_PHONE_ORDER).contains(&order)
+    {
+        cx.err_at(
+            "phone/order",
+            format!("phone order must be 1..={}", crate::MAX_PHONE_ORDER),
+        );
+    }
 }
 
 fn check_input_variable(course: &Course, cx: &mut Ctx<'_>, variable: &str, kind: ValueKind) {
@@ -1527,6 +1535,16 @@ fn check_narration(cx: &mut Ctx<'_>, narration: Option<&crate::Narration>, objec
     let Some(narration) = narration else {
         return;
     };
+    if !narration.speed.is_finite() || !crate::NARRATION_SPEED_RANGE.contains(&narration.speed) {
+        cx.err_at(
+            "kind/narration/speed",
+            format!(
+                "narration speed of object {object_id:?} must be finite and within {}..={}",
+                crate::NARRATION_SPEED_RANGE.start(),
+                crate::NARRATION_SPEED_RANGE.end()
+            ),
+        );
+    }
     let longer = |text: &str, most: usize| text.chars().nth(most).is_some();
     if longer(&narration.text, crate::MAX_NARRATION_CHARS)
         || longer(&narration.voice, crate::MAX_NARRATION_VOICE_CHARS)

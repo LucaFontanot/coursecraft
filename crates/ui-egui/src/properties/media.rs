@@ -63,6 +63,7 @@ pub(super) struct ImagePropTarget<'a> {
     pub(super) media_names: &'a [String],
     /// A locked picture cannot be reset or cropped.
     pub(super) locked: bool,
+    pub(super) alt_translation: Option<crate::languages::PropertyTranslation>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -167,30 +168,64 @@ pub(super) fn show_image_properties(
         });
     });
     ui.add_enabled_ui(state_ctx.is_none(), |ui| {
-        inspector_row(ui, "Alt", |ui| {
-            let rem_w = (ui.available_width() - 76.0).max(30.0);
-            let r = crate::widgets::text_field_sized(
-                ui,
-                [rem_w, coursecraft_render::CONTROL_COMPACT],
-                TextEdit::singleline(&mut props.image_alt)
-                    .align(egui::Align2::LEFT_CENTER)
-                    .id_salt("prop_image_alt"),
-            );
-            if ui.button(tl!("Suggest")).clicked() {
-                *suggest_alt_requested = true;
+        inspector_row(ui, "Alt", |ui| match &target.alt_translation {
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                crate::languages::show_needs_main_language_notice(ui);
             }
-            if is_committed(&r, ui) && props.image_alt != target.alt {
-                let kind = patch_object_kind(target.kind, |map| {
-                    map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
-                });
-                actions.push((
-                    "object.update",
-                    serde_json::json!({
-                        "slide": target.slide_id,
-                        "object": target.obj_id,
-                        "kind": kind,
-                    }),
-                ));
+            Some(
+                tr @ crate::languages::PropertyTranslation::Unit {
+                    language,
+                    unit_id,
+                    value,
+                    source,
+                },
+            ) => {
+                let rem_w = ui.available_width().max(30.0);
+                let mut edit = TextEdit::singleline(&mut props.image_alt)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .id_salt("prop_image_alt");
+                if let Some(hint) = tr.hint() {
+                    edit = edit.hint_text(hint);
+                }
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    edit,
+                );
+                if is_committed(&r, ui) && props.image_alt != *value {
+                    actions.push(crate::languages::set_property_translation_action(
+                        language,
+                        unit_id,
+                        source,
+                        &props.image_alt,
+                    ));
+                }
+            }
+            None => {
+                let rem_w = (ui.available_width() - 76.0).max(30.0);
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    TextEdit::singleline(&mut props.image_alt)
+                        .align(egui::Align2::LEFT_CENTER)
+                        .id_salt("prop_image_alt"),
+                );
+                if ui.button(tl!("Suggest")).clicked() {
+                    *suggest_alt_requested = true;
+                }
+                if is_committed(&r, ui) && props.image_alt != target.alt {
+                    let kind = patch_object_kind(target.kind, |map| {
+                        map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
+                    });
+                    actions.push((
+                        "object.update",
+                        serde_json::json!({
+                            "slide": target.slide_id,
+                            "object": target.obj_id,
+                            "kind": kind,
+                        }),
+                    ));
+                }
             }
         });
     })

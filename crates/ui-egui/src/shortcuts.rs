@@ -685,11 +685,14 @@ impl Editor {
             || ui.theme_dialog.fonts_open
             || ui.theme_dialog.confirm_reset
             || ui.show_shortcuts_dialog
+            || ui.show_about
+            || ui.narration_again.open
             || ui.show_outline_dialog
             || ui.show_export_video
             || ui.show_export_review
             || ui.show_export_translation
             || ui.languages.open
+            || ui.languages.has_blocking_modal()
             || ui.show_web_window
             || ui.components.open
             || ui.components.delete.is_some()
@@ -778,6 +781,8 @@ impl Editor {
             || ui.layer_settings.is_open()
             || ui.show_media_library
             || ui.show_fonts_window
+            || ui.all_triggers.open
+            || ui.contrast_fix.open
             || ui.timeline.cue_rename.is_some()
             || ui.timeline.slide_cue_rename.is_some()
     }
@@ -789,8 +794,6 @@ impl Editor {
     fn insert_keys_blocked_by_tool_window(&self) -> bool {
         let ui = &self.ui;
         ui.find.open
-            || ui.all_triggers.open
-            || ui.contrast_fix.open
             || ui.spell_check.open
             || ui.show_history
             || ui.show_validation_window

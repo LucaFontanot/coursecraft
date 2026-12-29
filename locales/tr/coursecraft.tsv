@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 puan
 	 px	 px
+	 px/s	 px/sn
 	 s	 sn
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Eksik slaytları ekle
 	Add the missing slides to the menu	Eksik slaytları menüye ekle
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Filtrenin gösterdiği satırları, her birini kendi slaytında yorumlara ekleyin. Slaytı olmayan satır ilk slayta gider.
+	Add the text in the main language first.	Önce metni ana dilde ekleyin.
 	Add timeline cue point	Zaman çizelgesi işaret noktası ekle
 	Add to	Şuna ekle:
 	Add to Quick Access Toolbar	Hızlı Erişim Araç Çubuğuna Ekle
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Tamamlama tetikleyicileri her zaman etkindir
 	Component	Bileşen
 	Component saved	Bileşen kaydedildi
+	Component: {title}	Bileşen: {title}
 	Components	Bileşenler
 	Components of this course	Bu kursun bileşenleri
 	Components…	Bileşenler…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Seslendirmeye eşitlenemedi.
 	Could not update the selected text.	Seçili metin güncellenemedi.
 	Couldn't add the audio. Nothing was changed.	Ses eklenemedi. Hiçbir değişiklik yapılmadı.
+	Couldn't apply the translation.	Çeviri uygulanamadı.
+	Couldn't build the XLIFF: {error}	XLIFF oluşturulamadı: {error}
 	Couldn't build the package: {other}	Paket oluşturulamadı: {other}
 	Couldn't create the zip file: {e}	Zip dosyası oluşturulamadı: {e}
 	Couldn't delete the copies: {error}	Kopyalar silinemedi: {error}
@@ -3127,6 +3132,7 @@
 	No title	Başlık yok
 	No transcript is available for this clip.	Bu klip için metin dökümü yok.
 	No transcription model is installed yet.	Henüz kurulu bir metne dönüştürme modeli yok.
+	No translation yet.	Henüz çeviri yok.
 	No triggers match the filter.	Filtreyle eşleşen tetikleyici yok.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	Bu katmanda henüz tetikleyici yok. Tetikleyiciler nesnelerin tıklamalara, zamanlamaya ve değişkenlere tepki vermesini sağlar.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	Bu slaytta henüz tetikleyici yok. Tetikleyiciler nesnelerin tıklamalara, zamanlamaya ve değişkenlere tepki vermesini sağlar.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Bir soru yanıtı yerleştir
 	Place a question prompt	Bir soru metni yerleştir
 	Place on phones	Telefonlarda yerleştir
+	Place the answers of a question	Bir sorunun yanıtlarını yerleştir
 	Place the button icon to the left or right of its label.	Düğme simgesini etiketinin soluna veya sağına yerleştirin.
 	Place the legend above the plot area.	Göstergeyi çizim alanının üstüne yerleştirin.
 	Place the legend below the plot area.	Göstergeyi çizim alanının altına yerleştirin.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS sahneleri modüllere, slaytları sayfalara, soruları da kendi sınavlarına dönüştürür. Kurs slayt olarak oynatılmaz.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS anahtarı ve gizli anahtarı yayınlanan paketin içinde saklanır ve pakete erişen herkes tarafından okunabilir. Hesap veya yönetici anahtarınızı asla kullanmayın; yalnızca bu kurs için bildirim gönderebilen kısıtlı, salt yazılır bir anahtar kullanın.
 	The address must start with http://, https:// or mailto:	Adres http://, https:// veya mailto: ile başlamalıdır
+	The answer was cut off before it finished.	Yanıt tamamlanmadan kesildi.
 	The answers of this kind are edited on the slide. Switch to Slide View.	Bu türdeki yanıtlar slaytta düzenlenir. Slayt Görünümü'ne geçin.
 	The bar and the menu take the theme's background and text, and change with the theme.	Çubuk ve menü temanın arka planını ve metnini alır ve temayla birlikte değişir.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	Çubuk slaytın üstünden geçer; menü ve her liste için bir sekmesi vardır. Telefonlar menü düğmesi gösterir.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Menü bu girdileri bu sırayla gösterir. Slaytlar yine sahnelerin sırasıyla oynar.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Menü solda açık kalır ve slayt yanında yer alır. Çubukta menü düğmesi bulunmaz. Telefonlar ve küçük pencereler klasik düzeni kullanır.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Menü slaytın sağında, sağdan sola bir kursta ise solunda açık kalır.
+	The model didn't translate this one.	Model bunu çevirmedi.
 	The most points the quiz can award.	Sınavın verebileceği en yüksek puan.
 	The name the learner sees in the player	Öğrencinin oynatıcıda gördüğü ad
 	The narration was replaced.	Seslendirme değiştirildi.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Tema {name}
 	Themes	Temalar
 	There is no exported file to show.	Gösterilecek dışa aktarılmış dosya yok.
+	There is nothing to apply yet.	Henüz uygulanacak bir şey yok.
+	There is nothing to save yet.	Henüz kaydedilecek bir şey yok.
 	These feedback files are too large to import	Bu geri bildirim dosyaları içe aktarılamayacak kadar büyük
 	These feedback files are too large to import at {file}	{file} konumundaki bu geri bildirim dosyaları içe aktarılamayacak kadar büyük
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} içindeki şu dosyalar başka bir uygulama veya bilgisayar tarafından değiştirildi: {list} ve {more}. Buradaki sürümle üzerine yazın veya bir kopya kaydederek ikisini de saklayın.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	Bu işlem {images} ve yakındaki slayt metnini {destination} hedefine gönderir.
 	This sends {images} and nearby slide text to {host}, on this computer.	Bu işlem {images} ve yakındaki slayt metnini bu bilgisayardaki {host} adresine gönderir.
 	This sends {images} and nearby slide text to {host}.	Bu işlem {images} ve yakındaki slayt metnini {host} adresine gönderir.
+	This sends {pieces} from this course to the AI endpoint.	Bu işlem bu kurstan {pieces} AI uç noktasına gönderir.
+	This sends {pieces} from this course to {destination}.	Bu işlem bu kurstan {pieces} {destination} hedefine gönderir.
+	This sends {pieces} from this course to {host}, on this computer.	Bu işlem bu kurstan {pieces} bu bilgisayardaki {host} adresine gönderir.
+	This sends {pieces} from this course to {host}.	Bu işlem bu kurstan {pieces} {host} adresine gönderir.
 	This slide	Bu slayt
 	This slide already has a question	Bu slaytta zaten bir soru var
 	This slide already uses the theme background	Bu slayt zaten tema arka planını kullanıyor
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…ve {count} tane daha.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Eksik yer tutucu: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	Seçili {total} slayttan {n} tanesi sığmıyor: {reason}|Seçili {total} slayttan {n} tanesi sığmıyor: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} dışarıda ({n} nesne slaytın dışında kalacak)|{n} dışarıda ({n} nesne slaytın dışında kalacak)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} resim (bu tasarımda {room} alan var)|{n} resim (bu tasarımda {room} alan var)
+@plural	{n} piece of text|{n} pieces of text	{n} metin|{n} metin
 @plural	{n} place|{n} places	{n} yer|{n} yer
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	İstenenden fazla {n} soru dışarıda bırakıldı.|İstenenden fazla {n} soru dışarıda bırakıldı.
 @plural	{n} question|{n} questions	{n} soru|{n} soru
@@ -6890,4 +6907,4 @@ timeline target	this layer	Bu katman
 timeline target	timeline	Zaman çizelgesi
 verb	Format	Biçimlendir
 verb	Open…	Aç…
-# end-of-catalog 6877
+# end-of-catalog 6896

@@ -316,8 +316,9 @@ struct StepClock {
 }
 
 impl StepClock {
-    /// The start and end of the next effect.
+    /// The start and end of the next effect, clamped to the timeline limit.
     fn place(&mut self, eff: &ParsedEffect<'_>) -> (u32, u32) {
+        let cap = coursecraft_course::MAX_TIMELINE_DURATION_MS;
         let start_ms = match eff.step_kind {
             StepKind::WithPrevious => self.group_start_ms.saturating_add(eff.delay_ms),
             StepKind::AfterPrevious => self.last_end_ms.saturating_add(eff.delay_ms),
@@ -325,7 +326,8 @@ impl StepClock {
                 .last_end_ms
                 .saturating_add(CLICK_STEP_GAP_MS)
                 .saturating_add(eff.delay_ms),
-        };
+        }
+        .min(cap);
         // A path plays its repeats, so what comes after waits for them; one without an end
         // holds nothing up.
         let runs = if matches!(eff.preset_class, PresetClass::Path) {
@@ -333,7 +335,9 @@ impl StepClock {
         } else {
             1
         };
-        let end_ms = start_ms.saturating_add(eff.duration_ms.saturating_mul(runs));
+        let end_ms = start_ms
+            .saturating_add(eff.duration_ms.saturating_mul(runs))
+            .min(cap);
         if matches!(eff.step_kind, StepKind::WithPrevious) {
             self.last_end_ms = self.last_end_ms.max(end_ms);
         } else {
@@ -343,6 +347,38 @@ impl StepClock {
         self.max_end_ms = self.max_end_ms.max(end_ms);
         (start_ms, end_ms)
     }
+}
+
+fn set_entrance_start(obj: &mut Object, start_ms: u32, max_end_ms: &mut u32) {
+    let cap = coursecraft_course::MAX_TIMELINE_DURATION_MS;
+    obj.timing.start_ms = start_ms.min(cap);
+    if let Some(end) = obj.timing.end_ms
+        && end <= obj.timing.start_ms
+    {
+        if obj.timing.start_ms >= cap {
+            obj.timing.start_ms = cap.saturating_sub(1);
+        }
+        let safe_end = obj.timing.start_ms.saturating_add(1).min(cap);
+        *max_end_ms = (*max_end_ms).max(safe_end);
+        obj.timing.end_ms = Some(safe_end);
+    }
+}
+
+fn set_exit_end(obj: &mut Object, end_ms: u32, duration_ms: u32, max_end_ms: &mut u32) {
+    let cap = coursecraft_course::MAX_TIMELINE_DURATION_MS;
+    if obj.timing.start_ms >= cap {
+        obj.timing.start_ms = cap.saturating_sub(1);
+    }
+    let safe_end = if end_ms <= obj.timing.start_ms {
+        obj.timing
+            .start_ms
+            .saturating_add(duration_ms.max(1))
+            .min(cap)
+    } else {
+        end_ms.min(cap)
+    };
+    *max_end_ms = (*max_end_ms).max(safe_end);
+    obj.timing.end_ms = Some(safe_end);
 }
 
 fn schedule_main_sequence(
@@ -408,7 +444,11 @@ fn schedule_main_sequence(
                     set_group_animation(groups, &group_id, true, anim);
                     for obj_id in &target_obj_ids {
                         if let Some(&obj_idx) = id_to_index.get(obj_id) {
-                            objects[obj_idx].timing.start_ms = start_ms;
+                            set_entrance_start(
+                                &mut objects[obj_idx],
+                                start_ms,
+                                &mut clock.max_end_ms,
+                            );
                         }
                     }
                 }
@@ -421,14 +461,12 @@ fn schedule_main_sequence(
                     set_group_animation(groups, &group_id, false, anim);
                     for obj_id in &target_obj_ids {
                         if let Some(&obj_idx) = id_to_index.get(obj_id) {
-                            let obj = &mut objects[obj_idx];
-                            let safe_end = if end_ms <= obj.timing.start_ms {
-                                obj.timing.start_ms.saturating_add(eff.duration_ms.max(1))
-                            } else {
-                                end_ms
-                            };
-                            clock.max_end_ms = clock.max_end_ms.max(safe_end);
-                            obj.timing.end_ms = Some(safe_end);
+                            set_exit_end(
+                                &mut objects[obj_idx],
+                                end_ms,
+                                eff.duration_ms,
+                                &mut clock.max_end_ms,
+                            );
                         }
                     }
                 }
@@ -474,7 +512,7 @@ fn schedule_main_sequence(
                         tracker,
                     );
                     let obj = &mut objects[obj_idx];
-                    obj.timing.start_ms = start_ms;
+                    set_entrance_start(obj, start_ms, &mut clock.max_end_ms);
                     obj.entrance = mapped.map(|effect| Animation {
                         effect,
                         duration_ms: eff.duration_ms,
@@ -496,13 +534,7 @@ fn schedule_main_sequence(
                         tracker,
                     );
                     let obj = &mut objects[obj_idx];
-                    let safe_end = if end_ms <= obj.timing.start_ms {
-                        obj.timing.start_ms.saturating_add(eff.duration_ms.max(1))
-                    } else {
-                        end_ms
-                    };
-                    clock.max_end_ms = clock.max_end_ms.max(safe_end);
-                    obj.timing.end_ms = Some(safe_end);
+                    set_exit_end(obj, end_ms, eff.duration_ms, &mut clock.max_end_ms);
                     obj.exit = mapped.map(|effect| Animation {
                         effect,
                         duration_ms: eff.duration_ms,

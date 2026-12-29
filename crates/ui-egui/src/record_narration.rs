@@ -58,6 +58,21 @@ pub struct RecordNarrationState {
     pub player: Option<Box<dyn MediaBackend>>,
 }
 
+impl RecordNarrationState {
+    /// True when a recording is in progress or a recorded take has not been inserted yet.
+    #[must_use]
+    pub(crate) fn has_unsaved_take(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.take.is_some() || self.recorder.is_some()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
+    }
+}
+
 impl Editor {
     /// Open the Record Narration window and refresh the microphone list.
     pub fn open_record_narration(&mut self) {

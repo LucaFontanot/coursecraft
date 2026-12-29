@@ -170,6 +170,8 @@ pub struct PlayerWindow {
     added_media: Vec<String>,
     /// What went wrong, or what an import skipped.
     message: Option<(String, bool)>,
+    /// Cached `self.draft.course != *course` keyed by `(course_revision, draft_revision)`.
+    diff_cache: std::cell::Cell<Option<(u64, u64, bool)>>,
 }
 
 impl PlayerWindow {
@@ -191,6 +193,7 @@ impl PlayerWindow {
             fonts: Vec::new(),
             added_media: Vec::new(),
             message: None,
+            diff_cache: std::cell::Cell::new(None),
         };
         window.sync();
         window
@@ -238,6 +241,62 @@ impl PlayerWindow {
         }
     }
 
+    /// True when any text field inside the window holds typed text that has not
+    /// been committed into the draft yet (including half-typed values).
+    #[must_use]
+    pub(crate) fn has_uncommitted_input(&self) -> bool {
+        let course = &self.draft.course;
+        if self.bar.trim() != course.theme.player.bar.0
+            || self.bar_text.trim() != course.theme.player.bar_text.0
+            || self.look.has_uncommitted(&course.theme.player)
+            || self.settings.caption_text.trim() != course.player.caption_style.text_color
+            || self.settings.caption_background.trim()
+                != course.player.caption_style.background_color
+        {
+            return true;
+        }
+        !pending_player_edits(&self.settings, course).is_empty()
+            || self.settings.resources.has_uncommitted(course)
+            || self.settings.menu.has_uncommitted(course)
+            || self.settings.buttons.has_uncommitted(course)
+    }
+
+    /// True when the window holds unapplied changes relative to `course` or
+    /// uncommitted typed text in any field.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(
+        &self,
+        course: &Course,
+        course_revision: u64,
+        course_epoch: u64,
+    ) -> bool {
+        if self.has_uncommitted_input() {
+            return true;
+        }
+        if self.steps.is_empty()
+            && self.base_revision == course_revision
+            && self.epoch == course_epoch
+        {
+            return false;
+        }
+        let draft_revision = self.draft.revision;
+        if self.epoch == course_epoch
+            && let Some((cached_rev, cached_draft_rev, differs)) = self.diff_cache.get()
+            && cached_rev == course_revision
+            && cached_draft_rev == draft_revision
+        {
+            return differs;
+        }
+        #[cfg(debug_assertions)]
+        crate::unsaved_check_counts::note_player_course_compare();
+        let differs = self.draft.course != *course;
+        if self.epoch == course_epoch {
+            self.diff_cache
+                .set(Some((course_revision, draft_revision, differs)));
+        }
+        differs
+    }
+
     /// Commit texts that were typed but not yet committed.
     fn flush(&mut self) {
         let course = &self.draft.course;
@@ -267,6 +326,7 @@ impl PlayerWindow {
     /// Make the draft again from the course as it is now, with the window's own changes.
     fn rebase(&mut self, editor: &Editor) {
         self.flush();
+        self.diff_cache.set(None);
         self.base_revision = editor.session.revision;
         self.draft = Session::new(editor.session.course.clone());
         let steps = std::mem::take(&mut self.steps);
@@ -409,7 +469,11 @@ pub fn show_player_window(editor: &mut Editor, ctx: &egui::Context) {
     let mut open = true;
     let mut close = None;
     // A press on Escape must not throw changes away: then only Cancel and × close.
-    let untouched = window.steps.is_empty();
+    let untouched = !window.has_unsaved_changes(
+        &editor.session.course,
+        editor.session.revision,
+        editor.course_epoch(),
+    );
     Dialog::new(crate::tl!("Player"), egui::Id::unique("player_window"))
         .open(&mut open)
         .resizable(true)
@@ -488,7 +552,7 @@ fn apply(editor: &mut Editor, window: &mut PlayerWindow) -> bool {
             .map(|step| (step.id.clone(), step.params.clone()))
             .collect();
         if editor
-            .run_batch_named(Some("Player settings"), &steps)
+            .run_batch_named(Some(crate::tl!("Player settings")), &steps)
             .is_none()
         {
             let reason = editor.ui.last_error.as_ref().map(|(text, _)| text.clone());
@@ -521,6 +585,7 @@ fn fonts_to_add(course: &Course, picked: &[String]) -> Vec<String> {
 }
 
 fn show_options(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
+    crate::languages::show_main_language_note(editor, ui);
     match window.category {
         PlayerCategory::Features => show_features(editor, ui, window),
         PlayerCategory::Menu => show_menu(ui, window),

@@ -662,25 +662,95 @@ pub(crate) fn paint_items_from(
             end += 1;
         }
         let run = &items[i..end];
-        if paint_group_run(
-            painter,
-            &slide_painter,
-            slide_rect,
-            t,
-            scale,
-            ga,
-            run,
-            &highlight,
-            &mut media,
-            theme,
-            slide_bg,
-            slide_bg_rgba,
-            theme_text_color,
-            theme_accent_color,
-            offset,
-            web_dom_overlays,
-        ) {
-            used_fade_cache = true;
+        let has_mixing = (i..end).any(|idx| mixing.iter().any(|m| m.index == idx));
+        if !has_mixing {
+            if paint_group_run(
+                painter,
+                &slide_painter,
+                slide_rect,
+                t,
+                scale,
+                ga,
+                run,
+                &highlight,
+                &mut media,
+                theme,
+                slide_bg,
+                slide_bg_rgba,
+                theme_text_color,
+                theme_accent_color,
+                offset,
+                web_dom_overlays,
+            ) {
+                used_fade_cache = true;
+            }
+        } else if group_anim_visible(ga) {
+            let mut k = i;
+            while k < end {
+                if let Some(m) = mixing.iter().find(|m| m.index == k) {
+                    let scene = backdrop::Scene {
+                        painter: &slide_painter,
+                        t,
+                        highlight: &highlight,
+                        media: media.as_ref().map(|(cache, src)| (&**cache, *src)),
+                        theme,
+                        slide_bg,
+                        slide_bg_rgba,
+                        text_color: theme_text_color,
+                        accent_color: theme_accent_color,
+                        offset,
+                    };
+                    let painted = backdrop::paint_backdrop(&scene, items, *m);
+                    if painted != backdrop::Painted::Object
+                        && paint_group_run(
+                            painter,
+                            &slide_painter,
+                            slide_rect,
+                            t,
+                            scale,
+                            ga,
+                            &items[k..=k],
+                            &highlight,
+                            &mut media,
+                            theme,
+                            slide_bg,
+                            slide_bg_rgba,
+                            theme_text_color,
+                            theme_accent_color,
+                            offset,
+                            web_dom_overlays,
+                        )
+                    {
+                        used_fade_cache = true;
+                    }
+                    k += 1;
+                } else {
+                    let sub_start = k;
+                    while k < end && !mixing.iter().any(|m| m.index == k) {
+                        k += 1;
+                    }
+                    if paint_group_run(
+                        painter,
+                        &slide_painter,
+                        slide_rect,
+                        t,
+                        scale,
+                        ga,
+                        &items[sub_start..k],
+                        &highlight,
+                        &mut media,
+                        theme,
+                        slide_bg,
+                        slide_bg_rgba,
+                        theme_text_color,
+                        theme_accent_color,
+                        offset,
+                        web_dom_overlays,
+                    ) {
+                        used_fade_cache = true;
+                    }
+                }
+            }
         }
         // Cards follow the transformed dots, outside the group's mesh or fade layer.
         for item in run {
@@ -1100,6 +1170,71 @@ pub(crate) fn item_drawn_screen_rects(t: &SlideTransform, item: &DrawItem, out: 
             out.push(card_screen);
         }
     }
+}
+
+fn group_anim_visible(ga: &crate::compose::GroupAnim) -> bool {
+    let fin = |v: f32, d: f32| if v.is_finite() { v } else { d };
+    let sx = fin(ga.sample.scale.0, 1.0).max(0.0);
+    let sy = fin(ga.sample.scale.1, 1.0).max(0.0);
+    let opacity = fin(ga.sample.opacity, 1.0).clamp(0.0, 1.0);
+    sx >= 1e-4 && sy >= 1e-4 && opacity > 0.0
+}
+
+pub(super) fn group_transformed_bounds(
+    t: &SlideTransform,
+    bounds: Rect,
+    ga: &crate::compose::GroupAnim,
+    offset: (f32, f32),
+) -> Rect {
+    let scale = t.scale();
+    let sx = if ga.sample.scale.0.is_finite() {
+        ga.sample.scale.0.max(0.0)
+    } else {
+        1.0
+    };
+    let sy = if ga.sample.scale.1.is_finite() {
+        ga.sample.scale.1.max(0.0)
+    } else {
+        1.0
+    };
+    let g_rot = if ga.sample.rotation_deg.is_finite() {
+        ga.sample.rotation_deg
+    } else {
+        0.0
+    };
+    let g_off_x = if ga.sample.offset.0.is_finite() {
+        ga.sample.offset.0
+    } else {
+        0.0
+    };
+    let g_off_y = if ga.sample.offset.1.is_finite() {
+        ga.sample.offset.1
+    } else {
+        0.0
+    };
+    let group_center = t.to_screen_pos(ga.frame.translate(vec2(offset.0, offset.1)).center());
+    let (sin_a, cos_a) = g_rot.to_radians().sin_cos();
+    let corners = [
+        bounds.left_top(),
+        bounds.right_top(),
+        bounds.right_bottom(),
+        bounds.left_bottom(),
+    ];
+    let mut min_x = f32::INFINITY;
+    let mut min_y = f32::INFINITY;
+    let mut max_x = f32::NEG_INFINITY;
+    let mut max_y = f32::NEG_INFINITY;
+    for c in corners {
+        let dx = (c.x - group_center.x) * sx;
+        let dy = (c.y - group_center.y) * sy;
+        let rx = group_center.x + dx * cos_a - dy * sin_a + g_off_x * scale;
+        let ry = group_center.y + dx * sin_a + dy * cos_a + g_off_y * scale;
+        min_x = min_x.min(rx);
+        min_y = min_y.min(ry);
+        max_x = max_x.max(rx);
+        max_y = max_y.max(ry);
+    }
+    Rect::from_min_max(pos2(min_x, min_y), pos2(max_x, max_y))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2386,7 +2521,7 @@ fn paint_single_item(
             );
         }
         Visual::Chart(chart) => {
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_shape_effect(
                     &item_painter,
                     screen_rect,

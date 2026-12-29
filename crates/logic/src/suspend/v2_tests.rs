@@ -437,3 +437,65 @@ fn resuming_from_inside_a_lightbox_returns_to_the_base_slide() {
     assert!(encode_suspend(&c, p.state()).starts_with("cc2:"));
     assert!(crate::suspend::encode_suspend_v1(&c, p.state()).starts_with("cc1:"));
 }
+
+#[test]
+fn hostile_records_of_submissions_are_refused() {
+    let course: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1, "id": "c", "title": "C",
+        "build_id": "11111111-1111-4111-8111-111111111111",
+        "scenes": [{ "id": "sc", "title": "Sc", "slides": [
+            { "id": "q", "title": "Q", "question": { "kind": "multiple_choice", "prompt": "P",
+                "choices": [{ "id": "a", "text": "A", "correct": true },
+                            { "id": "b", "text": "B" }] } },
+            { "id": "r", "title": "R" }] }],
+        "quizzes": [{ "id": "first", "title": "First", "slide": "r", "questions": ["q"],
+            "settings": { "passing_percent": 50 } }]
+    }))
+    .expect("course");
+    let mut state = Player::new(&course).expect("player").state().clone();
+    state.quiz_submissions.insert("first".into(), true);
+    let text = encode_suspend(&course, &state);
+    assert_eq!(
+        decode_suspend(&course, &text)
+            .expect("decode")
+            .quiz_submissions,
+        state.quiz_submissions
+    );
+
+    let raw = crate::suspend::decode_base64url_for_test(
+        text.strip_prefix(crate::SUSPEND_PREFIX_V4).expect("cc4"),
+    );
+    let decode = |bytes: &[u8]| {
+        let text = format!(
+            "{}{}",
+            crate::SUSPEND_PREFIX_V4,
+            crate::suspend::encode_base64url_for_test(bytes)
+        );
+        decode_suspend(&course, &text)
+    };
+    // The section is the count, then the key (4 bytes) and the flag.
+    let start = raw.len() - 6;
+    // Without it, the text is read as before it existed.
+    assert!(
+        decode(&raw[..start])
+            .expect("decode")
+            .quiz_submissions
+            .is_empty()
+    );
+    let mut bytes = raw.clone();
+    bytes[raw.len() - 1] = 2;
+    assert_eq!(decode(&bytes), Err(SuspendError::CorruptData));
+    let mut bytes = raw.clone();
+    bytes[start + 1] ^= 1;
+    assert_eq!(
+        decode(&bytes),
+        Err(SuspendError::CorruptData),
+        "no such quiz"
+    );
+    let mut bytes = raw[..start].to_vec();
+    bytes.push(0);
+    assert_eq!(decode(&bytes), Err(SuspendError::TrailingBytes));
+    for end in start + 1..raw.len() {
+        assert!(decode(&raw[..end]).is_err(), "{end}");
+    }
+}

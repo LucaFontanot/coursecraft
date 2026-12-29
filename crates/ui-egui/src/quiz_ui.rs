@@ -84,7 +84,8 @@ fn new_passing_points(course: &Course, quiz: Option<&QuizSet>, settings: QuizSet
         .clamp(1, MAX_PASSING_POINTS)
 }
 
-/// The pass mark in points and the attempts of a quiz. Returns the parameters to change.
+/// The pass mark in points and the attempts of a quiz. Merges every changed
+/// field into `patch`.
 fn mark_rows(
     ui: &mut Ui,
     form: &Form,
@@ -92,8 +93,8 @@ fn mark_rows(
     course: &Course,
     quiz: Option<&QuizSet>,
     settings: QuizSettings,
-) -> Option<Json> {
-    let mut patch = None;
+    patch: &mut serde_json::Map<String, Json>,
+) {
     form.row(ui, tl!("Pass mark"), |ui, _| {
         let mut in_points = settings.passing_points.is_some();
         if crate::widgets::checkbox(ui, &mut in_points, tl!("Pass by points"))
@@ -103,14 +104,14 @@ fn mark_rows(
             .changed()
         {
             let mark = in_points.then(|| new_passing_points(course, quiz, settings));
-            patch = Some(json!({ "passing_points": mark }));
+            patch.insert("passing_points".to_owned(), json!(mark));
         }
         if let Some(points) = settings.passing_points {
             let (_, set) = committed_drag(ui, id.with("points"), points, |d| {
                 d.speed(1.0).range(1..=MAX_PASSING_POINTS)
             });
             if let Some(set) = set {
-                patch = Some(json!({ "passing_points": set }));
+                patch.insert("passing_points".to_owned(), json!(set));
             }
         }
     });
@@ -120,13 +121,13 @@ fn mark_rows(
         });
         response.on_hover_text(tl!("How many times the quiz can be taken. 0 = unlimited."));
         if let Some(set) = set {
-            patch = Some(json!({ "attempts": set }));
+            patch.insert("attempts".to_owned(), json!(set));
         }
     });
-    patch
 }
 
-/// The pass mark, attempts, time limit and review rows of a quiz. Returns the parameters to change.
+/// The pass mark, attempts, time limit and review rows of a quiz. Merges every
+/// changed field into `patch`.
 fn settings_rows(
     ui: &mut Ui,
     form: &Form,
@@ -134,8 +135,9 @@ fn settings_rows(
     course: &Course,
     quiz: Option<&QuizSet>,
     settings: QuizSettings,
-) -> Option<Json> {
-    let mut patch = mark_rows(ui, form, id, course, quiz, settings);
+    patch: &mut serde_json::Map<String, Json>,
+) {
+    mark_rows(ui, form, id, course, quiz, settings, patch);
     form.row(ui, tl!("Time limit"), |ui, _| {
         let mut limited = settings.time_limit_s.is_some();
         if crate::widgets::checkbox(ui, &mut limited, tl!("Limit the time to answer"))
@@ -144,12 +146,15 @@ fn settings_rows(
             ))
             .changed()
         {
-            patch = Some(json!({ "time_limit_s": limited.then_some(NEW_TIME_LIMIT_S) }));
+            patch.insert(
+                "time_limit_s".to_owned(),
+                json!(limited.then_some(NEW_TIME_LIMIT_S)),
+            );
         }
         if let Some(limit) = settings.time_limit_s
             && let Some(total) = limit_fields(ui, id, limit)
         {
-            patch = Some(json!({ "time_limit_s": total }));
+            patch.insert("time_limit_s".to_owned(), json!(total));
         }
     });
     form.row_top(ui, tl!("Review"), |ui, _| {
@@ -157,16 +162,15 @@ fn settings_rows(
         if crate::widgets::checkbox(ui, &mut show_correct, tl!("Show the correct answers"))
             .changed()
         {
-            patch = Some(json!({ "review_hide_correct": !show_correct }));
+            patch.insert("review_hide_correct".to_owned(), json!(!show_correct));
         }
         let mut only_wrong = settings.review_only_wrong;
         if crate::widgets::checkbox(ui, &mut only_wrong, tl!("Show only the wrong answers"))
             .changed()
         {
-            patch = Some(json!({ "review_only_wrong": only_wrong }));
+            patch.insert("review_only_wrong".to_owned(), json!(only_wrong));
         }
     });
-    patch
 }
 
 /// Course Info › Quiz: time limit and review of the course-wide quiz.
@@ -176,8 +180,18 @@ pub(crate) fn show_course_quiz_options(editor: &mut Editor, ui: &mut Ui) {
     };
     let form = Form::new(ui, &settings_labels());
     let id = ui.make_persistent_id("course_quiz_options");
-    if let Some(patch) = settings_rows(ui, &form, id, &editor.session.course, None, settings) {
-        editor.run("course.set_quiz", patch);
+    let mut patch = serde_json::Map::new();
+    settings_rows(
+        ui,
+        &form,
+        id,
+        &editor.session.course,
+        None,
+        settings,
+        &mut patch,
+    );
+    if !patch.is_empty() {
+        editor.run("course.set_quiz", Json::Object(patch));
     }
 }
 
@@ -225,7 +239,7 @@ pub(crate) fn show_quiz_list(editor: &mut Editor, ui: &mut Ui) {
     );
     let course = &editor.session.course;
     let reporting = course.reporting_quiz_set().map(|quiz| quiz.id.clone());
-    let mut action: Option<(&'static str, Json)> = None;
+    let mut actions: Vec<(&'static str, Json)> = Vec::new();
     for quiz in &course.quizzes {
         let id = ui.make_persistent_id(("quiz_set", &quiz.id));
         egui::CollapsingHeader::new(quiz.title.as_str())
@@ -235,7 +249,7 @@ pub(crate) fn show_quiz_list(editor: &mut Editor, ui: &mut Ui) {
                     ui.weak(tl!("This quiz sends its score to the LMS"));
                 }
                 if let Some(found) = show_quiz_set(course, ui, id, quiz) {
-                    action = Some(found);
+                    actions.push(found);
                 }
             });
     }
@@ -257,7 +271,7 @@ pub(crate) fn show_quiz_list(editor: &mut Editor, ui: &mut Ui) {
             .show_ui(ui, |ui| {
                 for slide in &free {
                     if ui.selectable_label(false, slide_label(slide)).clicked() {
-                        action = Some((
+                        actions.push((
                             "quiz.insert",
                             json!({
                                 "slide": slide.id,
@@ -273,7 +287,7 @@ pub(crate) fn show_quiz_list(editor: &mut Editor, ui: &mut Ui) {
             response.on_disabled_hover_text(reason);
         }
     });
-    if let Some((command, params)) = action {
+    for (command, params) in actions {
         editor.run(command, params);
     }
 }
@@ -284,7 +298,7 @@ fn show_quiz_set(
     id: Id,
     quiz: &QuizSet,
 ) -> Option<(&'static str, Json)> {
-    let mut patch: Option<Json> = None;
+    let mut patch = serde_json::Map::new();
     let [passing, mark, attempts, time, review] = settings_labels();
     let form = Form::new(
         ui,
@@ -303,7 +317,7 @@ fn show_quiz_set(
         if let Some(title) = committed_text(ui, id.with("title"), &quiz.title, width.min(280.0))
             && !title.is_empty()
         {
-            patch = Some(json!({ "title": title }));
+            patch.insert("title".to_owned(), json!(title));
         }
     });
     form.row(ui, tl!("Results slide"), |ui, _| {
@@ -320,7 +334,7 @@ fn show_quiz_set(
                 }) {
                     let selected = slide.id == quiz.slide;
                     if ui.selectable_label(selected, slide_label(slide)).clicked() && !selected {
-                        patch = Some(json!({ "slide": slide.id }));
+                        patch.insert("slide".to_owned(), json!(slide.id));
                         ui.close();
                     }
                 }
@@ -332,12 +346,10 @@ fn show_quiz_set(
                 d.speed(1.0).range(0..=100).suffix("%")
             });
         if let Some(percent) = percent {
-            patch = Some(json!({ "passing_percent": percent }));
+            patch.insert("passing_percent".to_owned(), json!(percent));
         }
     });
-    if let Some(found) = settings_rows(ui, &form, id, course, Some(quiz), quiz.settings) {
-        patch = Some(found);
-    }
+    settings_rows(ui, &form, id, course, Some(quiz), quiz.settings, &mut patch);
     form.row_top(ui, tl!("Questions"), |ui, _| {
         for slide in question_slides(course) {
             let mut on = quiz.questions.contains(&slide.id);
@@ -361,7 +373,7 @@ fn show_quiz_set(
                         }
                     })
                     .collect();
-                patch = Some(json!({ "questions": questions }));
+                patch.insert("questions".to_owned(), json!(questions));
             }
         }
     });
@@ -372,11 +384,11 @@ fn show_quiz_set(
     {
         return Some(("quiz.delete", json!({ "quiz": quiz.id })));
     }
-    let mut patch = patch?;
-    if let Some(map) = patch.as_object_mut() {
-        map.insert("quiz".to_owned(), json!(quiz.id));
+    if patch.is_empty() {
+        return None;
     }
-    Some(("quiz.update", patch))
+    patch.insert("quiz".to_owned(), json!(quiz.id));
+    Some(("quiz.update", Json::Object(patch)))
 }
 
 /// Course Info › Quiz: what a new question starts with. A value put back to the built-in
@@ -386,7 +398,7 @@ pub(crate) fn show_question_defaults(editor: &mut Editor, ui: &mut Ui) {
     let defaults = editor.session.course.question_defaults;
     let built_in = coursecraft_course::scaffold::default_multiple_choice_question();
     let id = ui.make_persistent_id("question_defaults");
-    let mut patch: Option<Json> = None;
+    let mut patch = serde_json::Map::new();
     let form = Form::new(
         ui,
         &[tl!("Points"), tl!("Points off when wrong"), tl!("Attempts")],
@@ -422,16 +434,19 @@ pub(crate) fn show_question_defaults(editor: &mut Editor, ui: &mut Ui) {
                 response.on_hover_text(tl!("0 = unlimited"));
             }
             if let Some(value) = value {
-                patch = Some(json!({ name: (value != base).then_some(value) }));
+                patch.insert(name.to_owned(), json!((value != base).then_some(value)));
             }
         });
     }
     let mut shuffle = defaults.shuffle.unwrap_or(built_in.shuffle);
     if crate::widgets::checkbox(ui, &mut shuffle, tl!("Shuffle choices")).changed() {
-        patch = Some(json!({ "shuffle": (shuffle != built_in.shuffle).then_some(shuffle) }));
+        patch.insert(
+            "shuffle".to_owned(),
+            json!((shuffle != built_in.shuffle).then_some(shuffle)),
+        );
     }
-    if let Some(patch) = patch {
-        editor.run("course.set_question_defaults", patch);
+    if !patch.is_empty() {
+        editor.run("course.set_question_defaults", Json::Object(patch));
     }
 }
 

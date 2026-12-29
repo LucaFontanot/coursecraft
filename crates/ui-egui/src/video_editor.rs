@@ -383,10 +383,12 @@ pub struct VideoEditorState {
     pub trim: Option<Trim>,
     pub cuts: Vec<MediaCut>,
     pub edits: Vec<MediaEdit>,
+    initial_edits: Vec<MediaEdit>,
     pub redo_edits: Vec<MediaEdit>,
     pub selection: Option<(u64, u64)>,
     pub playhead_ms: u64,
     pub crop: Option<CropRect>,
+    initial_crop: Option<CropRect>,
     pub aspect: AspectPreset,
     pub volume_percent: f32,
     pub fade_in_ms: u64,
@@ -429,10 +431,12 @@ impl Default for VideoEditorState {
             trim: None,
             cuts: Vec::new(),
             edits: Vec::new(),
+            initial_edits: Vec::new(),
             redo_edits: Vec::new(),
             selection: None,
             playhead_ms: 0,
             crop: None,
+            initial_crop: None,
             aspect: AspectPreset::Free,
             volume_percent: 100.0,
             fade_in_ms: DEFAULT_FADE_MS,
@@ -772,7 +776,17 @@ impl Editor {
             }
         }
 
+        state.initial_edits = state.edits.clone();
+        state.initial_crop = state.crop;
         self.ui.video_editor = state;
+    }
+}
+
+impl VideoEditorState {
+    /// True when the video editor holds edits or a crop beyond what was loaded on open.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(&self) -> bool {
+        self.edits != self.initial_edits || self.crop != self.initial_crop
     }
 }
 

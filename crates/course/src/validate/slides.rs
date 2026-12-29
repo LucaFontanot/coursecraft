@@ -1474,6 +1474,15 @@ fn check_component_copies(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
                         ),
                     );
                 }
+                if copy.triggers.len() > crate::MAX_COMPONENT_COPY_TRIGGERS {
+                    cx.err_at(
+                        "triggers",
+                        format!(
+                            "a component copy links at most {} triggers",
+                            crate::MAX_COMPONENT_COPY_TRIGGERS
+                        ),
+                    );
+                }
                 if cx.skip_warnings {
                     return;
                 }

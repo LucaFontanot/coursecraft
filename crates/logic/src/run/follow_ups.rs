@@ -6,7 +6,7 @@ use coursecraft_course::{Action, Cue, Event, ObjectKind, Slide, Trigger};
 
 use super::slide_actions::MAX_SEEKS_PER_INPUT;
 use super::{ClickCheck, Queue, TraceSink, matches};
-use crate::{Effect, MAX_EVENTS_PER_INPUT, MediaOp, MediaPlaybackState, Player};
+use crate::{Effect, MediaOp, MediaPlaybackState, Player};
 
 /// Ids of the watch points [`time_cue`] makes. No authored id starts with `@`.
 const TIME_CUE_PREFIX: &str = "@at:";
@@ -120,13 +120,12 @@ impl<'c> Player<'c> {
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
-        let mut budget = MAX_EVENTS_PER_INPUT;
         let mut seeks_left = MAX_SEEKS_PER_INPUT;
         loop {
-            if self.st.exited || self.st.reviewing_from.is_some() {
+            if self.st.exited || self.st.reviewing_from.is_some() || self.events_warned {
                 return;
             }
-            if !self.run_pending_seeks(&mut seeks_left, &mut budget, out, trace.as_deref_mut()) {
+            if !self.run_pending_seeks(&mut seeks_left, out, trace.as_deref_mut()) {
                 return;
             }
             let effects = out.get(from..).unwrap_or_default();
@@ -154,9 +153,9 @@ impl<'c> Player<'c> {
             if q.is_empty() {
                 return;
             }
-            let spent = budget == 0;
+            let spent = self.events_left == 0;
             from = out.len();
-            self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
+            self.process(&mut q, out, trace.as_deref_mut());
             if spent {
                 return; // the loop warning is out
             }

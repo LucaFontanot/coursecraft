@@ -484,6 +484,7 @@ fn register_page_close(lms: &LmsHandle, start_ms: f64) {
             if let Ok(mut guard) = terminate_handle.try_borrow_mut() {
                 let (bridge, api) = &mut *guard;
                 let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+                api.set_online(online());
                 api.page_closing();
                 for w in bridge.finish_session(api, session_ms) {
                     log_warn(&w);

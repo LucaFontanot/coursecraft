@@ -4288,17 +4288,19 @@ mod tests {
     }
 
     fn assert_header_field_roundtrip(base: &Course, mutate: impl FnOnce(&mut Course)) {
-        let before_json = base.to_json().unwrap();
+        // Use raw serde serialisation here so `schema_version` itself is compared
+        // directly (Course::to_json computes the minimum schema_version on save).
+        let before_json = serde_json::to_string(base).unwrap();
         let mut course = base.clone();
         let snap = CourseHeaderSnapshot::capture(&course);
         mutate(&mut course);
-        let after_json = course.to_json().unwrap();
+        let after_json = serde_json::to_string(&course).unwrap();
         assert_ne!(before_json, after_json);
 
         // Verify restore()
         let mut for_restore = course.clone();
         snap.clone().restore(&mut for_restore);
-        assert_eq!(for_restore.to_json().unwrap(), before_json);
+        assert_eq!(serde_json::to_string(&for_restore).unwrap(), before_json);
 
         // Verify diff() + apply() undo -> redo
         let mut patch = CourseHeaderPatch::diff(snap, &course).expect("expected header patch");
@@ -4306,14 +4308,14 @@ mod tests {
 
         patch.apply(&mut course);
         assert_eq!(
-            course.to_json().unwrap(),
+            serde_json::to_string(&course).unwrap(),
             before_json,
             "header undo mismatch"
         );
 
         patch.apply(&mut course);
         assert_eq!(
-            course.to_json().unwrap(),
+            serde_json::to_string(&course).unwrap(),
             after_json,
             "header redo mismatch"
         );

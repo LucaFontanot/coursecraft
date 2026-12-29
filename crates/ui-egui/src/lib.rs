@@ -61,6 +61,52 @@ mod design_gallery;
 pub mod dialog;
 pub mod dialog_form;
 pub mod document;
+
+/// Thread-local counters used by tests to verify that unsaved-work checks stay
+/// lazy on desktop frames and cached across unchanged frames on the web.
+#[cfg(debug_assertions)]
+pub mod unsaved_check_counts {
+    use std::cell::Cell;
+
+    thread_local! {
+        static DIALOG_EDIT_CHECKS: Cell<u64> = const { Cell::new(0) };
+        static PLAYER_COURSE_COMPARES: Cell<u64> = const { Cell::new(0) };
+        static LANGUAGE_TEXTS_SCANS: Cell<u64> = const { Cell::new(0) };
+    }
+
+    pub(crate) fn note_dialog_edit_check() {
+        DIALOG_EDIT_CHECKS.set(DIALOG_EDIT_CHECKS.get().saturating_add(1));
+    }
+
+    #[must_use]
+    pub fn dialog_edit_check_count() -> u64 {
+        DIALOG_EDIT_CHECKS.get()
+    }
+
+    pub(crate) fn note_player_course_compare() {
+        PLAYER_COURSE_COMPARES.set(PLAYER_COURSE_COMPARES.get().saturating_add(1));
+    }
+
+    #[must_use]
+    pub fn player_course_compare_count() -> u64 {
+        PLAYER_COURSE_COMPARES.get()
+    }
+
+    pub(crate) fn note_language_texts_scan() {
+        LANGUAGE_TEXTS_SCANS.set(LANGUAGE_TEXTS_SCANS.get().saturating_add(1));
+    }
+
+    #[must_use]
+    pub fn language_texts_scan_count() -> u64 {
+        LANGUAGE_TEXTS_SCANS.get()
+    }
+
+    pub fn reset_all() {
+        DIALOG_EDIT_CHECKS.set(0);
+        PLAYER_COURSE_COMPARES.set(0);
+        LANGUAGE_TEXTS_SCANS.set(0);
+    }
+}
 pub mod elevenlabs;
 pub mod export_dialog;
 pub(crate) mod eyedropper;
@@ -1660,6 +1706,10 @@ impl Editor {
         self.ui.reset_properties_bound_fields();
 
         let had_chart_data = self.ui.chart_data.take().is_some();
+        self.player_window = None;
+        self.ui.trigger_form = None;
+        self.ui.timeline.timing_dialog = None;
+        self.ui.crop_edit = None;
         self.ui.rulers.drag = None;
         if had_chart_data {
             self.set_status(tl!(
@@ -4617,7 +4667,66 @@ impl Editor {
     /// Flush any in-progress inline or panel edits into the course session.
     pub fn flush_pending_edits(&mut self) {
         self.flush_panel_edits();
+        languages::store_canvas_drafts(self);
         canvas::commit_inline_edit(self);
+    }
+
+    /// True when any open modal dialog or canvas crop session holds uncommitted
+    /// edits or drafts that have not been applied to the course yet.
+    ///
+    /// An open dialog whose fields are unchanged returns `false`. Drafts are
+    /// never applied or saved on the author's behalf; the shell uses this to
+    /// show the unsaved-changes prompt once before closing, quitting, or
+    /// replacing the course.
+    #[must_use]
+    pub fn has_unsaved_dialog_edits(&self) -> bool {
+        #[cfg(debug_assertions)]
+        unsaved_check_counts::note_dialog_edit_check();
+        let ui = &self.ui;
+        let course = &self.session.course;
+        let revision = self.session.revision;
+        let epoch = self.course_epoch();
+        self.player_window
+            .as_ref()
+            .is_some_and(|w| w.has_unsaved_changes(course, revision, epoch))
+            || ui.chart_data.as_ref().is_some_and(|g| g.dirty)
+            || ui.languages.has_unsaved_drafts(course, revision, epoch)
+            || (ui.translate.open && ui.translate.has_unapplied_work())
+            || (ui.captions_editor.open && ui.captions_editor.has_unsaved_changes())
+            || (ui.focus_order.open && ui.focus_order.dirty)
+            || (ui.audio_editor.open && ui.audio_editor.has_unsaved_changes())
+            || (ui.video_editor.open && ui.video_editor.has_unsaved_changes())
+            || ui
+                .trigger_form
+                .as_ref()
+                .is_some_and(|f| f.has_unsaved_changes(course))
+            || (ui.record_narration.open && ui.record_narration.has_unsaved_take())
+            || (ui.record_webcam.open
+                && (ui.record_webcam.recorded_mp4.is_some()
+                    || ui.record_webcam.phase == record_webcam::WebcamPhase::Recording))
+            || (ui.alt.open && ui.alt.rows.iter().any(|r| !r.suggestion.trim().is_empty()))
+            || (ui.captions.open && ui.captions.vtt.is_some())
+            || (ui.speech.open && ui.speech.mp3.is_some())
+            || (ui.ai_write.insert.open && ui.ai_write.insert.has_reply)
+            || (ui.ai_write.edit.open && ui.ai_write.edit.has_reply)
+            || (ui.ai_write.summary.open && ui.ai_write.summary.has_reply)
+            || (ui.ai_assess.quiz.open && ui.ai_assess.quiz.has_reply)
+            || (ui.ai_assess.question.open && ui.ai_assess.question.draft.is_some())
+            || (ui.show_outline_dialog && !ui.outline_text.trim().is_empty())
+            || (ui.document.open
+                && (!ui.document.text.trim().is_empty() || !ui.document.replies.is_empty()))
+            || (ui.slide_size_dialog.open
+                && (ui.slide_size_dialog.w != course.slide_size.w
+                    || ui.slide_size_dialog.h != course.slide_size.h))
+            || ui
+                .timeline
+                .timing_dialog
+                .as_ref()
+                .is_some_and(timeline_timing::TimingDialog::has_unsaved_changes)
+            || ui.crop_edit.as_ref().is_some_and(|c| c.edit != c.entry)
+            || ui.theme_dialog.has_unsaved_fonts(course)
+            || ui.components.has_unsaved_draft(course)
+            || (ui.sync_narration.open && ui.sync_narration.has_unsaved_changes())
     }
 
     /// Exit Canvas Edit-State Mode without clearing the selected object.

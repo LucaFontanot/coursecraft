@@ -101,10 +101,11 @@ pub(super) fn show_drag_controls(
 #[allow(clippy::cognitive_complexity)]
 /// Build the `object.set_input` patch for an input's current inspector buffers.
 pub(crate) fn input_patch(kind: &ObjectKind, props: &PropertiesState) -> Json {
+    let translated = props.input_text_translated;
     match kind {
-        ObjectKind::TextEntry { .. } => serde_json::json!({
+        ObjectKind::TextEntry { placeholder, .. } => serde_json::json!({
             "variable": props.input_variable,
-            "placeholder": props.input_placeholder,
+            "placeholder": if translated { placeholder } else { &props.input_placeholder },
             "multiline": props.input_multiline,
             "max_chars": props.input_max_chars,
         }),
@@ -124,14 +125,29 @@ pub(crate) fn input_patch(kind: &ObjectKind, props: &PropertiesState) -> Json {
             "start_angle": props.input_start_angle,
             "end_angle": props.input_end_angle,
         }),
-        ObjectKind::Checkbox { .. } => serde_json::json!({
+        ObjectKind::Checkbox { label, .. } => serde_json::json!({
             "variable": props.input_variable,
-            "label": props.input_label,
+            "label": if translated { label } else { &props.input_label },
         }),
-        ObjectKind::RadioGroup { .. } => serde_json::json!({
-            "variable": props.input_variable,
-            "options": props.input_options,
-        }),
+        ObjectKind::RadioGroup { .. } => {
+            let patched_options = props
+                .input_options
+                .iter()
+                .enumerate()
+                .map(|(i, opt)| coursecraft_course::RadioOption {
+                    value: opt.value.clone(),
+                    label: props
+                        .input_option_main
+                        .get(i)
+                        .and_then(Clone::clone)
+                        .unwrap_or_else(|| opt.label.clone()),
+                })
+                .collect::<Vec<_>>();
+            serde_json::json!({
+                "variable": props.input_variable,
+                "options": patched_options,
+            })
+        }
         _ => Json::Null,
     }
 }
@@ -205,6 +221,7 @@ pub(super) fn show_input_controls(
     object_id: &str,
     object_name: &str,
     kind: &ObjectKind,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let required = kind
@@ -268,17 +285,52 @@ pub(super) fn show_input_controls(
 
     match kind {
         ObjectKind::TextEntry { .. } => {
-            inspector_row(ui, "Placeholder", |ui| {
-                let rem_w = ui.available_width().max(30.0);
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    [rem_w, coursecraft_render::CONTROL_COMPACT],
-                    TextEdit::singleline(&mut props.input_placeholder)
+            let placeholder_tr = lang.and_then(|l| l.object(slide_id, object_id, "placeholder"));
+            inspector_row(ui, "Placeholder", |ui| match &placeholder_tr {
+                Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                    crate::languages::show_needs_main_language_notice(ui);
+                }
+                Some(
+                    tr @ crate::languages::PropertyTranslation::Unit {
+                        language,
+                        unit_id,
+                        value,
+                        source,
+                    },
+                ) => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let mut edit = TextEdit::singleline(&mut props.input_placeholder)
                         .align(egui::Align2::LEFT_CENTER)
-                        .id_salt("prop_input_placeholder"),
-                );
-                if is_committed(&r, ui) {
-                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                        .id_salt("prop_input_placeholder");
+                    if let Some(hint) = tr.hint() {
+                        edit = edit.hint_text(hint);
+                    }
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        edit,
+                    );
+                    if is_committed(&r, ui) && props.input_placeholder != *value {
+                        action_to_run = Some(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &props.input_placeholder,
+                        ));
+                    }
+                }
+                None => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        TextEdit::singleline(&mut props.input_placeholder)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .id_salt("prop_input_placeholder"),
+                    );
+                    if is_committed(&r, ui) {
+                        commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                    }
                 }
             });
             inspector_row(ui, "Multiline", |ui| {
@@ -424,22 +476,66 @@ pub(super) fn show_input_controls(
             });
         }
         ObjectKind::Checkbox { .. } => {
-            inspector_row(ui, "Label", |ui| {
-                let rem_w = ui.available_width().max(30.0);
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    [rem_w, coursecraft_render::CONTROL_COMPACT],
-                    TextEdit::singleline(&mut props.input_label)
+            let label_tr = lang.and_then(|l| l.object(slide_id, object_id, "label"));
+            inspector_row(ui, "Label", |ui| match &label_tr {
+                Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                    crate::languages::show_needs_main_language_notice(ui);
+                }
+                Some(
+                    tr @ crate::languages::PropertyTranslation::Unit {
+                        language,
+                        unit_id,
+                        value,
+                        source,
+                    },
+                ) => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let mut edit = TextEdit::singleline(&mut props.input_label)
                         .align(egui::Align2::LEFT_CENTER)
-                        .id_salt("prop_input_label"),
-                );
-                if is_committed(&r, ui) {
-                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                        .id_salt("prop_input_label");
+                    if let Some(hint) = tr.hint() {
+                        edit = edit.hint_text(hint);
+                    }
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        edit,
+                    );
+                    if is_committed(&r, ui) && props.input_label != *value {
+                        action_to_run = Some(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &props.input_label,
+                        ));
+                    }
+                }
+                None => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        TextEdit::singleline(&mut props.input_label)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .id_salt("prop_input_label"),
+                    );
+                    if is_committed(&r, ui) {
+                        commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                    }
                 }
             });
         }
         ObjectKind::RadioGroup { .. } => {
-            show_radio_options(ui, props, kind, slide_id, object_id, &mut action_to_run);
+            show_radio_options(
+                ui,
+                props,
+                kind,
+                slide_id,
+                object_id,
+                lang,
+                actions,
+                &mut action_to_run,
+            );
         }
         _ => {}
     }
@@ -453,46 +549,116 @@ pub(super) fn show_marker_controls(
     props: &mut PropertiesState,
     slide_id: &str,
     object_id: &str,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     show_marker_label_controls(ui, props, slide_id, &[object_id], actions);
-    inspector_row(ui, "Title", |ui| {
-        let rem_w = ui.available_width().max(30.0);
-        let r = crate::widgets::text_field_sized(
-            ui,
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
-            TextEdit::singleline(&mut props.marker_title)
+    let title_tr = lang.and_then(|l| l.object(slide_id, object_id, "title"));
+    let body_tr = lang.and_then(|l| l.object(slide_id, object_id, "body"));
+    inspector_row(ui, "Title", |ui| match &title_tr {
+        Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+            crate::languages::show_needs_main_language_notice(ui);
+        }
+        Some(
+            tr @ crate::languages::PropertyTranslation::Unit {
+                language,
+                unit_id,
+                value,
+                source,
+            },
+        ) => {
+            let rem_w = ui.available_width().max(30.0);
+            let mut edit = TextEdit::singleline(&mut props.marker_title)
                 .align(egui::Align2::LEFT_CENTER)
-                .id_salt("prop_marker_title"),
-        );
-        props.marker_title_rect = Some(r.rect);
-        if is_committed(&r, ui) {
-            actions.push((
-                "object.set_marker",
-                serde_json::json!({
-                    "slide": slide_id,
-                    "object": object_id,
-                    "patch": { "title": props.marker_title },
-                }),
-            ));
+                .id_salt("prop_marker_title");
+            if let Some(hint) = tr.hint() {
+                edit = edit.hint_text(hint);
+            }
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                edit,
+            );
+            props.marker_title_rect = Some(r.rect);
+            if is_committed(&r, ui) && props.marker_title != *value {
+                actions.push(crate::languages::set_property_translation_action(
+                    language,
+                    unit_id,
+                    source,
+                    &props.marker_title,
+                ));
+            }
+        }
+        None => {
+            let rem_w = ui.available_width().max(30.0);
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                TextEdit::singleline(&mut props.marker_title)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .id_salt("prop_marker_title"),
+            );
+            props.marker_title_rect = Some(r.rect);
+            if is_committed(&r, ui) {
+                actions.push((
+                    "object.set_marker",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "patch": { "title": props.marker_title },
+                    }),
+                ));
+            }
         }
     });
-    inspector_row(ui, "Body", |ui| {
-        let rem_w = ui.available_width().max(30.0);
-        let r = crate::widgets::text_field_sized(
-            ui,
-            [rem_w, coursecraft_render::CONTROL_COMPACT * 2.0],
-            TextEdit::multiline(&mut props.marker_body).id_salt("prop_marker_body"),
-        );
-        if r.lost_focus() {
-            actions.push((
-                "object.set_marker",
-                serde_json::json!({
-                    "slide": slide_id,
-                    "object": object_id,
-                    "patch": { "body": props.marker_body },
-                }),
-            ));
+    inspector_row(ui, "Body", |ui| match &body_tr {
+        Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+            crate::languages::show_needs_main_language_notice(ui);
+        }
+        Some(
+            tr @ crate::languages::PropertyTranslation::Unit {
+                language,
+                unit_id,
+                value,
+                source,
+            },
+        ) => {
+            let rem_w = ui.available_width().max(30.0);
+            let mut edit = TextEdit::multiline(&mut props.marker_body).id_salt("prop_marker_body");
+            if let Some(hint) = tr.hint() {
+                edit = edit.hint_text(hint);
+            }
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT * 2.0],
+                edit,
+            );
+            if r.lost_focus() && props.marker_body != *value {
+                actions.push(crate::languages::set_property_translation_action(
+                    language,
+                    unit_id,
+                    source,
+                    &props.marker_body,
+                ));
+            }
+        }
+        None => {
+            let rem_w = ui.available_width().max(30.0);
+            let r = crate::widgets::text_field_sized(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT * 2.0],
+                TextEdit::multiline(&mut props.marker_body).id_salt("prop_marker_body"),
+            );
+            if r.lost_focus() {
+                actions.push((
+                    "object.set_marker",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "patch": { "body": props.marker_body },
+                    }),
+                ));
+            }
         }
     });
     inspector_row(ui, "Icon", |ui| {
@@ -1463,12 +1629,15 @@ fn show_number_range(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn show_radio_options(
     ui: &mut Ui,
     props: &mut PropertiesState,
     kind: &ObjectKind,
     slide_id: &str,
     object_id: &str,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
+    actions: &mut Vec<(&'static str, Json)>,
     action_to_run: &mut Option<(&'static str, Json)>,
 ) {
     let mut remove: Option<usize> = None;
@@ -1479,6 +1648,8 @@ fn show_radio_options(
     inspector_section_header(ui, "Options");
     let count = props.input_options.len();
     for (index, option) in props.input_options.iter_mut().enumerate() {
+        let label_tr =
+            lang.and_then(|l| l.object(slide_id, object_id, &format!("options/{index}/label")));
         // Laid out from the right: the buttons and the value field take their
         // size first and the label field fills what is left, so the row (and
         // with it the whole panel) never grows past the panel's edge.
@@ -1529,17 +1700,61 @@ fn show_radio_options(
                         .id_salt(("prop_input_option_value", index))
                         .hint_text(tl!("Value")),
                 );
-                let label_w = ui.available_width().max(40.0);
-                let label = crate::widgets::text_field_sized(
-                    ui,
-                    [label_w, coursecraft_render::CONTROL_COMPACT],
-                    TextEdit::singleline(&mut option.label)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .id_salt(("prop_input_option_label", index))
-                        .hint_text(tl!("Label")),
-                );
-                props.input_option_rects.push(label.rect);
-                if label.lost_focus() || value.lost_focus() {
+                match &label_tr {
+                    Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                        crate::languages::show_needs_main_language_notice(ui);
+                    }
+                    Some(
+                        tr @ crate::languages::PropertyTranslation::Unit {
+                            language,
+                            unit_id,
+                            value: tr_val,
+                            source,
+                        },
+                    ) => {
+                        let label_w = ui.available_width().max(40.0);
+                        let mut edit = TextEdit::singleline(&mut option.label)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .id_salt(("prop_input_option_label", index));
+                        if let Some(hint) = tr.hint() {
+                            edit = edit.hint_text(hint);
+                        } else {
+                            edit = edit.hint_text(tl!("Label"));
+                        }
+                        let label = crate::widgets::text_field_sized(
+                            ui,
+                            [label_w, coursecraft_render::CONTROL_COMPACT],
+                            edit,
+                        );
+                        props.input_option_rects.push(label.rect);
+                        if label.lost_focus() && option.label != *tr_val {
+                            // Before any move below, while the row and its
+                            // text still have the same place.
+                            actions.push(crate::languages::set_property_translation_action(
+                                language,
+                                unit_id,
+                                source,
+                                &option.label,
+                            ));
+                        }
+                    }
+                    None => {
+                        let label_w = ui.available_width().max(40.0);
+                        let label = crate::widgets::text_field_sized(
+                            ui,
+                            [label_w, coursecraft_render::CONTROL_COMPACT],
+                            TextEdit::singleline(&mut option.label)
+                                .align(egui::Align2::LEFT_CENTER)
+                                .id_salt(("prop_input_option_label", index))
+                                .hint_text(tl!("Label")),
+                        );
+                        props.input_option_rects.push(label.rect);
+                        if label.lost_focus() {
+                            edited = true;
+                        }
+                    }
+                }
+                if value.lost_focus() {
                     edited = true;
                 }
             },
@@ -1548,19 +1763,28 @@ fn show_radio_options(
     // The closure above may have changed the number of options; edit after it.
     if let Some(index) = move_up {
         props.input_options.swap(index, index.saturating_sub(1));
+        props.input_option_main.swap(index, index.saturating_sub(1));
     }
     if let Some(index) = move_down
         && index + 1 < props.input_options.len()
     {
         props.input_options.swap(index, index + 1);
+        props.input_option_main.swap(index, index + 1);
     }
     if let Some(index) = remove
         && props.input_options.len() > coursecraft_course::MIN_RADIO_OPTIONS
     {
         props.input_options.remove(index);
+        props.input_option_main.remove(index);
     }
-    if edited || move_up.is_some() || move_down.is_some() || remove.is_some() {
+    let moved = move_up.is_some() || move_down.is_some() || remove.is_some();
+    if edited || moved {
         commit_input_patch(props, kind, slide_id, object_id, action_to_run);
+    }
+    // A refused patch leaves the course as it was, and a translated label is
+    // stored by its row's place: read the rows again rather than keep them moved.
+    if moved && lang.is_some() {
+        props.last_synced_revision = u64::MAX;
     }
     if ui
         .add_enabled(
@@ -1586,6 +1810,7 @@ fn show_radio_options(
             label: format!("Option {n}"),
             value,
         });
+        props.input_option_main.push(None);
         commit_input_patch(props, kind, slide_id, object_id, action_to_run);
     }
 }

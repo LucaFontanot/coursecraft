@@ -10,6 +10,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::languages::{PropertyLanguage, PropertyTranslation};
 use crate::question;
 use crate::question_media::{self, ListedKind, PickKind};
 use coursecraft_course::{
@@ -27,6 +28,11 @@ pub struct QuestionFormState {
     text_bufs: BTreeMap<String, (String, String)>,
     /// The revision and slide the buffers were read at.
     bufs_key: Option<(u64, String)>,
+    /// The language the buffers were filled in.
+    bufs_language: Option<String>,
+    /// The translations the layer-text and picture buffers hold, by `text/{object}`
+    /// or `alt/{object}`.
+    translated: BTreeMap<String, PropertyTranslation>,
     /// The question text field, rebuilt each frame (test hook).
     pub prompt_rect: Option<egui::Rect>,
     /// The choice text fields, rebuilt each frame (test hook).
@@ -96,6 +102,13 @@ pub(crate) struct PendingFormEdits {
     commands: Vec<(&'static str, Json)>,
 }
 
+impl QuestionFormState {
+    /// The translation the buffer of `object`'s `field` holds.
+    fn translation(&self, field: &str, object: &str) -> Option<PropertyTranslation> {
+        self.translated.get(&format!("{field}/{object}")).cloned()
+    }
+}
+
 /// The dirty form buffers for the slide they were read from, when that slide is
 /// still at `expected_rev`. `None` when the buffers are stale (an outside
 /// command moved the course on) or nothing is dirty.
@@ -115,7 +128,9 @@ pub(crate) fn collect_pending_edits(
             .iter()
             .find(|l| &l.id == layer_id)
             .and_then(main_text);
-        if let Some((current_object, current_text)) = current
+        let translation = editor.ui.question_form.translation("text", object_id);
+        if PropertyLanguage::flush_field(translation, buf, &mut commands) {
+        } else if let Some((current_object, current_text)) = current
             && current_object == *object_id
             && feedback_draft(&current_text) != buf
         {
@@ -133,7 +148,10 @@ pub(crate) fn collect_pending_edits(
             let Some(picture) = &choice.picture else {
                 continue;
             };
-            if picture.alt != *buf {
+            let key = format!("choice/{choice_id}/picture/alt");
+            let translation = editor.ui.question.translation(&key);
+            if PropertyLanguage::flush_field(translation, buf, &mut commands) {
+            } else if picture.alt != *buf {
                 commands.push((
                     "question.set_choice_picture",
                     json!({
@@ -149,7 +167,9 @@ pub(crate) fn collect_pending_edits(
             ObjectKind::Image { alt, .. } => Some(alt.clone()),
             _ => None,
         });
-        if let Some(alt) = current_alt
+        let translation = editor.ui.question_form.translation("alt", object_id);
+        if PropertyLanguage::flush_field(translation, buf, &mut commands) {
+        } else if let Some(alt) = current_alt
             && alt != *buf
             && let Some(kind) = kind_with_alt(slide, object_id, buf)
         {
@@ -325,14 +345,16 @@ fn jump_of(layer: &Layer) -> Option<(usize, &Trigger, &SlideTarget)> {
 fn refresh_buffers(editor: &mut crate::Editor, slide: &Slide) {
     // Switching slides must not silently drop a half-typed edit: flush the old
     // slide's buffers (still guarded by their revision) before overwriting.
+    let language = editor.ui.question.shown_tag.clone();
+    let language_changed = editor.ui.question_form.bufs_language != language;
     if let Some((rev, old_slide)) = editor.ui.question_form.bufs_key.clone()
-        && old_slide != slide.id
+        && (old_slide != slide.id || language_changed)
         && rev == editor.session.revision
     {
         flush_pending_edits(editor);
     }
     let key = (editor.session.revision, slide.id.clone());
-    if editor.ui.question_form.bufs_key.as_ref() == Some(&key) {
+    if editor.ui.question_form.bufs_key.as_ref() == Some(&key) && !language_changed {
         return;
     }
     editor.ui.question_form.bufs_key = Some(key);
@@ -358,6 +380,43 @@ fn refresh_buffers(editor: &mut crate::Editor, slide: &Slide) {
             _ => None,
         })
         .collect();
+    editor.ui.question_form.bufs_language.clone_from(&language);
+    translate_buffers(editor, slide, language.as_deref());
+}
+
+/// Fill the layer-text and picture buffers with the shown language's texts.
+fn translate_buffers(editor: &mut crate::Editor, slide: &Slide, tag: Option<&str>) {
+    editor.ui.question_form.translated.clear();
+    let Some(tag) = tag else {
+        return;
+    };
+    let revision = editor.session.revision;
+    let texts = editor
+        .ui
+        .course
+        .languages
+        .texts(&editor.session.course, revision, tag);
+    let language = PropertyLanguage {
+        course: &editor.session.course,
+        tag,
+        texts: texts.as_slice(),
+    };
+    let form = &mut editor.ui.course.question_form;
+    let texts = form
+        .text_bufs
+        .values_mut()
+        .map(|(object, buf)| ("text", object.as_str(), buf));
+    let pictures = form
+        .media_alt_bufs
+        .iter_mut()
+        .map(|(object, buf)| ("alt", object.as_str(), buf));
+    for (field, object, buf) in texts.chain(pictures) {
+        if let Some(translation) = language.object(&slide.id, object, field) {
+            PropertyLanguage::sync_field(Some(translation.clone()), buf);
+            form.translated
+                .insert(format!("{field}/{object}"), translation);
+        }
+    }
 }
 
 fn target_label(editor: &crate::Editor, target: &SlideTarget) -> String {
@@ -564,14 +623,17 @@ pub(crate) fn show(editor: &mut crate::Editor, ui: &mut Ui) {
                     Some(&editor.session.course.theme),
                     15.0,
                 );
-                let pr = crate::widgets::text_field(
-                    ui,
-                    TextEdit::multiline(&mut editor.ui.question.prompt)
-                        .font(prompt_font)
-                        .desired_rows(3)
-                        .desired_width(f32::INFINITY)
-                        .id_salt("question_form_prompt"),
-                );
+                let locked = editor.ui.question.locked("prompt");
+                let pr = question::translatable(ui, locked, |ui| {
+                    crate::widgets::text_field(
+                        ui,
+                        TextEdit::multiline(&mut editor.ui.question.prompt)
+                            .font(prompt_font)
+                            .desired_rows(3)
+                            .desired_width(f32::INFINITY)
+                            .id_salt("question_form_prompt"),
+                    )
+                });
                 editor.ui.question_form.prompt_rect = Some(pr.rect);
                 let enter = pr.has_focus()
                     && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
@@ -602,7 +664,12 @@ pub(crate) fn show(editor: &mut crate::Editor, ui: &mut Ui) {
         });
 
     if committed {
-        let updated = editor.ui.question.to_question();
+        let (updated, translations) = editor.ui.question.main_edit();
+        for (command, params) in translations {
+            if editor.run(command, params).is_none() {
+                editor.ui.question.last_synced_revision = u64::MAX;
+            }
+        }
         if editor
             .run(
                 "question.set",
@@ -898,6 +965,7 @@ fn choices_grid(
                         .push(response.rect);
                 }
                 let mut text_rect = None;
+                let locked = editor.ui.question.locked(&format!("choice/{cid}"));
                 if let Some(c) = editor.ui.question.choices.get_mut(idx) {
                     let body_font = coursecraft_render::font::question_body_font(
                         ui.ctx(),
@@ -907,14 +975,16 @@ fn choices_grid(
                     let r = ui
                         .vertical(|ui| {
                             ui.set_width(choice_text_w);
-                            crate::widgets::text_field(
-                                ui,
-                                TextEdit::singleline(&mut c.text)
-                                    .align(egui::Align2::LEFT_CENTER)
-                                    .font(body_font)
-                                    .desired_width(choice_text_w)
-                                    .id_salt(("question_form_choice_text", &cid)),
-                            )
+                            question::translatable(ui, locked, |ui| {
+                                crate::widgets::text_field(
+                                    ui,
+                                    TextEdit::singleline(&mut c.text)
+                                        .align(egui::Align2::LEFT_CENTER)
+                                        .font(body_font)
+                                        .desired_width(choice_text_w)
+                                        .id_salt(("question_form_choice_text", &cid)),
+                                )
+                            })
                         })
                         .inner;
                     text_rect = Some(r.rect);
@@ -1365,6 +1435,13 @@ fn text_cell(
         .and_then(main_text)
         .map(|(_, t)| t);
     let stored_len = stored_text.as_ref().map_or(0, String::len);
+    let translation = editor
+        .ui
+        .question_form
+        .text_bufs
+        .get(layer)
+        .and_then(|(object, _)| editor.ui.question_form.translation("text", object));
+    let locked = matches!(translation, Some(PropertyTranslation::NeedsMainLanguage));
     let Some((object, buf)) = editor.ui.question_form.text_bufs.get_mut(layer) else {
         ui.label("—")
             .on_hover_text(crate::tl!("This layer has no text box"));
@@ -1390,10 +1467,15 @@ fn text_cell(
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     ui.set_width(width);
-                    crate::widgets::text_field(ui, TextEdit::multiline(&mut draft)
-                            .desired_rows(1)
-                            .desired_width(width)
-                            .id_salt(("question_form_feedback_text", n, layer)))
+                    question::translatable(ui, locked, |ui| {
+                        crate::widgets::text_field(
+                            ui,
+                            TextEdit::multiline(&mut draft)
+                                .desired_rows(1)
+                                .desired_width(width)
+                                .id_salt(("question_form_feedback_text", n, layer)),
+                        )
+                    })
                 });
             *buf = draft.0;
             if overlong {
@@ -1405,7 +1487,11 @@ fn text_cell(
         })
         .inner;
     let (object, text) = (object.clone(), buf.clone());
-    if r.lost_focus()
+    if translation.is_some() {
+        if r.lost_focus() {
+            PropertyLanguage::flush_field(translation, &text, later);
+        }
+    } else if r.lost_focus()
         && stored_text.as_deref().map(feedback_draft) != Some(text.as_str())
         && !later.iter().any(|(command, params)| {
             *command == "text.set"
@@ -1745,6 +1831,9 @@ fn media_list(
                     }
                 });
                 if item.alt.is_some() {
+                    let translation = editor.ui.question_form.translation("alt", &item.id);
+                    let locked =
+                        matches!(translation, Some(PropertyTranslation::NeedsMainLanguage));
                     let buf = editor
                         .ui
                         .question_form
@@ -1754,19 +1843,25 @@ fn media_list(
                     let r = ui
                         .vertical(|ui| {
                             ui.set_width(COMPACT_MEDIA_W);
-                            crate::widgets::text_field(
-                                ui,
-                                TextEdit::singleline(buf)
-                                    .align(egui::Align2::LEFT_CENTER)
-                                    .hint_text(crate::tl!("Alt text"))
-                                    .desired_width(COMPACT_MEDIA_W)
-                                    .id_salt(match row_index {
-                                        Some(n) => ("question_form_media_alt", n, item.id.clone()),
-                                        None => {
-                                            ("question_form_media_alt", usize::MAX, item.id.clone())
-                                        }
-                                    }),
-                            )
+                            question::translatable(ui, locked, |ui| {
+                                crate::widgets::text_field(
+                                    ui,
+                                    TextEdit::singleline(buf)
+                                        .align(egui::Align2::LEFT_CENTER)
+                                        .hint_text(crate::tl!("Alt text"))
+                                        .desired_width(COMPACT_MEDIA_W)
+                                        .id_salt(match row_index {
+                                            Some(n) => {
+                                                ("question_form_media_alt", n, item.id.clone())
+                                            }
+                                            None => (
+                                                "question_form_media_alt",
+                                                usize::MAX,
+                                                item.id.clone(),
+                                            ),
+                                        }),
+                                )
+                            })
                         })
                         .inner;
                     let text = buf.clone();
@@ -1775,7 +1870,11 @@ fn media_list(
                         .question_form
                         .feedback_media_alt_rects
                         .push(r.rect);
-                    if question::singleline_done(ui, &r)
+                    if translation.is_some() {
+                        if question::singleline_done(ui, &r) {
+                            PropertyLanguage::flush_field(translation, &text, later);
+                        }
+                    } else if question::singleline_done(ui, &r)
                         && item.alt.as_deref() != Some(text.as_str())
                         && let Some(kind) = kind_with_alt(slide, &item.id, &text)
                     {
@@ -1793,26 +1892,37 @@ fn media_list(
                     .on_hover_text(&item.src);
                 if item.alt.is_some() {
                     let alt_w = (ui.available_width() - 40.0).max(180.0);
+                    let translation = editor.ui.question_form.translation("alt", &item.id);
+                    let locked =
+                        matches!(translation, Some(PropertyTranslation::NeedsMainLanguage));
                     let buf = editor
                         .ui
                         .question_form
                         .media_alt_bufs
                         .entry(item.id.clone())
                         .or_default();
-                    let r = crate::widgets::text_field(
-                        ui,
-                        TextEdit::singleline(buf)
-                            .align(egui::Align2::LEFT_CENTER)
-                            .hint_text(crate::tl!("Alt text"))
-                            .desired_width(alt_w)
-                            .id_salt(match row_index {
-                                Some(n) => ("question_form_media_alt", n, item.id.clone()),
-                                None => ("question_form_media_alt", usize::MAX, item.id.clone()),
-                            }),
-                    );
+                    let r = question::translatable(ui, locked, |ui| {
+                        crate::widgets::text_field(
+                            ui,
+                            TextEdit::singleline(buf)
+                                .align(egui::Align2::LEFT_CENTER)
+                                .hint_text(crate::tl!("Alt text"))
+                                .desired_width(alt_w)
+                                .id_salt(match row_index {
+                                    Some(n) => ("question_form_media_alt", n, item.id.clone()),
+                                    None => {
+                                        ("question_form_media_alt", usize::MAX, item.id.clone())
+                                    }
+                                }),
+                        )
+                    });
                     let text = buf.clone();
                     editor.ui.question_form.media_alt_rects.push(r.rect);
-                    if question::singleline_done(ui, &r)
+                    if translation.is_some() {
+                        if question::singleline_done(ui, &r) {
+                            PropertyLanguage::flush_field(translation, &text, later);
+                        }
+                    } else if question::singleline_done(ui, &r)
                         && item.alt.as_deref() != Some(text.as_str())
                         && let Some(kind) = kind_with_alt(slide, &item.id, &text)
                     {
@@ -1965,6 +2075,11 @@ fn picture_cell(
                 ));
             }
         });
+        let translation = editor
+            .ui
+            .question
+            .translation(&format!("choice/{cid}/picture/alt"));
+        let locked = matches!(translation, Some(PropertyTranslation::NeedsMainLanguage));
         let buf = editor
             .ui
             .question_form
@@ -1974,14 +2089,16 @@ fn picture_cell(
         let r = ui
             .vertical(|ui| {
                 ui.set_width(COMPACT_MEDIA_W);
-                crate::widgets::text_field(
-                    ui,
-                    TextEdit::singleline(buf)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .hint_text(crate::tl!("Alt text"))
-                        .desired_width(COMPACT_MEDIA_W)
-                        .id_salt(("question_form_choice_alt", cid)),
-                )
+                question::translatable(ui, locked, |ui| {
+                    crate::widgets::text_field(
+                        ui,
+                        TextEdit::singleline(buf)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .hint_text(crate::tl!("Alt text"))
+                            .desired_width(COMPACT_MEDIA_W)
+                            .id_salt(("question_form_choice_alt", cid)),
+                    )
+                })
             })
             .inner;
         let alt = buf.clone();
@@ -1990,7 +2107,11 @@ fn picture_cell(
             .question_form
             .choice_picture_alt_rects
             .push(r.rect);
-        if question::singleline_done(ui, &r) && alt != picture.alt {
+        if translation.is_some() {
+            if question::singleline_done(ui, &r) {
+                PropertyLanguage::flush_field(translation, &alt, structural);
+            }
+        } else if question::singleline_done(ui, &r) && alt != picture.alt {
             structural.push((
                 "question.set_choice_picture",
                 json!({ "slide": slide.id, "choice": cid, "src": picture.src, "alt": alt }),

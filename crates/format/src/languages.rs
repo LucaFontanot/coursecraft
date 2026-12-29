@@ -15,14 +15,14 @@ use coursecraft_course::{
     ShownLanguage, Slide, Translation, align_paragraph_starts, apply_caption_parts,
     apply_language_media, is_language_tag_valid, language_file_state, language_media_slots,
     language_part, player_label_language, remove_captions_off, same_language_tag,
-    slide_media_slots, word_bank_segments,
+    slide_media_slots,
 };
 
 use crate::xliff::{
     ExportUnit, ImportReport, MAX_UNIT_BYTES, ParsedText, TextSegment, XliffDocument,
     collect_slide_units, collect_units, escape_marker_text, exceeds_chart_limit,
-    is_earlier_label_default, parse_marked_text, placeholders_match, set_text,
-    unit_id_for_issue_path, xml_safe_text,
+    is_earlier_label_default, parse_marked_text, placeholders_match, same_blanks, same_source,
+    set_text, unit_id_for_issue_path,
 };
 
 /// Why a text shows the main language, or that it does not.
@@ -233,20 +233,6 @@ fn check_translation(
         return Err(LanguageError::TooLong(id.to_owned()));
     }
     Ok(to)
-}
-
-/// Answers are kept by blank and word number, so a translated sentence needs
-/// the same number of blanks.
-fn same_blanks(source: &str, text: &str) -> bool {
-    let count = |sentence: &str| {
-        word_bank_segments(sentence).ok().map(|segments| {
-            segments
-                .iter()
-                .filter(|s| matches!(s, coursecraft_course::WordBankSegment::Blank(_)))
-                .count()
-        })
-    };
-    count(source) == count(text)
 }
 
 /// Where one text stands, with the parsed translation when it is shown.
@@ -462,6 +448,16 @@ pub fn translated_text_id(course: &Course, id: &str) -> Option<String> {
         .into_iter()
         .find(|text| text.id == id)
         .map(|text| text.from)
+}
+
+/// For each text of a copy that currently follows a component, returns
+/// `(component_unit_id, copy_unit_id)`.
+#[must_use]
+pub fn component_copy_text_pairs(course: &Course) -> Vec<(String, String)> {
+    following_texts(course)
+        .into_iter()
+        .map(|text| (text.from, text.id))
+        .collect()
 }
 
 /// For an object of a copy that reads as its component: what the ids of the
@@ -706,6 +702,10 @@ fn shown_language(course: &Course, language: &CourseLanguage) -> Option<ShownLan
 /// course's id, `-` and the tag, so an LMS or LRS keeps the packages of a
 /// course apart. It is the same at every publish, whatever the capitals of the
 /// tag, and as long as a course id may be.
+///
+/// Cutting a long id can give the course's own id, or the id of a language
+/// whose tag ends this one (`br` of `pt-br`). Only then `_` joins the id and
+/// the parts of the tag, which no id of the usual form ends with.
 fn package_id(id: &str, tag: &str) -> String {
     let tag: String = tag
         .chars()
@@ -717,9 +717,22 @@ fn package_id(id: &str, tag: &str) -> String {
             }
         })
         .collect();
-    let room = MAX_COURSE_ID_CHARS.saturating_sub(tag.chars().count().saturating_add(1));
-    let id: String = id.chars().take(room).collect();
-    format!("{id}-{tag}")
+    let joined = |separator: char, tag: &str| {
+        let room = MAX_COURSE_ID_CHARS.saturating_sub(tag.chars().count().saturating_add(1));
+        let id: String = id.chars().take(room).collect();
+        format!("{id}{separator}{tag}")
+    };
+    let usual = joined('-', &tag);
+    let taken = usual == id
+        || tag
+            .match_indices('-')
+            .filter_map(|(at, _)| tag.get(at.saturating_add(1)..))
+            .any(|end| joined('-', end) == usual);
+    if taken {
+        joined('_', &tag.replace('-', "_"))
+    } else {
+        usual
+    }
 }
 
 /// The course to publish or write as one that is only in `tag`:
@@ -954,7 +967,7 @@ pub fn import_language(
                 || now.text.to_owned(),
                 |runs| runs.iter().map(|run| run.text.as_str()).collect(),
             );
-            if source != xml_safe_text(&now_plain)
+            if !same_source(&source, &now_plain)
                 && !is_earlier_label_default(course, &unit.id, &source, &doc.source_language)
             {
                 report.source_changed.push(unit.id.clone());

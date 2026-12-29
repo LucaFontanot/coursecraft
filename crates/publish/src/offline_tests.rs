@@ -151,7 +151,7 @@ fn a_file_name_is_never_taken_for_a_place_to_fill() {
         path: "media/\"; /*VERSION*/ \"\".png".to_owned(),
         bytes: Arc::from(b"x".as_slice()),
     });
-    add(&hello(true), &mut files).expect("worker");
+    add(&hello(true), PackageStandard::Web, &mut files).expect("worker");
     assert_eq!(
         listed(&files).get("media/\"; /*VERSION*/ \"\".png"),
         Some(&1)
@@ -165,7 +165,7 @@ fn a_launch_page_without_a_head_is_refused() {
         bytes: Arc::from(b"<p>".as_slice()),
     }];
     assert!(matches!(
-        add(&hello(true), &mut files),
+        add(&hello(true), PackageStandard::Web, &mut files),
         Err(PublishError::Offline(_))
     ));
 }

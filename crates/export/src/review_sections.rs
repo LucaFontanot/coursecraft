@@ -258,10 +258,12 @@ pub(crate) fn review_sections(
         if layer.is_none()
             && let Some(question) = &slide.question
         {
+            let marks = coursecraft_course::ChartNumberMarks::of(course.slides_language());
             for choice in &question.choices {
                 if let Some(picture) = &choice.picture {
                     let alt = non_blank(&picture.alt).unwrap_or("(missing)");
-                    sink.add(&["Picture of answer \"", choice_words(choice), "\": ", alt]);
+                    let label = choice_words(slide, choice, marks);
+                    sink.add(&["Picture of answer \"", &label, "\": ", alt]);
                 }
             }
         }
@@ -396,18 +398,88 @@ fn narration(object: &Object, media: &dyn MediaSource, max: usize) -> Option<Str
     non_blank(&words).map(str::to_owned)
 }
 
-/// What names an answer: its text, else its picture's alternative text, else
-/// its id.
-fn choice_words(choice: &Choice) -> &str {
-    non_blank(&choice.text)
-        .map(|_| choice.text.as_str())
-        .or_else(|| choice.picture.as_ref().and_then(|p| non_blank(&p.alt)))
+/// The visible text of a slide object, when it has any.
+fn object_text_words(
+    slide: &Slide,
+    id: &str,
+    marks: coursecraft_course::ChartNumberMarks,
+) -> Option<String> {
+    let (object, _) = slide.object(id)?;
+    let joined = crate::pages::object_texts(object, marks)
+        .into_iter()
+        .filter_map(|t| non_blank(&t).map(str::to_owned))
+        .collect::<Vec<_>>()
+        .join(" ");
+    (!joined.is_empty()).then_some(joined)
+}
+
+/// Fallback name for an object without visible text: description, picture alt, or name.
+fn object_fallback_words(slide: &Slide, id: &str) -> Option<String> {
+    let (object, _) = slide.object(id)?;
+    if let Some(desc) = object.description.as_deref().and_then(non_blank) {
+        return Some(desc.to_owned());
+    }
+    if let ObjectKind::Image { alt, .. } = &object.kind
+        && let Some(alt) = non_blank(alt)
+    {
+        return Some(alt.to_owned());
+    }
+    Some(name_of(object).to_owned())
+}
+
+/// The prompt of `question`: its placed prompt object's words, else its own prompt,
+/// else the prompt object's description/alt/name.
+fn prompt_words(
+    slide: &Slide,
+    question: &Question,
+    marks: coursecraft_course::ChartNumberMarks,
+) -> Option<String> {
+    if let Some(id) = question.prompt_object.as_deref()
+        && let Some(text) = object_text_words(slide, id, marks)
+    {
+        return Some(text);
+    }
+    if let Some(prompt) = non_blank(&question.prompt) {
+        return Some(prompt.to_owned());
+    }
+    question
+        .prompt_object
+        .as_deref()
+        .and_then(|id| object_fallback_words(slide, id))
+}
+
+/// What names an answer: its placed object's text, else its own text, else its placed
+/// object's description/alt/name, else its picture's alternative text, else its id.
+fn choice_words(
+    slide: &Slide,
+    choice: &Choice,
+    marks: coursecraft_course::ChartNumberMarks,
+) -> String {
+    if let Some(id) = choice.object.as_deref()
+        && let Some(text) = object_text_words(slide, id, marks)
+    {
+        return text;
+    }
+    if non_blank(&choice.text).is_some() {
+        return choice.text.clone();
+    }
+    if let Some(id) = choice.object.as_deref()
+        && let Some(label) = object_fallback_words(slide, id)
+    {
+        return label;
+    }
+    choice
+        .picture
+        .as_ref()
+        .and_then(|p| non_blank(&p.alt))
         .unwrap_or(&choice.id)
+        .to_owned()
 }
 
 fn answer_lines(slide: &Slide, question: &Question, language: Option<&str>, sink: &mut Sink) {
-    if let Some(prompt) = non_blank(&question.prompt) {
-        sink.add(&["Question: ", prompt]);
+    let marks = coursecraft_course::ChartNumberMarks::of(language);
+    if let Some(prompt) = prompt_words(slide, question, marks) {
+        sink.add(&["Question: ", &prompt]);
     }
     let object = |id: &str| -> String {
         let name = slide.object(id).map_or(id, |(o, _)| name_of(o));
@@ -417,18 +489,21 @@ fn answer_lines(slide: &Slide, question: &Question, language: Option<&str>, sink
     match question.kind {
         QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse => {
             for c in &question.choices {
-                sink.add(&[mark(c.correct), choice_words(c)]);
+                let label = choice_words(slide, c, marks);
+                sink.add(&[mark(c.correct), &label]);
             }
         }
         QuestionKind::Sequence => {
             sink.add(&["Correct order:"]);
             for (i, c) in question.choices.iter().enumerate() {
-                sink.add(&[&i.saturating_add(1).to_string(), ". ", choice_words(c)]);
+                let label = choice_words(slide, c, marks);
+                sink.add(&[&i.saturating_add(1).to_string(), ". ", &label]);
             }
         }
         QuestionKind::Likert => {
             for c in &question.choices {
-                sink.add(&["- ", choice_words(c)]);
+                let label = choice_words(slide, c, marks);
+                sink.add(&["- ", &label]);
             }
         }
         QuestionKind::FillIn => {
@@ -541,7 +616,8 @@ fn feedback_lines(slide: &Slide, question: &Question, language: Option<&str>, si
     }
     for choice in &question.choices {
         if let Some(id) = &choice.feedback_layer {
-            add(sink, &["Feedback for \"", choice_words(choice), "\""], id);
+            let label = choice_words(slide, choice, marks);
+            add(sink, &["Feedback for \"", &label, "\""], id);
         }
     }
     for feedback in &question.object_feedback {

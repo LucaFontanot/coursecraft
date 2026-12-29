@@ -16,7 +16,7 @@ One object. Unknown fields are ignored on reading.
 
 | Field | Meaning | Limit |
 |---|---|---|
-| `format_version` | `1`. A higher number is refused as made by a newer version | required |
+| `format_version` | `1` or `2`. Writes `1` when CourseCraft 0.22.1 can read the pack's `course.json`, and `2` when its designs, templates, styles or theme use a version 2 feature. This build reads both; a higher number is refused in plain words as made by a newer version | required |
 | `id` | Stable id, made when the pack is created: ASCII letters, digits, `-` | required, 64 |
 | `name` | Name of the pack | required, 80 |
 | `author` | | 120 |

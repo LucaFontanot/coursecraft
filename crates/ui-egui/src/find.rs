@@ -141,6 +141,7 @@ fn window_body(editor: &mut Editor, ui: &mut egui::Ui) -> Action {
     let p = palette(ui.ctx());
     let mut action = Action::None;
 
+    crate::languages::show_main_language_note(editor, ui);
     let form = crate::dialog::Form::new(ui, &[crate::tl!("Find"), crate::tl!("Replace")]);
     form.row(ui, crate::tl!("Find"), |ui, width| {
         let response = crate::widgets::text_field(

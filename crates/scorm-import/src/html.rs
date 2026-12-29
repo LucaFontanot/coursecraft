@@ -672,10 +672,8 @@ pub(crate) fn text_height(pieces: &[Piece], size: Size) -> f64 {
     lines as f64 * LINE_HEIGHT
 }
 
-/// Cut `runs` into chunks of at most `limit` characters, at spaces where there are any.
-fn split_runs(runs: &[Run], limit: usize) -> Vec<Vec<Run>> {
-    chunks(runs, limit, usize::MAX).collect()
-}
+/// Most runs a text object holds.
+pub(crate) const MAX_RUNS: usize = 1_000;
 
 /// `runs` cut into chunks of at most `limit` characters and `max_runs` runs, at spaces where
 /// there are any. Each chunk is made when it is asked for, so a caller with no more room can stop.
@@ -812,6 +810,7 @@ pub(crate) fn layout_with(
     let mut plans: Vec<SlidePlan> = Vec::new();
     let mut text: Vec<Piece> = Vec::new();
     let mut lines = 0usize;
+    let mut run_count = 0usize;
     let push = |body: Body, plans: &mut Vec<SlidePlan>| {
         let n = plans.len() + 1;
         plans.push(SlidePlan {
@@ -843,6 +842,7 @@ pub(crate) fn layout_with(
                 if !text.is_empty() {
                     push(Body::Text(std::mem::take(&mut text)), &mut plans);
                     lines = 0;
+                    run_count = 0;
                 }
                 push(
                     Body::Picture {
@@ -856,6 +856,7 @@ pub(crate) fn layout_with(
                 if !text.is_empty() {
                     push(Body::Text(std::mem::take(&mut text)), &mut plans);
                     lines = 0;
+                    run_count = 0;
                 }
                 push(
                     Body::Media {
@@ -871,28 +872,53 @@ pub(crate) fn layout_with(
                 }
                 let runs = runs_of(piece);
                 let need = lines_of(runs, per_line);
-                let pieces_here: Vec<Piece> = if need > budget {
-                    // One paragraph longer than a slide: cut it, one slide per cut.
+                if need > budget || runs.len() > MAX_RUNS {
+                    // One paragraph longer than a slide or over the run cap: cut it lazily.
                     if !text.is_empty() {
                         push(Body::Text(std::mem::take(&mut text)), &mut plans);
                         lines = 0;
+                        run_count = 0;
                     }
-                    split_runs(runs, budget * per_line)
-                        .into_iter()
-                        .map(|runs| as_like(piece, runs))
-                        .collect()
-                } else {
-                    vec![piece.clone()]
-                };
-                for part in pieces_here {
-                    let need = lines_of(runs_of(&part), per_line);
-                    if lines + need > budget && !text.is_empty() {
-                        push(Body::Text(std::mem::take(&mut text)), &mut plans);
-                        lines = 0;
+                    for chunk in chunks(runs, budget.saturating_mul(per_line), MAX_RUNS) {
+                        if plans.len() >= max {
+                            cut = true;
+                            break;
+                        }
+                        let part = as_like(piece, chunk);
+                        let part_runs = runs_of(&part).len();
+                        let need = lines_of(runs_of(&part), per_line);
+                        let sep = usize::from(!text.is_empty());
+                        if (lines + need > budget || run_count + sep + part_runs > MAX_RUNS)
+                            && !text.is_empty()
+                        {
+                            push(Body::Text(std::mem::take(&mut text)), &mut plans);
+                            lines = 0;
+                            run_count = 0;
+                            if plans.len() >= max {
+                                cut = true;
+                                break;
+                            }
+                        }
+                        let sep = usize::from(!text.is_empty());
+                        lines += need;
+                        run_count += sep + part_runs;
+                        text.push(part);
                     }
-                    lines += need;
-                    text.push(part);
+                    continue;
                 }
+                let part_runs = runs.len();
+                let sep = usize::from(!text.is_empty());
+                if (lines + need > budget || run_count + sep + part_runs > MAX_RUNS)
+                    && !text.is_empty()
+                {
+                    push(Body::Text(std::mem::take(&mut text)), &mut plans);
+                    lines = 0;
+                    run_count = 0;
+                }
+                let sep = usize::from(!text.is_empty());
+                lines += need;
+                run_count += sep + part_runs;
+                text.push(piece.clone());
             }
         }
     }

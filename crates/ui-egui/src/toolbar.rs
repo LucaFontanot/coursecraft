@@ -917,6 +917,8 @@ pub fn show_toolbar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorR
     .clicked()
         && let Some(p) = crate::menu::adapter(editor, "edit.undo")
     {
+        // What is typed and not yet left is stored first, so Undo takes back that.
+        editor.flush_pending_edits();
         editor.run("edit.undo", p);
     }
 

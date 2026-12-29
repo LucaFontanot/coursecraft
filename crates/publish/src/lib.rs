@@ -2167,7 +2167,7 @@ fn build_package_entries(
 
     // 4b. The offline worker lists the files above, and is itself listed below.
     if offline::wanted(course, standard, for_review) {
-        offline::add(course, &mut files)?;
+        offline::add(course, standard, &mut files)?;
     }
 
     // 5. Generate imsmanifest.xml with the full file list, sorted. xAPI
@@ -3757,10 +3757,22 @@ fn collect_marker_and_variable_text(course: &Course, texts: &mut Vec<String>) {
 }
 
 /// The learner-visible text outside the runs [`visit_missing_styled`] walks:
-/// list markers, text variables, captions and the names of its languages.
+/// list markers, text variables, answer-review lines, captions and the names of its languages.
 fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String> {
     let mut texts: Vec<String> = languages::names(course).collect();
     collect_marker_and_variable_text(course, &mut texts);
+    for slide in course
+        .slides()
+        .chain(&course.masters)
+        .chain(course.banks.iter().flat_map(|bank| &bank.slides))
+    {
+        if let Some(q) = &slide.question {
+            let right = right_answer_text(slide, q);
+            if !right.is_empty() {
+                texts.push(right);
+            }
+        }
+    }
     for (name, bytes) in media {
         if name.trim().eq_ignore_ascii_case("vtt")
             || name

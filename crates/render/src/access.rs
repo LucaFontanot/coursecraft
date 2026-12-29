@@ -1299,18 +1299,22 @@ fn push_review_text_nodes(
     let mut row = 0usize;
     let mut line = 0usize;
     for item in items {
-        let (key, label) = match &item.visual {
+        let (key, label, value) = match &item.visual {
             Visual::SequenceRow { id, text, mark, .. } => {
                 row = row.saturating_add(1);
-                let mark = mark_value(player, *mark).map_or(String::new(), |m| format!(", {m}"));
                 (
                     format!("sequence-row:{}:{id}", slide.id),
-                    format!("{row}. {text}{mark}"),
+                    format!("{row}. {text}"),
+                    mark_value(player, *mark),
                 )
             }
             Visual::CorrectAnswer { text } => {
                 line = line.saturating_add(1);
-                (format!("correct-answer:{}:{line}", slide.id), text.clone())
+                (
+                    format!("correct-answer:{}:{line}", slide.id),
+                    text.clone(),
+                    None,
+                )
             }
             _ => continue,
         };
@@ -1318,7 +1322,7 @@ fn push_review_text_nodes(
             key,
             role: AccessRole::Text,
             label,
-            value: None,
+            value,
             options: Vec::new(),
             checked: None,
             pressed: None,
@@ -2497,6 +2501,9 @@ fn content_node(
     };
     let mut label = label;
     append_extra_labels(player, items, object, &mut label);
+    let hint = matches!(object.kind, ObjectKind::TextEntry { .. })
+        .then(|| mark_value(player, item.mark))
+        .flatten();
     Some(AccessNode {
         key,
         role,
@@ -2506,7 +2513,7 @@ fn content_node(
         checked: None,
         pressed: None,
         expanded: None,
-        hint: None,
+        hint,
         parent: None,
         labelled_by: None,
         described_by: None,
@@ -2756,6 +2763,7 @@ fn input_access_node(
                 (None, Some(Value::Text(text))) => Some(text.clone()),
                 _ => Some(String::new()),
             };
+            node.hint = item.and_then(|i| mark_value(player, i.mark));
         }
         ObjectKind::Slider {
             variable, min, max, ..

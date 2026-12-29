@@ -669,8 +669,12 @@ pub fn builtin_theme_pack(key: &str) -> Option<ThemePack> {
     let mut media = Vec::new();
     // Always from the app's own files, so that the pack is the same on every computer.
     coursecraft_open_fonts::attach(&mut course, &mut media, &|_| false);
+    let version = coursecraft_course::required_pack_format_version(&course);
+    course.schema_version = version;
+    let mut description = pack.description();
+    description.format_version = version;
     Some(ThemePack {
-        description: pack.description(),
+        description,
         course,
         media,
     })

@@ -1297,6 +1297,7 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
             }
             dialog.body(|ui| {
                 // One label column for every category, so the fields never move.
+                crate::languages::show_main_language_note(editor, ui);
                 let form = course_settings_form(ui);
                 match tab {
                     CourseSettingsTab::General => {

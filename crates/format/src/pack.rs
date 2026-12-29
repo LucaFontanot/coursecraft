@@ -7,7 +7,7 @@ use std::path::Path;
 
 use coursecraft_course::{
     Course, Issue, PACK_FORMAT_VERSION, PackDescription, Severity, pack_variant_issues,
-    theme_pack_course_issues, theme_pack_media_keys,
+    required_pack_format_version, theme_pack_course_issues, theme_pack_media_keys,
 };
 use serde_json::Value as Json;
 
@@ -45,7 +45,7 @@ pub enum PackError {
     NotAThemePack,
     /// The pack was made by a newer version of the app.
     #[error(
-        "this theme pack needs a newer version of CourseCraft (pack format {0}, this version reads {PACK_FORMAT_VERSION})"
+        "this theme pack needs a newer version of CourseCraft (pack format {0}, this version reads up to {PACK_FORMAT_VERSION})"
     )]
     NewerVersion(u64),
     /// `theme.json` cannot be used.
@@ -168,7 +168,7 @@ pub fn read_theme_pack(bytes: &[u8]) -> Result<ThemePack, PackError> {
             "{name:?} repeats one of the pack's own files"
         )));
     }
-    let description = read_description(&theme)?;
+    let mut description = read_description(&theme)?;
     if entries
         .course_json
         .as_ref()
@@ -182,6 +182,9 @@ pub fn read_theme_pack(bytes: &[u8]) -> Result<ThemePack, PackError> {
     }
     if course.templates.len() > coursecraft_course::MAX_PACK_TEMPLATES {
         return Err(PackError::TooMany("templates"));
+    }
+    if description.format_version == 1 && required_pack_format_version(&course) == 2 {
+        description.format_version = 2;
     }
     Ok(ThemePack {
         description,
@@ -318,7 +321,9 @@ pub fn write_theme_pack(pack: &ThemePack) -> Result<Vec<u8>, PackError> {
         .collect();
     media.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let mut theme = serde_json::to_string_pretty(&pack.description)
+    let mut description = pack.description.clone();
+    description.format_version = required_pack_format_version(&pack.course);
+    let mut theme = serde_json::to_string_pretty(&description)
         .map_err(|e| PackError::Description(e.to_string()))?;
     theme.push('\n');
     let mut course = pack.course.to_json().map_err(FormatError::from)?;

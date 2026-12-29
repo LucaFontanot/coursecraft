@@ -9,6 +9,7 @@ use coursecraft_course::{
 };
 use serde_json::{Value as Json, json};
 
+use super::language::{move_texts, shifted};
 use super::{bad, fresh_id, keep_valid, opt, req, slide_mut, text};
 use crate::{EngineError, Result, Session};
 
@@ -581,7 +582,10 @@ pub(super) fn question_remove_accepted(s: &mut Session, p: &Json) -> Result<Json
         let q = question_of(s, &sid)?;
         require_kind(q, QuestionKind::FillIn, C)?;
         let idx = index_of(C, p, q.accepted.len())?;
+        let len = q.accepted.len();
         q.accepted.remove(idx);
+        let moves = shifted(len, idx, false, |i| format!("/{sid}/question/accepted/{i}"));
+        move_texts(&mut s.course, &moves);
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -942,7 +946,12 @@ pub(super) fn question_remove_word_bank_distractor(s: &mut Session, p: &Json) ->
         let q = question_of(s, &sid)?;
         require_kind(q, QuestionKind::WordBank, C)?;
         let idx = index_of(C, p, q.word_bank_distractors.len())?;
+        let len = q.word_bank_distractors.len();
         q.word_bank_distractors.remove(idx);
+        let moves = shifted(len, idx, false, |i| {
+            format!("/{sid}/question/word_bank_distractors/{i}")
+        });
+        move_texts(&mut s.course, &moves);
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)

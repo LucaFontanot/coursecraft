@@ -171,6 +171,16 @@ pub(super) fn component_create(s: &mut Session, p: &Json) -> Result<Json> {
         }
     };
     s.course.follow_component(&sid, &group, &id);
+    if !s.course.languages.is_empty() {
+        let comp_prefix = format!("component/{id}/object/");
+        let same: Vec<(String, String)> =
+            coursecraft_format::languages::component_copy_text_pairs(&s.course)
+                .into_iter()
+                .filter(|(from, _)| from.starts_with(&comp_prefix))
+                .map(|(from, to)| (to, from))
+                .collect();
+        coursecraft_format::languages::copy_translations(&mut s.course, &same);
+    }
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": id, "group": group }))
 }
@@ -284,6 +294,28 @@ pub(super) fn component_delete(s: &mut Session, p: &Json) -> Result<Json> {
             doomed.push((slide.id.clone(), objects));
         }
     }
+    if !delete && !s.course.languages.is_empty() {
+        let prefixes: Vec<String> = s
+            .course
+            .component_uses(&id)
+            .into_iter()
+            .flat_map(|(slide, _)| {
+                let owner = copy_owner_kind(&s.course, &slide.id);
+                slide
+                    .component_copies
+                    .iter()
+                    .filter(|c| c.component == id)
+                    .flat_map(|c| c.parts.values())
+                    .map(move |obj| format!("{owner}/{}/object/{obj}/", slide.id))
+            })
+            .collect();
+        let same: Vec<(String, String)> =
+            coursecraft_format::languages::component_copy_text_pairs(&s.course)
+                .into_iter()
+                .filter(|(_, to)| prefixes.iter().any(|prefix| to.starts_with(prefix)))
+                .collect();
+        coursecraft_format::languages::copy_translations(&mut s.course, &same);
+    }
     s.course.components.retain(|c| c.id != id);
     s.course.retire_id(&id);
     for (slide, objects) in doomed {
@@ -306,12 +338,36 @@ pub(super) fn component_detach(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let sid: String = req(C, p, "slide")?;
     let group: String = req(C, p, "group")?;
-    copy_of(slide_ref(s, &sid)?, &group)?;
+    let copy = copy_of(slide_ref(s, &sid)?, &group)?;
+    if !s.course.languages.is_empty() {
+        let owner = copy_owner_kind(&s.course, &sid);
+        let prefixes: Vec<String> = copy
+            .parts
+            .values()
+            .map(|obj| format!("{owner}/{sid}/object/{obj}/"))
+            .collect();
+        let same: Vec<(String, String)> =
+            coursecraft_format::languages::component_copy_text_pairs(&s.course)
+                .into_iter()
+                .filter(|(_, to)| prefixes.iter().any(|prefix| to.starts_with(prefix)))
+                .collect();
+        coursecraft_format::languages::copy_translations(&mut s.course, &same);
+    }
     let slide = slide_mut(s, &sid)?;
     slide.component_copies.retain(|c| c.group != group);
     remove_empty_group_records(slide);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
+}
+
+fn copy_owner_kind(course: &Course, sid: &str) -> &'static str {
+    if course.component(sid).is_some() {
+        "component"
+    } else if course.master(sid).is_some() {
+        "master"
+    } else {
+        "slide"
+    }
 }
 
 /// Undo what a copy, or one of its objects, has of its own.

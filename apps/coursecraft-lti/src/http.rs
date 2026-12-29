@@ -2,13 +2,16 @@
 //! types the handlers use. One request per connection.
 
 use std::collections::BTreeMap;
-use std::io::{self, Read, Write};
+use std::io::{self, ErrorKind, Read, Write};
 use std::net::TcpStream;
+use std::time::{Duration, Instant};
 
 /// Requests with more header bytes than this are refused with `413`.
 pub const MAX_HEADER_BYTES: usize = 64 * 1024;
 /// Bodies larger than this are refused with `413` without being read.
 pub const MAX_BODY_BYTES: usize = 1024 * 1024;
+/// Overall wall-clock deadline to read a complete HTTP request.
+pub const REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_HEADERS: usize = 100;
 
 /// A parsed request. Header names are lowercase; cookies live in `headers`.
@@ -58,15 +61,27 @@ pub enum ReadError {
 /// Returns [`ReadError`] on I/O failure, malformed headers, an unsupported
 /// transfer encoding, or a header/body over the caps.
 pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
+    let timeout = stream
+        .read_timeout()
+        .ok()
+        .flatten()
+        .map_or(REQUEST_READ_TIMEOUT, |t| t.min(REQUEST_READ_TIMEOUT));
+    let deadline = Instant::now()
+        .checked_add(timeout)
+        .unwrap_or_else(Instant::now);
+
     let mut buffer = Vec::with_capacity(8192);
     let mut chunk = [0u8; 8192];
+    let mut scan_from = 0;
     let header_end = loop {
-        if let Some(end) = find_headers_end(&buffer) {
+        if let Some(rel) = find_headers_end(buffer.get(scan_from..).unwrap_or_default()) {
+            let end = scan_from.saturating_add(rel);
             if end > MAX_HEADER_BYTES {
                 return Err(ReadError::TooLarge);
             }
             break end;
         }
+        scan_from = buffer.len().saturating_sub(3);
         if buffer.len() >= MAX_HEADER_BYTES {
             return Err(ReadError::TooLarge);
         }
@@ -75,7 +90,7 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
         let Some(buf) = chunk.get_mut(..to_read) else {
             return Err(ReadError::TooLarge);
         };
-        let read = stream.read(buf).map_err(ReadError::Io)?;
+        let read = read_with_deadline(stream, buf, deadline)?;
         if read == 0 {
             return Err(ReadError::BadRequest(
                 "connection closed before headers".into(),
@@ -118,6 +133,12 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
             } else {
                 headers.insert(name, value);
             }
+        } else if matches!(
+            name.as_str(),
+            "content-length" | "host" | "origin" | "content-type" | "referer"
+        ) && headers.contains_key(&name)
+        {
+            return Err(ReadError::BadRequest(format!("duplicate {name} header")));
         } else {
             headers.insert(name, value);
         }
@@ -129,9 +150,14 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
         ));
     }
     let content_length = match headers.get("content-length") {
-        Some(value) => value
-            .parse::<usize>()
-            .map_err(|_| ReadError::BadRequest("invalid Content-Length".into()))?,
+        Some(value) => {
+            if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(ReadError::BadRequest("invalid Content-Length".into()));
+            }
+            value
+                .parse::<usize>()
+                .map_err(|_| ReadError::BadRequest("invalid Content-Length".into()))?
+        }
         None => 0,
     };
     if content_length > MAX_BODY_BYTES {
@@ -155,7 +181,7 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
         let Some(part) = chunk.get_mut(..want) else {
             return Err(ReadError::TooLarge);
         };
-        let read = stream.read(part).map_err(ReadError::Io)?;
+        let read = read_with_deadline(stream, part, deadline)?;
         if read == 0 {
             return Err(ReadError::BadRequest(
                 "connection closed inside the body".into(),
@@ -174,6 +200,28 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
         headers,
         body,
     })
+}
+
+fn read_with_deadline(
+    stream: &mut TcpStream,
+    buf: &mut [u8],
+    deadline: Instant,
+) -> Result<usize, ReadError> {
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(ReadError::BadRequest("request timed out".into()));
+        }
+        let _ = stream.set_read_timeout(Some(remaining));
+        match stream.read(buf) {
+            Ok(read) => return Ok(read),
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                return Err(ReadError::BadRequest("request timed out".into()));
+            }
+            Err(error) => return Err(ReadError::Io(error)),
+        }
+    }
 }
 
 /// A response to write back, always with `Connection: close`.
@@ -355,10 +403,21 @@ pub fn parse_form(text: &str) -> BTreeMap<String, String> {
     map
 }
 
-/// Decode `%XX` escapes and `+` as a space. Returns `None` for invalid UTF-8 or
-/// an incomplete escape.
+/// Decode `%XX` escapes and `+` as a space (for `application/x-www-form-urlencoded`).
+/// Returns `None` for invalid UTF-8 or an incomplete escape.
 #[must_use]
 pub fn percent_decode(input: &str) -> Option<String> {
+    percent_decode_with(input, true)
+}
+
+/// Decode `%XX` escapes in a URL path, keeping literal `+` intact (RFC 3986).
+/// Returns `None` for invalid UTF-8 or an incomplete escape.
+#[must_use]
+pub fn percent_decode_path(input: &str) -> Option<String> {
+    percent_decode_with(input, false)
+}
+
+fn percent_decode_with(input: &str, plus_as_space: bool) -> Option<String> {
     let bytes = input.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -370,7 +429,7 @@ pub fn percent_decode(input: &str) -> Option<String> {
                 out.push(high.checked_mul(16)?.checked_add(low)?);
                 index = index.saturating_add(3);
             }
-            b'+' => {
+            b'+' if plus_as_space => {
                 out.push(b' ');
                 index = index.saturating_add(1);
             }

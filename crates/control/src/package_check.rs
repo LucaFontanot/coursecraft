@@ -41,6 +41,9 @@ const READ_FILES: [&str; 7] = [
 const MAX_HELD_BYTES: u64 = 32 * 1024 * 1024;
 /// Most bytes of a manifest: it is parsed element by element.
 const MAX_MANIFEST_BYTES: u64 = 2 * 1024 * 1024;
+/// Prefix bytes held for `review.html` so we verify non-empty UTF-8 without capping self-contained
+/// review pages that inline large media.
+const MAX_REVIEW_PREFIX_BYTES: usize = 64 * 1024;
 /// Rules that are notes in a package CourseCraft did not publish.
 const NOTES_FOR_OTHERS: [&str; 10] = [
     "MANIFEST-CMI5-MOVEON-DEFAULT",
@@ -104,7 +107,7 @@ pub struct Finding {
 pub struct PackageReport {
     /// True when no finding is an error.
     pub ready: bool,
-    /// `scorm12`, `scorm2004`, `cmi5`, `xapi`, `lti`, `web` or `review`.
+    /// `scorm12`, `scorm2004`, `cmi5`, `xapi`, `lti`, `web`, `cartridge` or `review`.
     pub standard: Option<String>,
     pub files: usize,
     pub unpacked_bytes: u64,
@@ -195,8 +198,10 @@ impl Findings {
 }
 
 struct Unpacked {
-    /// Every safe file path, with its bytes when it is one of [`READ_FILES`].
+    /// Every safe file path, with its bytes when held for inspection.
     files: BTreeMap<String, Vec<u8>>,
+    /// Unpacked byte size of every safe file path.
+    sizes: BTreeMap<String, u64>,
     bytes: u64,
 }
 
@@ -231,7 +236,7 @@ pub fn check_package<R: Read + Seek>(source: R, limits: &Limits) -> PackageRepor
     let Some(unpacked) = unpack(source, limits, &mut findings) else {
         return findings.report(None, 0, 0);
     };
-    let standard = check_files(&unpacked.files, &mut findings);
+    let standard = check_files(&unpacked.files, &unpacked.sizes, &mut findings);
     findings.report(standard, unpacked.files.len(), unpacked.bytes)
 }
 
@@ -296,8 +301,10 @@ fn unpack<R: Read + Seek>(
     let mut folded = HashSet::new();
     let mut out = Unpacked {
         files: BTreeMap::new(),
+        sizes: BTreeMap::new(),
         bytes: 0,
     };
+    let mut extra_xml_bytes = 0usize;
     for index in 0..zip.len() {
         let mut entry = match zip.by_index(index) {
             Ok(entry) => entry,
@@ -346,42 +353,72 @@ fn unpack<R: Read + Seek>(
         if is_dir {
             continue;
         }
-        let hold = READ_FILES.contains(&path);
-        let held = read_entry(&mut entry, &name, hold, limits, &mut out.bytes, findings)?;
+        let hold = if READ_FILES.contains(&path) {
+            HoldMode::Full
+        } else if path == REVIEW_PAGE {
+            HoldMode::Prefix(MAX_REVIEW_PREFIX_BYTES)
+        } else if path.to_ascii_lowercase().ends_with(".xml") {
+            let budget = (MAX_HELD_BYTES as usize).saturating_sub(extra_xml_bytes);
+            if budget > 0 {
+                HoldMode::UpTo(budget.min(MAX_MANIFEST_BYTES as usize))
+            } else {
+                HoldMode::None
+            }
+        } else {
+            HoldMode::None
+        };
+        let (held, entry_size) =
+            read_entry(&mut entry, &name, hold, limits, &mut out.bytes, findings)?;
+        if matches!(hold, HoldMode::UpTo(_)) {
+            extra_xml_bytes = extra_xml_bytes.saturating_add(held.len());
+        }
+        out.sizes.insert(path.to_owned(), entry_size);
         out.files.insert(path.to_owned(), held);
     }
     Some(out)
 }
 
-/// Unpack one entry, counting what comes out, and keep its bytes when `hold`.
+#[derive(Clone, Copy)]
+enum HoldMode {
+    None,
+    /// Hold every byte; exceeding the held cap is an error.
+    Full,
+    /// Hold up to `usize` prefix bytes without capping the file size.
+    Prefix(usize),
+    /// Hold the whole file if it fits within `usize`; otherwise drop the buffer without error.
+    UpTo(usize),
+}
+
+/// Unpack one entry, counting what comes out, and keep its bytes as `hold` asks.
 /// `None` when a limit is broken. An entry that cannot be read is a finding
 /// and the check goes on.
 fn read_entry(
     entry: &mut impl Read,
     name: &str,
-    hold: bool,
+    hold: HoldMode,
     limits: &Limits,
     total: &mut u64,
     findings: &mut Findings,
-) -> Option<Vec<u8>> {
+) -> Option<(Vec<u8>, u64)> {
     let manifest = [SCORM_MANIFEST, CMI5_MANIFEST, XAPI_MANIFEST].contains(&name);
     let max_entry = if manifest {
         limits.max_entry_bytes.min(MAX_MANIFEST_BYTES)
-    } else if hold {
+    } else if matches!(hold, HoldMode::Full) {
         limits.max_entry_bytes.min(MAX_HELD_BYTES)
     } else {
         limits.max_entry_bytes
     };
     let mut chunk = vec![0u8; 64 * 1024];
     let mut held = Vec::new();
+    let mut dropped = false;
     let mut size = 0u64;
     loop {
         let n = match entry.read(&mut chunk) {
-            Ok(0) => return Some(held),
+            Ok(0) => return Some((held, size)),
             Ok(n) => n,
             Err(e) => {
                 findings.add("PKG-BAD-ENTRY", name, format!("cannot unpack: {e}"));
-                return Some(held);
+                return Some((held, size));
             }
         };
         size = size.saturating_add(n as u64);
@@ -402,8 +439,26 @@ fn read_entry(
             );
             return None;
         }
-        if hold {
-            held.extend_from_slice(chunk.get(..n).unwrap_or_default());
+        let slice = chunk.get(..n).unwrap_or_default();
+        match hold {
+            HoldMode::None => {}
+            HoldMode::Full => held.extend_from_slice(slice),
+            HoldMode::Prefix(cap) => {
+                let left = cap.saturating_sub(held.len());
+                if left > 0 {
+                    held.extend_from_slice(slice.get(..left.min(slice.len())).unwrap_or_default());
+                }
+            }
+            HoldMode::UpTo(cap) => {
+                if !dropped {
+                    if held.len().saturating_add(slice.len()) <= cap {
+                        held.extend_from_slice(slice);
+                    } else {
+                        held.clear();
+                        dropped = true;
+                    }
+                }
+            }
         }
     }
 }
@@ -421,6 +476,7 @@ fn detect(
         (Kind::Xapi, "xapi"),
         (Kind::Lti, "lti"),
         (Kind::Web, "web"),
+        (Kind::Cartridge, "cartridge"),
     ];
     if let Some(bytes) = files.get(PACKAGE_MARKER) {
         let value = serde_json::from_slice::<serde_json::Value>(bytes).ok();
@@ -440,14 +496,24 @@ fn detect(
     }
     let id = if let Some(bytes) = files.get(SCORM_MANIFEST) {
         let text = String::from_utf8_lossy(bytes);
-        let version = text
-            .split_once("schemaversion>")
+        let schema = text
+            .split_once("schema>")
             .and_then(|(_, rest)| rest.split_once('<'))
-            .map_or("", |(version, _)| version);
-        if version.contains("2004") || version.trim() == "CAM 1.3" {
-            "scorm2004"
+            .map_or("", |(schema, _)| schema);
+        if schema.trim().eq_ignore_ascii_case("IMS Common Cartridge")
+            || text.contains("http://www.imsglobal.org/xsd/imscc")
+        {
+            "cartridge"
         } else {
-            "scorm12"
+            let version = text
+                .split_once("schemaversion>")
+                .and_then(|(_, rest)| rest.split_once('<'))
+                .map_or("", |(version, _)| version);
+            if version.contains("2004") || version.trim() == "CAM 1.3" {
+                "scorm2004"
+            } else {
+                "scorm12"
+            }
         }
     } else if files.contains_key(CMI5_MANIFEST) {
         "cmi5"
@@ -464,10 +530,57 @@ fn detect(
     kinds.into_iter().find(|(_, k)| *k == id)
 }
 
-fn check_files(files: &BTreeMap<String, Vec<u8>>, findings: &mut Findings) -> Option<&'static str> {
-    if files.contains_key(REVIEW_MARKER) {
-        if !files.contains_key(REVIEW_PAGE) {
-            findings.add("PKG-LAUNCH", REVIEW_PAGE, "the review page is missing");
+/// Whether `bytes` (possibly truncated to a prefix when `truncated` is true) is valid UTF-8
+/// containing at least one non-whitespace character.
+fn is_readable_non_empty_utf8(bytes: &[u8], truncated: bool) -> bool {
+    let text = match std::str::from_utf8(bytes) {
+        Ok(s) => s,
+        Err(e) if truncated && e.error_len().is_none() => {
+            std::str::from_utf8(&bytes[..e.valid_up_to()]).unwrap_or("")
+        }
+        Err(_) => return false,
+    };
+    !text.trim().is_empty()
+}
+
+fn check_files(
+    files: &BTreeMap<String, Vec<u8>>,
+    sizes: &BTreeMap<String, u64>,
+    findings: &mut Findings,
+) -> Option<&'static str> {
+    if let Some(marker) = files.get(REVIEW_MARKER) {
+        match serde_json::from_slice::<serde_json::Value>(marker) {
+            Ok(val) if val.is_object() => {
+                if let Some(std_name) = val.get("standard").and_then(serde_json::Value::as_str)
+                    && std_name != "review"
+                {
+                    findings.add(
+                        "PKG-MARKER-STANDARD",
+                        REVIEW_MARKER,
+                        "the review marker names another package standard",
+                    );
+                }
+            }
+            _ => {
+                findings.add(
+                    "PKG-MARKER-JSON",
+                    REVIEW_MARKER,
+                    "the review marker is not valid JSON",
+                );
+            }
+        }
+        match (files.get(REVIEW_PAGE), sizes.get(REVIEW_PAGE)) {
+            (Some(bytes), Some(&size)) => {
+                let truncated = size > bytes.len() as u64;
+                if size == 0 || !is_readable_non_empty_utf8(bytes, truncated) {
+                    findings.add(
+                        "PKG-LAUNCH",
+                        REVIEW_PAGE,
+                        "the review page is empty or unreadable",
+                    );
+                }
+            }
+            _ => findings.add("PKG-LAUNCH", REVIEW_PAGE, "the review page is missing"),
         }
         return Some("review");
     }
@@ -493,24 +606,37 @@ fn check_files(files: &BTreeMap<String, Vec<u8>>, findings: &mut Findings) -> Op
         findings.push(severity, v.rule, &v.element, &v.message);
     }
 
+    if kind == PackageStandardKind::Cartridge {
+        for (path, &size) in sizes {
+            if size == 0 && path.to_ascii_lowercase().ends_with(".xml") {
+                findings.add("MANIFEST-CARTRIDGE-QTI-XML", path, "the XML file is empty");
+            }
+        }
+        return Some(id);
+    }
+
     let manifest = match kind {
         PackageStandardKind::Scorm12 | PackageStandardKind::Scorm2004 => Some(SCORM_MANIFEST),
         PackageStandardKind::Cmi5 => Some(CMI5_MANIFEST),
         PackageStandardKind::Xapi => Some(XAPI_MANIFEST),
-        PackageStandardKind::Lti | PackageStandardKind::Web => None,
+        PackageStandardKind::Lti | PackageStandardKind::Web | PackageStandardKind::Cartridge => {
+            None
+        }
     };
-    check_launch(files, kind, manifest, findings);
+    check_launch((files, sizes), kind, manifest, ours, findings);
     if ours || manifest.is_none() {
-        check_course(files, findings);
+        check_course(files, sizes, findings);
     }
     Some(id)
 }
 
-/// Every page the manifest opens, or `index.html` without one, must be there.
+/// Every page the manifest opens, or `index.html` without one, must be there and non-empty.
+/// CourseCraft writes UTF-8; a page of another tool (`ours` is false) may use any encoding.
 fn check_launch(
-    files: &BTreeMap<String, Vec<u8>>,
+    (files, sizes): (&BTreeMap<String, Vec<u8>>, &BTreeMap<String, u64>),
     kind: PackageStandardKind,
     manifest: Option<&str>,
+    ours: bool,
     findings: &mut Findings,
 ) {
     let pages: BTreeSet<String> = match manifest {
@@ -538,8 +664,19 @@ fn check_launch(
         None => BTreeSet::from([LAUNCH_PAGE.to_owned()]),
     };
     for page in pages {
-        if !files.contains_key(&page) {
-            findings.add("PKG-LAUNCH", &page, "the launch page is not in the package");
+        match (files.get(&page), sizes.get(&page)) {
+            (Some(bytes), Some(&size)) => {
+                if size == 0
+                    || (ours && !bytes.is_empty() && !is_readable_non_empty_utf8(bytes, false))
+                {
+                    findings.add(
+                        "PKG-LAUNCH",
+                        &page,
+                        "the launch page is empty or unreadable",
+                    );
+                }
+            }
+            _ => findings.add("PKG-LAUNCH", &page, "the launch page is not in the package"),
         }
     }
 }
@@ -573,8 +710,35 @@ fn packed_media(course: &Course) -> (BTreeSet<String>, BTreeSet<String>) {
     (media, folders)
 }
 
-/// A CourseCraft package plays `course.json`, so it and its media must be there.
-fn check_course(files: &BTreeMap<String, Vec<u8>>, findings: &mut Findings) {
+/// A CourseCraft package plays `course.json` with the WebAssembly player, so the player
+/// files, `course.json` and its media must be there.
+fn check_course(
+    files: &BTreeMap<String, Vec<u8>>,
+    sizes: &BTreeMap<String, u64>,
+    findings: &mut Findings,
+) {
+    let has_wasm = sizes
+        .iter()
+        .any(|(path, &size)| size > 0 && path.ends_with(".wasm"));
+    if !has_wasm {
+        findings.add(
+            "PKG-MISSING-FILE",
+            "*.wasm",
+            "the player WebAssembly file is missing or empty",
+        );
+    }
+    let has_player_js = sizes.iter().any(|(path, &size)| {
+        size > 0
+            && path.ends_with(".js")
+            && !matches!(path.as_str(), "loading_guard.js" | "coursecraft-offline.js")
+    });
+    if !has_player_js {
+        findings.add(
+            "PKG-MISSING-FILE",
+            "*.js",
+            "the player script is missing or empty",
+        );
+    }
     let Some(bytes) = files.get(COURSE_JSON) else {
         findings.add(
             "PKG-MISSING-FILE",

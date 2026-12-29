@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Ajouter les diapositives manquantes
 	Add the missing slides to the menu	Ajouter les diapositives manquantes au menu
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Ajouter aux commentaires les lignes affichées par le filtre, chacune sur sa diapositive. Une ligne sans diapositive va sur la première.
+	Add the text in the main language first.	Ajoutez d’abord le texte dans la langue principale.
 	Add timeline cue point	Ajouter un point de synchro à la timeline
 	Add to	Ajouter à
 	Add to Quick Access Toolbar	Ajouter à la barre d’outils Accès rapide
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Les déclencheurs d’achèvement sont toujours actifs
 	Component	Composant
 	Component saved	Composant enregistré
+	Component: {title}	Composant : {title}
 	Components	Composants
 	Components of this course	Composants de ce cours
 	Components…	Composants…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Impossible de synchroniser avec la voix off.
 	Could not update the selected text.	Impossible de mettre à jour le texte sélectionné.
 	Couldn't add the audio. Nothing was changed.	Impossible d’ajouter l’audio. Rien n’a été modifié.
+	Couldn't apply the translation.	Impossible d’appliquer la traduction.
+	Couldn't build the XLIFF: {error}	Impossible de créer le fichier XLIFF : {error}
 	Couldn't build the package: {other}	Impossible de créer le paquet : {other}
 	Couldn't create the zip file: {e}	Impossible de créer le fichier ZIP : {e}
 	Couldn't delete the copies: {error}	Impossible de supprimer les copies : {error}
@@ -3127,6 +3132,7 @@
 	No title	Sans titre
 	No transcript is available for this clip.	Aucune transcription disponible pour ce clip.
 	No transcription model is installed yet.	Aucun modèle de transcription n’est encore installé.
+	No translation yet.	Pas encore de traduction.
 	No triggers match the filter.	Aucun déclencheur ne correspond au filtre.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	Pas encore de déclencheurs sur ce calque. Ils font réagir les objets aux clics, au temps et aux variables.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	Pas encore de déclencheurs sur cette diapositive. Ils font réagir les objets aux clics, au temps et aux variables.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Placer une réponse de question
 	Place a question prompt	Placer un énoncé de question
 	Place on phones	Placer sur les téléphones
+	Place the answers of a question	Placer les réponses d’une question
 	Place the button icon to the left or right of its label.	Placer l’icône du bouton à gauche ou à droite de son texte.
 	Place the legend above the plot area.	Placer la légende au-dessus de la zone de tracé.
 	Place the legend below the plot area.	Placer la légende sous la zone de tracé.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	Le LMS transforme les scènes en modules, les diapositives en pages et les questions en ses propres quiz. Le cours n’est pas lu sous forme de diapositives.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	La clé et le secret LRS sont enregistrés dans le paquet publié et lisibles par toute personne qui y a accès. Utilisez une clé limitée, en écriture seule, qui ne peut qu’envoyer des déclarations pour ce cours, jamais la clé de votre compte ou d’administrateur.
 	The address must start with http://, https:// or mailto:	L’adresse doit commencer par http://, https:// ou mailto:
+	The answer was cut off before it finished.	La réponse a été coupée avant la fin.
 	The answers of this kind are edited on the slide. Switch to Slide View.	Les réponses de ce type se modifient sur la diapositive. Passez en Vue diapositive.
 	The bar and the menu take the theme's background and text, and change with the theme.	La barre et le menu prennent l’arrière-plan et le texte du thème, et changent avec lui.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	La barre passe par-dessus la diapositive, avec un onglet pour le menu et pour chaque liste. Les téléphones affichent un bouton de menu.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Le menu affiche ces entrées dans cet ordre. Les diapositives se jouent toujours dans l’ordre des scènes.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Le menu reste ouvert à gauche et la diapositive s’affiche à côté. La barre n’a pas de bouton menu. Les téléphones et petites fenêtres utilisent la disposition classique.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Le menu reste ouvert à droite de la diapositive, ou à gauche dans un cours écrit de droite à gauche.
+	The model didn't translate this one.	Le modèle n’a pas traduit ce texte.
 	The most points the quiz can award.	Nombre maximal de points que le quiz peut attribuer.
 	The name the learner sees in the player	Le nom que l’apprenant voit dans le lecteur
 	The narration was replaced.	La voix off a été remplacée.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Thème {name}
 	Themes	Thèmes
 	There is no exported file to show.	Il n’y a pas de fichier exporté à afficher.
+	There is nothing to apply yet.	Il n’y a encore rien à appliquer.
+	There is nothing to save yet.	Il n’y a encore rien à enregistrer.
 	These feedback files are too large to import	Ces fichiers de feedback sont trop gros pour être importés
 	These feedback files are too large to import at {file}	Ces fichiers de feedback sont trop gros pour être importés à partir de {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	Ces fichiers dans {name} ont été modifiés par une autre application ou un autre ordinateur : {list} et {more}. Remplacez-les par votre version ou gardez les deux en enregistrant une copie.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	Cela envoie {images} et le texte proche sur la diapositive à {destination}.
 	This sends {images} and nearby slide text to {host}, on this computer.	Cela envoie {images} et le texte proche sur la diapositive à {host}, sur cet ordinateur.
 	This sends {images} and nearby slide text to {host}.	Cela envoie {images} et le texte proche sur la diapositive à {host}.
+	This sends {pieces} from this course to the AI endpoint.	Cela envoie {pieces} de ce cours au point d’accès IA.
+	This sends {pieces} from this course to {destination}.	Cela envoie {pieces} de ce cours à {destination}.
+	This sends {pieces} from this course to {host}, on this computer.	Cela envoie {pieces} de ce cours à {host}, sur cet ordinateur.
+	This sends {pieces} from this course to {host}.	Cela envoie {pieces} de ce cours à {host}.
 	This slide	Cette diapositive
 	This slide already has a question	Cette diapositive a déjà une question
 	This slide already uses the theme background	Cette diapositive utilise déjà l’arrière-plan du thème
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…et {count} de plus.
 	› State "	› État "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Balise manquante : {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} diapositive sélectionnée sur {total} ne convient pas : {reason}|{n} diapositives sélectionnées sur {total} ne conviennent pas : {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} hors cadre ({n} objet sera hors de la diapositive)|{n} hors cadre ({n} objets seront hors de la diapositive)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} image, ce design a de la place pour {room}|{n} images, ce design a de la place pour {room}
+@plural	{n} piece of text|{n} pieces of text	{n} texte|{n} textes
 @plural	{n} place|{n} places	{n} endroit|{n} endroits
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	{n} question de plus que demandé a été laissée de côté.|{n} questions de plus que demandé ont été laissées de côté.
 @plural	{n} question|{n} questions	{n} question|{n} questions
@@ -6890,4 +6907,4 @@ timeline target	this layer	la timeline de ce calque
 timeline target	timeline	la timeline
 verb	Format	Mettre en forme
 verb	Open…	Ouvrir…
-# end-of-catalog 6877
+# end-of-catalog 6896

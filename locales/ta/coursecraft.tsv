@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	விடுபட்ட ஸ்லைடுகளைச் சேர்
 	Add the missing slides to the menu	விடுபட்ட ஸ்லைடுகளை மெனுவில் சேர்
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ஃபில்டர் காட்டும் வரிசைகளை, ஒவ்வொன்றையும் அதன் ஸ்லைடில் கருத்துகளாகச் சேர்க்கவும். ஸ்லைடு இல்லாத வரிசை முதல் ஸ்லைடில் சேரும்.
+	Add the text in the main language first.	முதலில் முதன்மை மொழியில் உரையைச் சேர்க்கவும்.
 	Add timeline cue point	டைம்லைன் க்யூ புள்ளி சேர்
 	Add to	இதில் சேர்
 	Add to Quick Access Toolbar	விரைவு அணுகல் கருவிப்பட்டையில் சேர்
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	நிறைவு ட்ரிகர்கள் எப்போதும் செயலில் இருக்கும்
 	Component	காம்போனென்ட்
 	Component saved	காம்போனென்ட் சேமிக்கப்பட்டது
+	Component: {title}	காம்போனென்ட்: {title}
 	Components	காம்போனென்ட்டுகள்
 	Components of this course	இந்தக் கோர்ஸின் காம்போனென்ட்டுகள்
 	Components…	காம்போனென்ட்டுகள்…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	நரேஷனுடன் ஒத்திசைக்க முடியவில்லை.
 	Could not update the selected text.	தேர்ந்தெடுத்த டெக்ஸ்ட்டைப் புதுப்பிக்க முடியவில்லை.
 	Couldn't add the audio. Nothing was changed.	ஆடியோவைச் சேர்க்க முடியவில்லை. எதுவும் மாறவில்லை.
+	Couldn't apply the translation.	மொழிபெயர்ப்பைப் பயன்படுத்த முடியவில்லை.
+	Couldn't build the XLIFF: {error}	XLIFF உருவாக்க முடியவில்லை: {error}
 	Couldn't build the package: {other}	பேக்கேஜை உருவாக்க முடியவில்லை: {other}
 	Couldn't create the zip file: {e}	zip ஃபைலை உருவாக்க முடியவில்லை: {e}
 	Couldn't delete the copies: {error}	நகல்களை நீக்க முடியவில்லை: {error}
@@ -3127,6 +3132,7 @@
 	No title	தலைப்பு இல்லை
 	No transcript is available for this clip.	இந்தக் கிளிப்புக்கு டிரான்ஸ்கிரிப்ட் இல்லை.
 	No transcription model is installed yet.	டிரான்ஸ்கிரிப்ஷன் மாடல் எதுவும் இன்னும் நிறுவப்படவில்லை.
+	No translation yet.	இன்னும் மொழிபெயர்ப்பு இல்லை.
 	No triggers match the filter.	ஃபில்டருக்குப் பொருந்தும் ட்ரிகர்கள் இல்லை.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	இந்த லேயரில் ட்ரிகர்கள் இன்னும் இல்லை. கிளிக், நேரம், வேரியபிள்களுக்கு ஆப்ஜெக்ட்கள் பதில்வினை காட்ட ட்ரிகர்கள் உதவும்.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	இந்த ஸ்லைடில் ட்ரிகர்கள் இன்னும் இல்லை. கிளிக், நேரம், வேரியபிள்களுக்கு ஆப்ஜெக்ட்கள் பதில்வினை காட்ட ட்ரிகர்கள் உதவும்.
@@ -3575,6 +3581,7 @@
 	Place a question answer	கேள்விப் பதிலை வை
 	Place a question prompt	கேள்வி வாசகத்தை வை
 	Place on phones	ஃபோன்களில் வைக்கும் இடம்
+	Place the answers of a question	கேள்விப் பதில்களை வை
 	Place the button icon to the left or right of its label.	பட்டன் ஐகானை லேபிளுக்கு இடப்புறம் அல்லது வலப்புறம் வைக்கவும்.
 	Place the legend above the plot area.	லெஜண்டை சார்ட் பகுதிக்கு மேலே வைக்கவும்.
 	Place the legend below the plot area.	லெஜண்டை சார்ட் பகுதிக்குக் கீழே வைக்கவும்.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS சீன்களை மாட்யூல்களாகவும், ஸ்லைடுகளைப் பக்கங்களாகவும், கேள்விகளைத் தன் சொந்த க்விஸ்களாகவும் மாற்றும். கோர்ஸ் ஸ்லைடுகளாக இயக்கப்படாது.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS கீயும் சீக்ரெட்டும் பப்ளிஷ் செய்த பேக்கேஜுக்குள் சேமிக்கப்படும், அதை அணுகும் யாரும் படிக்கலாம். உங்கள் கணக்கு அல்லது அட்மின் கீயைப் பயன்படுத்தாமல், இந்த கோர்ஸுக்கு statements அனுப்ப மட்டுமே முடியும், வரம்புள்ள கீயைப் பயன்படுத்தவும்.
 	The address must start with http://, https:// or mailto:	முகவரி http://, https:// அல்லது mailto: எனத் தொடங்க வேண்டும்
+	The answer was cut off before it finished.	பதில் முடிவதற்கு முன்பே துண்டிக்கப்பட்டது.
 	The answers of this kind are edited on the slide. Switch to Slide View.	இந்த வகைப் பதில்கள் ஸ்லைடில் திருத்தப்படும். ஸ்லைடு பார்வைக்கு மாறவும்.
 	The bar and the menu take the theme's background and text, and change with the theme.	பாரும் மெனுவும் தீமின் பின்னணியையும் டெக்ஸ்ட்டையும் எடுத்துக்கொண்டு, தீமுடன் மாறும்.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	பார் ஸ்லைடின் மேல் ஓடும், மெனுவுக்கும் ஒவ்வொரு பட்டியலுக்கும் ஒரு டேப் இருக்கும். ஃபோன்களில் ஒரு மெனு பட்டன் தெரியும்.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	மெனு இந்த உள்ளீடுகளை இந்த வரிசையில் காட்டும். ஸ்லைடுகள் இன்னும் சீன்களின் வரிசையிலேயே இயங்கும்.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	மெனு இடதுபுறம் திறந்தே இருக்கும், ஸ்லைடு அதன் அருகில் இருக்கும். பட்டையில் மெனு பட்டன் இருக்காது. ஃபோன்களும் சிறிய விண்டோக்களும் கிளாசிக் லேஅவுட்டைப் பயன்படுத்தும்.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	மெனு ஸ்லைடின் வலப்புறத்தில், வலமிருந்து இடம் எழுதும் கோர்ஸில் இடப்புறத்தில், திறந்தே இருக்கும்.
+	The model didn't translate this one.	மாதிரி இதை மொழிபெயர்க்கவில்லை.
 	The most points the quiz can award.	க்விஸ் வழங்கக்கூடிய அதிகபட்ச மதிப்பெண்கள்.
 	The name the learner sees in the player	பிளேயரில் கற்பவர் பார்க்கும் பெயர்
 	The narration was replaced.	நரேஷன் மாற்றப்பட்டது.
@@ -5231,6 +5240,8 @@
 	Theme {name}	தீம் {name}
 	Themes	தீம்கள்
 	There is no exported file to show.	காட்ட எக்ஸ்போர்ட் செய்த ஃபைல் எதுவும் இல்லை.
+	There is nothing to apply yet.	பயன்படுத்த இன்னும் எதுவும் இல்லை.
+	There is nothing to save yet.	சேமிக்க இன்னும் எதுவும் இல்லை.
 	These feedback files are too large to import	இந்த ஃபீட்பேக் ஃபைல்கள் இம்போர்ட் செய்ய மிகப் பெரியவை
 	These feedback files are too large to import at {file}	{file}-இல் இந்த ஃபீட்பேக் ஃபைல்கள் இம்போர்ட் செய்ய மிகப் பெரியவை
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name}-இல் உள்ள இந்த ஃபைல்கள் வேறொரு ஆப் அல்லது கணினியால் மாற்றப்பட்டுள்ளன: {list}, {more}. இங்கே உள்ளதை அவற்றின் மேல் எழுதவும், அல்லது ஒரு நகலைச் சேமித்து இரண்டையும் வைத்துக்கொள்ளவும்.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	இது {images} மற்றும் அருகிலுள்ள ஸ்லைடு டெக்ஸ்ட்டை {destination}-க்கு அனுப்பும்.
 	This sends {images} and nearby slide text to {host}, on this computer.	இது {images} மற்றும் அருகிலுள்ள ஸ்லைடு டெக்ஸ்ட்டை இந்தக் கணினியில் உள்ள {host}-க்கு அனுப்பும்.
 	This sends {images} and nearby slide text to {host}.	இது {images} மற்றும் அருகிலுள்ள ஸ்லைடு டெக்ஸ்ட்டை {host}-க்கு அனுப்பும்.
+	This sends {pieces} from this course to the AI endpoint.	இது இந்தப் பாடத்திலிருந்து {pieces} AI எண்ட்பாயிண்ட்டுக்கு அனுப்பும்.
+	This sends {pieces} from this course to {destination}.	இது இந்தப் பாடத்திலிருந்து {pieces} {destination}-க்கு அனுப்பும்.
+	This sends {pieces} from this course to {host}, on this computer.	இது இந்தப் பாடத்திலிருந்து {pieces} இந்தக் கணினியில் உள்ள {host}-க்கு அனுப்பும்.
+	This sends {pieces} from this course to {host}.	இது இந்தப் பாடத்திலிருந்து {pieces} {host}-க்கு அனுப்பும்.
 	This slide	இந்த ஸ்லைடு
 	This slide already has a question	இந்த ஸ்லைடில் ஏற்கனவே ஒரு கேள்வி உள்ளது
 	This slide already uses the theme background	இந்த ஸ்லைடு ஏற்கனவே தீம் பின்னணியைப் பயன்படுத்துகிறது
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…மற்றும் மேலும் {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ காணாத ப்ளேஸ்ஹோல்டர்: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	தேர்ந்தெடுத்த {total} ஸ்லைடுகளில் {n} ஸ்லைடு பொருந்தவில்லை: {reason}|தேர்ந்தெடுத்த {total} ஸ்லைடுகளில் {n} ஸ்லைடுகள் பொருந்தவில்லை: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} வெளியே ({n} ஆப்ஜெக்ட் ஸ்லைடுக்கு வெளியே இருக்கும்)|{n} வெளியே ({n} ஆப்ஜெக்ட்கள் ஸ்லைடுக்கு வெளியே இருக்கும்)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} படம் உள்ளது, ஆனால் இந்த டிசைனில் {room}-க்கு மட்டுமே இடமுள்ளது|{n} படங்கள் உள்ளன, ஆனால் இந்த டிசைனில் {room}-க்கு மட்டுமே இடமுள்ளது
+@plural	{n} piece of text|{n} pieces of text	{n} உரை|{n} உரைகள்
 @plural	{n} place|{n} places	{n} இடம்|{n} இடங்கள்
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	கேட்டதை விட அதிகமான {n} கேள்வி விடப்பட்டது.|கேட்டதை விட அதிகமான {n} கேள்விகள் விடப்பட்டன.
 @plural	{n} question|{n} questions	{n} கேள்வி|{n} கேள்விகள்
@@ -6890,4 +6907,4 @@ timeline target	this layer	இந்த லேயரின் டைம்லை
 timeline target	timeline	டைம்லைன்
 verb	Format	ஃபார்மேட் செய்
 verb	Open…	திற…
-# end-of-catalog 6877
+# end-of-catalog 6896

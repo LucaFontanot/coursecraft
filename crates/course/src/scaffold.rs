@@ -1409,10 +1409,11 @@ pub fn apply_question_kind(
             choice.points = 0;
         }
     }
-    // A survey is answered once and has nothing to try again.
+    // A survey is answered once, has nothing to try again, and takes no wrong-answer penalty.
     if q.is_survey() {
         q.attempts = 1;
         q.try_again_layer = None;
+        q.penalty = 0;
     }
     // Reset scoring if it is no longer allowed for the new kind.
     match q.scoring {

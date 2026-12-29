@@ -176,15 +176,20 @@ fn load_chart_root(chart_el: &XmlNode, cx: &SlideContext<'_, '_>) -> Result<XmlN
 struct Plot<'a> {
     node: &'a XmlNode,
     kind: ChartKind,
+    /// `percentStacked`: the source axis normalizes values to 0..100%, while CourseCraft plots
+    /// the raw series values directly.
+    percent_stacked: bool,
 }
 
-/// The CourseCraft type for one plot group; `None` for the kinds with no counterpart.
-fn plot_kind(node: &XmlNode, losses: &mut Losses) -> Option<ChartKind> {
+/// The CourseCraft type for one plot group and whether it was `percentStacked`; `None` for the
+/// kinds with no counterpart.
+fn plot_kind(node: &XmlNode, losses: &mut Losses) -> Option<(ChartKind, bool)> {
     let grouping = node.child("grouping").and_then(|g| g.attr("val"));
+    let percent_stacked = grouping == Some("percentStacked");
     let stacked = matches!(grouping, Some("stacked" | "percentStacked"));
     let kind = match node.name.as_str() {
         "barChart" | "bar3DChart" => {
-            if grouping == Some("percentStacked") {
+            if percent_stacked {
                 losses.note("bars stacked to 100% are stacked at their own size");
             }
             let lying = node.child("barDir").and_then(|dir| dir.attr("val")) == Some("bar");
@@ -215,7 +220,7 @@ fn plot_kind(node: &XmlNode, losses: &mut Losses) -> Option<ChartKind> {
     if node.name.contains("3D") {
         losses.note("3-D is drawn flat");
     }
-    Some(kind)
+    Some((kind, percent_stacked))
 }
 
 /// The plot groups of a chart, and the one type they are all drawn as.
@@ -231,7 +236,11 @@ fn read_plots<'a>(
         .filter(|node| node.name.ends_with("Chart"));
     for node in groups {
         match plot_kind(node, losses) {
-            Some(kind) => plots.push(Plot { node, kind }),
+            Some((kind, percent_stacked)) => plots.push(Plot {
+                node,
+                kind,
+                percent_stacked,
+            }),
             None => unsupported.push(
                 UNSUPPORTED_CHART_ELEMENTS
                     .iter()
@@ -390,7 +399,13 @@ fn chart_from_part(
     let mut specs: Vec<ChartNumberSpec> = Vec::with_capacity(entries.len());
     let mut series: Vec<ChartSeries> = Vec::with_capacity(entries.len());
     for (index, (_, _, ser, plot)) in entries.iter().enumerate() {
-        let (axis_code, axis_own) = axis_format(value_axis(plot_area, plot.node));
+        // A percentStacked value axis formats normalized 0..1 shares (e.g. "0%"); ignore it
+        // because CourseCraft plots the raw series values directly.
+        let (axis_code, axis_own) = if plot.percent_stacked {
+            (None, false)
+        } else {
+            axis_format(value_axis(plot_area, plot.node))
+        };
         let (mut values, cache_code) = ser.child("val").map_or_else(
             || (vec![None; categories.len()], None),
             |val| extract_chart_values(val, categories.len()),
@@ -447,7 +462,10 @@ fn chart_from_part(
     if specs.iter().any(|spec| !spec.reads_like(&shared)) {
         losses.note("all numbers are written like those of the first series");
     }
-    let (min, max) = if pie_like || plot_area.children_named("valAx").count() > 1 {
+    let (min, max) = if pie_like
+        || plots.iter().any(|plot| plot.percent_stacked)
+        || plot_area.children_named("valAx").count() > 1
+    {
         (None, None)
     } else {
         axis_bounds(plot_area.child("valAx"), &specs)

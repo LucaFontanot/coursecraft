@@ -5,7 +5,7 @@ use coursecraft_course::{LevelLook, ListKind, TEXT_LEVELS, TextLevel};
 use egui::{DragValue, RichText, Ui};
 use serde_json::{Value as Json, json};
 
-use super::{color_swatch_picker, inspector_row};
+use super::{color_swatch_picker, inspector_row, inspector_row_literal};
 use crate::Editor;
 use crate::text_units::TextUnit;
 
@@ -176,7 +176,7 @@ fn number_row(
     unit: Option<TextUnit>,
 ) {
     let id = egui::Id::unique(("text_level_number", salt));
-    inspector_row(ui, label, |ui| {
+    inspector_row_literal(ui, label, |ui| {
         let mut number: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(shown);
         let response = match unit {
             Some(unit) => unit.drag_px(ui, &mut number, 1.0, range.clone(), false),

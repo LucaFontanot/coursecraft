@@ -18,12 +18,14 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Action, Baseline, Choice, Course, Event, Layer, Link, ListKind, NumericCondition, Object,
-    ObjectKind, Paragraph, Question, QuestionKind, ResourceTarget, Scoring, Slide, TextRun,
-    Trigger, Value, WebSource, WordBankSegment, format_numeric_value, is_valid_link_url,
-    language_is_right_to_left, language_uses_decimal_comma, media_url, normalize_language_tag,
-    parse_transcript, parse_variable_reference_at, same_language_tag, table_cell_owners,
-    transcript_sidecar_src, video_watch_url, word_bank_segments,
+    Action, BankDraw, Baseline, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
+    ChartNumberMarks, Choice, Course, Event, Layer, Link, ListKind, NumericCondition, Object,
+    ObjectKind, Paragraph, Question, QuestionBank, QuestionKind, ResourceTarget, Scoring, Slide,
+    TextRun, Trigger, Value, WebSource, WordBankSegment, draw_units, format_chart_share_in,
+    format_chart_value_in, format_numeric_value, is_valid_link_url, language_is_right_to_left,
+    language_own_name, language_uses_decimal_comma, media_url, normalize_language_tag,
+    parse_transcript, parse_variable_reference_at, pie_slice_weights, same_language_tag,
+    table_cell_owners, transcript_sidecar_src, video_watch_url, word_bank_segments,
 };
 
 use crate::progress::Tracker;
@@ -56,7 +58,7 @@ pub enum CartridgeLoss {
     Question,
     /// A question asked as several, one per pair, step, blank or item.
     SplitQuestion,
-    /// Points that differ from answer to answer, or partial credit.
+    /// Points that differ from answer to answer, partial credit, or wrong-answer deductions.
     Scoring,
     /// A random draw from a question bank.
     RandomDraw,
@@ -80,6 +82,8 @@ pub enum CartridgeLoss {
     Shuffle,
     /// A limit on the attempts at a question.
     Attempts,
+    /// A time limit on a question or the quiz.
+    TimeLimit,
     /// What a question says before another attempt.
     TryAgain,
     /// Layers of a question's slide that are not its feedback.
@@ -102,7 +106,7 @@ impl CartridgeLoss {
                 "Matching, sequence, drag and drop and word bank questions become one multiple-choice question for each part."
             }
             Self::Scoring => {
-                "Partial credit and points per answer are left out: a question is right or wrong."
+                "Partial credit, points per answer and points off for wrong answers are left out: a question is right or wrong."
             }
             Self::RandomDraw => {
                 "Random draws are left out: every question of the bank is asked once."
@@ -121,6 +125,7 @@ impl CartridgeLoss {
             Self::Attempts => {
                 "Limits on attempts are left out: the LMS sets how often a quiz can be taken."
             }
+            Self::TimeLimit => "Time limits are left out: the LMS sets how long a quiz can take.",
             Self::TryAgain => "Try again layers are left out.",
             Self::QuestionLayer => {
                 "Other layers of a question's slide, such as a hint or a solution, are left out, because they could give the answer away."
@@ -180,6 +185,14 @@ pub fn cartridge_notes(course: &Course) -> Vec<CartridgeNote> {
             found.entry(loss).or_default().push(slide.title.clone());
         }
     }
+    if let Some(quiz) = &course.quiz {
+        if quiz.attempts != 0 {
+            found.insert(CartridgeLoss::Attempts, Vec::new());
+        }
+        if quiz.time_limit_s.is_some() {
+            found.insert(CartridgeLoss::TimeLimit, Vec::new());
+        }
+    }
     if course.background_audio.is_some() {
         found.insert(CartridgeLoss::Music, Vec::new());
     }
@@ -235,6 +248,9 @@ fn question_losses(slide: &Slide, question: &Question, lost: &mut BTreeSet<Cartr
     if question.attempts != 0 {
         lost.insert(CartridgeLoss::Attempts);
     }
+    if question.time_limit_s.is_some() {
+        lost.insert(CartridgeLoss::TimeLimit);
+    }
     let answering = answering_layers(question);
     for layer in &slide.layers {
         if !layer.objects.iter().any(is_shown) {
@@ -281,16 +297,24 @@ fn slide_losses(course: &Course, slide: &Slide) -> BTreeSet<CartridgeLoss> {
     if let Some(question) = &slide.question {
         if !can_ask(question) {
             lost.insert(CartridgeLoss::Question);
-        } else if matches!(
-            question.kind,
-            QuestionKind::Matching
-                | QuestionKind::Sequence
-                | QuestionKind::DragDrop
-                | QuestionKind::WordBank
-        ) {
-            lost.insert(CartridgeLoss::SplitQuestion);
-        } else if question.scoring != Scoring::AllOrNothing {
-            lost.insert(CartridgeLoss::Scoring);
+        } else {
+            if matches!(
+                question.kind,
+                QuestionKind::Matching
+                    | QuestionKind::Sequence
+                    | QuestionKind::DragDrop
+                    | QuestionKind::WordBank
+            ) {
+                lost.insert(CartridgeLoss::SplitQuestion);
+            } else if question.scoring != Scoring::AllOrNothing {
+                lost.insert(CartridgeLoss::Scoring);
+            }
+            if question.penalty > 0 {
+                lost.insert(CartridgeLoss::Scoring);
+            }
+        }
+        if question_shows_variable(question) {
+            lost.insert(CartridgeLoss::Variable);
         }
     }
     if slide.draw.is_some() {
@@ -320,6 +344,13 @@ fn slide_losses(course: &Course, slide: &Slide) -> BTreeSet<CartridgeLoss> {
                 lost.insert(CartridgeLoss::ButtonLabel);
             }
             ObjectKind::TextEntry { .. }
+                if slide
+                    .question
+                    .as_ref()
+                    .filter(|q| can_ask(q))
+                    .and_then(|q| q.input_object.as_deref())
+                    == Some(object.id.as_str()) => {}
+            ObjectKind::TextEntry { .. }
             | ObjectKind::Slider { .. }
             | ObjectKind::Dial { .. }
             | ObjectKind::Checkbox { .. }
@@ -336,14 +367,10 @@ fn slide_losses(course: &Course, slide: &Slide) -> BTreeSet<CartridgeLoss> {
             }
             _ => {}
         }
-        let runs = object_runs(object);
-        if runs
-            .iter()
-            .any(|run| matches!(run.link, Some(Link::Slide { .. })))
-        {
+        if object_has_slide_link(object) {
             lost.insert(CartridgeLoss::Interaction);
         }
-        if shows_variable(&object_text(object)) {
+        if object_shows_variable(object) {
             lost.insert(CartridgeLoss::Variable);
         }
     }
@@ -373,6 +400,77 @@ fn opens_page(course: &Course, slide: &Slide, id: &str) -> bool {
 fn shows_variable(text: &str) -> bool {
     text.match_indices('%')
         .any(|(at, _)| parse_variable_reference_at(text, at).is_some())
+}
+
+fn plain_text(text: &str, runs: &[TextRun]) -> String {
+    if runs.is_empty() {
+        text.to_owned()
+    } else {
+        runs.iter().map(|run| run.text.as_str()).collect()
+    }
+}
+
+fn object_has_slide_link(object: &Object) -> bool {
+    if object_runs(object)
+        .iter()
+        .any(|run| matches!(run.link, Some(Link::Slide { .. })))
+    {
+        return true;
+    }
+    if let ObjectKind::Table { rows, .. } = &object.kind {
+        return rows.iter().any(|row| {
+            row.cells.iter().any(|cell| {
+                cell.runs
+                    .iter()
+                    .any(|run| matches!(run.link, Some(Link::Slide { .. })))
+            })
+        });
+    }
+    false
+}
+
+fn object_shows_variable(object: &Object) -> bool {
+    if shows_variable(&object_text(object)) {
+        return true;
+    }
+    if let ObjectKind::Table { rows, .. } = &object.kind {
+        return rows.iter().any(|row| {
+            row.cells
+                .iter()
+                .any(|cell| shows_variable(&plain_text(&cell.text, &cell.runs)))
+        });
+    }
+    false
+}
+
+fn question_shows_variable(question: &Question) -> bool {
+    if shows_variable(&question.prompt)
+        || question.choices.iter().any(|c| shows_variable(&c.text))
+        || question
+            .pairs
+            .iter()
+            .any(|p| shows_variable(&p.left) || shows_variable(&p.right))
+    {
+        return true;
+    }
+    if !question.word_bank_text.is_empty() {
+        match word_bank_segments(&question.word_bank_text) {
+            Ok(segments) => {
+                if segments.iter().any(|seg| match seg {
+                    WordBankSegment::Text(text) => shows_variable(text),
+                    WordBankSegment::Blank(_) => false,
+                }) {
+                    return true;
+                }
+            }
+            Err(_) => {
+                if shows_variable(&question.word_bank_text) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// Whether the learner can ever see `object`.
@@ -562,7 +660,7 @@ fn write(
     let title = or_else_name(&course.title, "Course");
     let mut modules = String::new();
     let mut quizzes = 0_usize;
-    let mut banks = HashSet::new();
+    let mut drawn_slides: HashSet<(&str, &str)> = HashSet::new();
     for (n, scene) in course.scenes.iter().enumerate() {
         tracker.check()?;
         // The quiz goes where the scene first asks something.
@@ -571,14 +669,16 @@ fn write(
         let mut quiz = Quiz::default();
         for slide in &scene.slides {
             c.add_slide(slide, &mut items, &mut quiz, &mut quiz_at);
-            // Several slides can draw from one bank; it is asked once.
-            let bank = slide
-                .draw
-                .as_ref()
-                .and_then(|draw| course.banks.iter().find(|b| b.id == draw.bank))
-                .filter(|bank| banks.insert(bank.id.as_str()));
-            for drawn in bank.into_iter().flat_map(|bank| &bank.slides) {
-                c.add_slide(drawn, &mut items, &mut quiz, &mut quiz_at);
+            // Several slides can draw from one bank; each eligible slide is asked once.
+            if let Some(draw) = &slide.draw
+                && draw.count > 0
+                && let Some(bank) = course.banks.iter().find(|b| b.id == draw.bank)
+            {
+                for drawn in bank_slides_for_draw(bank, draw) {
+                    if drawn_slides.insert((bank.id.as_str(), drawn.id.as_str())) {
+                        c.add_slide(drawn, &mut items, &mut quiz, &mut quiz_at);
+                    }
+                }
             }
             if c.asked > MAX_QUIZ_BYTES {
                 return Err(too_large());
@@ -612,6 +712,35 @@ fn write(
         },
     );
     Ok(files)
+}
+
+/// Slides in `bank` that `draw` does not exclude via `draw.never` (or via a
+/// `draw_group` shared with an excluded slide).
+fn bank_slides_for_draw<'a>(
+    bank: &'a QuestionBank,
+    draw: &BankDraw,
+) -> impl Iterator<Item = &'a Slide> {
+    let never: HashSet<&str> = draw.never.iter().map(String::as_str).collect();
+    let mut excluded: HashSet<&str> = HashSet::new();
+    if !never.is_empty() {
+        for unit in draw_units(&bank.slides) {
+            let refused = unit.iter().any(|&i| {
+                bank.slides
+                    .get(i)
+                    .is_some_and(|s| never.contains(s.id.as_str()))
+            });
+            if refused {
+                for i in unit {
+                    if let Some(slide) = bank.slides.get(i) {
+                        excluded.insert(slide.id.as_str());
+                    }
+                }
+            }
+        }
+    }
+    bank.slides
+        .iter()
+        .filter(move |slide| !excluded.contains(slide.id.as_str()))
 }
 
 fn too_large() -> PublishError {
@@ -861,10 +990,20 @@ impl<'a> Cartridge<'a> {
         self.objects(&mut html, &place, &slide.objects);
         if let Some(question) = question {
             // The question can't be asked, but what it says is still worth reading.
-            let shown = slide.objects.iter().map(object_text).collect::<Vec<_>>();
-            let prompt = self.said(&question.prompt);
-            if !shown.iter().any(|t| t.trim() == question.prompt.trim()) && prompt.trim() != title {
-                html.out.push_str(&paragraphs(&prompt));
+            let prompt_already_shown = question.prompt_object.as_deref().is_some_and(|id| {
+                slide
+                    .objects
+                    .iter()
+                    .any(|o| o.id == id && is_shown(o) && !object_text(o).trim().is_empty())
+            });
+            if !prompt_already_shown {
+                let shown = slide.objects.iter().map(object_text).collect::<Vec<_>>();
+                let prompt = self.said(&question.prompt);
+                if !shown.iter().any(|t| t.trim() == question.prompt.trim())
+                    && prompt.trim() != title
+                {
+                    html.out.push_str(&paragraphs(&prompt));
+                }
             }
             for (i, choice) in question.choices.iter().enumerate() {
                 let picture = self.choice_picture(&mut html, place.base, choice);
@@ -1102,6 +1241,7 @@ impl<'a> Cartridge<'a> {
                 first_column,
                 ..
             } => self.table(html, rows, columns.len(), *header_row, *first_column),
+            ObjectKind::Chart { .. } => self.chart(html, &object.kind),
             ObjectKind::Image { src, alt, .. } => {
                 let described = object.description.as_deref().unwrap_or_default();
                 let alt = match (object.decorative, described.trim().is_empty()) {
@@ -1113,7 +1253,8 @@ impl<'a> Cartridge<'a> {
             }
             ObjectKind::Audio { src, .. } => {
                 if let Some(at) = self.file(src, place.base, &mut html.uses) {
-                    self.playable(html, place.base, &at, None, None);
+                    let tracks = self.pack_captions(object, place.base, &mut html.uses);
+                    self.playable(html, place.base, &at, None, &tracks, None);
                     self.said_in(html, place, object, object.kind.caption_files().next());
                 }
             }
@@ -1122,13 +1263,15 @@ impl<'a> Cartridge<'a> {
                     let poster = poster
                         .as_deref()
                         .and_then(|p| self.file(p, place.base, &mut html.uses));
-                    let track = object
-                        .kind
-                        .caption_files()
-                        .next()
-                        .and_then(|c| self.file(c, place.base, &mut html.uses));
-                    let video = Some((poster.as_deref(), track.as_deref()));
-                    self.playable(html, place.base, &at, video, Some(&object.name));
+                    let tracks = self.pack_captions(object, place.base, &mut html.uses);
+                    self.playable(
+                        html,
+                        place.base,
+                        &at,
+                        Some(poster.as_deref()),
+                        &tracks,
+                        Some(&object.name),
+                    );
                     self.said_in(html, place, object, object.kind.caption_files().next());
                 }
             }
@@ -1213,6 +1356,167 @@ impl<'a> Cartridge<'a> {
         html.out.push_str("</table>\n");
     }
 
+    /// A chart's title, axes and formatted data as an accessible HTML table.
+    fn chart(&self, html: &mut Html, kind: &ObjectKind) {
+        let ObjectKind::Chart {
+            chart_kind,
+            title,
+            category_axis_title,
+            value_axis_title,
+            categories,
+            series,
+            number_format,
+            prefix,
+            suffix,
+            ..
+        } = kind
+        else {
+            return;
+        };
+        let marks = ChartNumberMarks::of(self.course.slides_language());
+        let label = |text: &str| -> String {
+            let end = text.floor_char_boundary(CHART_MAX_LABEL_BYTES);
+            text.get(..end).unwrap_or_default().trim().to_owned()
+        };
+        let format_value = |value: f64| {
+            format_chart_value_in(
+                value,
+                *number_format,
+                prefix.as_deref(),
+                suffix.as_deref(),
+                marks,
+            )
+        };
+        let title = title.as_deref().map(label).filter(|t| !t.is_empty());
+        let categories: Vec<String> = categories
+            .iter()
+            .take(CHART_MAX_CATEGORIES)
+            .map(|c| label(c))
+            .collect();
+        if chart_kind.is_pie_like() {
+            if let Some(first) = series.first() {
+                let (slices, total) = pie_slice_weights(&first.values, categories.len());
+                if !slices.is_empty() {
+                    let series_name = label(&first.name);
+                    html.out.push_str("<table border=\"1\">\n");
+                    if let Some(t) = &title {
+                        let _ = writeln!(html.out, "<caption>{}</caption>", escape(t));
+                    }
+                    let _ = writeln!(
+                        html.out,
+                        "<tr><th scope=\"col\"></th><th scope=\"col\">{}</th><th scope=\"col\">%</th></tr>",
+                        escape(&series_name)
+                    );
+                    for (index, value, weight) in slices {
+                        let cat = categories.get(index).map_or("", String::as_str);
+                        let _ = writeln!(
+                            html.out,
+                            "<tr><th scope=\"row\">{}</th><td>{}</td><td>{}</td></tr>",
+                            escape(cat),
+                            escape(&format_value(value)),
+                            escape(&format_chart_share_in(weight, total, marks))
+                        );
+                    }
+                    html.out.push_str("</table>\n");
+                    return;
+                }
+            }
+            if let Some(t) = &title {
+                let _ = writeln!(html.out, "<h3>{}</h3>", escape(t));
+            }
+            return;
+        }
+        let series_slice = series
+            .get(..series.len().min(CHART_MAX_SERIES))
+            .unwrap_or_default();
+        let value_axis = value_axis_title
+            .as_deref()
+            .map(label)
+            .filter(|t| !t.is_empty());
+        let caption = match (title.as_deref(), value_axis.as_deref()) {
+            (Some(t), Some(v)) => Some(format!("{t} ({v})")),
+            (Some(t), None) => Some(t.to_owned()),
+            (None, Some(v)) => Some(v.to_owned()),
+            (None, None) => None,
+        };
+        if categories.is_empty() && series_slice.is_empty() {
+            if let Some(cap) = &caption {
+                let _ = writeln!(html.out, "<h3>{}</h3>", escape(cap));
+            }
+            return;
+        }
+        let cat_head = category_axis_title
+            .as_deref()
+            .map(label)
+            .unwrap_or_default();
+        html.out.push_str("<table border=\"1\">\n");
+        if let Some(cap) = &caption {
+            let _ = writeln!(html.out, "<caption>{}</caption>", escape(cap));
+        }
+        let _ = write!(html.out, "<tr><th scope=\"col\">{}</th>", escape(&cat_head));
+        for s in series_slice {
+            let _ = write!(
+                html.out,
+                "<th scope=\"col\">{}</th>",
+                escape(&label(&s.name))
+            );
+        }
+        html.out.push_str("</tr>\n");
+        for (index, category) in categories.iter().enumerate() {
+            let _ = write!(html.out, "<tr><th scope=\"row\">{}</th>", escape(category));
+            for s in series_slice {
+                let cell = s
+                    .values
+                    .get(index)
+                    .copied()
+                    .flatten()
+                    .filter(|v| v.is_finite())
+                    .map(format_value)
+                    .unwrap_or_default();
+                let _ = write!(html.out, "<td>{}</td>", escape(&cell));
+            }
+            html.out.push_str("</tr>\n");
+        }
+        html.out.push_str("</table>\n");
+    }
+
+    /// Pack the primary and additional caption tracks of a sound or video clip.
+    fn pack_captions(
+        &mut self,
+        object: &Object,
+        base: &str,
+        uses: &mut BTreeSet<usize>,
+    ) -> Vec<CaptionEntry> {
+        let mut out = Vec::new();
+        if let Some(src) = object.kind.captions()
+            && let Some(at) = self.file(src, base, uses)
+        {
+            let lang = self.captions_language().unwrap_or_else(|| "en".to_owned());
+            out.push(CaptionEntry {
+                src: at,
+                srclang: lang.clone(),
+                label: lang,
+            });
+        }
+        for track in object.kind.caption_tracks() {
+            if let Some(at) = self.file(&track.src, base, uses) {
+                let lang = normalize_language_tag(&track.language)
+                    .unwrap_or_else(|| track.language.clone());
+                let label = if !track.name.trim().is_empty() {
+                    track.name.trim().to_owned()
+                } else {
+                    language_own_name(&lang).map_or_else(|| lang.clone(), str::to_owned)
+                };
+                out.push(CaptionEntry {
+                    src: at,
+                    srclang: lang,
+                    label,
+                });
+            }
+        }
+        out
+    }
+
     /// Whether the picture was found and written.
     fn picture(&mut self, html: &mut Html, base: &str, src: &str, alt: &str) -> bool {
         let Some(at) = self.file(src, base, &mut html.uses) else {
@@ -1227,41 +1531,41 @@ impl<'a> Cartridge<'a> {
         true
     }
 
-    /// Sound, or video with its `(poster, captions)`, with its controls.
+    /// Sound, or video with its optional poster, its caption tracks and controls.
     fn playable(
         &self,
         html: &mut Html,
         base: &str,
         at: &str,
-        video: Option<(Option<&str>, Option<&str>)>,
+        poster: Option<Option<&str>>,
+        tracks: &[CaptionEntry],
         name: Option<&str>,
     ) {
         let at = escape(at);
-        let (tag, extra, track) = match video {
-            Some((poster, captions)) => (
+        let (tag, extra) = match poster {
+            Some(poster) => (
                 "video",
                 poster
                     .map(|p| format!(" poster=\"{}\"", escape(p)))
                     .unwrap_or_default(),
-                captions
-                    .map(|c| {
-                        let lang = escape(
-                            &self.captions_language().unwrap_or_else(|| "en".to_owned()),
-                        );
-                        format!(
-                            "<track kind=\"captions\" src=\"{}\" srclang=\"{lang}\" label=\"{lang}\">",
-                            escape(c)
-                        )
-                    })
-                    .unwrap_or_default(),
             ),
-            None => ("audio", String::new(), String::new()),
+            None => ("audio", String::new()),
         };
+        let mut track_html = String::new();
+        for track in tracks {
+            let _ = write!(
+                track_html,
+                "<track kind=\"captions\" src=\"{}\" srclang=\"{}\" label=\"{}\">",
+                escape(&track.src),
+                escape(&track.srclang),
+                escape(&track.label)
+            );
+        }
         let label = name
             .map(|n| format!(" aria-label=\"{}\"", escape(n)))
             .unwrap_or_default();
         let player = format!(
-            "<{tag} controls src=\"{at}\"{extra}{label} style=\"max-width:100%\">{track}</{tag}>"
+            "<{tag} controls src=\"{at}\"{extra}{label} style=\"max-width:100%\">{track_html}</{tag}>"
         );
         let link = format!(
             "<a href=\"{at}\" target=\"_blank\">{}</a>",
@@ -1318,8 +1622,23 @@ impl<'a> Cartridge<'a> {
         Some(html.out).filter(|h| !h.is_empty())
     }
 
-    /// The words of an answer: its text, else its object's, its picture's, or a number.
+    /// The text of an object on `slide`, with variables expanded, when non-empty.
+    fn object_words(&self, slide: &Slide, id: &str) -> Option<String> {
+        let object = slide.objects.iter().find(|o| o.id == id)?;
+        let text = self.said(&object_text(object));
+        (!text.trim().is_empty()).then_some(text)
+    }
+
+    /// The words of an answer: its object's text, else its own text, its object's label,
+    /// its picture's alt, or a number.
     fn choice_text(&self, slide: &Slide, choice: &Choice, index: usize) -> String {
+        if let Some(text) = choice
+            .object
+            .as_deref()
+            .and_then(|id| self.object_words(slide, id))
+        {
+            return text;
+        }
         let own = self.said(&choice.text);
         if !own.trim().is_empty() {
             return own;
@@ -1365,26 +1684,46 @@ impl<'a> Cartridge<'a> {
     /// Add a question, as as many as the cartridge needs to ask it.
     fn question(&mut self, quiz: &mut Quiz, slide: &'a Slide, q: &'a Question) {
         let title = or_else_name(&slide.title, "Question");
-        let mut prompt = self.said(&q.prompt);
-        if let (true, Some(id)) = (prompt.trim().is_empty(), &q.prompt_object) {
-            prompt = self.label(slide, id);
-        }
+        let prompt = q
+            .prompt_object
+            .as_deref()
+            .and_then(|id| self.object_words(slide, id))
+            .unwrap_or_else(|| {
+                let own = self.said(&q.prompt);
+                if own.trim().is_empty()
+                    && let Some(id) = &q.prompt_object
+                {
+                    self.label(slide, id)
+                } else {
+                    own
+                }
+            });
         let mut place = Place {
             slide,
             base: FILE_BASE,
             without: HashSet::new(),
             said: vec![title.clone(), prompt.clone()],
         };
+        let is_image = |id: &str| {
+            slide
+                .objects
+                .iter()
+                .any(|o| o.id == id && matches!(o.kind, ObjectKind::Image { .. }))
+        };
         // The question's own objects are asked, not shown: they would give the answer away.
+        // Pictures stay in the stem because plain-text response labels cannot show them.
         place
             .without
-            .extend(q.prompt_object.iter().map(String::as_str));
+            .extend(q.prompt_object.as_deref().filter(|id| !is_image(id)));
         place
             .without
             .extend(q.input_object.iter().map(String::as_str));
-        place
-            .without
-            .extend(q.choices.iter().filter_map(|c| c.object.as_deref()));
+        place.without.extend(
+            q.choices
+                .iter()
+                .filter_map(|c| c.object.as_deref())
+                .filter(|id| !is_image(id)),
+        );
         if q.kind == QuestionKind::DragDrop {
             // A picture to drag stays: its name alone may not say enough.
             let asked = q
@@ -1392,12 +1731,7 @@ impl<'a> Cartridge<'a> {
                 .iter()
                 .map(|d| d.item.as_str())
                 .chain(q.drop_targets.iter().map(String::as_str))
-                .filter(|id| {
-                    !slide
-                        .objects
-                        .iter()
-                        .any(|o| o.id == *id && matches!(o.kind, ObjectKind::Image { .. }))
-                });
+                .filter(|id| !is_image(id));
             place.without.extend(asked);
         }
         let mut stem = Html::default();
@@ -1503,12 +1837,7 @@ impl<'a> Cartridge<'a> {
                 one
             }
             _ => {
-                let profile = match q.kind {
-                    QuestionKind::MultipleResponse => "multiple_response",
-                    _ if is_true_false(&q.choices) => "true_false",
-                    _ => "multiple_choice",
-                };
-                let mut one = item(title, profile, &prompt, points);
+                let mut choices = Vec::with_capacity(q.choices.len());
                 for (i, choice) in q.choices.iter().enumerate() {
                     // Many answers can show the same layer, with all that is on it.
                     let feedback = self.feedback(quiz, slide, choice.feedback_layer.as_ref());
@@ -1520,16 +1849,23 @@ impl<'a> Cartridge<'a> {
                     if self.asked > MAX_QUIZ_BYTES {
                         return;
                     }
-                    one.choices.push(Answer {
+                    choices.push(Answer {
                         text,
                         correct: choice.correct,
                         feedback,
                     });
                 }
+                let profile = match q.kind {
+                    QuestionKind::MultipleResponse => "multiple_response",
+                    _ if is_true_false(&choices) => "true_false",
+                    _ => "multiple_choice",
+                };
                 if profile == "true_false" {
                     // `true` first, as its fixed names go.
-                    one.choices.sort_by_key(|c| !is_word(&c.text, "true"));
+                    choices.sort_by_key(|c| !is_word(&c.text, "true"));
                 }
+                let mut one = item(title, profile, &prompt, points);
+                one.choices = choices;
                 one
             }
         };
@@ -1641,6 +1977,12 @@ impl<'a> Cartridge<'a> {
     }
 }
 
+struct CaptionEntry {
+    src: String,
+    srclang: String,
+    label: String,
+}
+
 struct Parts {
     answers: Vec<String>,
     /// What each part asks, and its answer.
@@ -1653,7 +1995,7 @@ fn is_word(text: &str, word: &str) -> bool {
 
 /// Whether the answers are the plain words True and False. Others are asked as a choice of
 /// two, because an LMS shows a true or false question in words of its own.
-fn is_true_false(choices: &[Choice]) -> bool {
+fn is_true_false(choices: &[Answer]) -> bool {
     let has = |word| choices.iter().any(|c| is_word(&c.text, word));
     choices.len() == 2
         && choices.iter().filter(|c| c.correct).count() == 1
@@ -1800,26 +2142,19 @@ impl Item {
 
 /// The plain text of an object, as authored.
 fn object_text(object: &Object) -> String {
-    let plain = |text: &str, runs: &[TextRun]| {
-        if runs.is_empty() {
-            text.to_owned()
-        } else {
-            runs.iter().map(|run| run.text.as_str()).collect()
-        }
-    };
     match &object.kind {
-        ObjectKind::Text { text, runs, .. } => plain(text, runs),
+        ObjectKind::Text { text, runs, .. } => plain_text(text, runs),
         ObjectKind::Shape {
             text: Some(text), ..
-        } => plain(&text.text, &text.runs),
+        } => plain_text(&text.text, &text.runs),
         ObjectKind::Path { path } => path
             .text
             .as_ref()
-            .map(|text| plain(&text.text, &text.runs))
+            .map(|text| plain_text(&text.text, &text.runs))
             .unwrap_or_default(),
         ObjectKind::Marker {
             title, body, runs, ..
-        } => format!("{title}\n{}", plain(body, runs)),
+        } => format!("{title}\n{}", plain_text(body, runs)),
         ObjectKind::Button { label, .. } => label.clone(),
         _ => String::new(),
     }

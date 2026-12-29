@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 分
 	 px	 px
+	 px/s	 px/s
 	 s	 秒
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	添加缺少的幻灯片
 	Add the missing slides to the menu	将缺少的幻灯片添加到菜单
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	将筛选器显示的行添加到批注，每行添加到对应的幻灯片。没有幻灯片的行放在第一张上。
+	Add the text in the main language first.	请先在主语言中添加文字。
 	Add timeline cue point	添加时间轴提示点
 	Add to	添加到
 	Add to Quick Access Toolbar	添加到快速访问工具栏
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	完成触发器始终有效
 	Component	组件
 	Component saved	组件已保存
+	Component: {title}	组件：{title}
 	Components	组件
 	Components of this course	本课程的组件
 	Components…	组件…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	无法与旁白同步。
 	Could not update the selected text.	无法更新所选文字。
 	Couldn't add the audio. Nothing was changed.	无法添加音频，未做任何更改。
+	Couldn't apply the translation.	无法应用翻译。
+	Couldn't build the XLIFF: {error}	无法生成 XLIFF：{error}
 	Couldn't build the package: {other}	无法构建课程包：{other}
 	Couldn't create the zip file: {e}	无法创建 zip 文件：{e}
 	Couldn't delete the copies: {error}	无法删除副本：{error}
@@ -3127,6 +3132,7 @@
 	No title	无标题
 	No transcript is available for this clip.	此片段没有可用的文字稿。
 	No transcription model is installed yet.	尚未安装任何转录模型。
+	No translation yet.	尚无翻译。
 	No triggers match the filter.	没有符合筛选条件的触发器。
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	此图层暂无触发器。触发器可让对象响应点击、时间轴和变量变化。
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	此幻灯片暂无触发器。触发器可让对象响应点击、时间轴和变量变化。
@@ -3575,6 +3581,7 @@
 	Place a question answer	放置题目选项
 	Place a question prompt	放置题干
 	Place on phones	手机上的位置
+	Place the answers of a question	放置题目的作答区域
 	Place the button icon to the left or right of its label.	将按钮图标放在标签文字左侧或右侧。
 	Place the legend above the plot area.	将图例放在绘图区上方。
 	Place the legend below the plot area.	将图例放在绘图区下方。
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS 会将场景变为模块、幻灯片变为页面、题目变为它自己的测验。课程不会以幻灯片形式播放。
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS 密钥和密码会保存在发布包内，任何能访问课程包的人都可能读取。请使用权限受限的只写密钥（仅能发送本课程的语句），切勿使用账户密钥或管理员密钥。
 	The address must start with http://, https:// or mailto:	地址必须以 http://、https:// 或 mailto: 开头
+	The answer was cut off before it finished.	回复在完成前被截断。
 	The answers of this kind are edited on the slide. Switch to Slide View.	此类题型的答案需要在幻灯片上编辑，请切换至“幻灯片视图”。
 	The bar and the menu take the theme's background and text, and change with the theme.	控制栏和菜单采用主题的背景色和文字颜色，并随主题变化。
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	控制栏覆盖在幻灯片上，菜单和每个列表各有一个选项卡。手机上显示菜单按钮。
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	菜单按此顺序显示菜单项。幻灯片仍按场景顺序播放。
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	菜单常驻左侧，幻灯片紧邻右侧，控制栏不再显示菜单按钮。手机和小窗口仍使用经典布局。
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	菜单在幻灯片右侧保持打开；从右向左书写的课程则在左侧。
+	The model didn't translate this one.	模型未翻译这一项。
 	The most points the quiz can award.	测验可获得的最高分值。
 	The name the learner sees in the player	学员在播放器中看到的名称
 	The narration was replaced.	旁白已替换。
@@ -5231,6 +5240,8 @@
 	Theme {name}	主题 {name}
 	Themes	主题
 	There is no exported file to show.	没有可显示的导出文件。
+	There is nothing to apply yet.	尚无可应用的内容。
+	There is nothing to save yet.	尚无可保存的内容。
 	These feedback files are too large to import	这些反馈文件过大，无法导入
 	These feedback files are too large to import at {file}	位于 {file} 的反馈文件过大，无法导入
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	“{name}”中的以下文件已被其他应用或电脑修改：{list}，以及{more}。要用当前版本覆盖它们，还是另存为副本以保留两者？
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	这会将{images}及附近的幻灯片文字发送至 {destination}。
 	This sends {images} and nearby slide text to {host}, on this computer.	这会将{images}及附近的幻灯片文字发送至本机上的 {host}。
 	This sends {images} and nearby slide text to {host}.	这会将{images}及附近的幻灯片文字发送至 {host}。
+	This sends {pieces} from this course to the AI endpoint.	这会将本课程中的{pieces}发送至 AI 端点。
+	This sends {pieces} from this course to {destination}.	这会将本课程中的{pieces}发送至 {destination}。
+	This sends {pieces} from this course to {host}, on this computer.	这会将本课程中的{pieces}发送至本机上的 {host}。
+	This sends {pieces} from this course to {host}.	这会将本课程中的{pieces}发送至 {host}。
 	This slide	此幻灯片
 	This slide already has a question	此幻灯片已有题目
 	This slide already uses the theme background	此幻灯片已使用主题背景
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…另有 {count} 项。
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ 缺少占位符：{tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	所选 {total} 张幻灯片中有 {n} 张不适配：{reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} 个超出画布（{n} 个对象将位于幻灯片外部）
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	有 {n} 张图片，此设计仅能容纳 {room} 张
+@plural	{n} piece of text|{n} pieces of text	{n} 段文字
 @plural	{n} place|{n} places	{n} 处
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	已略去超出请求数量的 {n} 道题目。
 @plural	{n} question|{n} questions	{n} 道题目
@@ -6890,4 +6907,4 @@ timeline target	this layer	当前图层时间轴
 timeline target	timeline	时间轴
 verb	Format	设置格式
 verb	Open…	打开…
-# end-of-catalog 6877
+# end-of-catalog 6896

@@ -93,6 +93,29 @@ def check(page, path):
                and row["slide_id"] == "s-intro" and row["comment_id"] for row in rows), rows
 
 
+def check_unlocked_button(page, path):
+    """A button that starts disabled works from the keyboard once it is enabled."""
+    page.goto(path.resolve().as_uri())
+    layer = page.locator("#coursecraft_a11y")
+
+    def press(name):
+        button = page.get_by_role("button", name=name, exact=True)
+        expect(button).to_be_attached(timeout=60000)
+        button.focus()
+        expect(button).to_be_focused()
+        page.keyboard.press("Enter")
+
+    press("Play")
+    press("Start")
+    locked = layer.get_by_role("button", name="Next", exact=True)
+    expect(layer.get_by_role("heading", name="Three hazards")).to_be_attached(timeout=30000)
+    expect(locked).to_have_count(0)
+    for tab in ("Slips", "Fire", "Electrical"):
+        press(tab)
+    press("Next")
+    expect(layer.get_by_role("heading", name="Check your knowledge")).to_be_attached(timeout=30000)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=["chrome", "edge", "firefox"], required=True)
@@ -121,6 +144,7 @@ def main():
         page.on("crash", lambda _: note("crash", "the page crashed"))
         try:
             check(page, args.page)
+            check_unlocked_button(page, args.page)
         except Exception:
             print(f"{args.browser} {browser.version}: failed after "
                   f"{time.monotonic() - started:.1f}s; page events:")

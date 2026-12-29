@@ -201,7 +201,7 @@ fn a_commit_without_a_connection_is_never_called_saved() {
         api.poll(5_000),
         Some(ResendNews::NotSaved { offline: true })
     );
-    assert_eq!(api.inner().count("commit"), 1);
+    assert_eq!(api.inner().count("commit"), 0);
     api.inner.down = false;
     api.set_online(true);
     assert_eq!(api.poll(5_001), Some(ResendNews::Saved));
@@ -490,4 +490,203 @@ fn the_bridge_ends_a_session_through_it() {
     assert!(saved.contains(&"cmi.core.lesson_status"));
     assert!(saved.contains(&"cmi.core.session_time"));
     assert_eq!(api.inner().count("finish"), 1);
+}
+
+/// An LMS whose `cmi.suspend_data` store can transform values on write/read.
+struct RewritingLms {
+    down: bool,
+    suspend: String,
+    rewrite: Box<dyn Fn(&str) -> String>,
+    answer: CallAnswer,
+    error: String,
+    committed: Vec<(String, String)>,
+    pending: Vec<(String, String)>,
+}
+
+impl RewritingLms {
+    fn new(rewrite: impl Fn(&str) -> String + 'static) -> Self {
+        Self {
+            down: false,
+            suspend: String::new(),
+            rewrite: Box::new(rewrite),
+            answer: CallAnswer::True,
+            error: "0".to_owned(),
+            committed: Vec::new(),
+            pending: Vec::new(),
+        }
+    }
+}
+
+impl CmiApi for RewritingLms {
+    fn initialize(&mut self) -> bool {
+        true
+    }
+    fn get_value(&mut self, key: &str) -> String {
+        if key == SUSPEND_KEY {
+            self.suspend.clone()
+        } else {
+            String::new()
+        }
+    }
+    fn set_value(&mut self, key: &str, value: &str) -> bool {
+        if self.down {
+            self.answer = CallAnswer::False;
+            self.error = "101: General Exception".to_owned();
+            return false;
+        }
+        self.pending.push((key.to_owned(), value.to_owned()));
+        self.answer = CallAnswer::True;
+        self.error = "0".to_owned();
+        true
+    }
+    fn commit(&mut self) -> bool {
+        let sent = std::mem::take(&mut self.pending);
+        if self.down {
+            self.answer = CallAnswer::False;
+            self.error = "101: General Exception".to_owned();
+            return false;
+        }
+        for (k, v) in sent {
+            if k == SUSPEND_KEY {
+                self.suspend = (self.rewrite)(&v);
+            }
+            self.committed.push((k, v));
+        }
+        self.answer = CallAnswer::True;
+        self.error = "0".to_owned();
+        true
+    }
+    fn finish(&mut self) -> bool {
+        true
+    }
+    fn last_error(&mut self) -> String {
+        self.error.clone()
+    }
+    fn last_answer(&self) -> CallAnswer {
+        self.answer
+    }
+}
+
+#[test]
+fn suspend_data_cut_at_4096_is_not_treated_as_another_tab() {
+    let first = format!("cc2:{}", "AbCd".repeat(1200));
+    assert!(first.len() > 4096);
+    let second = format!("cc2:{}", "XyZw".repeat(1200));
+
+    let mut api = Resend::new(
+        RewritingLms::new(|v| v.chars().take(4096).collect()),
+        Standard::Scorm2004,
+    );
+    api.initialize();
+    assert!(api.set_value(SUSPEND_KEY, &first));
+    assert!(api.commit());
+    assert_eq!(api.inner().suspend.len(), 4096);
+
+    api.inner.down = true;
+    assert!(api.set_value(SUSPEND_KEY, &second));
+    assert!(!api.commit());
+
+    api.inner.down = false;
+    assert!(
+        api.commit(),
+        "truncated readback must not drop real progress"
+    );
+    assert_eq!(
+        api.inner().committed.last().map(|(_, v)| v.as_str()),
+        Some(second.as_str())
+    );
+    assert!(api.take_warnings().is_empty());
+}
+
+#[test]
+fn xml_escaped_suspend_data_is_not_treated_as_another_tab() {
+    let first = "cc2:AbCdEfGh";
+    let second = "cc2:IjKlMnOp";
+
+    let mut api = Resend::new(
+        RewritingLms::new(|v| v.replace(':', "&#58;")),
+        Standard::Scorm12,
+    );
+    api.initialize();
+    assert!(api.set_value(SUSPEND_KEY, first));
+    assert!(api.commit());
+
+    // Even if an LMS switches to hex escaping after the commit, undoing XML escapes matches.
+    api.inner.suspend = "cc2&#x3a;AbCdEfGh".to_owned();
+    api.inner.down = true;
+    assert!(api.set_value(SUSPEND_KEY, second));
+    assert!(!api.commit());
+
+    api.inner.down = false;
+    assert!(
+        api.commit(),
+        "XML-escaped readback must not drop real progress"
+    );
+    assert_eq!(
+        api.inner().committed.last().map(|(_, v)| v.as_str()),
+        Some(second)
+    );
+    assert!(api.take_warnings().is_empty());
+}
+
+#[test]
+fn case_rewritten_suspend_data_with_prefix_kept_is_not_treated_as_another_tab() {
+    let first = "cc2:AbCdEfGh";
+    let second = "cc2:IjKlMnOp";
+
+    for rewrite in [
+        (|v: &str| v.to_ascii_lowercase()) as fn(&str) -> String,
+        |v: &str| {
+            let (prefix, body) = v.split_once(':').unwrap_or(("", v));
+            format!("{prefix}:{}", body.to_ascii_uppercase())
+        },
+        |v: &str| v.to_ascii_uppercase(),
+    ] {
+        let mut api = Resend::new(RewritingLms::new(rewrite), Standard::Scorm12);
+        api.initialize();
+        assert!(api.set_value(SUSPEND_KEY, first));
+        assert!(api.commit());
+
+        api.inner.down = true;
+        assert!(api.set_value(SUSPEND_KEY, second));
+        assert!(!api.commit());
+
+        api.inner.down = false;
+        assert!(api.commit(), "LMS case rewrite must not drop real progress");
+        assert_eq!(
+            api.inner().committed.last().map(|(_, v)| v.as_str()),
+            Some(second)
+        );
+        assert!(api.take_warnings().is_empty());
+    }
+}
+
+#[test]
+fn true_second_tab_progress_still_stops_stale_replay() {
+    let tab1_first = "cc2:Tab1Slide1";
+    let tab1_offline = "cc2:Tab1Slide2";
+    let tab2_newer = "cc2:Tab2Slide9";
+
+    let mut api = Resend::new(RewritingLms::new(str::to_owned), Standard::Scorm12);
+    api.initialize();
+    assert!(api.set_value(SUSPEND_KEY, tab1_first));
+    assert!(api.commit());
+
+    api.inner.down = true;
+    assert!(api.set_value(SUSPEND_KEY, tab1_offline));
+    assert!(!api.commit());
+
+    // Another tab commits newer progress while this tab is offline.
+    api.inner.suspend = tab2_newer.to_owned();
+    api.inner.down = false;
+    assert!(
+        !api.commit(),
+        "stale offline writes must not overwrite second tab"
+    );
+    assert_eq!(api.inner().suspend, tab2_newer);
+    assert!(
+        api.take_warnings()
+            .iter()
+            .any(|w| w.contains("another tab saved newer progress"))
+    );
 }

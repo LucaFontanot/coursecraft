@@ -196,7 +196,8 @@ impl Player<'_> {
     }
 
     /// Whether an answer review shows `slide`.
-    pub(super) fn shown_in_review(&self, slide: &Slide) -> bool {
+    #[must_use]
+    pub fn shown_in_review(&self, slide: &Slide) -> bool {
         !self.slide_rule(slide, |rules| rules.skip_in_review)
     }
 
@@ -261,13 +262,12 @@ impl Player<'_> {
         let mut q = Queue::new();
         self.jump(&SlideTarget::Next, &mut q, out);
         self.process(&mut q, out, trace);
-        self.note_auto_advance_entry();
         true
     }
 
     /// Look at the slide as the learner finds it. One that has ended already, because
     /// they came back to it, waits for them, unless there is no Next to press.
-    fn note_auto_advance_entry(&mut self) {
+    pub(super) fn note_auto_advance_entry(&mut self) {
         self.auto_advance_entry = Some(self.st.slide_entry_seq);
         self.auto_advance_waits = self.st.base.ended && self.effective_player().nav_available();
     }
@@ -283,7 +283,6 @@ impl Player<'_> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) -> bool {
         let forward = matches!(input, Input::Next | Input::SwipeNext);
         if let Some((reason, text)) = self.nav_refusal(input, forward) {
@@ -303,7 +302,7 @@ impl Player<'_> {
         } else {
             (PlayerButton::Previous, SlideTarget::Previous)
         };
-        if !self.press_player_button(button, q, out, trace, budget) {
+        if !self.press_player_button(button, q, out, trace) {
             return false;
         }
         self.jump(&target, q, out);

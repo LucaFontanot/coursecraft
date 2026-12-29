@@ -137,6 +137,9 @@ struct Grades {
     /// The time of the last result this server posted for a learner. Not kept
     /// over a restart.
     posted: BTreeMap<GradeKey, i64>,
+    /// The last write failed: the file may hold a grade the LMS has since
+    /// bettered, so it is written again at the next chance.
+    behind: bool,
 }
 
 impl Grades {
@@ -190,8 +193,9 @@ pub(crate) enum HandIn {
     /// Send this one now, then call `sent`, `postpone` or `refuse`. `waited`
     /// says whether a grade of the same learner was waiting before.
     Send { grade: WaitingGrade, waited: bool },
-    /// An earlier grade of the same learner is being sent. `stored` says
-    /// whether this one is safe on disk for the next try.
+    /// An earlier grade of the same learner is being sent, or a grade at least
+    /// as good is already waiting on its retry pause. `stored` says whether the
+    /// waiting grade is safe on disk for the next try.
     Waits { stored: bool },
 }
 
@@ -291,6 +295,7 @@ impl StateStore {
                 failed,
                 sending: BTreeMap::new(),
                 posted: BTreeMap::new(),
+                behind: false,
             }),
             classes: Mutex::new(BTreeMap::new()),
         })
@@ -304,12 +309,26 @@ impl StateStore {
         *last
     }
 
-    /// Hand in a new grade. A better one replaces the one that waits, and one
-    /// that was given up gets another chance with it. It is stored before it is
+    /// Hand in a new grade. A better one replaces the one that waits and tries
+    /// at once; a lower or equal one leaves a grade that waits on disk on its retry pause.
+    /// A grade that was given up gets another chance. It is stored before it is
     /// sent, so a crash cannot leave an older, worse one behind.
     pub(crate) fn hand_in(&self, new: WaitingGrade) -> HandIn {
         let mut grades = lock(&self.grades);
         let key = new.key();
+        let as_good = grades
+            .waiting
+            .get(&key)
+            .filter(|waiting| waiting.report.best(new.report) == waiting.report)
+            .cloned();
+        // Only a grade that is safe on disk may wait. Without a state folder the player
+        // hands the same grade in again, and that try must reach the LMS.
+        if self.dir.is_some()
+            && let Some(waiting) = as_good
+            && self.store(&mut grades, waiting)
+        {
+            return HandIn::Waits { stored: true };
+        }
         let waited = grades.waiting.contains_key(&key);
         let known = grades.waiting.get(&key).or(grades.failed.get(&key));
         let mut best = match known {
@@ -352,8 +371,8 @@ impl StateStore {
         grades.note_posted(grade);
         let was_failed = grades.failed.remove(&key).is_some();
         let Some(waiting) = grades.waiting.get_mut(&key) else {
-            if was_failed {
-                self.save_or_warn(&grades);
+            if was_failed || grades.behind {
+                self.save_or_warn(&mut grades);
             }
             return;
         };
@@ -363,7 +382,7 @@ impl StateStore {
             waiting.next_try = now;
         }
         // If this fails, the same grade is sent once more after a restart.
-        self.save_or_warn(&grades);
+        self.save_or_warn(&mut grades);
     }
 
     /// The LMS refused a grade that was just handed in: mark it as failed. A
@@ -381,7 +400,7 @@ impl StateStore {
         } else {
             grades.give_up(grade.clone());
         }
-        self.save_or_warn(&grades);
+        self.save_or_warn(&mut grades);
     }
 
     /// The LMS did not take a grade: wait longer, or give it up.
@@ -406,7 +425,7 @@ impl StateStore {
                     waiting.unanswered = false;
                     let Some(later) = grades.time_after_our_own(&waiting) else {
                         grades.give_up(waiting);
-                        self.save_or_warn(&grades);
+                        self.save_or_warn(&mut grades);
                         return Postponed::GivenUp;
                     };
                     waiting.earned_ms = later;
@@ -419,7 +438,7 @@ impl StateStore {
         }
         let Some(pause) = retry_pause_secs(waiting.tries) else {
             grades.give_up(waiting);
-            self.save_or_warn(&grades);
+            self.save_or_warn(&mut grades);
             return Postponed::GivenUp;
         };
         waiting.next_try = now.saturating_add(pause);
@@ -457,7 +476,15 @@ impl StateStore {
         self.dir.is_some() && self.save_or_warn(grades)
     }
 
-    fn save_or_warn(&self, grades: &Grades) -> bool {
+    /// Write the grades again if the file is behind them.
+    pub(crate) fn catch_up(&self) {
+        let mut grades = lock(&self.grades);
+        if grades.behind {
+            self.save_or_warn(&mut grades);
+        }
+    }
+
+    fn save_or_warn(&self, grades: &mut Grades) -> bool {
         let Some(dir) = &self.dir else {
             return true;
         };
@@ -466,13 +493,15 @@ impl StateStore {
             waiting: grades.waiting.values().cloned().collect(),
             failed: grades.failed.values().cloned().collect(),
         };
-        match write_state(&dir.join(WAITING_FILE), &file) {
-            Ok(()) => true,
-            Err(error) => {
-                eprintln!("coursecraft-lti: waiting grades could not be saved: {error}");
-                false
-            }
+        let written = write_state(&dir.join(WAITING_FILE), &file);
+        // Once for each time it starts to fail: it is tried again every few seconds.
+        if let Err(error) = &written
+            && !grades.behind
+        {
+            eprintln!("coursecraft-lti: waiting grades could not be saved: {error}");
         }
+        grades.behind = written.is_err();
+        written.is_ok()
     }
 
     /// Remember a learner's result, if it is better than the known one.
@@ -536,6 +565,14 @@ impl StateStore {
             }
             None => Ok(classes.get(class).cloned().unwrap_or_default()),
         }
+    }
+}
+
+/// A server that stops writes what a failed write left out. One that is killed
+/// cannot: then only the writes while it ran count.
+impl Drop for StateStore {
+    fn drop(&mut self) {
+        self.catch_up();
     }
 }
 

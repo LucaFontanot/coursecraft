@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	ಇಲ್ಲದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ
 	Add the missing slides to the menu	ಇಲ್ಲದ ಸ್ಲೈಡ್‌ಗಳನ್ನು ಮೆನುಗೆ ಸೇರಿಸಿ
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ಫಿಲ್ಟರ್ ತೋರಿಸುವ ಸಾಲುಗಳನ್ನು, ಪ್ರತಿಯೊಂದನ್ನೂ ಅದರ ಸ್ಲೈಡ್‌ನಲ್ಲಿ, ಕಾಮೆಂಟ್‌ಗಳಿಗೆ ಸೇರಿಸಿ. ಸ್ಲೈಡ್ ಇಲ್ಲದ ಸಾಲು ಮೊದಲ ಸ್ಲೈಡ್‌ಗೆ ಹೋಗುತ್ತದೆ.
+	Add the text in the main language first.	ಮೊದಲು ಮುಖ್ಯ ಭಾಷೆಯಲ್ಲಿ ಟೆಕ್ಸ್ಟ್ ಸೇರಿಸಿ.
 	Add timeline cue point	ಟೈಮ್‌ಲೈನ್ ಕ್ಯೂ ಪಾಯಿಂಟ್ ಸೇರಿಸಿ
 	Add to	ಇದಕ್ಕೆ ಸೇರಿಸಿ
 	Add to Quick Access Toolbar	ಕ್ವಿಕ್ ಆಕ್ಸೆಸ್ ಟೂಲ್‌ಬಾರ್‌ಗೆ ಸೇರಿಸಿ
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	ಪೂರ್ಣಗೊಳಿಸುವ ಟ್ರಿಗರ್‌ಗಳು ಯಾವಾಗಲೂ ಚಾಲನೆಯಲ್ಲಿರುತ್ತವೆ
 	Component	ಕಾಂಪೊನೆಂಟ್
 	Component saved	ಕಾಂಪೊನೆಂಟ್ ಉಳಿಸಲಾಗಿದೆ
+	Component: {title}	ಕಾಂಪೊನೆಂಟ್: {title}
 	Components	ಕಾಂಪೊನೆಂಟ್‌ಗಳು
 	Components of this course	ಈ ಕೋರ್ಸ್‌ನ ಕಾಂಪೊನೆಂಟ್‌ಗಳು
 	Components…	ಕಾಂಪೊನೆಂಟ್‌ಗಳು…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	ನರೇಶನ್‌ಗೆ ಸಿಂಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.
 	Could not update the selected text.	ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.
 	Couldn't add the audio. Nothing was changed.	ಆಡಿಯೊ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.
+	Couldn't apply the translation.	ಅನುವಾದವನ್ನು ಅನ್ವಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.
+	Couldn't build the XLIFF: {error}	XLIFF ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ: {error}
 	Couldn't build the package: {other}	ಪ್ಯಾಕೇಜ್ ಬಿಲ್ಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {other}
 	Couldn't create the zip file: {e}	zip ಫೈಲ್ ರಚಿಸಲು ಆಗಲಿಲ್ಲ: {e}
 	Couldn't delete the copies: {error}	ಕಾಪಿಗಳನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ: {error}
@@ -3127,6 +3132,7 @@
 	No title	ಶೀರ್ಷಿಕೆ ಇಲ್ಲ
 	No transcript is available for this clip.	ಈ ಕ್ಲಿಪ್‌ಗೆ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಲಭ್ಯವಿಲ್ಲ.
 	No transcription model is installed yet.	ಇನ್ನೂ ಯಾವ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಷನ್ ಮಾಡೆಲ್ ಕೂಡ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿಲ್ಲ.
+	No translation yet.	ಇನ್ನೂ ಅನುವಾದವಿಲ್ಲ.
 	No triggers match the filter.	ಫಿಲ್ಟರ್‌ಗೆ ಯಾವ ಟ್ರಿಗರ್ ಕೂಡ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	ಈ ಲೇಯರ್‌ನಲ್ಲಿ ಇನ್ನೂ ಟ್ರಿಗರ್‌ಗಳಿಲ್ಲ. ಟ್ರಿಗರ್‌ಗಳು ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಕ್ಲಿಕ್, ಸಮಯ ಮತ್ತು ವೇರಿಯಬಲ್‌ಗಳಿಗೆ ಪ್ರತಿಕ್ರಿಯಿಸುವಂತೆ ಮಾಡುತ್ತವೆ.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಇನ್ನೂ ಟ್ರಿಗರ್‌ಗಳಿಲ್ಲ. ಟ್ರಿಗರ್‌ಗಳು ಆಬ್ಜೆಕ್ಟ್‌ಗಳನ್ನು ಕ್ಲಿಕ್, ಸಮಯ ಮತ್ತು ವೇರಿಯಬಲ್‌ಗಳಿಗೆ ಪ್ರತಿಕ್ರಿಯಿಸುವಂತೆ ಮಾಡುತ್ತವೆ.
@@ -3575,6 +3581,7 @@
 	Place a question answer	ಪ್ರಶ್ನೆಯ ಉತ್ತರ ಇರಿಸಿ
 	Place a question prompt	ಪ್ರಶ್ನೆಯ ವಾಕ್ಯ ಇರಿಸಿ
 	Place on phones	ಫೋನ್‌ಗಳಲ್ಲಿ ಸ್ಥಾನ
+	Place the answers of a question	ಪ್ರಶ್ನೆಯ ಉತ್ತರಗಳನ್ನು ಇರಿಸಿ
 	Place the button icon to the left or right of its label.	ಬಟನ್ ಐಕಾನ್ ಅನ್ನು ಅದರ ಲೇಬಲ್‌ನ ಎಡ ಅಥವಾ ಬಲಕ್ಕೆ ಇರಿಸಿ.
 	Place the legend above the plot area.	ಲೆಜೆಂಡ್ ಅನ್ನು ಪ್ಲಾಟ್ ಪ್ರದೇಶದ ಮೇಲೆ ಇಡಿ.
 	Place the legend below the plot area.	ಲೆಜೆಂಡ್ ಅನ್ನು ಪ್ಲಾಟ್ ಪ್ರದೇಶದ ಕೆಳಗೆ ಇಡಿ.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS ಸೀನ್‌ಗಳನ್ನು ಮಾಡ್ಯೂಲ್‌ಗಳಾಗಿ, ಸ್ಲೈಡ್‌ಗಳನ್ನು ಪುಟಗಳಾಗಿ, ಪ್ರಶ್ನೆಗಳನ್ನು ತನ್ನದೇ ಕ್ವಿಜ್‌ಗಳಾಗಿ ಮಾಡುತ್ತದೆ. ಕೋರ್ಸ್ ಸ್ಲೈಡ್‌ಗಳಾಗಿ ಪ್ಲೇ ಆಗುವುದಿಲ್ಲ.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS ಕೀ ಮತ್ತು ಸೀಕ್ರೆಟ್ ಪಬ್ಲಿಷ್ ಮಾಡಿದ ಪ್ಯಾಕೇಜ್‌ನೊಳಗೆ ಇರುತ್ತವೆ, ಅದನ್ನು ಪಡೆಯಬಲ್ಲ ಯಾರಾದರೂ ಓದಬಹುದು. ಈ ಕೋರ್ಸ್‌ನ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಕಳುಹಿಸಲು ಮಾತ್ರ ಸೀಮಿತವಾದ, ಬರೆಯಲು ಮಾತ್ರ ಇರುವ ಕೀ ಬಳಸಿ; ನಿಮ್ಮ ಅಕೌಂಟ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಕೀ ಎಂದಿಗೂ ಬೇಡ.
 	The address must start with http://, https:// or mailto:	ವಿಳಾಸ http://, https:// ಅಥವಾ mailto: ನಿಂದ ಶುರುವಾಗಬೇಕು
+	The answer was cut off before it finished.	ಉತ್ತರ ಪೂರ್ಣಗೊಳ್ಳುವ ಮೊದಲೇ ಕಡಿತಗೊಂಡಿದೆ.
 	The answers of this kind are edited on the slide. Switch to Slide View.	ಈ ರೀತಿಯ ಉತ್ತರಗಳನ್ನು ಸ್ಲೈಡ್ ಮೇಲೆ ಎಡಿಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಸ್ಲೈಡ್ ನೋಟಕ್ಕೆ ಬದಲಿಸಿ.
 	The bar and the menu take the theme's background and text, and change with the theme.	ಬಾರ್ ಮತ್ತು ಮೆನು ಥೀಮ್‌ನ ಹಿನ್ನೆಲೆ ಮತ್ತು ಟೆಕ್ಸ್ಟ್ ಪಡೆಯುತ್ತವೆ, ಥೀಮ್ ಜೊತೆ ಬದಲಾಗುತ್ತವೆ.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	ಬಾರ್ ಸ್ಲೈಡ್ ಮೇಲೆ ಸಾಗುತ್ತದೆ, ಮೆನು ಮತ್ತು ಪ್ರತಿ ಪಟ್ಟಿಗೆ ಒಂದು ಟ್ಯಾಬ್ ಇರುತ್ತದೆ. ಫೋನ್‌ಗಳಲ್ಲಿ ಮೆನು ಬಟನ್ ಕಾಣುತ್ತದೆ.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	ಮೆನು ಈ ನಮೂದುಗಳನ್ನು ಈ ಕ್ರಮದಲ್ಲಿ ತೋರಿಸುತ್ತದೆ. ಸ್ಲೈಡ್‌ಗಳು ಈಗಲೂ ಸೀನ್‌ಗಳ ಕ್ರಮದಲ್ಲೇ ಪ್ಲೇ ಆಗುತ್ತವೆ.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	ಮೆನು ಎಡಭಾಗದಲ್ಲಿ ತೆರೆದೇ ಇರುತ್ತದೆ, ಸ್ಲೈಡ್ ಅದರ ಪಕ್ಕದಲ್ಲಿರುತ್ತದೆ. ಬಾರ್‌ನಲ್ಲಿ ಮೆನು ಬಟನ್ ಇರುವುದಿಲ್ಲ. ಫೋನ್‌ಗಳು ಮತ್ತು ಸಣ್ಣ ವಿಂಡೋಗಳಲ್ಲಿ ಕ್ಲಾಸಿಕ್ ಲೇಔಟ್ ಬಳಕೆಯಾಗುತ್ತದೆ.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	ಮೆನು ಸ್ಲೈಡ್‌ನ ಬಲಕ್ಕೆ, ಅಥವಾ ಬಲದಿಂದ ಎಡಕ್ಕೆ ಬರೆಯುವ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಎಡಕ್ಕೆ, ತೆರೆದೇ ಇರುತ್ತದೆ.
+	The model didn't translate this one.	ಮಾಡೆಲ್ ಇದನ್ನು ಅನುವಾದಿಸಲಿಲ್ಲ.
 	The most points the quiz can award.	ಕ್ವಿಜ್ ನೀಡಬಹುದಾದ ಗರಿಷ್ಠ ಪಾಯಿಂಟ್‌ಗಳು.
 	The name the learner sees in the player	ಪ್ಲೇಯರ್‌ನಲ್ಲಿ ಕಲಿಯುವವರಿಗೆ ಕಾಣುವ ಹೆಸರು
 	The narration was replaced.	ನರೇಶನ್ ಬದಲಾಗಿದೆ.
@@ -5231,6 +5240,8 @@
 	Theme {name}	ಥೀಮ್ {name}
 	Themes	ಥೀಮ್‌ಗಳು
 	There is no exported file to show.	ತೋರಿಸಲು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿದ ಫೈಲ್ ಇಲ್ಲ.
+	There is nothing to apply yet.	ಅನ್ವಯಿಸಲು ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.
+	There is nothing to save yet.	ಉಳಿಸಲು ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.
 	These feedback files are too large to import	ಈ ಫೀಡ್‌ಬ್ಯಾಕ್ ಫೈಲ್‌ಗಳು ಇಂಪೋರ್ಟ್ ಮಾಡಲು ತುಂಬಾ ದೊಡ್ಡವು
 	These feedback files are too large to import at {file}	{file} ನಲ್ಲಿ ಈ ಫೀಡ್‌ಬ್ಯಾಕ್ ಫೈಲ್‌ಗಳು ಇಂಪೋರ್ಟ್ ಮಾಡಲು ತುಂಬಾ ದೊಡ್ಡವಾಗುತ್ತವೆ
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} ನಲ್ಲಿರುವ ಈ ಫೈಲ್‌ಗಳನ್ನು ಬೇರೆ ಆ್ಯಪ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್ ಬದಲಿಸಿದೆ: {list} ಮತ್ತು {more}. ಇಲ್ಲಿರುವ ನಿಮ್ಮ ಫೈಲ್‌ಗಳಿಂದ ಅವುಗಳನ್ನು ಓವರ್‌ರೈಟ್ ಮಾಡಿ, ಅಥವಾ ಕಾಪಿಯಾಗಿ ಉಳಿಸಿ ಎರಡನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳಿ.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	ಇದು {images} ಮತ್ತು ಹತ್ತಿರದ ಸ್ಲೈಡ್ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು {destination} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
 	This sends {images} and nearby slide text to {host}, on this computer.	ಇದು {images} ಮತ್ತು ಹತ್ತಿರದ ಸ್ಲೈಡ್ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿರುವ {host} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
 	This sends {images} and nearby slide text to {host}.	ಇದು {images} ಮತ್ತು ಹತ್ತಿರದ ಸ್ಲೈಡ್ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು {host} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+	This sends {pieces} from this course to the AI endpoint.	ಇದು ಈ ಕೋರ್ಸ್‌ನಿಂದ {pieces} ಅನ್ನು AI ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+	This sends {pieces} from this course to {destination}.	ಇದು ಈ ಕೋರ್ಸ್‌ನಿಂದ {pieces} ಅನ್ನು {destination} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+	This sends {pieces} from this course to {host}, on this computer.	ಇದು ಈ ಕೋರ್ಸ್‌ನಿಂದ {pieces} ಅನ್ನು ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿರುವ {host} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+	This sends {pieces} from this course to {host}.	ಇದು ಈ ಕೋರ್ಸ್‌ನಿಂದ {pieces} ಅನ್ನು {host} ಗೆ ಕಳುಹಿಸುತ್ತದೆ.
 	This slide	ಈ ಸ್ಲೈಡ್
 	This slide already has a question	ಈ ಸ್ಲೈಡ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಪ್ರಶ್ನೆ ಇದೆ
 	This slide already uses the theme background	ಈ ಸ್ಲೈಡ್ ಈಗಾಗಲೇ ಥೀಮ್ ಹಿನ್ನೆಲೆ ಬಳಸುತ್ತಿದೆ
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…ಮತ್ತು ಇನ್ನೂ {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್ ಇಲ್ಲ: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	ಆಯ್ಕೆಮಾಡಿದ {total} ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿ {n} ಸ್ಲೈಡ್ ಹೊಂದಿಕೊಳ್ಳುತ್ತಿಲ್ಲ: {reason}|ಆಯ್ಕೆಮಾಡಿದ {total} ಸ್ಲೈಡ್‌ಗಳಲ್ಲಿ {n} ಸ್ಲೈಡ್‌ಗಳು ಹೊಂದಿಕೊಳ್ಳುತ್ತಿಲ್ಲ: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} ಹೊರಗೆ ({n} ಆಬ್ಜೆಕ್ಟ್ ಸ್ಲೈಡ್‌ನಿಂದ ಹೊರಗೆ ಇರುತ್ತದೆ)|{n} ಹೊರಗೆ ({n} ಆಬ್ಜೆಕ್ಟ್‌ಗಳು ಸ್ಲೈಡ್‌ನಿಂದ ಹೊರಗೆ ಇರುತ್ತವೆ)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} ಚಿತ್ರ, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ|{n} ಚಿತ್ರಗಳು, ಈ ಡಿಸೈನ್‌ನಲ್ಲಿ {room} ಕ್ಕೆ ಮಾತ್ರ ಜಾಗವಿದೆ
+@plural	{n} piece of text|{n} pieces of text	{n} ಟೆಕ್ಸ್ಟ್|{n} ಟೆಕ್ಸ್ಟ್‌ಗಳು
 @plural	{n} place|{n} places	{n} ಸ್ಥಳ|{n} ಸ್ಥಳಗಳು
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	ಕೇಳಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚಾದ {n} ಪ್ರಶ್ನೆಯನ್ನು ಬಿಡಲಾಗಿದೆ.|ಕೇಳಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚಾದ {n} ಪ್ರಶ್ನೆಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.
 @plural	{n} question|{n} questions	{n} ಪ್ರಶ್ನೆ|{n} ಪ್ರಶ್ನೆಗಳು
@@ -6890,4 +6907,4 @@ timeline target	this layer	ಈ ಲೇಯರ್ ಟೈಮ್‌ಲೈನ್
 timeline target	timeline	ಟೈಮ್‌ಲೈನ್
 verb	Format	ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 verb	Open…	ತೆರೆಯಿರಿ…
-# end-of-catalog 6877
+# end-of-catalog 6896

@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	점
 	 px	 px
+	 px/s	 px/s
 	 s	초
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	빠진 슬라이드 추가
 	Add the missing slides to the menu	빠진 슬라이드를 메뉴에 추가
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	필터에 표시된 행을 각 슬라이드의 댓글에 추가합니다. 슬라이드가 없는 행은 첫 번째 슬라이드에 추가됩니다.
+	Add the text in the main language first.	먼저 기본 언어로 텍스트를 추가하세요.
 	Add timeline cue point	타임라인 큐 포인트 추가
 	Add to	추가 대상
 	Add to Quick Access Toolbar	빠른 실행 도구 모음에 추가
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	완료 트리거는 항상 활성화되어 있습니다
 	Component	구성 요소
 	Component saved	구성 요소를 저장했습니다
+	Component: {title}	구성 요소: {title}
 	Components	구성 요소
 	Components of this course	이 과정의 구성 요소
 	Components…	구성 요소…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	내레이션에 동기화하지 못했습니다.
 	Could not update the selected text.	선택한 텍스트를 업데이트하지 못했습니다.
 	Couldn't add the audio. Nothing was changed.	오디오를 추가하지 못했습니다. 변경된 내용은 없습니다.
+	Couldn't apply the translation.	번역을 적용할 수 없습니다.
+	Couldn't build the XLIFF: {error}	XLIFF를 만들 수 없습니다: {error}
 	Couldn't build the package: {other}	패키지를 만들지 못했습니다: {other}
 	Couldn't create the zip file: {e}	ZIP 파일을 만들지 못했습니다: {e}
 	Couldn't delete the copies: {error}	복사본을 삭제하지 못했습니다: {error}
@@ -3127,6 +3132,7 @@
 	No title	제목 없음
 	No transcript is available for this clip.	이 클립에 사용할 수 있는 대본이 없습니다.
 	No transcription model is installed yet.	아직 설치된 텍스트 변환 모델이 없습니다.
+	No translation yet.	아직 번역이 없습니다.
 	No triggers match the filter.	필터와 일치하는 트리거가 없습니다.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	아직 이 레이어에 트리거가 없습니다. 트리거를 사용하면 개체가 클릭, 타이밍, 변수에 반응합니다.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	아직 이 슬라이드에 트리거가 없습니다. 트리거를 사용하면 개체가 클릭, 타이밍, 변수에 반응합니다.
@@ -3575,6 +3581,7 @@
 	Place a question answer	문제 답안 배치
 	Place a question prompt	문제 문구 배치
 	Place on phones	휴대전화에서의 배치
+	Place the answers of a question	문제 답안 영역 배치
 	Place the button icon to the left or right of its label.	버튼 아이콘을 레이블의 왼쪽이나 오른쪽에 배치합니다.
 	Place the legend above the plot area.	범례를 차트 영역 위쪽에 배치합니다.
 	Place the legend below the plot area.	범례를 차트 영역 아래쪽에 배치합니다.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS는 장면을 모듈로, 슬라이드를 페이지로, 문제를 자체 퀴즈로 바꿉니다. 과정은 슬라이드 형태로 재생되지 않습니다.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS 키와 시크릿은 게시된 패키지 내부에 저장되므로 패키지에 접근할 수 있는 누구나 읽을 수 있습니다. 계정 키나 관리자 키는 절대 사용하지 말고, 이 과정의 스테이트먼트만 전송할 수 있는 쓰기 전용 제한 키를 사용하세요.
 	The address must start with http://, https:// or mailto:	주소는 http://, https:// 또는 mailto:로 시작해야 합니다
+	The answer was cut off before it finished.	응답이 끝나기 전에 잘렸습니다.
 	The answers of this kind are edited on the slide. Switch to Slide View.	이 유형의 답안은 슬라이드에서 편집합니다. 슬라이드 보기로 전환하세요.
 	The bar and the menu take the theme's background and text, and change with the theme.	막대와 메뉴는 테마의 배경색과 글자색을 사용하며 테마에 따라 바뀝니다.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	막대가 슬라이드 위에 놓이며, 메뉴와 각 목록의 탭이 있습니다. 휴대전화에서는 메뉴 버튼이 표시됩니다.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	메뉴는 이 순서로 항목을 표시합니다. 슬라이드는 여전히 장면 순서대로 재생됩니다.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	메뉴가 왼쪽에 열린 채로 유지되고 슬라이드가 그 옆에 배치됩니다. 바에는 메뉴 버튼이 없습니다. 휴대폰과 작은 창에서는 클래식 레이아웃을 사용합니다.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	메뉴는 슬라이드 오른쪽에, 오른쪽에서 왼쪽으로 쓰는 과정에서는 왼쪽에 열린 채로 있습니다.
+	The model didn't translate this one.	모델이 이 항목을 번역하지 않았습니다.
 	The most points the quiz can award.	퀴즈에서 얻을 수 있는 최대 점수입니다.
 	The name the learner sees in the player	플레이어에서 학습자에게 보이는 이름
 	The narration was replaced.	내레이션을 대체했습니다.
@@ -5231,6 +5240,8 @@
 	Theme {name}	테마 {name}
 	Themes	테마
 	There is no exported file to show.	표시할 내보낸 파일이 없습니다.
+	There is nothing to apply yet.	아직 적용할 내용이 없습니다.
+	There is nothing to save yet.	아직 저장할 내용이 없습니다.
 	These feedback files are too large to import	이 피드백 파일들은 너무 커서 가져올 수 없습니다
 	These feedback files are too large to import at {file}	{file}의 피드백 파일이 너무 커서 가져올 수 없습니다
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name}의 다음 파일이 다른 앱이나 컴퓨터에서 변경되었습니다: {list} {more}. 현재 내용으로 덮어쓰거나 사본을 저장해 둘 다 유지할 수 있습니다.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	{images} 및 주변 슬라이드 텍스트를 {destination}(으)로 전송합니다.
 	This sends {images} and nearby slide text to {host}, on this computer.	{images} 및 주변 슬라이드 텍스트를 이 컴퓨터의 {host}(으)로 전송합니다.
 	This sends {images} and nearby slide text to {host}.	{images} 및 주변 슬라이드 텍스트를 {host}(으)로 전송합니다.
+	This sends {pieces} from this course to the AI endpoint.	이 과정의 {pieces}을(를) AI 엔드포인트로 전송합니다.
+	This sends {pieces} from this course to {destination}.	이 과정의 {pieces}을(를) {destination}(으)로 전송합니다.
+	This sends {pieces} from this course to {host}, on this computer.	이 과정의 {pieces}을(를) 이 컴퓨터의 {host}(으)로 전송합니다.
+	This sends {pieces} from this course to {host}.	이 과정의 {pieces}을(를) {host}(으)로 전송합니다.
 	This slide	이 슬라이드
 	This slide already has a question	이 슬라이드에는 이미 문제가 있습니다
 	This slide already uses the theme background	이 슬라이드는 이미 테마 배경을 사용 중입니다
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…외 {count}개 더.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ 누락된 자리 표시자: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	선택한 슬라이드 {total}개 중 {n}개가 맞지 않습니다: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	바깥쪽 {n}개(개체 {n}개가 슬라이드 밖에 놓임)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	그림 {n}개, 이 디자인에는 {room}개 자리만 있음
+@plural	{n} piece of text|{n} pieces of text	텍스트 {n}개
 @plural	{n} place|{n} places	{n}곳
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	요청보다 많은 문제 {n}개를 제외했습니다.
 @plural	{n} question|{n} questions	문제 {n}개
@@ -6890,4 +6907,4 @@ timeline target	this layer	이 레이어의 타임라인
 timeline target	timeline	타임라인
 verb	Format	서식
 verb	Open…	열기…
-# end-of-catalog 6877
+# end-of-catalog 6896

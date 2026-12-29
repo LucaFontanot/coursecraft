@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 ਅੰਕ
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	ਗੁੰਮ ਸਲਾਈਡਾਂ ਜੋੜੋ
 	Add the missing slides to the menu	ਗੁੰਮ ਸਲਾਈਡਾਂ ਮੀਨੂ ਵਿੱਚ ਜੋੜੋ
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ਫਿਲਟਰ ਜੋ ਕਤਾਰਾਂ ਦਿਖਾਉਂਦਾ ਹੈ ਉਨ੍ਹਾਂ ਨੂੰ ਕਮੈਂਟਾਂ ਵਿੱਚ ਜੋੜੋ, ਹਰ ਇੱਕ ਆਪਣੀ ਸਲਾਈਡ 'ਤੇ। ਬਿਨਾਂ ਸਲਾਈਡ ਵਾਲੀ ਕਤਾਰ ਪਹਿਲੀ ਸਲਾਈਡ 'ਤੇ ਜਾਂਦੀ ਹੈ।
+	Add the text in the main language first.	ਪਹਿਲਾਂ ਮੁੱਖ ਭਾਸ਼ਾ ਵਿੱਚ ਟੈਕਸਟ ਸ਼ਾਮਲ ਕਰੋ।
 	Add timeline cue point	ਟਾਈਮਲਾਈਨ ਕਿਊ ਪੁਆਇੰਟ ਜੋੜੋ
 	Add to	ਇਸ ਵਿੱਚ ਜੋੜੋ
 	Add to Quick Access Toolbar	ਤੁਰੰਤ ਪਹੁੰਚ ਟੂਲਬਾਰ ਵਿੱਚ ਜੋੜੋ
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	ਪੂਰਾ ਕਰਨ ਵਾਲੇ ਟ੍ਰਿਗਰ ਹਮੇਸ਼ਾ ਚਾਲੂ ਰਹਿੰਦੇ ਹਨ
 	Component	ਕੰਪੋਨੈਂਟ
 	Component saved	ਕੰਪੋਨੈਂਟ ਸੇਵ ਹੋ ਗਿਆ
+	Component: {title}	ਕੰਪੋਨੈਂਟ: {title}
 	Components	ਕੰਪੋਨੈਂਟ
 	Components of this course	ਇਸ ਕੋਰਸ ਦੇ ਕੰਪੋਨੈਂਟ
 	Components…	ਕੰਪੋਨੈਂਟ…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	ਨੈਰੇਸ਼ਨ ਨਾਲ ਸਿੰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ।
 	Could not update the selected text.	ਚੁਣਿਆ ਟੈਕਸਟ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋ ਸਕਿਆ।
 	Couldn't add the audio. Nothing was changed.	ਆਡੀਓ ਜੋੜੀ ਨਹੀਂ ਜਾ ਸਕੀ। ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ।
+	Couldn't apply the translation.	ਅਨੁਵਾਦ ਲਾਗੂ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।
+	Couldn't build the XLIFF: {error}	XLIFF ਬਣਾਇਆ ਨਹੀਂ ਜਾ ਸਕਿਆ: {error}
 	Couldn't build the package: {other}	ਪੈਕੇਜ ਨਹੀਂ ਬਣ ਸਕਿਆ: {other}
 	Couldn't create the zip file: {e}	zip ਫ਼ਾਈਲ ਨਹੀਂ ਬਣ ਸਕੀ: {e}
 	Couldn't delete the copies: {error}	ਕਾਪੀਆਂ ਮਿਟਾਈਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ: {error}
@@ -3127,6 +3132,7 @@
 	No title	ਕੋਈ ਸਿਰਲੇਖ ਨਹੀਂ
 	No transcript is available for this clip.	ਇਸ ਕਲਿੱਪ ਲਈ ਕੋਈ ਟ੍ਰਾਂਸਕ੍ਰਿਪਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।
 	No transcription model is installed yet.	ਹਾਲੇ ਕੋਈ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ ਮਾਡਲ ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ।
+	No translation yet.	ਅਜੇ ਕੋਈ ਅਨੁਵਾਦ ਨਹੀਂ ਹੈ।
 	No triggers match the filter.	ਫਿਲਟਰ ਨਾਲ ਕੋਈ ਟ੍ਰਿਗਰ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	ਇਸ ਲੇਅਰ 'ਤੇ ਹਾਲੇ ਕੋਈ ਟ੍ਰਿਗਰ ਨਹੀਂ ਹੈ। ਟ੍ਰਿਗਰਾਂ ਨਾਲ ਆਬਜੈਕਟ ਕਲਿੱਕ, ਟਾਈਮਿੰਗ ਅਤੇ ਵੇਰੀਏਬਲਾਂ ਮੁਤਾਬਕ ਕੰਮ ਕਰਦੇ ਹਨ।
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	ਇਸ ਸਲਾਈਡ 'ਤੇ ਹਾਲੇ ਕੋਈ ਟ੍ਰਿਗਰ ਨਹੀਂ ਹੈ। ਟ੍ਰਿਗਰਾਂ ਨਾਲ ਆਬਜੈਕਟ ਕਲਿੱਕ, ਟਾਈਮਿੰਗ ਅਤੇ ਵੇਰੀਏਬਲਾਂ ਮੁਤਾਬਕ ਕੰਮ ਕਰਦੇ ਹਨ।
@@ -3575,6 +3581,7 @@
 	Place a question answer	ਸਵਾਲ ਦਾ ਜਵਾਬ ਰੱਖੋ
 	Place a question prompt	ਸਵਾਲ ਦਾ ਪ੍ਰੌਂਪਟ ਰੱਖੋ
 	Place on phones	ਫ਼ੋਨਾਂ 'ਤੇ ਥਾਂ
+	Place the answers of a question	ਸਵਾਲ ਦੇ ਜਵਾਬ ਰੱਖੋ
 	Place the button icon to the left or right of its label.	ਬਟਨ ਦਾ ਆਈਕਨ ਉਸ ਦੇ ਲੇਬਲ ਦੇ ਖੱਬੇ ਜਾਂ ਸੱਜੇ ਰੱਖੋ।
 	Place the legend above the plot area.	ਲੇਜੈਂਡ ਨੂੰ ਪਲਾਟ ਖੇਤਰ ਦੇ ਉੱਪਰ ਰੱਖੋ।
 	Place the legend below the plot area.	ਲੇਜੈਂਡ ਨੂੰ ਪਲਾਟ ਖੇਤਰ ਦੇ ਹੇਠਾਂ ਰੱਖੋ।
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS ਸੀਨਾਂ ਨੂੰ ਮਾਡਿਊਲ, ਸਲਾਈਡਾਂ ਨੂੰ ਪੰਨੇ ਅਤੇ ਸਵਾਲਾਂ ਨੂੰ ਆਪਣੇ ਕਵਿਜ਼ ਬਣਾਉਂਦਾ ਹੈ। ਕੋਰਸ ਸਲਾਈਡਾਂ ਵਜੋਂ ਨਹੀਂ ਚਲਾਇਆ ਜਾਂਦਾ।
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS ਕੀਅ ਅਤੇ ਸੀਕ੍ਰੇਟ ਪਬਲਿਸ਼ ਪੈਕੇਜ ਦੇ ਅੰਦਰ ਸੇਵ ਹੁੰਦੇ ਹਨ ਅਤੇ ਜਿਸ ਕੋਲ ਵੀ ਪੈਕੇਜ ਹੈ, ਉਹ ਇਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹ ਸਕਦਾ ਹੈ। ਅਜਿਹੀ ਸੀਮਤ, ਸਿਰਫ਼ ਲਿਖਣ ਵਾਲੀ ਕੀਅ ਵਰਤੋ ਜੋ ਸਿਰਫ਼ ਇਸ ਕੋਰਸ ਲਈ ਸਟੇਟਮੈਂਟ ਭੇਜ ਸਕੇ—ਕਦੇ ਵੀ ਆਪਣੀ ਖਾਤਾ ਜਾਂ ਐਡਮਿਨ ਕੀਅ ਨਾ ਵਰਤੋ।
 	The address must start with http://, https:// or mailto:	ਪਤਾ http://, https:// ਜਾਂ mailto: ਨਾਲ ਸ਼ੁਰੂ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ
+	The answer was cut off before it finished.	ਜਵਾਬ ਪੂਰਾ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਕੱਟ ਗਿਆ।
 	The answers of this kind are edited on the slide. Switch to Slide View.	ਇਸ ਕਿਸਮ ਦੇ ਜਵਾਬ ਸਲਾਈਡ 'ਤੇ ਐਡਿਟ ਹੁੰਦੇ ਹਨ। ਸਲਾਈਡ ਵਿਊ 'ਤੇ ਜਾਓ।
 	The bar and the menu take the theme's background and text, and change with the theme.	ਬਾਰ ਅਤੇ ਮੀਨੂ ਥੀਮ ਦਾ ਬੈਕਗ੍ਰਾਊਂਡ ਅਤੇ ਟੈਕਸਟ ਲੈਂਦੇ ਹਨ, ਅਤੇ ਥੀਮ ਨਾਲ ਬਦਲਦੇ ਹਨ।
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	ਬਾਰ ਸਲਾਈਡ ਦੇ ਉੱਪਰ ਚੱਲਦੀ ਹੈ, ਮੀਨੂ ਅਤੇ ਹਰ ਸੂਚੀ ਲਈ ਇੱਕ ਟੈਬ ਨਾਲ। ਫ਼ੋਨਾਂ 'ਤੇ ਮੀਨੂ ਬਟਨ ਦਿਖਦਾ ਹੈ।
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	ਮੀਨੂ ਇਹ ਐਂਟਰੀਆਂ ਇਸ ਕ੍ਰਮ ਵਿੱਚ ਦਿਖਾਉਂਦਾ ਹੈ। ਸਲਾਈਡਾਂ ਅਜੇ ਵੀ ਸੀਨਾਂ ਦੇ ਕ੍ਰਮ ਵਿੱਚ ਚੱਲਦੀਆਂ ਹਨ।
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	ਮੀਨੂ ਖੱਬੇ ਪਾਸੇ ਖੁੱਲ੍ਹਾ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਸਲਾਈਡ ਉਸ ਦੇ ਨਾਲ ਹੁੰਦੀ ਹੈ। ਬਾਰ ਵਿੱਚ ਮੀਨੂ ਬਟਨ ਨਹੀਂ ਹੁੰਦਾ। ਫ਼ੋਨ ਅਤੇ ਛੋਟੀਆਂ ਵਿੰਡੋਆਂ ਕਲਾਸਿਕ ਲੇਆਉਟ ਵਰਤਦੀਆਂ ਹਨ।
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	ਮੀਨੂ ਸਲਾਈਡ ਦੇ ਸੱਜੇ ਪਾਸੇ ਖੁੱਲ੍ਹਾ ਰਹਿੰਦਾ ਹੈ, ਜਾਂ ਸੱਜੇ ਤੋਂ ਖੱਬੇ ਵਾਲੇ ਕੋਰਸ ਵਿੱਚ ਖੱਬੇ ਪਾਸੇ।
+	The model didn't translate this one.	ਮਾਡਲ ਨੇ ਇਸ ਦਾ ਅਨੁਵਾਦ ਨਹੀਂ ਕੀਤਾ।
 	The most points the quiz can award.	ਕਵਿਜ਼ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ ਮਿਲ ਸਕਣ ਵਾਲੇ ਅੰਕ।
 	The name the learner sees in the player	ਪਲੇਅਰ ਵਿੱਚ ਸਿੱਖਣ ਵਾਲੇ ਨੂੰ ਦਿਖਣ ਵਾਲਾ ਨਾਮ
 	The narration was replaced.	ਨੈਰੇਸ਼ਨ ਬਦਲ ਦਿੱਤੀ ਗਈ।
@@ -5231,6 +5240,8 @@
 	Theme {name}	ਥੀਮ {name}
 	Themes	ਥੀਮ
 	There is no exported file to show.	ਦਿਖਾਉਣ ਲਈ ਕੋਈ ਐਕਸਪੋਰਟ ਕੀਤੀ ਫ਼ਾਈਲ ਨਹੀਂ।
+	There is nothing to apply yet.	ਅਜੇ ਲਾਗੂ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ।
+	There is nothing to save yet.	ਅਜੇ ਸੰਭਾਲਣ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ।
 	These feedback files are too large to import	ਇਹ ਫੀਡਬੈਕ ਫ਼ਾਈਲਾਂ ਇੰਪੋਰਟ ਕਰਨ ਲਈ ਬਹੁਤ ਵੱਡੀਆਂ ਹਨ
 	These feedback files are too large to import at {file}	ਇਹ ਫੀਡਬੈਕ ਫ਼ਾਈਲਾਂ {file} 'ਤੇ ਇੰਪੋਰਟ ਕਰਨ ਲਈ ਬਹੁਤ ਵੱਡੀਆਂ ਹੋ ਗਈਆਂ
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} ਦੀਆਂ ਇਹ ਫ਼ਾਈਲਾਂ ਕਿਸੇ ਹੋਰ ਐਪ ਜਾਂ ਕੰਪਿਊਟਰ ਨੇ ਬਦਲ ਦਿੱਤੀਆਂ ਹਨ: {list} ਅਤੇ {more}। ਇੱਥੋਂ ਵਾਲੀ ਕਾਪੀ ਨਾਲ ਇਨ੍ਹਾਂ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰੋ, ਜਾਂ ਕਾਪੀ ਸੇਵ ਕਰਕੇ ਦੋਵੇਂ ਰੱਖੋ।
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	ਇਸ ਨਾਲ {images} ਅਤੇ ਸਲਾਈਡ ਦਾ ਨੇੜਲਾ ਟੈਕਸਟ {destination} ਨੂੰ ਭੇਜਿਆ ਜਾਵੇਗਾ।
 	This sends {images} and nearby slide text to {host}, on this computer.	ਇਸ ਨਾਲ {images} ਅਤੇ ਸਲਾਈਡ ਦਾ ਨੇੜਲਾ ਟੈਕਸਟ ਇਸ ਕੰਪਿਊਟਰ ਵਾਲੇ {host} ਨੂੰ ਭੇਜਿਆ ਜਾਵੇਗਾ।
 	This sends {images} and nearby slide text to {host}.	ਇਸ ਨਾਲ {images} ਅਤੇ ਸਲਾਈਡ ਦਾ ਨੇੜਲਾ ਟੈਕਸਟ {host} ਨੂੰ ਭੇਜਿਆ ਜਾਵੇਗਾ।
+	This sends {pieces} from this course to the AI endpoint.	ਇਸ ਨਾਲ ਇਸ ਕੋਰਸ ਵਿੱਚੋਂ {pieces} AI ਐਂਡਪੁਆਇੰਟ ਨੂੰ ਭੇਜੇ ਜਾਣਗੇ।
+	This sends {pieces} from this course to {destination}.	ਇਸ ਨਾਲ ਇਸ ਕੋਰਸ ਵਿੱਚੋਂ {pieces} {destination} ਨੂੰ ਭੇਜੇ ਜਾਣਗੇ।
+	This sends {pieces} from this course to {host}, on this computer.	ਇਸ ਨਾਲ ਇਸ ਕੋਰਸ ਵਿੱਚੋਂ {pieces} ਇਸ ਕੰਪਿਊਟਰ ਵਾਲੇ {host} ਨੂੰ ਭੇਜੇ ਜਾਣਗੇ।
+	This sends {pieces} from this course to {host}.	ਇਸ ਨਾਲ ਇਸ ਕੋਰਸ ਵਿੱਚੋਂ {pieces} {host} ਨੂੰ ਭੇਜੇ ਜਾਣਗੇ।
 	This slide	ਇਹ ਸਲਾਈਡ
 	This slide already has a question	ਇਸ ਸਲਾਈਡ 'ਤੇ ਪਹਿਲਾਂ ਹੀ ਸਵਾਲ ਹੈ
 	This slide already uses the theme background	ਇਹ ਸਲਾਈਡ ਪਹਿਲਾਂ ਹੀ ਥੀਮ ਬੈਕਗ੍ਰਾਊਂਡ ਵਰਤਦੀ ਹੈ
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…ਅਤੇ {count} ਹੋਰ।
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ ਪਲੇਸਹੋਲਡਰ ਗਾਇਬ ਹੈ: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	ਚੁਣੀਆਂ {total} ਸਲਾਈਡਾਂ ਵਿੱਚੋਂ {n} ਫਿੱਟ ਨਹੀਂ ਬੈਠਦੀ: {reason}|ਚੁਣੀਆਂ {total} ਸਲਾਈਡਾਂ ਵਿੱਚੋਂ {n} ਫਿੱਟ ਨਹੀਂ ਬੈਠਦੀਆਂ: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} ਬਾਹਰ ({n} ਆਬਜੈਕਟ ਸਲਾਈਡ ਤੋਂ ਬਾਹਰ ਰਹਿ ਜਾਵੇਗਾ)|{n} ਬਾਹਰ ({n} ਆਬਜੈਕਟ ਸਲਾਈਡ ਤੋਂ ਬਾਹਰ ਰਹਿ ਜਾਣਗੇ)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} ਤਸਵੀਰ, ਇਸ ਡਿਜ਼ਾਈਨ ਵਿੱਚ {room} ਦੀ ਥਾਂ ਹੈ|{n} ਤਸਵੀਰਾਂ, ਇਸ ਡਿਜ਼ਾਈਨ ਵਿੱਚ {room} ਦੀ ਥਾਂ ਹੈ
+@plural	{n} piece of text|{n} pieces of text	{n} ਟੈਕਸਟ|{n} ਟੈਕਸਟ
 @plural	{n} place|{n} places	{n} ਥਾਂ|{n} ਥਾਵਾਂ
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	ਮੰਗੇ ਤੋਂ ਵੱਧ {n} ਸਵਾਲ ਛੱਡ ਦਿੱਤਾ ਗਿਆ।|ਮੰਗੇ ਤੋਂ ਵੱਧ {n} ਸਵਾਲ ਛੱਡ ਦਿੱਤੇ ਗਏ।
 @plural	{n} question|{n} questions	{n} ਸਵਾਲ|{n} ਸਵਾਲ
@@ -6890,4 +6907,4 @@ timeline target	this layer	ਇਸ ਲੇਅਰ ਦੀ ਟਾਈਮਲਾਈਨ
 timeline target	timeline	ਟਾਈਮਲਾਈਨ
 verb	Format	ਫ਼ਾਰਮੈਟ ਕਰੋ
 verb	Open…	ਖੋਲ੍ਹੋ…
-# end-of-catalog 6877
+# end-of-catalog 6896

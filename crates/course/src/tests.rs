@@ -7344,12 +7344,16 @@ fn newer_schema_version_gives_a_plain_message() {
     assert!(error.contains("update CourseCraft"), "{error}");
     assert!(!error.contains("unknown field"), "{error}");
     // Known fields only: still refused, not left to validation.
-    let text = r#"{"schema_version": 2, "id": "x", "title": "T", "scenes": []}"#;
-    let error = Course::from_json(text).unwrap_err().to_string();
+    let v_next = crate::SCHEMA_VERSION + 1;
+    let text = format!(r#"{{"schema_version": {v_next}, "id": "x", "title": "T", "scenes": []}}"#);
+    let error = Course::from_json(&text).unwrap_err().to_string();
     assert!(
-        error.contains("newer CourseCraft") && error.contains("version 2"),
+        error.contains("newer CourseCraft") && error.contains(&format!("version {v_next}")),
         "{error}"
     );
+    // Schema version 2 is read by this build.
+    let text = r#"{"schema_version": 2, "id": "x", "title": "T", "scenes": []}"#;
+    assert_eq!(Course::from_json(text).unwrap().schema_version, 2);
     // Same version with a typo keeps the serde message naming the field.
     let text = r#"{"schema_version": 1, "id": "x", "title": "T", "scenes": [], "typo": 1}"#;
     let error = Course::from_json(text).unwrap_err().to_string();

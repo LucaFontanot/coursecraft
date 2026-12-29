@@ -41,7 +41,7 @@ const BUILT_IN_NAMES: [&str; 26] = [
 ];
 
 /// The kinds of node, by the start of their key, that hold the slide's own words.
-const SLIDE_KEYS: [&str; 16] = [
+const SLIDE_KEYS: [&str; 17] = [
     "choice",
     "choice-group",
     "drag",
@@ -55,6 +55,7 @@ const SLIDE_KEYS: [&str; 16] = [
     "object",
     "prompt",
     "scroll",
+    "sequence-row",
     "word-bank-text",
     "word-bank-word",
     "count",

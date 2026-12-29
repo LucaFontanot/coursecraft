@@ -2,7 +2,8 @@
 //! canvas shows, and translating the texts of an object on the canvas. The
 //! Translations window is in [`window`].
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use coursecraft_course::{
@@ -50,15 +51,267 @@ pub enum LanguagesList {
     AllTexts,
 }
 
-/// The texts being translated on the canvas.
+/// Plain message shown when an author tries to edit a text in another language
+/// before that object or field has any text in the main language.
+pub(crate) const ADD_MAIN_LANGUAGE_TEXT_FIRST: &str =
+    crate::i18n::looked_up_later("Add the text in the main language first.");
+
+/// How Properties should show and edit one translatable text field while the
+/// canvas shows another language.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PropertyTranslation {
+    /// The field has a translation unit in the shown language.
+    Unit {
+        language: String,
+        unit_id: String,
+        /// Editable text in the shown language (empty when not translated yet).
+        value: String,
+        /// Raw main-language text (for `from_editable` and hint text).
+        source: String,
+    },
+    /// The canvas shows another language where this part is translated, but the
+    /// main language has no text here yet so there is no unit to translate.
+    NeedsMainLanguage,
+}
+
+impl PropertyTranslation {
+    /// Editable version of the main-language text, for use as field hint text.
+    #[must_use]
+    pub(crate) fn hint(&self) -> Option<String> {
+        match self {
+            Self::Unit { source, .. } => Some(editable_text(source, source)),
+            Self::NeedsMainLanguage => None,
+        }
+    }
+}
+
+/// Draw the plain notice in a Properties row that cannot be translated yet.
+pub(crate) fn show_needs_main_language_notice(ui: &mut Ui) {
+    let p = coursecraft_render::palette(ui.ctx());
+    ui.add(
+        Label::new(
+            coursecraft_render::small(crate::tl!(ADD_MAIN_LANGUAGE_TEXT_FIRST))
+                .color(p.text_secondary),
+        )
+        .wrap(),
+    );
+}
+
+/// In a window that edits the main language: say so while the canvas shows another.
+pub(crate) fn show_main_language_note(editor: &Editor, ui: &mut Ui) {
+    let languages = &editor.ui.languages;
+    if languages.canvas_language(&editor.session.course).is_some() {
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.label(coursecraft_render::small(crate::tl!("Main language")).color(p.text_secondary));
+    }
+}
+
+/// The same, for a field too small to take the note: it shows on the pointer.
+pub(crate) fn hint_main_language(editor: &Editor, field: &egui::Response) {
+    let languages = &editor.ui.languages;
+    if languages.canvas_language(&editor.session.course).is_some() {
+        field.clone().on_hover_text(crate::tl!("Main language"));
+    }
+}
+
+/// Build the `language.set_text` command for a translated Properties text field.
+#[must_use]
+pub(crate) fn set_property_translation_action(
+    language: &str,
+    unit_id: &str,
+    source: &str,
+    typed: &str,
+) -> (&'static str, serde_json::Value) {
+    let stored = (!typed.trim().is_empty()).then(|| from_editable(source, typed));
+    (
+        "language.set_text",
+        json!({
+            "language": language,
+            "id": unit_id,
+            "text": stored,
+        }),
+    )
+}
+
+/// Unit id of one field of an object on a slide, master or component.
+#[must_use]
+pub(crate) fn object_unit_id(
+    course: &Course,
+    slide_id: &str,
+    object_id: &str,
+    field: &str,
+) -> String {
+    let owner = if course.master(slide_id).is_some() {
+        "master"
+    } else if course.component(slide_id).is_some() {
+        "component"
+    } else {
+        "slide"
+    };
+    format!("{owner}/{slide_id}/object/{object_id}/{field}")
+}
+
+/// Resolve how Properties should handle `unit_id` when the canvas shows `tag`.
+/// Returns `None` when the main language should be edited normally (that part is
+/// turned off for `tag`, or `tag` is not offered).
+#[must_use]
+pub(crate) fn property_translation_in(
+    course: &Course,
+    texts: &[LanguageText],
+    tag: &str,
+    unit_id: &str,
+    part: LanguagePart,
+) -> Option<PropertyTranslation> {
+    let language = course.course_language(tag)?;
+    if !language.is_offered() || !language.translates(part) {
+        return None;
+    }
+    let find = |id: &str| texts.iter().find(|t| t.id == id);
+    let found = find(unit_id)
+        .or_else(|| component_text_prefix(course, unit_id).and_then(|comp_id| find(&comp_id)));
+    Some(match found {
+        Some(text) => {
+            let stored = text.text.as_deref().unwrap_or_default();
+            PropertyTranslation::Unit {
+                language: language.tag.clone(),
+                unit_id: text.id.clone(),
+                value: editable_text(&text.source, stored),
+                source: text.source.clone(),
+            }
+        }
+        None => PropertyTranslation::NeedsMainLanguage,
+    })
+}
+
+/// Resolve [`PropertyTranslation`] using the editor's cached language texts.
+#[must_use]
+pub(crate) fn property_translation(
+    editor: &mut Editor,
+    unit_id: &str,
+    part: LanguagePart,
+) -> Option<PropertyTranslation> {
+    let tag = editor
+        .ui
+        .languages
+        .canvas_language(&editor.session.course)?
+        .to_owned();
+    let revision = editor.session.revision;
+    let texts = editor
+        .ui
+        .course
+        .languages
+        .texts(&editor.session.course, revision, &tag);
+    property_translation_in(&editor.session.course, &texts, &tag, unit_id, part)
+}
+
+/// Snapshot of the canvas language and its cached text units for syncing, drawing
+/// and flushing Properties fields without mutably borrowing `Editor`.
+#[derive(Clone, Copy)]
+pub(crate) struct PropertyLanguage<'a> {
+    pub(crate) course: &'a Course,
+    pub(crate) tag: &'a str,
+    pub(crate) texts: &'a [LanguageText],
+}
+
+impl<'a> PropertyLanguage<'a> {
+    #[must_use]
+    pub(crate) fn resolve(&self, unit_id: &str, part: LanguagePart) -> Option<PropertyTranslation> {
+        property_translation_in(self.course, self.texts, self.tag, unit_id, part)
+    }
+
+    #[must_use]
+    pub(crate) fn object(
+        &self,
+        slide_id: &str,
+        object_id: &str,
+        field: &str,
+    ) -> Option<PropertyTranslation> {
+        let id = object_unit_id(self.course, slide_id, object_id, field);
+        self.resolve(&id, LanguagePart::Slides)
+    }
+
+    #[must_use]
+    pub(crate) fn slide(
+        &self,
+        slide_id: &str,
+        field: &str,
+        part: LanguagePart,
+    ) -> Option<PropertyTranslation> {
+        let id = format!("slide/{slide_id}/{field}");
+        self.resolve(&id, part)
+    }
+
+    pub(crate) fn sync_field(translation: Option<PropertyTranslation>, buf: &mut String) {
+        match translation {
+            Some(PropertyTranslation::Unit { value, .. }) => *buf = value,
+            Some(PropertyTranslation::NeedsMainLanguage) => buf.clear(),
+            None => {}
+        }
+    }
+
+    /// Returns `true` when `translation` handled the field (either emitting
+    /// `language.set_text` if changed, or suppressing a main-language write
+    /// when `NeedsMainLanguage`). Returns `false` when the main language should
+    /// be flushed normally.
+    pub(crate) fn flush_field(
+        translation: Option<PropertyTranslation>,
+        buf: &str,
+        actions: &mut Vec<(&'static str, serde_json::Value)>,
+    ) -> bool {
+        match translation {
+            Some(PropertyTranslation::Unit {
+                language,
+                unit_id,
+                value,
+                source,
+            }) => {
+                if buf != value {
+                    actions.push(set_property_translation_action(
+                        &language, &unit_id, &source, buf,
+                    ));
+                }
+                true
+            }
+            Some(PropertyTranslation::NeedsMainLanguage) => true,
+            None => false,
+        }
+    }
+}
+
+/// What the canvas translation popup is anchored to.
+#[derive(Debug, Clone, PartialEq)]
+enum CanvasTarget {
+    Object(String),
+    Question { rect: Rect },
+}
+
+/// The texts being translated on the canvas.
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct CanvasTranslation {
     slide: String,
-    object: String,
-    /// The texts whose ids start with this.
+    target: CanvasTarget,
+    /// The texts whose ids match this prefix (or exact id when not ending in `/`).
     prefix: String,
+    /// When translating a question's answer block, skip the prompt unit.
+    skip_prompt: bool,
     /// The pass it opened in: the press that opened it does not close it.
     pass: u64,
+}
+
+impl CanvasTranslation {
+    fn matches(&self, id: &str) -> bool {
+        if self.skip_prompt && id == format!("slide/{}/question/prompt", self.slide) {
+            return false;
+        }
+        if self.prefix.ends_with('/') {
+            id.starts_with(&self.prefix)
+        } else {
+            id == self.prefix
+                || id
+                    .strip_prefix(&self.prefix)
+                    .is_some_and(|rest| rest.starts_with('/'))
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -98,6 +351,27 @@ impl<T> ByLanguage<T> {
         self.lists.insert(tag.to_owned(), Arc::clone(&list));
         list
     }
+}
+
+/// Fast content hash of the typed language drafts for caching dirty checks.
+fn fingerprint_drafts(drafts: &BTreeMap<TextKey, String>) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325_u64;
+    let mut mix = |bytes: &[u8]| {
+        for &b in bytes {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    mix(&(drafts.len() as u64).to_le_bytes());
+    for ((tag, id), text) in drafts {
+        mix(tag.as_bytes());
+        mix(&[0]);
+        mix(id.as_bytes());
+        mix(&[0]);
+        mix(text.as_bytes());
+        mix(&[0xff]);
+    }
+    h
 }
 
 /// A text in one further language: the language's tag and the text's id.
@@ -166,6 +440,8 @@ pub struct LanguagesUi {
     shown_texts: ByLanguage<LanguageText>,
     shown_media: ByLanguage<LanguageMedia>,
     shown_rows: Option<ShownRows>,
+    /// Cached draft-dirty state keyed by `(course_revision, course_epoch, drafts_fingerprint)`.
+    drafts_dirty_cache: Cell<Option<(u64, u64, u64, bool)>>,
 }
 
 impl LanguagesUi {
@@ -174,6 +450,14 @@ impl LanguagesUi {
     pub fn canvas_language<'a>(&self, course: &'a Course) -> Option<&'a str> {
         let language = course.course_language(self.canvas.as_deref()?)?;
         language.is_offered().then_some(language.tag.as_str())
+    }
+
+    /// The further language the canvas shows when slide texts are translated in it.
+    #[must_use]
+    pub fn canvas_slide_language<'a>(&self, course: &'a Course) -> Option<&'a str> {
+        let language = course.course_language(self.canvas.as_deref()?)?;
+        (language.is_offered() && language.translates(LanguagePart::Slides))
+            .then_some(language.tag.as_str())
     }
 
     /// The course as the canvas draws it, when that is not the main language.
@@ -239,6 +523,95 @@ impl LanguagesUi {
             .count()
     }
 
+    /// True when the form of a new language holds a typed tag.
+    fn typed_new_language(&self) -> bool {
+        matches!(&self.form, Some(LanguageForm::Add { tag, .. }) if !tag.trim().is_empty())
+    }
+
+    /// True when a blocking confirmation dialog for languages (such as losing
+    /// refused canvas translations) is open.
+    #[must_use]
+    pub(crate) fn has_blocking_modal(&self) -> bool {
+        self.closing.is_some() || self.removing.is_some()
+    }
+
+    /// True when the Translations window or canvas translation popup holds
+    /// typed text, a refused text, or an unsaved language name/add draft.
+    #[must_use]
+    pub(crate) fn has_unsaved_drafts(&self, course: &Course, revision: u64, epoch: u64) -> bool {
+        if !self.open && self.translating.is_none() {
+            return false;
+        }
+        if !self.problems.is_empty() {
+            return true;
+        }
+        if let Some(name) = &self.name {
+            let saved = match &self.form {
+                Some(LanguageForm::Change(tag)) => course
+                    .course_language(tag)
+                    .and_then(|l| l.name.as_deref())
+                    .unwrap_or(""),
+                _ => "",
+            };
+            if name.trim() != saved {
+                return true;
+            }
+        }
+        if self.typed_new_language() {
+            return true;
+        }
+        if self.drafts.is_empty() {
+            return false;
+        }
+        let fingerprint = fingerprint_drafts(&self.drafts);
+        if let Some((cached_rev, cached_epoch, cached_fp, dirty)) = self.drafts_dirty_cache.get()
+            && cached_rev == revision
+            && cached_epoch == epoch
+            && cached_fp == fingerprint
+        {
+            return dirty;
+        }
+        // `self.drafts` is a BTreeMap keyed by `(tag, id)`, so all drafts for one
+        // language are contiguous. Read each language's texts at most once.
+        let mut current_tag: Option<&str> = None;
+        let mut sources: HashMap<String, String> = HashMap::new();
+        let mut dirty = false;
+        for ((tag, id), typed) in &self.drafts {
+            if current_tag != Some(tag.as_str()) {
+                current_tag = Some(tag.as_str());
+                sources.clear();
+                if self.shown_texts.revision == revision
+                    && let Some(cached) = self.shown_texts.lists.get(tag.as_str())
+                {
+                    for item in cached.iter() {
+                        sources.insert(item.id.clone(), item.source.clone());
+                    }
+                } else {
+                    #[cfg(debug_assertions)]
+                    crate::unsaved_check_counts::note_language_texts_scan();
+                    if let Some(list) = language_texts(course, tag) {
+                        for item in list {
+                            sources.insert(item.id, item.source);
+                        }
+                    }
+                }
+            }
+            let stored = course
+                .course_language(tag)
+                .and_then(|lang| lang.texts.get(id))
+                .map(|entry| entry.text.as_str())
+                .unwrap_or("");
+            let source = sources.get(id.as_str()).map(String::as_str).unwrap_or("");
+            if typed != &editable_text(source, stored) {
+                dirty = true;
+                break;
+            }
+        }
+        self.drafts_dirty_cache
+            .set(Some((revision, epoch, fingerprint, dirty)));
+        dirty
+    }
+
     /// A language has a new tag: what the window keeps for it goes along.
     fn retag(&mut self, old: &str, new: &str) {
         fn moved<T>(map: &mut BTreeMap<TextKey, T>, old: &str, new: &str) {
@@ -272,8 +645,19 @@ impl LanguagesUi {
 
     /// Show the form of a new language.
     pub(crate) fn show_add_form(&mut self) {
-        self.form = Some(LanguageForm::add());
+        // A tag typed before another category was picked is still there.
+        if !self.typed_new_language() {
+            self.form = Some(LanguageForm::add());
+        }
         self.refused = None;
+    }
+
+    /// Close the form for another place in the window. One that adds a language and
+    /// holds a typed tag stays; only its Cancel drops the tag.
+    fn leave_form(&mut self) {
+        if !self.typed_new_language() {
+            self.form = None;
+        }
     }
 
     /// Show the form that changes one language.
@@ -403,7 +787,7 @@ impl Editor {
         }
         state.open = true;
         state.category = category;
-        state.form = None;
+        state.leave_form();
         state.name = None;
         state.removing = None;
         state.refused = None;
@@ -600,7 +984,7 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
             if settle(editor) {
                 let state = &mut editor.ui.languages;
                 state.category = category;
-                state.form = None;
+                state.leave_form();
                 state.name = None;
                 state.refused = None;
             }
@@ -810,7 +1194,7 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
             let title = json!({ "language": tag, "id": title, "text": text });
             let steps = [(SET.to_owned(), own), (SET.to_owned(), title)];
             editor
-                .run_batch_named(Some("Translate text"), &steps)
+                .run_batch_named(Some(crate::tl!("Translate text")), &steps)
                 .is_some()
         }
     };
@@ -837,6 +1221,14 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
 fn store_drafts(editor: &mut Editor) {
     for ((tag, id), typed) in editor.ui.languages.drafts.clone() {
         store_text(editor, &tag, &id, &typed);
+    }
+}
+
+/// Store what is typed in the translation box open on the canvas, so Save and
+/// Preview do not miss it.
+pub(crate) fn store_canvas_drafts(editor: &mut Editor) {
+    if editor.ui.languages.translating.is_some() {
+        store_drafts(editor);
     }
 }
 
@@ -949,8 +1341,8 @@ pub(crate) fn ask_before_closing(editor: &mut Editor, ctx: &egui::Context) {
     let count = match closing {
         Closing::Window => {
             let state = &editor.ui.languages;
-            let name = usize::from(state.name.is_some());
-            state.unstored().saturating_add(name)
+            let form = usize::from(state.name.is_some() || state.typed_new_language());
+            state.unstored().saturating_add(form)
         }
         Closing::Canvas => canvas_unstored(editor).len(),
     };
@@ -990,8 +1382,10 @@ pub(crate) fn ask_before_closing(editor: &mut Editor, ctx: &egui::Context) {
             close_translation(editor);
         }
         (false, Closing::Window) => {
-            // Back to a text that needs the author, unless one is in view.
+            // Back to what needs the author, unless it is in view.
+            let form = state.typed_new_language();
             let in_view = state.name.is_some()
+                || form && state.category == TranslationsCategory::Languages
                 || state.category == TranslationsCategory::Texts
                     && state
                         .chosen
@@ -1003,7 +1397,9 @@ pub(crate) fn ask_before_closing(editor: &mut Editor, ctx: &egui::Context) {
                 .map(|(tag, _)| tag)
                 .find(|tag| editor.session.course.course_language(tag).is_some())
                 .cloned();
-            if !in_view {
+            if !in_view && form {
+                state.category = TranslationsCategory::Languages;
+            } else if !in_view {
                 editor.open_translations_at(TranslationsCategory::Texts, tag.as_deref());
             }
         }
@@ -1023,7 +1419,7 @@ fn canvas_unstored(editor: &Editor) -> BTreeSet<TextKey> {
     state
         .problems
         .keys()
-        .filter(|(of, id)| same_language_tag(of, tag) && id.starts_with(&open.prefix))
+        .filter(|(of, id)| same_language_tag(of, tag) && open.matches(id))
         .cloned()
         .collect()
 }
@@ -1117,17 +1513,19 @@ fn text_row(
     });
 }
 
-/// While the canvas shows a further language, open the translations of an
-/// object, or of one cell of a table, instead of its main text. `false` when
-/// the main text is to be edited: the canvas shows it, or the object has no
-/// text to translate yet.
+/// While the canvas shows a further language with slide texts enabled, open the
+/// translations of an object, or of one cell of a table, instead of its main text.
+/// When the object has no main-language text unit yet, shows a plain notice and
+/// still returns `true` so the main language is never edited silently.
+/// Returns `false` only when the canvas shows the main language (or slide texts
+/// are off for the shown language), or for a freshly created placeholder.
 pub(crate) fn translate_in_place(
     editor: &mut Editor,
     object: &str,
     cell: Option<(usize, usize)>,
 ) -> bool {
     let course = &editor.session.course;
-    let Some(tag) = editor.ui.languages.canvas_language(course) else {
+    let Some(tag) = editor.ui.languages.canvas_slide_language(course) else {
         return false;
     };
     let tag = tag.to_owned();
@@ -1162,17 +1560,67 @@ pub(crate) fn translate_in_place(
         // A copy that reads as its component shows the component's translation.
         match component_text_prefix(&editor.session.course, &prefix) {
             Some(component) if listed(&component) => prefix = component,
-            _ => return false,
+            _ => {
+                close_translation(editor);
+                editor.set_status(crate::tl!(ADD_MAIN_LANGUAGE_TEXT_FIRST));
+                return true;
+            }
         }
     }
     editor.selection.set_many([object.to_owned()]);
     close_translation(editor);
     editor.ui.languages.translating = Some(CanvasTranslation {
         slide,
-        object: object.to_owned(),
+        target: CanvasTarget::Object(object.to_owned()),
         prefix,
+        skip_prompt: false,
         pass: 0,
     });
+    true
+}
+
+/// While the canvas shows a further language with slide texts enabled, open the
+/// translations of a question item (prompt, choice, or answer block) on the
+/// canvas instead of opening the main-language Question panel.
+pub(crate) fn translate_question_in_place(
+    editor: &mut Editor,
+    item_key: &str,
+    item_rect: Rect,
+) -> bool {
+    let course = &editor.session.course;
+    let Some(tag) = editor.ui.languages.canvas_slide_language(course) else {
+        return false;
+    };
+    let tag = tag.to_owned();
+    let slide = editor.selection.slide.clone();
+    let (prefix, skip_prompt) = if item_key == crate::canvas::question_items::PROMPT_KEY {
+        (format!("slide/{slide}/question/prompt"), false)
+    } else if let Some(choice_id) = item_key.strip_prefix("qi:choice:") {
+        (format!("slide/{slide}/question/choice/{choice_id}"), false)
+    } else if item_key == crate::canvas::question_items::ROWS_KEY {
+        (format!("slide/{slide}/question/"), true)
+    } else {
+        (format!("slide/{slide}/question/"), false)
+    };
+    let candidate = CanvasTranslation {
+        slide,
+        target: CanvasTarget::Question { rect: item_rect },
+        prefix,
+        skip_prompt,
+        pass: 0,
+    };
+    let revision = editor.session.revision;
+    let texts = editor
+        .ui
+        .course
+        .languages
+        .texts(&editor.session.course, revision, &tag);
+    close_translation(editor);
+    if !texts.iter().any(|text| candidate.matches(&text.id)) {
+        editor.set_status(crate::tl!(ADD_MAIN_LANGUAGE_TEXT_FIRST));
+        return true;
+    }
+    editor.ui.languages.translating = Some(candidate);
     true
 }
 
@@ -1249,19 +1697,24 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
         return;
     };
     let course = &editor.session.course;
-    let object = course
+    let slide = course
         .slide(&open.slide)
-        .filter(|_| editor.selection.slide == open.slide)
-        .and_then(|slide| slide.object(&open.object));
-    let Some((object, _)) = object else {
+        .filter(|_| editor.selection.slide == open.slide);
+    let anchor_rect = match (&open.target, slide) {
+        (CanvasTarget::Object(object_id), Some(slide)) => {
+            slide.object(object_id).map(|(object, _)| {
+                let frame = object.frame;
+                Rect::from_min_size(pos2(frame.x, frame.y), vec2(frame.w, frame.h))
+            })
+        }
+        (CanvasTarget::Question { rect }, Some(slide)) if slide.question.is_some() => Some(*rect),
+        _ => None,
+    };
+    let Some(anchor_rect) = anchor_rect else {
         close_translation(editor);
         return;
     };
-    let frame = object.frame;
-    let rect = t.to_screen_rect(Rect::from_min_size(
-        pos2(frame.x, frame.y),
-        vec2(frame.w, frame.h),
-    ));
+    let rect = t.to_screen_rect(anchor_rect);
     let revision = editor.session.revision;
     let state = &mut editor.ui.course.languages;
     let texts = state.texts(course, revision, &tag);
@@ -1275,7 +1728,7 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 ui.set_width(width);
                 ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-                    for text in texts.iter().filter(|t| t.id.starts_with(&open.prefix)) {
+                    for text in texts.iter().filter(|t| open.matches(&t.id)) {
                         let place = crate::translate_ai::unit_location(course, &text.id);
                         text_row(ui, state, (&tag, &place), text, &mut edits);
                     }
@@ -1487,4 +1940,97 @@ fn globe_button(ui: &mut Ui, name: &str, bar: Rect) -> egui::Response {
         }
     }
     crate::widgets::with_pointer(response, true)
+}
+
+#[cfg(all(test, debug_assertions))]
+mod draft_check_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn has_unsaved_drafts_reads_each_language_at_most_once_and_caches_unchanged_state() {
+        let mut course = Course::from_json(
+            &json!({
+                "schema_version": 1,
+                "id": "lang-perf",
+                "title": "Course Title",
+                "language": "en",
+                "languages": [
+                    { "tag": "fr", "name": "Français" },
+                    { "tag": "de", "name": "Deutsch" }
+                ],
+                "scenes": [{
+                    "id": "sc1",
+                    "title": "Scene",
+                    "slides": [{
+                        "id": "s1",
+                        "title": "Slide One",
+                        "duration_ms": 5000,
+                        "objects": [
+                            { "id": "t1", "kind": { "type": "text", "text": "One" }, "frame": { "x": 10, "y": 10, "w": 200, "h": 40 } },
+                            { "id": "t2", "kind": { "type": "text", "text": "Two" }, "frame": { "x": 10, "y": 60, "w": 200, "h": 40 } },
+                            { "id": "t3", "kind": { "type": "text", "text": "Three" }, "frame": { "x": 10, "y": 110, "w": 200, "h": 40 } },
+                            { "id": "t4", "kind": { "type": "text", "text": "Four" }, "frame": { "x": 10, "y": 160, "w": 200, "h": 40 } }
+                        ]
+                    }]
+                }]
+            })
+            .to_string(),
+        )
+        .expect("course");
+        let fr_units = language_texts(&course, "fr").expect("fr units");
+        let de_units = language_texts(&course, "de").expect("de units");
+        assert!(fr_units.len() >= 5, "expected multiple translatable units");
+
+        let mut ui = LanguagesUi {
+            open: true,
+            ..LanguagesUi::default()
+        };
+        // Populate drafts matching stored (empty) values across both languages so the loop
+        // must inspect every draft rather than stopping on the first entry.
+        for u in &fr_units {
+            ui.drafts
+                .insert(("fr".to_owned(), u.id.clone()), String::new());
+        }
+        for u in &de_units {
+            ui.drafts
+                .insert(("de".to_owned(), u.id.clone()), String::new());
+        }
+
+        crate::unsaved_check_counts::reset_all();
+        assert!(!ui.has_unsaved_drafts(&course, 1, 1));
+        assert_eq!(
+            crate::unsaved_check_counts::language_texts_scan_count(),
+            2,
+            "language_texts must be read at most once per language across all drafts"
+        );
+
+        // Repeated calls with unchanged revision and drafts hit the cache (0 scans).
+        for _ in 0..10 {
+            assert!(!ui.has_unsaved_drafts(&course, 1, 1));
+        }
+        assert_eq!(
+            crate::unsaved_check_counts::language_texts_scan_count(),
+            2,
+            "unchanged revision + drafts must not re-scan language_texts"
+        );
+
+        // Editing one draft immediately reports dirty without stale cache.
+        ui.drafts.insert(
+            ("fr".to_owned(), fr_units[0].id.clone()),
+            "Titre traduit".to_owned(),
+        );
+        assert!(ui.has_unsaved_drafts(&course, 1, 1));
+        // Updating the stored value and bumping revision updates the cache cleanly.
+        if let Some(fr) = course.languages.iter_mut().find(|l| l.tag == "fr") {
+            fr.texts.insert(
+                fr_units[0].id.clone(),
+                coursecraft_course::Translation {
+                    text: "Titre traduit".to_owned(),
+                    source: fr_units[0].source.clone(),
+                },
+            );
+        }
+        assert!(!ui.has_unsaved_drafts(&course, 2, 1));
+    }
 }

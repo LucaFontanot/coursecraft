@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 poin
 	 px	 px
+	 px/s	 px/s
 	 s	 dtk
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Tambahkan slide yang belum ada
 	Add the missing slides to the menu	Tambahkan slide yang belum ada ke menu
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Tambahkan baris yang ditampilkan filter ke komentar, masing-masing pada slide-nya. Baris tanpa slide masuk ke slide pertama.
+	Add the text in the main language first.	Tambahkan teks dalam bahasa utama terlebih dahulu.
 	Add timeline cue point	Tambah cue point timeline
 	Add to	Tambah ke
 	Add to Quick Access Toolbar	Tambahkan ke Bilah Alat Akses Cepat
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Trigger penyelesaian selalu aktif
 	Component	Komponen
 	Component saved	Komponen disimpan
+	Component: {title}	Komponen: {title}
 	Components	Komponen
 	Components of this course	Komponen kursus ini
 	Components…	Komponen…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Tidak dapat menyinkronkan ke narasi.
 	Could not update the selected text.	Tidak dapat memperbarui teks yang dipilih.
 	Couldn't add the audio. Nothing was changed.	Tidak dapat menambahkan audio. Tidak ada yang diubah.
+	Couldn't apply the translation.	Tidak dapat menerapkan terjemahan.
+	Couldn't build the XLIFF: {error}	Tidak dapat membuat XLIFF: {error}
 	Couldn't build the package: {other}	Tidak dapat membuat paket: {other}
 	Couldn't create the zip file: {e}	Tidak dapat membuat file zip: {e}
 	Couldn't delete the copies: {error}	Tidak dapat menghapus salinan: {error}
@@ -3127,6 +3132,7 @@
 	No title	Tanpa judul
 	No transcript is available for this clip.	Tidak ada transkrip yang tersedia untuk klip ini.
 	No transcription model is installed yet.	Belum ada model transkripsi yang terpasang.
+	No translation yet.	Belum ada terjemahan.
 	No triggers match the filter.	Tidak ada trigger yang cocok dengan filter.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	Belum ada trigger di layer ini. Trigger membuat objek merespons klik, waktu, dan variabel.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	Belum ada trigger di slide ini. Trigger membuat objek merespons klik, waktu, dan variabel.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Letakkan jawaban pertanyaan
 	Place a question prompt	Letakkan teks pertanyaan
 	Place on phones	Penempatan di ponsel
+	Place the answers of a question	Letakkan semua jawaban pertanyaan
 	Place the button icon to the left or right of its label.	Letakkan ikon tombol di sebelah kiri atau kanan labelnya.
 	Place the legend above the plot area.	Letakkan legenda di atas area bagan.
 	Place the legend below the plot area.	Letakkan legenda di bawah area bagan.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS mengubah scene menjadi modul, slide menjadi halaman, dan pertanyaan menjadi kuisnya sendiri. Kursus tidak diputar sebagai slide.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	Key dan secret LRS disimpan di dalam paket terbitan dan dapat dibaca oleh siapa saja yang mengaksesnya. Gunakan key terbatas khusus tulis yang hanya dapat mengirim pernyataan untuk kursus ini, jangan pernah gunakan key akun atau admin Anda.
 	The address must start with http://, https:// or mailto:	Alamat harus diawali dengan http://, https://, atau mailto:
+	The answer was cut off before it finished.	Jawaban terpotong sebelum selesai.
 	The answers of this kind are edited on the slide. Switch to Slide View.	Jawaban untuk jenis ini diedit di slide. Beralih ke Tampilan Slide.
 	The bar and the menu take the theme's background and text, and change with the theme.	Bilah dan menu memakai latar dan teks tema, dan berubah mengikuti tema.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	Bilah berada di atas slide, dengan tab untuk menu dan setiap daftar. Ponsel menampilkan tombol menu.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Menu menampilkan entri ini dalam urutan ini. Slide tetap diputar menurut urutan scene.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Menu tetap terbuka di sebelah kiri dan slide berada di sampingnya. Bilah tidak memiliki tombol menu. Ponsel dan jendela kecil menggunakan tata letak klasik.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Menu tetap terbuka di kanan slide, atau di kiri pada kursus kanan-ke-kiri.
+	The model didn't translate this one.	Model tidak menerjemahkan teks ini.
 	The most points the quiz can award.	Jumlah poin maksimal yang bisa diperoleh di kuis.
 	The name the learner sees in the player	Nama yang dilihat peserta di player
 	The narration was replaced.	Narasi telah diganti.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Tema {name}
 	Themes	Tema
 	There is no exported file to show.	Tidak ada file hasil ekspor untuk ditampilkan.
+	There is nothing to apply yet.	Belum ada yang dapat diterapkan.
+	There is nothing to save yet.	Belum ada yang dapat disimpan.
 	These feedback files are too large to import	File umpan balik ini terlalu besar untuk diimpor
 	These feedback files are too large to import at {file}	File umpan balik ini terlalu besar untuk diimpor di {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	File berikut di {name} telah diubah oleh aplikasi atau komputer lain: {list} dan {more}. Timpa dengan versi Anda di sini, atau pertahankan keduanya dengan menyimpan salinan.
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	Ini akan mengirim {images} dan teks slide di sekitarnya ke {destination}.
 	This sends {images} and nearby slide text to {host}, on this computer.	Ini akan mengirim {images} dan teks slide di sekitarnya ke {host}, di komputer ini.
 	This sends {images} and nearby slide text to {host}.	Ini akan mengirim {images} dan teks slide di sekitarnya ke {host}.
+	This sends {pieces} from this course to the AI endpoint.	Ini akan mengirim {pieces} dari kursus ini ke endpoint AI.
+	This sends {pieces} from this course to {destination}.	Ini akan mengirim {pieces} dari kursus ini ke {destination}.
+	This sends {pieces} from this course to {host}, on this computer.	Ini akan mengirim {pieces} dari kursus ini ke {host}, di komputer ini.
+	This sends {pieces} from this course to {host}.	Ini akan mengirim {pieces} dari kursus ini ke {host}.
 	This slide	Slide ini
 	This slide already has a question	Slide ini sudah memiliki pertanyaan
 	This slide already uses the theme background	Slide ini sudah menggunakan latar belakang tema
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…dan {count} lainnya.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Placeholder hilang: {tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} dari {total} slide yang dipilih tidak muat: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} di luar ({n} objek akan berada di luar slide)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} gambar, desain ini hanya memuat {room}
+@plural	{n} piece of text|{n} pieces of text	{n} teks
 @plural	{n} place|{n} places	{n} tempat
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	{n} pertanyaan melebihi permintaan tidak disertakan.
 @plural	{n} question|{n} questions	{n} pertanyaan
@@ -6890,4 +6907,4 @@ timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6877
+# end-of-catalog 6896

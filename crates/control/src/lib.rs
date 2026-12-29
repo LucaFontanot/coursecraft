@@ -36,7 +36,7 @@ mod tests;
 pub use client::{ClientError, ControlClient};
 pub use contact_sheet::{ContactSheet, MAX_SHEET_HEIGHT, contact_sheet};
 pub use coursecraft_render::MediaSource;
-pub use dispatch::{check_write_path, dispatch, encode_base64};
+pub use dispatch::{check_write_path, check_write_path_with_app_data, dispatch, encode_base64};
 pub use host::{
     CommandInfo, ControlHost, HeadlessHost, HostError, Selection, SessionInfo, default_write_roots,
     resolve_selection, scoped_write_roots,

@@ -9,10 +9,10 @@ tracked by CourseCraft; the LMS scores its own quizzes.
 | Course | Cartridge |
 |---|---|
 | Scene | A module, named after it. A scene with nothing to show gets none |
-| Slide | A web page, `pages/NNN.html`, with its text (paragraphs, lists, bold, italic, links), tables, pictures with their alt text, sound and video with captions, and links to the pages and files that a plain click opens. Objects come in focus order. Layers follow under their name |
+| Slide | A web page, `pages/NNN.html`, with its text (paragraphs, lists, bold, italic, links), tables, charts (as data tables), pictures with their alt text, sound and video with all caption tracks, and links to the pages and files that a plain click opens. Objects come in focus order. Layers follow under their name |
 | Slide notes, captions, saved transcripts | A folded Transcript section |
 | Question | An item in the scene's quiz, `quizN/assessment.xml` (QTI 1.2, Common Cartridge profile), with what its slide shows above it and its feedback layers as feedback. The quiz stands where the scene first asks something |
-| Question bank | Every question, once, in the first scene that draws from it |
+| Question bank | Every eligible question (skipping `draw.never` and its `draw_group` peers), once, in the first scene that draws it |
 | Resources, Glossary | A page each, in a last module named after the course |
 | Media | Prepared as for a Web package (output quality, removed parts rendered out); only the files a page or quiz shows |
 
@@ -28,12 +28,13 @@ numbers up to 99 that keep the proportion of the points; a practice question wei
 
 `cartridge_notes` lists it, with the slides it is about. The Publish window shows the list under
 **What changes in a cartridge**, and the CLI prints it as warnings: triggers and slide links,
-animations, random draws, partial credit, inputs, web folders and Lottie, trims, live variables
-(text keeps the starting value), background music, and questions with no quiz form (hotspot,
-number ranges, surveys, essay, freeform), which become plain pages. Also: what the slide master
-shows, buttons that open no web page, shapes without text, icons and spotlights, shuffled
-answers, attempt limits, try again layers and the other layers of a question's slide. Colours,
-fonts, positions and the player are the LMS's own matter, and the window says so.
+animations, random draws, partial credit and wrong-answer penalties, inputs, web folders and
+Lottie, trims, live variables (text keeps the starting value), background music, and questions
+with no quiz form (hotspot, number ranges, surveys, essay, freeform), which become plain pages.
+Also: what the slide master shows, buttons that open no web page, shapes without text, icons and
+spotlights, shuffled answers, attempt limits, time limits, try again layers and the other layers
+of a question's slide. Colours, fonts, positions and the player are the LMS's own matter, and the
+window says so.
 
 ## Safety
 

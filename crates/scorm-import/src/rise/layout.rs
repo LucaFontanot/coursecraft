@@ -26,7 +26,7 @@ const MAX_PANEL_TEXT: f64 = 19_000.0;
 /// Longest text of one tab in bytes, under what a text object takes (32 KiB).
 const MAX_TAB_BYTES: usize = 30_000;
 /// Most runs a text object takes.
-pub(super) const MAX_RUNS: usize = 1_000;
+pub(super) const MAX_RUNS: usize = crate::html::MAX_RUNS;
 /// Most pictures and videos beside the text of one tab.
 const MAX_TAB_PICTURES: usize = 3;
 /// Fill of a tab button that is not chosen.

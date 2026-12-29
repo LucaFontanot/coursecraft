@@ -343,15 +343,71 @@ fn rasterise_triangle(
     let own2 = owns(q0x, q0y, q1x, q1y);
     let covers = |e: f64, own: bool| e > epsilon || (e >= -epsilon && own);
 
+    let (dx0, dy0) = (q2x - q1x, q2y - q1y);
+    let (dx1, dy1) = (q0x - q2x, q0y - q2y);
+    let (dx2, dy2) = (q1x - q0x, q1y - q0y);
+    let x_start_f = x_start as f64;
+    let x_end_f = x_end as f64;
+
+    #[cfg(debug_assertions)]
+    let mut pixel_tests: u64 = 0;
+
     for y in y_start..y_end {
         let py = f64::from(y as f32 + 0.5);
+        // Narrow the scanline to the triangle's exact horizontal span so huge
+        // sliver triangles only test pixels near their covered interior.
+        let mut x_lo = x_start_f;
+        let mut x_hi = x_end_f;
+        let mut empty = false;
+        for (ax, ay, dx, dy) in [
+            (q1x, q1y, dx0, dy0),
+            (q2x, q2y, dx1, dy1),
+            (q0x, q0y, dx2, dy2),
+        ] {
+            let a = -dy;
+            let c = dx * (py - ay) + dy * ax;
+            if a > 0.0 {
+                let bound = (-epsilon - c) / a;
+                if bound > x_lo {
+                    x_lo = bound;
+                }
+            } else if a < 0.0 {
+                let bound = (-epsilon - c) / a;
+                if bound < x_hi {
+                    x_hi = bound;
+                }
+            } else if c < -epsilon {
+                empty = true;
+                break;
+            }
+        }
+        if empty || !x_lo.is_finite() || !x_hi.is_finite() || x_lo > x_hi + 1.0 {
+            continue;
+        }
+        let row_x_start = if x_lo <= x_start_f {
+            x_start
+        } else {
+            ((x_lo - 1.5).floor().max(0.0) as usize).clamp(x_start, x_end)
+        };
+        let row_x_end = if x_hi >= x_end_f {
+            x_end
+        } else {
+            ((x_hi + 1.5).ceil().max(0.0) as usize).clamp(row_x_start, x_end)
+        };
+        if row_x_start >= row_x_end {
+            continue;
+        }
+        #[cfg(debug_assertions)]
+        {
+            pixel_tests = pixel_tests.saturating_add((row_x_end - row_x_start) as u64);
+        }
         let row_offset = (y * width_usize) * 4;
 
-        for x in x_start..x_end {
+        for x in row_x_start..row_x_end {
             let px = f64::from(x as f32 + 0.5);
-            let e0 = (q2x - q1x) * (py - q1y) - (q2y - q1y) * (px - q1x);
-            let e1 = (q0x - q2x) * (py - q2y) - (q0y - q2y) * (px - q2x);
-            let e2 = (q1x - q0x) * (py - q0y) - (q1y - q0y) * (px - q0x);
+            let e0 = dx0 * (py - q1y) - dy0 * (px - q1x);
+            let e1 = dx1 * (py - q2y) - dy1 * (px - q2x);
+            let e2 = dx2 * (py - q0y) - dy2 * (px - q0x);
             if covers(e0, own0) && covers(e1, own1) && covers(e2, own2) {
                 let w0 = (e0 * inv_area2) as f32;
                 let w1 = (e1 * inv_area2) as f32;
@@ -417,6 +473,10 @@ fn rasterise_triangle(
                 }
             }
         }
+    }
+    #[cfg(debug_assertions)]
+    if pixel_tests > 0 {
+        crate::media::test_counts::note_raster_pixel_tests(pixel_tests);
     }
 }
 

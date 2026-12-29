@@ -3,11 +3,12 @@
 
 use std::collections::HashSet;
 
-use coursecraft_course::{Builtin, ValueKind};
+use coursecraft_course::{Builtin, RandomStart, ValueKind};
 use serde_json::{Value, json};
 
 use super::context::{Ctx, MediaDef, Var};
 use super::values::{elements, g, guid, n};
+use crate::NoteKind;
 use crate::model::{
     BankLst, Checksum, Element, Flag, Item, Md5Checksum, MediaLst, Prop, PropLst, QuizMgr, Scene,
     SceneLst, SldId, SldIdLst, Story, Stream, Sz, Var as VarEl, VarLst, VarType, raw,
@@ -142,7 +143,17 @@ pub(crate) fn variables(cx: &mut Ctx<'_>, story: &Story) -> Vec<Value> {
                 if on(&v.is_random)
                     && let (Some(min), Some(max)) = (n(&v.random_min), n(&v.random_max))
                 {
-                    fields.insert("random_start".into(), json!({ "min": min, "max": max }));
+                    if (RandomStart { min, max }).whole_bounds().is_some() {
+                        fields.insert("random_start".into(), json!({ "min": min, "max": max }));
+                    } else {
+                        cx.report.note(
+                            None,
+                            NoteKind::Setting,
+                            format!(
+                                "variable \"{name}\": random initial range is outside the supported bounds"
+                            ),
+                        );
+                    }
                 }
                 if on(&v.default_empty_if_zero) {
                     fields.insert("empty_when_zero".into(), json!(true));

@@ -1,11 +1,10 @@
 //! Progress saved by other versions. `fixtures/saved-progress-0.22.0` was written by that
 //! release: courses, what a learner did, what came of it and the saved text, then how it went
 //! on from there, some in a changed course. All of it must be the same here, to the byte.
-//! `fixtures/saved-progress-branch` was written by unreleased builds.
 
 use std::collections::BTreeSet;
 
-use coursecraft_course::{CompletionStatus, Course};
+use coursecraft_course::Course;
 use coursecraft_logic::{
     Input, Player, SUSPEND_PREFIX_V3, SUSPEND_PREFIX_V4, SuspendError, decode_suspend,
     decode_suspend_report, encode_suspend,
@@ -99,67 +98,61 @@ fn progress_of_0_22_0_is_written_and_read_the_same() {
     }
 }
 
-#[test]
-fn progress_of_unreleased_builds_is_read_and_written_in_the_new_format() {
-    let cases = fixtures("saved-progress-branch");
-    assert_eq!(cases.len(), 14);
-    let (mut held, mut newest) = (Vec::new(), Vec::new());
-    for case in &cases {
-        let name = text_of(&case["name"]);
-        let course = course_of(&case["course"]);
-        let state = decode_suspend(&course, text_of(&case["text"])).expect("saved progress");
-        // The held result had no place in the state it was written from.
-        let mut without_held = state.clone();
-        without_held.held_quiz = None;
-        without_held.all_tracking_reported = false;
-        assert_eq!(json!(without_held), case["state"], "{name}");
-        if let Some(result) = state.held_quiz {
-            held.push((name, result.percent, result.status));
-        }
-        assert_eq!(
-            state.all_tracking_reported,
-            name == "all-reported",
-            "{name}"
-        );
-        let again = encode_suspend(&course, &state);
-        if again.starts_with(SUSPEND_PREFIX_V4) {
-            newest.push(name);
-        }
-        let read = decode_suspend(&course, &again).expect("own text");
-        assert_eq!(json!(read), json!(state), "{name}");
-        assert!(Player::resume(&course, state).is_ok(), "{name}");
-    }
-    assert_eq!(
-        held,
-        [
-            ("everything", 100, CompletionStatus::Passed),
-            ("held-completed-no-build", 50, CompletionStatus::Completed),
-            ("held-fail", 0, CompletionStatus::Failed),
-            ("held-pass", 50, CompletionStatus::Passed),
-            ("quizzes-tries", 100, CompletionStatus::Passed),
-        ]
-    );
-    assert_eq!(
-        newest,
-        ["language", "quizzes-clocks", "quizzes-tries", "visited"]
-    );
-}
-
-/// Every text there is a fixture of, and the same progress as this version writes it.
+/// Every 0.22.0 fixture text plus a generated `cc4:` sample.
 fn all_texts() -> Vec<(Course, String)> {
     let mut out = Vec::new();
-    for folder in ["saved-progress-0.22.0", "saved-progress-branch"] {
-        for case in fixtures(folder) {
-            let course = course_of(&case["course"]);
-            let text = text_of(&case["text"]).to_owned();
-            let state = decode_suspend(&course, &text).expect("saved progress");
-            let ours = encode_suspend(&course, &state);
-            if ours != text {
-                out.push((course.clone(), ours));
-            }
-            out.push((course, text));
+    for case in fixtures("saved-progress-0.22.0") {
+        let course = course_of(&case["course"]);
+        let text = text_of(&case["text"]).to_owned();
+        let state = decode_suspend(&course, &text).expect("saved progress");
+        let ours = encode_suspend(&course, &state);
+        if ours != text {
+            out.push((course.clone(), ours));
         }
+        out.push((course, text));
     }
+    let cc4_course = Course::from_json(
+        &json!({
+            "schema_version": 1,
+            "id": "saved-cc4-sample",
+            "title": "Sample",
+            "build_id": "11111111-1111-4111-8111-111111111111",
+            "quiz": { "passing_percent": 50, "attempts": 2, "time_limit_s": 300 },
+            "player": { "show_submit": true },
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [
+                    {
+                        "id": "q1", "title": "Q1", "duration_ms": 5000,
+                        "triggers": [{ "when": { "event": "submit" }, "action": { "action": "submit_question" } }],
+                        "question": {
+                            "kind": "multiple_choice", "prompt": "Pick", "points": 10, "time_limit_s": 60,
+                            "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }]
+                        }
+                    },
+                    {
+                        "id": "r1", "title": "Results", "duration_ms": 5000,
+                        "triggers": [{ "when": { "event": "timeline_starts" }, "action": { "action": "submit_results" } }]
+                    }
+                ]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("cc4 sample course");
+    let mut player = Player::new(&cc4_course).expect("player");
+    player.handle(&Input::Start);
+    player.handle(&Input::Tick { ms: 5_000 });
+    let open = encode_suspend(&cc4_course, player.state());
+    assert!(open.starts_with(SUSPEND_PREFIX_V4));
+    out.push((cc4_course.clone(), open));
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    player.handle(&Input::Submit);
+    player.handle(&Input::Next);
+    let done = encode_suspend(&cc4_course, player.state());
+    assert!(done.starts_with(SUSPEND_PREFIX_V4));
+    out.push((cc4_course, done));
     out
 }
 

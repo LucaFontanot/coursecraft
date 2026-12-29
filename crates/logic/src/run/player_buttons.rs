@@ -44,7 +44,6 @@ impl Player<'_> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) -> bool {
         if !self.player_button_listens(button) {
             return true;
@@ -52,7 +51,7 @@ impl Player<'_> {
         let epoch = self.st.epoch;
         self.player_button_replaced = false;
         self.push(q, pressed(button));
-        self.process_with_budget(q, out, trace, budget);
+        self.process(q, out, trace);
         !self.player_button_replaced && self.st.epoch == epoch && !self.st.exited
     }
 
@@ -64,14 +63,13 @@ impl Player<'_> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) {
         let start = out.len();
         let epoch = self.st.epoch;
         let attempts = self.attempts_here();
         self.graded_press = Some((epoch, attempts));
         if self.can_submit()
-            && !self.press_player_button(PlayerButton::Submit, q, out, trace.as_deref_mut(), budget)
+            && !self.press_player_button(PlayerButton::Submit, q, out, trace.as_deref_mut())
         {
             self.graded_press = None;
             return;
@@ -88,7 +86,7 @@ impl Player<'_> {
         }
         let from = out.len();
         let delegated = self.submit_input(q, out);
-        self.process_with_budget(q, out, trace.as_deref_mut(), budget);
+        self.process(q, out, trace.as_deref_mut());
         // The bar left grading to a `submit` trigger, but every such
         // trigger was skipped by its condition: no trigger graded the
         // question, so the bar grades it itself now that the triggers
@@ -102,7 +100,7 @@ impl Player<'_> {
             && self.attempts_here() == attempts;
         if delegated && still_open && !asked(out, from) {
             self.grade(q, out);
-            self.process_with_budget(q, out, trace, budget);
+            self.process(q, out, trace);
         }
         self.graded_press = None;
     }
@@ -135,7 +133,6 @@ impl Player<'_> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) {
         if self.dialog_layer_open() {
             warn(
@@ -149,7 +146,7 @@ impl Player<'_> {
             warn(out, "the slide menu is turned off on this slide");
             return;
         }
-        if self.press_player_button(PlayerButton::Menu, q, out, trace, budget) {
+        if self.press_player_button(PlayerButton::Menu, q, out, trace) {
             self.menu_requests = self.menu_requests.saturating_add(1);
         }
     }

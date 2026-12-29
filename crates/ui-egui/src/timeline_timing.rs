@@ -432,9 +432,20 @@ pub struct TimingDialog {
     pub mode: Option<EndMode>,
     /// Make the slide or layer longer when a bar would pass its end.
     pub extend: bool,
+    /// Snapshot of `(start, duration, mode, extend)` when the dialog opened.
+    initial: (String, String, Option<EndMode>, bool),
 }
 
 impl TimingDialog {
+    /// True when any field differs from its initial value on open.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(&self) -> bool {
+        self.start != self.initial.0
+            || self.duration != self.initial.1
+            || self.mode != self.initial.2
+            || self.extend != self.initial.3
+    }
+
     /// The edit the fields ask for; `Err` when a field is not a number.
     pub fn edit(&self) -> Result<TimingEdit, NotANumber> {
         Ok(TimingEdit {
@@ -455,12 +466,15 @@ pub fn open_timing_dialog(editor: &mut Editor) {
     }
     let timings: Vec<Timing> = items.iter().map(|(_, t)| *t).collect();
     let (start, duration, mode) = common_fields(&timings);
+    let start_s = start.map(format_seconds_field).unwrap_or_default();
+    let duration_s = duration.map(format_seconds_field).unwrap_or_default();
     editor.ui.timeline.timing_dialog = Some(TimingDialog {
         slide,
         layer,
         objects: items.into_iter().map(|(id, _)| id).collect(),
-        start: start.map(format_seconds_field).unwrap_or_default(),
-        duration: duration.map(format_seconds_field).unwrap_or_default(),
+        initial: (start_s.clone(), duration_s.clone(), mode, false),
+        start: start_s,
+        duration: duration_s,
         mode,
         extend: false,
     });

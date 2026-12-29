@@ -14,8 +14,19 @@ use crate::{
     builtin_variable_kind, contrast_ratio, parse_color,
 };
 
-/// The pack description version this build reads and writes.
-pub const PACK_FORMAT_VERSION: u32 = 1;
+/// The highest pack description version this build reads and writes.
+///
+/// Packs whose course part uses nothing CourseCraft 0.22.1 cannot read save as
+/// version `1`; packs whose course part uses any version 2 feature save as `2`
+/// (see [`required_pack_format_version`]).
+pub const PACK_FORMAT_VERSION: u32 = 2;
+
+/// The lowest `format_version` (`1` or `2`) that can represent a theme pack
+/// holding `course` without failing to open in CourseCraft 0.22.1.
+#[must_use]
+pub fn required_pack_format_version(course: &Course) -> u32 {
+    course.required_schema_version()
+}
 /// Most colour variants a pack holds.
 pub const MAX_PACK_VARIANTS: usize = 6;
 /// Most slide masters and designs, counted together.
@@ -212,10 +223,13 @@ impl PackDescription {
                 message,
             ));
         };
-        if self.format_version != PACK_FORMAT_VERSION {
+        if self.format_version == 0 || self.format_version > PACK_FORMAT_VERSION {
             error(
                 "/format_version",
-                format!("format_version must be {PACK_FORMAT_VERSION}"),
+                format!(
+                    "unsupported format_version {} (this build reads 1..={PACK_FORMAT_VERSION})",
+                    self.format_version
+                ),
             );
         }
         if self.credits.len() > MAX_CREDITS {

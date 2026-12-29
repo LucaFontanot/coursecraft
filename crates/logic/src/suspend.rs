@@ -546,17 +546,19 @@ pub(crate) fn decode_base64url_for_test(s: &str) -> Vec<u8> {
 
 /// Encode durable player state into a compact `cc2:` suspend string, `cc3:`
 /// when `cc3:`-only fields (`held_quiz`, `all_tracking_reported`, or `videos_watched`) are
-/// set, or `cc4:` when there are clocks, used attempts, visited objects or a picked language.
+/// set, or `cc4:` when there are clocks, used attempts, visited objects, a picked language
+/// or a record of which quizzes were submitted.
 #[must_use]
 pub fn encode_suspend(course: &Course, st: &PlayerState) -> String {
     v2::encode(course, st)
 }
 
 /// [`encode_suspend`] for an LMS that keeps at most `limit` characters. A longer text goes
-/// without the parts a learner can do again: which objects were visited, then the states of
-/// the objects, then which videos were watched. Answers, variables, clocks and attempts
-/// always stay. The second value says whether something was left out; `None` when even the
-/// shortest text is too long.
+/// without the parts a learner can do again: which objects were visited, then decorative
+/// object states (keeping the selections of answered freeform questions), then which videos
+/// were watched, and last the remaining object states if still too long. Answers, variables,
+/// clocks and attempts always stay. The second value says whether something was left out;
+/// `None` when even the shortest text is too long.
 #[must_use]
 pub fn encode_suspend_within(
     course: &Course,
@@ -568,12 +570,40 @@ pub fn encode_suspend_within(
         return Some((whole, false));
     }
     let mut less = st.clone();
-    let leave_out: [fn(&mut PlayerState); 3] = [
-        |st| st.visited_objects.clear(),
-        |st| st.object_states.clear(),
-        |st| st.videos_watched.clear(),
+    let keep_freeform_states = |st: &mut PlayerState| {
+        let slides = crate::draw::play_order(course, st.draw_seed);
+        let mut kept: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+        for slide in slides {
+            if !st.answers.contains_key(&slide.id) {
+                continue;
+            }
+            let Some(question) = slide
+                .question
+                .as_ref()
+                .filter(|q| q.kind == coursecraft_course::QuestionKind::Freeform)
+            else {
+                continue;
+            };
+            let Some(states) = st.object_states.get(&slide.id) else {
+                continue;
+            };
+            let units: BTreeMap<String, String> = crate::run::freeform_units(slide, question)
+                .into_iter()
+                .filter_map(|unit| Some((unit.clone(), states.get(&unit)?.clone())))
+                .collect();
+            if !units.is_empty() {
+                kept.insert(slide.id.clone(), units);
+            }
+        }
+        st.object_states = kept;
+    };
+    let steps: [&dyn Fn(&mut PlayerState); 4] = [
+        &|st| st.visited_objects.clear(),
+        &keep_freeform_states,
+        &|st| st.videos_watched.clear(),
+        &|st| st.object_states.clear(),
     ];
-    leave_out.into_iter().find_map(|leave| {
+    steps.into_iter().find_map(|leave| {
         leave(&mut less);
         let text = encode_suspend(course, &less);
         (text.len() <= limit).then_some((text, true))

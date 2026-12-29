@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 分
 	 px	 px
+	 px/s	 px/s
 	 s	 秒
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	新增缺少的投影片
 	Add the missing slides to the menu	將缺少的投影片加入選單
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	將篩選器顯示的列加入註解，每列加到所屬的投影片。沒有投影片的列放在第一張。
+	Add the text in the main language first.	請先在主語言中新增文字。
 	Add timeline cue point	新增時間軸提示點
 	Add to	加入至
 	Add to Quick Access Toolbar	新增至快速存取工具列
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	完成課程的觸發動作一律生效
 	Component	元件
 	Component saved	已儲存元件
+	Component: {title}	元件：{title}
 	Components	元件
 	Components of this course	本課程的元件
 	Components…	元件…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	無法與旁白同步。
 	Could not update the selected text.	無法更新選取的文字。
 	Couldn't add the audio. Nothing was changed.	無法新增音訊，未做任何變更。
+	Couldn't apply the translation.	無法套用翻譯。
+	Couldn't build the XLIFF: {error}	無法建立 XLIFF：{error}
 	Couldn't build the package: {other}	無法建置套件：{other}
 	Couldn't create the zip file: {e}	無法建立 ZIP 檔案：{e}
 	Couldn't delete the copies: {error}	無法刪除複本：{error}
@@ -3127,6 +3132,7 @@
 	No title	無標題
 	No transcript is available for this clip.	這個片段沒有可用的逐字稿。
 	No transcription model is installed yet.	尚未安裝任何語音轉錄模型。
+	No translation yet.	尚無翻譯。
 	No triggers match the filter.	沒有符合篩選條件的觸發動作。
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	這個圖層還沒有觸發動作。觸發動作能讓物件回應點擊、時間點與變數變化。
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	這張投影片還沒有觸發動作。觸發動作能讓物件回應點擊、時間點與變數變化。
@@ -3575,6 +3581,7 @@
 	Place a question answer	放置題目答案
 	Place a question prompt	放置題目文字
 	Place on phones	手機上的位置
+	Place the answers of a question	放置題目的作答區域
 	Place the button icon to the left or right of its label.	將按鈕圖示放在標籤的左側或右側。
 	Place the legend above the plot area.	將圖例放在繪圖區上方。
 	Place the legend below the plot area.	將圖例放在繪圖區下方。
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS 會將場景轉為單元、投影片轉為頁面、題目轉為它自己的測驗。課程不會以投影片形式播放。
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS 金鑰與密鑰會儲存在發布套件內，任何取得套件的人都能讀取。請務必使用僅限此課程、僅具寫入權限的專用金鑰，切勿使用帳號主金鑰或管理員金鑰。
 	The address must start with http://, https:// or mailto:	網址必須以 http://、https:// 或 mailto: 開頭
+	The answer was cut off before it finished.	回覆在完成前被截斷。
 	The answers of this kind are edited on the slide. Switch to Slide View.	這類題型的答案須在投影片上編輯，請切換至「投影片檢視」。
 	The bar and the menu take the theme's background and text, and change with the theme.	控制列和選單採用佈景主題的背景與文字色彩，並隨佈景主題變更。
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	控制列覆蓋在投影片上，選單和每個清單各有一個索引標籤。手機上顯示選單按鈕。
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	選單依此順序顯示項目。投影片仍依場景順序播放。
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	選單會常駐開啟於左側，投影片顯示在右側，控制列上不會顯示選單按鈕。手機與小視窗仍會使用經典版面。
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	選單在投影片右側保持開啟；由右至左書寫的課程則在左側。
+	The model didn't translate this one.	模型未翻譯這一項。
 	The most points the quiz can award.	測驗最高可獲得的分數。
 	The name the learner sees in the player	學員在播放器中看到的名稱
 	The narration was replaced.	已取代旁白。
@@ -5231,6 +5240,8 @@
 	Theme {name}	佈景主題 {name}
 	Themes	佈景主題
 	There is no exported file to show.	沒有可顯示的匯出檔案。
+	There is nothing to apply yet.	尚無可套用的內容。
+	There is nothing to save yet.	尚無可儲存的內容。
 	These feedback files are too large to import	這些回饋檔案過大，無法匯入
 	These feedback files are too large to import at {file}	位於 {file} 的回饋檔案過大，無法匯入
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} 中的下列檔案已被其他應用程式或電腦變更：{list} 與{more}。要用目前的內容覆蓋，還是另存副本以保留兩者？
@@ -5314,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	這會將{images}及附近的投影片文字傳送至 {destination}。
 	This sends {images} and nearby slide text to {host}, on this computer.	這會將{images}及附近的投影片文字傳送至這台電腦上的 {host}。
 	This sends {images} and nearby slide text to {host}.	這會將{images}及附近的投影片文字傳送至 {host}。
+	This sends {pieces} from this course to the AI endpoint.	這會將本課程中的{pieces}傳送至 AI 端點。
+	This sends {pieces} from this course to {destination}.	這會將本課程中的{pieces}傳送至 {destination}。
+	This sends {pieces} from this course to {host}, on this computer.	這會將本課程中的{pieces}傳送至這台電腦上的 {host}。
+	This sends {pieces} from this course to {host}.	這會將本課程中的{pieces}傳送至 {host}。
 	This slide	目前投影片
 	This slide already has a question	這張投影片已經有題目了
 	This slide already uses the theme background	這張投影片已使用佈景主題背景
@@ -6343,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…另有 {count} 項。
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ 缺少預留位置：{tokens}
@@ -6820,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	選取的 {total} 張投影片中有 {n} 張不適用：{reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} 個超出範圍（有 {n} 個物件會落在投影片外面）
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} 張圖片，此設計可容納 {room} 張
+@plural	{n} piece of text|{n} pieces of text	{n} 段文字
 @plural	{n} place|{n} places	{n} 處
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	已略去超出要求數量的 {n} 道題目。
 @plural	{n} question|{n} questions	{n} 個題目
@@ -6890,4 +6907,4 @@ timeline target	this layer	此圖層時間軸
 timeline target	timeline	時間軸
 verb	Format	格式
 verb	Open…	開啟…
-# end-of-catalog 6877
+# end-of-catalog 6896

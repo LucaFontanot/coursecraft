@@ -32,9 +32,7 @@ pub use media_edit::{edited_asset_name, render_audio_edits};
 
 use std::collections::VecDeque;
 
-use coursecraft_course::{
-    CopyMarks, Course, PlayerSettings, SCHEMA_VERSION, Scene, Size, Slide, Theme,
-};
+use coursecraft_course::{CopyMarks, Course, PlayerSettings, Scene, Size, Slide, Theme};
 use serde_json::Value as Json;
 
 use crate::delta::{
@@ -338,7 +336,7 @@ impl Session {
     #[must_use]
     pub fn blank(title: &str) -> Self {
         Self::new(Course {
-            schema_version: SCHEMA_VERSION,
+            schema_version: 1,
             build_id: None,
             id: "course".into(),
             title: title.into(),

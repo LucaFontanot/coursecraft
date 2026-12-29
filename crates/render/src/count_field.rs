@@ -46,7 +46,8 @@ pub(crate) fn keys(ui: &Ui, player: &Player<'_>, inputs: &mut Vec<Input>) {
 /// narrow for both buttons and a few digits, which is only typed in.
 pub(crate) fn button_rect(field: Rect, up: bool) -> Option<Rect> {
     let side = field.height();
-    if side * 3.5 > field.width() {
+    let width = field.width();
+    if !(side.is_finite() && side > 0.0 && width.is_finite()) || side * 3.5 > width {
         return None;
     }
     let from_end = if up { side } else { side * 2.0 };
@@ -103,4 +104,24 @@ pub(crate) fn buttons(
         }
     }
     field.with_max_x(field.max.x - side * 2.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::pos2;
+
+    #[test]
+    fn button_rect_rejects_zero_or_non_finite_height_fields() {
+        let zero_h = Rect::from_min_size(pos2(10.0, 20.0), vec2(200.0, 0.0));
+        assert!(button_rect(zero_h, true).is_none());
+        assert!(button_rect(zero_h, false).is_none());
+
+        let nan_h = Rect::from_min_size(pos2(10.0, 20.0), vec2(200.0, f32::NAN));
+        assert!(button_rect(nan_h, true).is_none());
+
+        let normal = Rect::from_min_size(pos2(10.0, 20.0), vec2(200.0, 40.0));
+        assert!(button_rect(normal, true).is_some());
+        assert!(button_rect(normal, false).is_some());
+    }
 }

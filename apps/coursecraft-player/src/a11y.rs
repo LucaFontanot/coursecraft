@@ -1200,14 +1200,23 @@ impl AccessLayer {
         let mut desired = BTreeSet::new();
         for node in &tree.nodes {
             desired.insert(node.key.clone());
-            let element = match self.elements.get(&node.key).cloned() {
-                Some(element) => element,
-                None => {
+            let present = self.elements.get(&node.key).cloned();
+            let element = match present {
+                Some(element) if self.still_fits(&element, node) => element,
+                present => {
                     let Some(element) = self.create_element(node) else {
                         continue;
                     };
-                    let parent = self.parent_element(tree, node);
-                    let _ = parent.append_child(&element);
+                    if let Some(old) = present {
+                        // What was inside moves over when the nodes are put in order.
+                        self.restore_focus |= self
+                            .document
+                            .active_element()
+                            .is_some_and(|active| old.contains(Some(&active)));
+                        let _ = old.replace_with_with_node_1(&element);
+                    } else {
+                        let _ = self.parent_element(tree, node).append_child(&element);
+                    }
                     self.elements.insert(node.key.clone(), element.clone());
                     element
                 }
@@ -1228,6 +1237,17 @@ impl AccessLayer {
         self.drag_held.set(drag_is_held(tree));
     }
 
+    /// Whether the element made for a node is still the right kind for it. A button that
+    /// was disabled is plain text, and has to become a real button when it is enabled.
+    fn still_fits(&self, element: &Element, node: &AccessNode) -> bool {
+        element.tag_name().eq_ignore_ascii_case(element_name(node))
+            && !self.roles.try_borrow().is_ok_and(|roles| {
+                roles
+                    .get(&node.key)
+                    .is_some_and(|(role, _)| *role != node.role)
+            })
+    }
+
     /// The parent a new node belongs under, resolved by [`dom_parent_key`].
     fn parent_element(&self, tree: &AccessTree, node: &AccessNode) -> Element {
         if let Some(element) = dom_parent_key(tree, node).and_then(|key| self.elements.get(key)) {
@@ -1241,38 +1261,7 @@ impl AccessLayer {
     }
 
     fn create_element(&self, node: &AccessNode) -> Option<Element> {
-        let name = match node.role {
-            AccessRole::Heading => "h1",
-            AccessRole::Text => "p",
-            AccessRole::Image => "img",
-            AccessRole::Button | AccessRole::Tab => "button",
-            // Input sliders and dials get a native range control; the player's
-            // own seek and volume sliders stay buttons.
-            AccessRole::Slider => {
-                if is_range_slider(node) {
-                    "input"
-                } else {
-                    "button"
-                }
-            }
-            AccessRole::Link => "a",
-            AccessRole::Radio | AccessRole::Checkbox | AccessRole::TextBox => "input",
-            AccessRole::TextArea => "textarea",
-            AccessRole::RadioGroup => "fieldset",
-            AccessRole::Select => "select",
-            AccessRole::Table => "table",
-            AccessRole::Row => "tr",
-            AccessRole::Cell => "td",
-            AccessRole::ColumnHeader | AccessRole::RowHeader => "th",
-            AccessRole::Dialog
-            | AccessRole::ListItem
-            | AccessRole::Group
-            | AccessRole::ChoiceRadioGroup
-            | AccessRole::TabList => "div",
-            AccessRole::Timer => "div",
-            AccessRole::ProgressBar => "div",
-        };
-        let element = self.document.create_element(name).ok()?;
+        let element = self.document.create_element(element_name(node)).ok()?;
         match node.role {
             AccessRole::Image => {
                 let _ = element.set_attribute("src", TRANSPARENT_IMAGE);
@@ -1731,6 +1720,41 @@ impl AccessLayer {
             self.restore_focus = false;
         }
         self.last_focused = focused;
+    }
+}
+
+/// The kind of element that stands for a node.
+fn element_name(node: &AccessNode) -> &'static str {
+    match node.role {
+        AccessRole::Heading => "h1",
+        AccessRole::Text => "p",
+        AccessRole::Image => "img",
+        AccessRole::Button | AccessRole::Tab => "button",
+        // Input sliders and dials get a native range control; the player's
+        // own seek and volume sliders stay buttons.
+        AccessRole::Slider => {
+            if is_range_slider(node) {
+                "input"
+            } else {
+                "button"
+            }
+        }
+        AccessRole::Link => "a",
+        AccessRole::Radio | AccessRole::Checkbox | AccessRole::TextBox => "input",
+        AccessRole::TextArea => "textarea",
+        AccessRole::RadioGroup => "fieldset",
+        AccessRole::Select => "select",
+        AccessRole::Table => "table",
+        AccessRole::Row => "tr",
+        AccessRole::Cell => "td",
+        AccessRole::ColumnHeader | AccessRole::RowHeader => "th",
+        AccessRole::Dialog
+        | AccessRole::ListItem
+        | AccessRole::Group
+        | AccessRole::ChoiceRadioGroup
+        | AccessRole::TabList => "div",
+        AccessRole::Timer => "div",
+        AccessRole::ProgressBar => "div",
     }
 }
 

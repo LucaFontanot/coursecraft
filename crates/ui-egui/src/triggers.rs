@@ -2667,6 +2667,8 @@ pub struct TriggerFormState {
     /// The trigger as it was when the editor opened. Save looks it up again,
     /// so an Undo or Redo that moved the list never saves over another trigger.
     pub original: Option<Trigger>,
+    /// Selected object passed to `with_selected_object` when creating a new trigger.
+    initial_object: Option<String>,
     /// Kept when an existing trigger is edited.
     pub disabled: bool,
     pub owner_slide: String,
@@ -2809,6 +2811,7 @@ impl TriggerFormState {
         Self {
             editing_index: None,
             original: None,
+            initial_object: None,
             disabled: false,
             owner_slide: slide.id.clone(),
             owner_layer: layer_id.map(str::to_owned),
@@ -2904,6 +2907,7 @@ impl TriggerFormState {
         if object.is_none() && slide.interactive_group(id).is_none() {
             return self;
         }
+        self.initial_object = Some(id.to_owned());
         self.event_object = id.to_owned();
         self.change_state_object = id.to_owned();
         self.focus_object = id.to_owned();
@@ -3299,6 +3303,21 @@ impl TriggerFormState {
                 ..
             })
         )
+    }
+
+    /// True when the open Trigger Editor has edits that differ from its initial state.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(&self, course: &Course) -> bool {
+        if self.original.is_some() {
+            return self.build_trigger(course).ok() != self.original;
+        }
+        let Some(slide) = course.slide(&self.owner_slide) else {
+            return false;
+        };
+        let mut base = Self::new_for_owner(slide, self.owner_layer.as_deref(), course)
+            .with_selected_object(slide, self.initial_object.as_deref());
+        base.error_message.clone_from(&self.error_message);
+        *self != base
     }
 
     /// Construct a Trigger from the form fields.
