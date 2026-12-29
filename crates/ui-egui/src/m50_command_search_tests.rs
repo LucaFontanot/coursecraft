@@ -508,3 +508,14 @@ fn search_finds_and_inserts_question_kinds() {
         Some(coursecraft_course::QuestionKind::MultipleResponse)
     );
 }
+
+#[test]
+fn course_info_is_found_by_name() {
+    let mut h = hello_harness();
+    h.press(Key::K, Modifiers::COMMAND);
+    h.idle_frame();
+    h.type_text("course info");
+    h.press(Key::Enter, Modifiers::NONE);
+    h.idle_frame();
+    assert!(h.editor.ui.show_course_settings_window);
+}

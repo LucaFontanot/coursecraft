@@ -82,6 +82,8 @@ enum EntryTarget {
     ThemePack(crate::theme_packs::Action),
     /// The texts of the Translations window, where AI translation is.
     TranslateWithAi,
+    /// File › Course Info.
+    CourseInfo,
     /// A new question of this kind.
     Question(coursecraft_course::QuestionKind),
 }
@@ -976,6 +978,27 @@ fn push_question_entries(editor: &Editor, entries: &mut Vec<SearchEntry>) {
     }
 }
 
+/// Course Info, which is in the File page and behind the corner button of Design › Setup.
+fn push_course_info_entry(editor: &Editor, entries: &mut Vec<SearchEntry>) {
+    let id = "file:course_info".to_owned();
+    let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+    entries.push(SearchEntry {
+        synonyms: String::new(),
+        id,
+        label: tl!("Course Info…").to_owned(),
+        english_label: "Course Info…".to_owned(),
+        category: tl!("File").to_owned(),
+        english_category: "File".to_owned(),
+        help: String::new(),
+        english_help: "",
+        shortcut: None,
+        target: EntryTarget::CourseInfo,
+        disabled_reason: None,
+        recent_rank,
+        is_common: false,
+    });
+}
+
 /// Translate with AI, which is in the Translations window.
 fn push_translate_entry(editor: &Editor, entries: &mut Vec<SearchEntry>) {
     use crate::ribbon::spec::UiAction;
@@ -1101,6 +1124,7 @@ fn build_results(editor: &mut Editor, query: &str) -> Vec<ScoredEntry> {
     push_theme_pack_entries(editor, &mut entries);
     push_question_entries(editor, &mut entries);
     push_translate_entry(editor, &mut entries);
+    push_course_info_entry(editor, &mut entries);
     let trimmed = crate::i18n::strip_rlm(query.trim());
     let ui_code = crate::i18n::I18N.code(crate::i18n::current());
     let ui_folder = craft_i18n::Folder::new(ui_code);
@@ -1211,6 +1235,9 @@ fn execute_entry(
         }
         EntryTarget::TranslateWithAi => {
             editor.open_translations_at(crate::languages::TranslationsCategory::Texts, None);
+        }
+        EntryTarget::CourseInfo => {
+            editor.open_course_info(crate::course_settings::CourseSettingsTab::General);
         }
         EntryTarget::Question(kind) => crate::toolbar::insert_question(editor, *kind),
         EntryTarget::Design { design } => {

@@ -61,6 +61,18 @@ fn languages_are_found_by_own_name_english_name_and_tag() {
 }
 
 #[test]
+fn a_language_comes_before_its_regional_forms() {
+    let tags: Vec<&str> = known_languages().map(|(tag, _)| tag).collect();
+    for (at, tag) in tags.iter().enumerate() {
+        if let Some((base, _)) = tag.split_once('-')
+            && let Some(first) = tags.iter().position(|known| *known == base)
+        {
+            assert!(first < at, "{base} comes after {tag}");
+        }
+    }
+}
+
+#[test]
 fn the_status_bar_counts_accessibility_findings() {
     let picture = json!({ "id": "p", "kind": { "type": "image", "src": "a.png", "alt": "" },
         "frame": { "x": 0, "y": 0, "w": 100, "h": 100 } });
