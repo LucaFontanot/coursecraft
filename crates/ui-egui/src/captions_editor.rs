@@ -54,6 +54,8 @@ pub struct CaptionsEditorState {
     /// knows trailing cuts and stops preview playback at `effective_end_ms()`.
     pub file_duration_ms: Option<u64>,
     pub cues: Vec<CaptionRow>,
+    /// Snapshot of `cues` when the editor opened (or was last saved).
+    initial_cues: Vec<CaptionRow>,
     pub playing: bool,
     pub play_started_at: f64,
     pub playhead_ms: u64,
@@ -80,6 +82,7 @@ impl Default for CaptionsEditorState {
             cuts: Vec::new(),
             file_duration_ms: None,
             cues: Vec::new(),
+            initial_cues: Vec::new(),
             playing: false,
             play_started_at: 0.0,
             playhead_ms: 0,
@@ -93,6 +96,12 @@ impl Default for CaptionsEditorState {
 }
 
 impl CaptionsEditorState {
+    /// True when `cues` differs from what was loaded when the editor opened.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(&self) -> bool {
+        self.cues != self.initial_cues
+    }
+
     /// Append a new cue starting at the previous cue's end (or `00:00.000`)
     /// with a 2-second default duration.
     pub fn add_cue(&mut self) {
@@ -475,6 +484,7 @@ impl Editor {
             }
         }
 
+        state.initial_cues = state.cues.clone();
         self.ui.captions_editor = state;
     }
 

@@ -7,7 +7,7 @@ use coursecraft_course::{
 use egui::{TextEdit, Ui};
 use serde_json::Value as Json;
 
-use super::{PropertiesState, inspector_row, is_committed};
+use super::{PropertiesState, inspector_row, inspector_row_literal, is_committed};
 use crate::Editor;
 use crate::translate_ai::COMMON_LANGUAGES;
 
@@ -39,7 +39,7 @@ pub(super) fn show_caption_track_rows(
     let tracks = obj.kind.caption_tracks();
     for track in tracks {
         let language = language_own_name(&track.language).unwrap_or(&track.language);
-        inspector_row(ui, language, |ui| {
+        inspector_row_literal(ui, language, |ui| {
             show_track(ui, &mut props.caption_tracks, slide_id, obj, track, actions);
         });
     }

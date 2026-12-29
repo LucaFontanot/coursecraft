@@ -206,7 +206,10 @@ fn capped(mut rows: Vec<ImportRow>) -> Vec<ImportRow> {
         rows.truncate(MAX_ROWS);
         rows.push(ImportRow {
             area: ImportArea::Course,
-            text: format!("…and {more} more."),
+            text: crate::i18n::translate_with(
+                "…and {count} more.",
+                &[("count", &crate::i18n::format_integer(more))],
+            ),
             slide: None,
             object: None,
             advice: None,

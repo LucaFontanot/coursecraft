@@ -102,7 +102,9 @@ fn marked_as_pc(text: &ParsedText) -> String {
         .collect()
 }
 
-fn escape(text: &str) -> String {
+/// Character data or an attribute value, with `\r` as a reference: a parser turns
+/// a written one into `\n`.
+pub(crate) fn escape(text: &str) -> String {
     xml_safe_text(text)
         .replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -266,6 +268,8 @@ impl Parser {
                     Some(name) => name,
                     None => attribute(reader, start, "id")?.ok_or(XliffError::MissingId)?,
                 };
+                // A file of an earlier build may name chart words otherwise.
+                let id = coursecraft_course::present_text_id(&id).into_owned();
                 self.unit = Some(Unit {
                     built: UnitBuilder::new(id),
                     target: ParsedText::default(),
@@ -401,6 +405,7 @@ pub fn parse_xliff2(text: &str) -> Result<XliffDocument, XliffError> {
     if text.len() > MAX_XLIFF_BYTES {
         return Err(XliffError::TooLarge);
     }
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     reject_declarations(text)?;
     reject_control_chars(text)?;
     let mut reader = Reader::from_str(text);
@@ -421,6 +426,7 @@ pub fn parse_xliff2(text: &str) -> Result<XliffDocument, XliffError> {
                 let decoded = text.decode().map_err(|e| XliffError::Xml(e.to_string()))?;
                 let unescaped = quick_xml::escape::unescape(&decoded)
                     .map_err(|e| XliffError::Xml(e.to_string()))?;
+                reject_control_chars(&unescaped)?;
                 parser.text(&unescaped)?;
             }
             Event::CData(text) => {

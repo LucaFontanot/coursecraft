@@ -725,18 +725,20 @@ fn a_busy_platform_is_asked_again_and_a_refusal_is_not() {
     );
 
     assert!(platform.scores().is_empty());
-    // A new report tries at once, and its success empties the queue.
-    assert_eq!(post_score(&server, &session, None, body), 204);
+    // A better report tries at once, and its success empties the queue.
+    let improved = r#"{"percent":92,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, improved), 204);
     assert_eq!(waiting_file(&dir)["waiting"], json!([]));
     assert_eq!(waiting_file(&dir)["failed"], json!([]));
     assert_eq!(platform.scores().len(), 1);
 
     // A grade that waited before a refusal keeps waiting.
     let better = r#"{"percent":95,"status":"passed"}"#;
+    let best = r#"{"percent":98,"status":"passed"}"#;
     platform.inject_score_status(503);
     assert_eq!(post_score(&server, &session, None, better), 204);
     platform.inject_score_status(403);
-    assert_eq!(post_score(&server, &session, None, better), 502);
+    assert_eq!(post_score(&server, &session, None, best), 502);
     send_due(&server.shared, unix_now() + 3600);
     assert_eq!(platform.scores().len(), 2);
 }
@@ -1077,6 +1079,82 @@ fn a_failed_write_is_told_to_the_player() {
         .filter_map(Result::ok)
         .any(|entry| entry.file_name().to_string_lossy().contains(".tmp-"));
     assert!(!left, "the half written file is removed");
+}
+
+/// Let the folder take no new file, as a full disk does, or take them again.
+/// The files that are there stay.
+#[cfg(unix)]
+fn set_writable(dir: &std::path::Path, writable: bool) {
+    use std::os::unix::fs::PermissionsExt as _;
+    let mode = if writable { 0o700 } else { 0o500 };
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(mode)).expect("permissions");
+}
+
+/// A store whose file holds 60 percent while the LMS has taken 90.
+#[cfg(unix)]
+fn store_behind_its_grades(dir: &std::path::Path) -> StateStore {
+    let store = StateStore::open(dir).expect("state");
+    let HandIn::Send { grade: first, .. } = store.hand_in(grade(60, 1_000)) else {
+        panic!("the first grade is sent");
+    };
+    assert_eq!(
+        store.postpone(&first, 0, NotTaken::Later),
+        Postponed::Later { stored: true }
+    );
+    set_writable(dir, false);
+    let HandIn::Send { grade: better, .. } = store.hand_in(grade(90, 5_000)) else {
+        panic!("the better grade is sent");
+    };
+    store.sent(&better, 0);
+    set_writable(dir, true);
+    assert_eq!(waiting_file(dir)["waiting"][0]["report"]["percent"], 60);
+    store
+}
+
+#[cfg(unix)]
+#[test]
+fn a_server_that_stops_writes_what_a_failed_write_left_out() {
+    let dir = temp_course_dir().join("state");
+    drop(store_behind_its_grades(&dir));
+    let reopened = StateStore::open(&dir).expect("state");
+    assert!(reopened.take_due(0).is_none(), "the older grade is gone");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_later_save_writes_what_a_failed_write_left_out() {
+    let dir = temp_course_dir().join("state");
+    let store = store_behind_its_grades(&dir);
+    let other = WaitingGrade::new(LMS, "u2", report(70), 9_000);
+    assert_eq!(
+        store.postpone(&other, 0, NotTaken::Later),
+        Postponed::Later { stored: true }
+    );
+    let file = waiting_file(&dir);
+    assert_eq!(file["waiting"].as_array().map(Vec::len), Some(1));
+    assert_eq!(file["waiting"][0]["user_id"], "u2");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_sending_loop_writes_what_a_failed_write_left_out() {
+    let platform = start_platform();
+    let dir = temp_course_dir().join("state");
+    let server = start(&platform, StateStore::open(&dir).expect("state"));
+    let session = launch_learner(&server, &platform, "u1");
+    platform.set_offline(true);
+    let first = r#"{"percent":60,"status":"failed"}"#;
+    assert_eq!(post_score(&server, &session, None, first), 204);
+    platform.set_offline(false);
+    set_writable(&dir, false);
+    let better = r#"{"percent":90,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, better), 204);
+    // Nothing can be written yet.
+    send_due(&server.shared, unix_now());
+    assert_eq!(waiting_file(&dir)["waiting"][0]["report"]["percent"], 60);
+    set_writable(&dir, true);
+    send_due(&server.shared, unix_now());
+    assert_eq!(waiting_file(&dir)["waiting"], json!([]));
 }
 
 #[test]

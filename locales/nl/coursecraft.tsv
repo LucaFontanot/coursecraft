@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pnt
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Ontbrekende dia's toevoegen
 	Add the missing slides to the menu	Ontbrekende dia's aan het menu toevoegen
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	De rijen die het filter toont aan de opmerkingen toevoegen, elk bij zijn dia. Een rij zonder dia komt bij de eerste.
+	Add the text in the main language first.	Voeg de tekst eerst toe in de hoofdtaal.
 	Add timeline cue point	Cuepunt op tijdlijn toevoegen
 	Add to	Toevoegen aan
 	Add to Quick Access Toolbar	Toevoegen aan sneltoegangslijst
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Voltooiingstriggers zijn altijd actief
 	Component	Component
 	Component saved	Component opgeslagen
+	Component: {title}	Component: {title}
 	Components	Componenten
 	Components of this course	Componenten van deze cursus
 	Components…	Componenten…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Kon niet synchroniseren met voice-over.
 	Could not update the selected text.	De geselecteerde tekst kon niet worden bijgewerkt.
 	Couldn't add the audio. Nothing was changed.	De audio kon niet worden toegevoegd. Er is niets gewijzigd.
+	Couldn't apply the translation.	De vertaling kon niet worden toegepast.
+	Couldn't build the XLIFF: {error}	Het XLIFF-bestand kon niet worden gemaakt: {error}
 	Couldn't build the package: {other}	Kan het pakket niet bouwen: {other}
 	Couldn't create the zip file: {e}	Kan het zipbestand niet maken: {e}
 	Couldn't delete the copies: {error}	Kon de kopieën niet verwijderen: {error}
@@ -3127,6 +3132,7 @@
 	No title	Geen titel
 	No transcript is available for this clip.	Er is geen transcript beschikbaar voor deze clip.
 	No transcription model is installed yet.	Er is nog geen transcriptiemodel geïnstalleerd.
+	No translation yet.	Nog geen vertaling.
 	No triggers match the filter.	Er voldoen geen triggers aan het filter.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	Nog geen triggers op deze laag. Triggers laten objecten reageren op klikken, timing en variabelen.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	Nog geen triggers op deze dia. Triggers laten objecten reageren op klikken, timing en variabelen.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Vraagantwoord plaatsen
 	Place a question prompt	Vraagtekst plaatsen
 	Place on phones	Op telefoons plaatsen
+	Place the answers of a question	Vraagantwoorden plaatsen
 	Place the button icon to the left or right of its label.	Het knoppictogram links of rechts van het label plaatsen.
 	Place the legend above the plot area.	De legenda boven het tekengebied plaatsen.
 	Place the legend below the plot area.	De legenda onder het tekengebied plaatsen.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	Het LMS maakt van scènes modules, van dia's pagina's en van vragen eigen quizzen. De cursus wordt niet als dia's afgespeeld.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	De LRS-key en -secret worden in het gepubliceerde pakket opgeslagen en kunnen worden gelezen door iedereen die er toegang toe heeft. Gebruik een beperkte key met alleen schrijfrechten die alleen statements voor deze cursus kan sturen, nooit je account- of beheerderskey.
 	The address must start with http://, https:// or mailto:	Het adres moet beginnen met http://, https:// of mailto:
+	The answer was cut off before it finished.	Het antwoord werd afgebroken voordat het klaar was.
 	The answers of this kind are edited on the slide. Switch to Slide View.	Antwoorden van dit type worden op de dia bewerkt. Schakel over naar Diaweergave.
 	The bar and the menu take the theme's background and text, and change with the theme.	De balk en het menu nemen de achtergrond en tekst van het thema over en veranderen met het thema mee.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	De balk loopt over de dia, met een tabblad voor het menu en voor elke lijst. Telefoons tonen een menuknop.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Het menu toont deze items in deze volgorde. De dia's spelen nog steeds in de volgorde van de scènes.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Het menu blijft links open en de dia staat ernaast. De balk heeft geen menuknop. Telefoons en kleine vensters gebruiken de klassieke indeling.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Het menu blijft open rechts van de dia, of links in een cursus die van rechts naar links wordt gelezen.
+	The model didn't translate this one.	Het model heeft deze tekst niet vertaald.
 	The most points the quiz can award.	Het hoogste aantal punten dat de quiz kan opleveren.
 	The name the learner sees in the player	De naam die de cursist in de speler ziet
 	The narration was replaced.	De voice-over is vervangen.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Thema {name}
 	Themes	Thema's
 	There is no exported file to show.	Er is geen geëxporteerd bestand om te tonen.
+	There is nothing to apply yet.	Er is nog niets om toe te passen.
+	There is nothing to save yet.	Er is nog niets om op te slaan.
 	These feedback files are too large to import	Deze feedbackbestanden zijn te groot om te importeren
 	These feedback files are too large to import at {file}	Deze feedbackbestanden zijn te groot om te importeren bij {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	Deze bestanden in {name} zijn gewijzigd door een andere app of computer: {list} en {more}. Overschrijf ze met wat je hier hebt, of behoud beide door een kopie op te slaan.
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	Dit pakket staat al in je themapakketten
 	This part is already removed; Restore it instead	Dit deel is al verwijderd; gebruik in plaats daarvan Herstellen
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Dit project is een map, dus git is de geschiedenis ervan. CourseCraft bewaart er geen versies van. Gebruik git om eerdere versies te bekijken of te herstellen.
+	This question has no answers to shuffle	Deze vraag heeft geen antwoorden om te schudden
 	This question is not graded	Deze vraag wordt niet beoordeeld
 	This question is not scored	Deze vraag krijgt geen score
 	This quiz sends its score to the LMS	Deze quiz stuurt zijn score naar het LMS
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	Hiermee worden {images} en omliggende diatekst naar {destination} gestuurd.
 	This sends {images} and nearby slide text to {host}, on this computer.	Hiermee worden {images} en omliggende diatekst naar {host} op deze computer gestuurd.
 	This sends {images} and nearby slide text to {host}.	Hiermee worden {images} en omliggende diatekst naar {host} gestuurd.
+	This sends {pieces} from this course to the AI endpoint.	Hiermee worden {pieces} uit deze cursus naar het AI-eindpunt gestuurd.
+	This sends {pieces} from this course to {destination}.	Hiermee worden {pieces} uit deze cursus naar {destination} gestuurd.
+	This sends {pieces} from this course to {host}, on this computer.	Hiermee worden {pieces} uit deze cursus naar {host} op deze computer gestuurd.
+	This sends {pieces} from this course to {host}.	Hiermee worden {pieces} uit deze cursus naar {host} gestuurd.
 	This slide	Deze dia
 	This slide already has a question	Deze dia heeft al een vraag
 	This slide already uses the theme background	Deze dia gebruikt al de thema-achtergrond
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…en nog {count}.
 	› State "	› Status "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Ontbrekende plaatshouder: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	Hotspotmarkers instellen
 @id	question.set_options	Vraagopties instellen
 @id	question.set_prompt_frame	Vraagtekst plaatsen
+@id	question.set_rows_frame	Vraagantwoorden plaatsen
 @id	question.set_word_bank_reuse	Hergebruik woordenbank instellen
 @id	question.set_word_bank_text	Zin voor woordenbank instellen
 @id	question.update_accepted	Geaccepteerd antwoord bijwerken
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} van de {total} geselecteerde dia's past niet: {reason}|{n} van de {total} geselecteerde dia's passen niet: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} buiten ({n} object valt buiten de dia)|{n} buiten ({n} objecten vallen buiten de dia)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} afbeelding, dit ontwerp heeft plek voor {room}|{n} afbeeldingen, dit ontwerp heeft plek voor {room}
+@plural	{n} piece of text|{n} pieces of text	{n} tekst|{n} teksten
 @plural	{n} place|{n} places	{n} plek|{n} plekken
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	{n} vraag meer dan gevraagd is weggelaten.|{n} vragen meer dan gevraagd zijn weggelaten.
 @plural	{n} question|{n} questions	{n} vraag|{n} vragen
@@ -6888,4 +6907,4 @@ timeline target	this layer	tijdlijn van deze laag
 timeline target	timeline	tijdlijn
 verb	Format	Opmaak
 verb	Open…	Openen…
-# end-of-catalog 6877
+# end-of-catalog 6896

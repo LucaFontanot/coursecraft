@@ -761,6 +761,28 @@ impl InnerShadowSpec {
     }
 }
 
+/// Side length above which a partially off-screen inner shadow is clipped to the
+/// visible part of the painter before mesh subdivision.
+const HUGE_INNER_SHADOW_SIDE: f32 = 2048.0;
+
+fn visible_local_clip(painter: &Painter, rect: Rect) -> Option<Option<Rect>> {
+    let clip = painter.clip_rect();
+    if !super::rect_is_finite(clip) {
+        return Some(None);
+    }
+    if !rect.intersects(clip) {
+        return None;
+    }
+    if rect.width().max(rect.height()) <= HUGE_INNER_SHADOW_SIDE || clip.contains_rect(rect) {
+        return Some(None);
+    }
+    let local = clip
+        .translate(-rect.min.to_vec2())
+        .expand(4.0)
+        .intersect(Rect::from_min_size(Pos2::ZERO, rect.size()));
+    local.is_positive().then_some(Some(local))
+}
+
 /// Paint one inner shadow of a shape. `build` makes its mesh from the shape's contours, which
 /// start at the frame's corner; the mesh is kept while the shape and the shadow stay the same.
 pub(super) fn paint_inner_shadow_of_shape(
@@ -769,12 +791,21 @@ pub(super) fn paint_inner_shadow_of_shape(
     kind: ShapeKind,
     adjust: &[f32],
     spec: &InnerShadowSpec,
-    build: impl FnOnce(&[Vec<crate::shape_geometry::Pt>]) -> egui::Mesh,
+    build: impl FnOnce(&[Vec<crate::shape_geometry::Pt>], Option<Rect>) -> egui::Mesh,
 ) {
     if !shape_rect_usable(rect, kind) || !super::rect_is_finite(rect) {
         return;
     }
+    let Some(visible) = visible_local_clip(painter, rect) else {
+        return;
+    };
     let ppp = painter.pixels_per_point();
+    if visible.is_some() {
+        let contours = shape_contours_with_detail(kind, rect.width(), rect.height(), adjust, ppp);
+        let mesh = build(&contours, visible);
+        paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
+        return;
+    }
     let key = BorrowedShapeMeshKey {
         kind,
         width_bits: f32_bits(rect.width()),
@@ -785,13 +816,10 @@ pub(super) fn paint_inner_shadow_of_shape(
         style: spec.style(),
     };
     let mesh = cached_shape_mesh(painter.ctx(), &key, || {
-        build(&shape_contours_with_detail(
-            kind,
-            rect.width(),
-            rect.height(),
-            adjust,
-            ppp,
-        ))
+        build(
+            &shape_contours_with_detail(kind, rect.width(), rect.height(), adjust, ppp),
+            None,
+        )
     });
     paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
 }
@@ -802,16 +830,27 @@ pub(super) fn paint_inner_shadow_of_path(
     rect: Rect,
     path: &ResolvedPath,
     spec: &InnerShadowSpec,
-    build: impl FnOnce(&[Vec<crate::shape_geometry::Pt>]) -> egui::Mesh,
+    build: impl FnOnce(&[Vec<crate::shape_geometry::Pt>], Option<Rect>) -> egui::Mesh,
 ) {
+    if !super::rect_is_finite(rect) {
+        return;
+    }
+    let Some(visible) = visible_local_clip(painter, rect) else {
+        return;
+    };
     let ppp = painter.pixels_per_point();
+    if visible.is_some() {
+        let mesh = build(&path_fill_contours(path, rect.size(), ppp), visible);
+        paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
+        return;
+    }
     let (a, b) = path_fill_key(path, rect.size(), spec.color, ppp);
     let mut key = MeshHash::new();
     key.write_u64(a);
     key.write_u64(b);
     spec.style().write_hash(&mut key);
     let mesh = cached_path_mesh(painter.ctx(), key.finish(), || {
-        build(&path_fill_contours(path, rect.size(), ppp))
+        build(&path_fill_contours(path, rect.size(), ppp), None)
     });
     paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
 }

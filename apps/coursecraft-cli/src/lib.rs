@@ -627,6 +627,9 @@ enum Cmd {
         /// Open one editor window or dialog by name (see --list-windows).
         #[arg(long)]
         window: Option<String>,
+        /// Language of the interface, as its code: hi, ar, pt-br (default English).
+        #[arg(long)]
+        language: Option<String>,
         /// Print the names --window accepts and exit.
         #[arg(long)]
         list_windows: bool,
@@ -843,7 +846,11 @@ fn refuse_input_as_output(input: &Path, out: &Path) -> Res<()> {
 /// that is the course, or a folder that is the course's folder or holds the
 /// source `course.json` anywhere inside it. Checked before anything is
 /// written or pruned, for every standard.
-fn refuse_publish_outputs(course: &Path, out: Option<&Path>, out_dir: Option<&Path>) -> Res<()> {
+pub(crate) fn refuse_publish_outputs(
+    course: &Path,
+    out: Option<&Path>,
+    out_dir: Option<&Path>,
+) -> Res<()> {
     if let Some(zip) = out {
         refuse_input_as_output(course, zip)?;
     }
@@ -1586,6 +1593,12 @@ fn load_media_from_dir(dir: &Path) -> Vec<CliMediaEntry> {
     media
 }
 
+/// Whether `snapshot-editor --language` knows this code.
+fn snapshot_language_known(code: &str) -> bool {
+    let code = coursecraft_ui_egui::i18n::normalize(code);
+    code == "en" || coursecraft_ui_egui::i18n::OFFERED.contains(&code.as_str())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run_snapshot_editor(
     course: Option<PathBuf>,
@@ -1603,6 +1616,7 @@ fn run_snapshot_editor(
     connect_agent: bool,
     blank: bool,
     window: Option<String>,
+    language: Option<String>,
     list_windows: bool,
     out: Option<PathBuf>,
 ) -> Res<ExitCode> {
@@ -1617,6 +1631,14 @@ fn run_snapshot_editor(
     };
     if let Some(course_path) = course.as_deref() {
         refuse_input_as_output(course_path, &out)?;
+    }
+    if let Some(code) = language.as_deref()
+        && !snapshot_language_known(code)
+    {
+        return Err(format!(
+            "unknown language '{code}'; expected en or one of: {}",
+            coursecraft_ui_egui::i18n::OFFERED.join(", ")
+        ));
     }
     if let Some(name) = window.as_deref()
         && coursecraft_ui_egui::window_spec(name).is_none()
@@ -1718,6 +1740,7 @@ fn run_snapshot_editor(
         preview,
         connect_agent,
         window,
+        language,
     };
 
     let img = coursecraft_ui_egui::snapshot_editor_with_provider(
@@ -2055,7 +2078,11 @@ fn run_publish_in(
     // land on the source course, for any standard.
     refuse_publish_outputs(&course, out.as_deref(), out_dir.as_deref())?;
 
-    let player = resolve_player_dir(player)?;
+    let player = if standard == StandardArg::Cartridge {
+        None
+    } else {
+        Some(resolve_player_dir(player)?)
+    };
     let course = course_file(&course);
     // A `.ccraft` carries its own media; the folder beside it is not its media.
     let (c, archive_media): (Course, Option<MediaMap>) = if is_ccraft_path(&course) {
@@ -2092,7 +2119,10 @@ fn run_publish_in(
         None => c,
     };
 
-    let player_files = collect_player_files(&player)?;
+    let player_files = match &player {
+        Some(dir) => collect_player_files(dir)?,
+        None => Vec::new(),
+    };
 
     let course_dir = course.parent().unwrap_or_else(|| Path::new("."));
     let course_dir = if course_dir.as_os_str().is_empty() {
@@ -2112,22 +2142,26 @@ fn run_publish_in(
         }
     }
 
-    // The shared font-scan media: SVGs, captions and the course's own
-    // font files (the same collection validate scans, M106 s6).
-    let publish_media = collect_font_scan_media(&c, archive_media.as_ref(), course_dir);
-
+    // Cartridges ship no fonts (the LMS uses its own), so skip system font scanning.
     let (published_course, embedded_files, embedded_families, font_warnings) =
-        if needs_system_font_scan_with_media(&c, &publish_media) {
-            let font_index =
-                index.unwrap_or_else(|| &coursecraft_render::IndexFontProvider::desktop().0);
-            let auto = coursecraft_publish::auto_embed_fonts_with_media(
-                &c,
-                &publish_media,
-                Some(&CliFontProvider(font_index)),
-            );
-            let mut files = auto.embedded_files;
-            files.extend(auto.fallback_files);
-            (auto.course, files, auto.embedded_families, auto.warnings)
+        if standard != StandardArg::Cartridge {
+            // The shared font-scan media: SVGs, captions and the course's own
+            // font files (the same collection validate scans, M106 s6).
+            let publish_media = collect_font_scan_media(&c, archive_media.as_ref(), course_dir);
+            if needs_system_font_scan_with_media(&c, &publish_media) {
+                let font_index =
+                    index.unwrap_or_else(|| &coursecraft_render::IndexFontProvider::desktop().0);
+                let auto = coursecraft_publish::auto_embed_fonts_with_media(
+                    &c,
+                    &publish_media,
+                    Some(&CliFontProvider(font_index)),
+                );
+                let mut files = auto.embedded_files;
+                files.extend(auto.fallback_files);
+                (auto.course, files, auto.embedded_families, auto.warnings)
+            } else {
+                (c, Vec::new(), Vec::new(), Vec::new())
+            }
         } else {
             (c, Vec::new(), Vec::new(), Vec::new())
         };
@@ -5387,6 +5421,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             connect_agent,
             blank,
             window,
+            language,
             list_windows,
             out,
         } => run_snapshot_editor(
@@ -5405,6 +5440,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             connect_agent,
             blank,
             window,
+            language,
             list_windows,
             out,
         ),

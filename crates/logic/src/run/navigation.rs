@@ -122,6 +122,44 @@ impl<'c> Player<'c> {
         self.open_slide(idx, slide, record_history, q, out);
     }
 
+    /// Seed or reset the per-slide object states on entry without wiping durable
+    /// progress during read-only answer review.
+    fn init_slide_states(&mut self, slide: &Slide) {
+        let reviewing = self.st.reviewing_from.is_some();
+        if slide.revisit == RevisitMode::Reset && !reviewing {
+            // Reset also forgets any saved layer clocks for this slide.
+            self.st.saved_slides.remove(&slide.id);
+        }
+        let states = self
+            .st
+            .object_states
+            .entry(slide.id.clone())
+            .or_insert_with(|| {
+                let mut map = BTreeMap::new();
+                seed_slide_states(slide, &mut map);
+                map
+            });
+        if slide.revisit == RevisitMode::Reset {
+            // Answer review shows the marks the items got when the answer was submitted.
+            let marks: Vec<(String, String)> = if reviewing {
+                states
+                    .iter()
+                    .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                    .map(|(object, state)| (object.clone(), state.clone()))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            seed_slide_states(slide, states);
+            states.extend(marks);
+            if !reviewing {
+                self.st.visited_objects.remove(&slide.id);
+                let slide_id = slide.id.clone();
+                self.clear_slide_video_first_clickable(&slide_id);
+            }
+        }
+    }
+
     /// Leave the current slide and start `slide`, at `idx`, without raising `slide_left`.
     pub(super) fn open_slide(
         &mut self,
@@ -219,25 +257,7 @@ impl<'c> Player<'c> {
         self.st.object_positions.clear();
         self.st.intersecting_pairs.clear();
         self.hover_restores.clear();
-        if slide.revisit == RevisitMode::Reset {
-            // Reset also forgets any saved layer clocks for this slide.
-            self.st.saved_slides.remove(&slide.id);
-        }
-        let states = self
-            .st
-            .object_states
-            .entry(slide.id.clone())
-            .or_insert_with(|| {
-                let mut map = BTreeMap::new();
-                seed_slide_states(slide, &mut map);
-                map
-            });
-        if slide.revisit == RevisitMode::Reset {
-            seed_slide_states(slide, states);
-            self.st.visited_objects.remove(&slide.id);
-            let slide_id = slide.id.clone();
-            self.clear_slide_video_first_clickable(&slide_id);
-        }
+        self.init_slide_states(slide);
 
         // `resume` restores the base clock, visible layers and layer clocks
         // saved when the learner last left this slide. While reviewing, no
@@ -269,6 +289,11 @@ impl<'c> Player<'c> {
             self.st.base = saved.base;
             restored_layers = visible;
         }
+        // Record whether the learner landed on an already-ended slide (revisit: resume)
+        // before any `timeline_starts` triggers or seeks run.
+        if self.st.lightbox.is_none() {
+            self.note_auto_advance_entry();
+        }
 
         out.push(Effect::SlideEntered {
             slide: slide.id.clone(),
@@ -286,6 +311,13 @@ impl<'c> Player<'c> {
                 self.st.word_bank_order = snapshot.word_bank_order;
                 self.st.hotspot_markers = snapshot.hotspot_markers;
                 self.st.drops = snapshot.drops;
+                if !snapshot.object_states.is_empty() {
+                    self.st
+                        .object_states
+                        .entry(slide.id.clone())
+                        .or_default()
+                        .extend(snapshot.object_states);
+                }
                 // Items dropped freely rest where the learner left them.
                 for (item, offset) in snapshot.drop_offsets {
                     self.st.object_offsets.insert(item, offset);

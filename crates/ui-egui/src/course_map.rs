@@ -1060,6 +1060,7 @@ fn show_map_rename_editor(editor: &mut Editor, ui: &mut Ui, rect: Rect) {
             .desired_width(rect.width())
             .margin(egui::Margin::same(1)),
     );
+    crate::languages::hint_main_language(editor, &output.response);
     editor.ui.course_map.rename_edit_rect = ui
         .is_rect_visible(output.response.rect)
         .then_some(output.response.rect);
@@ -1181,6 +1182,7 @@ fn show_map_slide_rename_editor(editor: &mut Editor, ui: &mut Ui, rect: Rect) {
             .min_size(rect.size())
             .margin(egui::Margin::same(1)),
     );
+    crate::languages::hint_main_language(editor, &output.response);
     editor.ui.course_map.slide_rename_edit_rect = ui
         .is_rect_visible(output.response.rect)
         .then_some(output.response.rect);

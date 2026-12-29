@@ -5,7 +5,12 @@
 //! commit sends them again first. [`Resend::poll`] tries by itself, and says when the
 //! learner should hear that progress is not saved yet, and that it now is.
 //!
-//! An LMS that answers as it should sees the same calls, in the same order, as without it.
+//! An LMS that answers as it should sees the same calls, in the same order, as without it,
+//! and one more: after a commit that stored progress, that progress is read back once, to
+//! know how this LMS returns it.
+
+use std::borrow::Cow;
+use std::collections::VecDeque;
 
 use coursecraft_scorm::Standard;
 
@@ -27,6 +32,11 @@ const REFUSED_IN_A_ROW: u32 = 3;
 /// The most values kept. A longer list takes no more answers; the few other elements, of
 /// which only the last value is kept, always fit.
 const MAX_KEPT: usize = 2_000;
+/// Maximum fields allowed for a single already-started interaction past [`MAX_KEPT`].
+const MAX_INTERACTION_FIELDS: usize = 32;
+/// Maximum distinct `cmi.suspend_data` values remembered as read or written by this tab.
+const MAX_SEEN_SUSPENDS: usize = 64;
+const SUSPEND_KEY: &str = "cmi.suspend_data";
 
 /// What the learner should be told, once each time it changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +102,17 @@ pub struct Resend<A> {
     next_try_ms: Option<u64>,
     /// The error of the last call, when it was read already.
     error: Option<String>,
+    /// Normalized `cmi.suspend_data` last read from or committed to the LMS by this tab.
+    known_suspend: String,
+    /// Normalized `cmi.suspend_data` read back from the LMS right after this tab's last
+    /// successful commit of `cmi.suspend_data`.
+    committed_echo: String,
+    /// Normalized `cmi.suspend_data` last accepted by `inner.set_value` before commit.
+    last_sent_suspend: Option<String>,
+    /// Recent normalized `cmi.suspend_data` values this tab read, sent or committed.
+    seen_suspends: VecDeque<String>,
+    /// Number of unsent interactions dropped by `Resend`, used to shift subsequent indices.
+    interaction_shift: u64,
     unknown_logged: bool,
     warnings: Vec<String>,
 }
@@ -118,6 +139,11 @@ impl<A: CmiApi> Resend<A> {
             wait_ms: FIRST_WAIT_MS,
             next_try_ms: None,
             error: None,
+            known_suspend: String::new(),
+            committed_echo: String::new(),
+            last_sent_suspend: None,
+            seen_suspends: VecDeque::new(),
+            interaction_shift: 0,
             unknown_logged: false,
             warnings: Vec::new(),
         }
@@ -221,6 +247,19 @@ impl<A: CmiApi> Resend<A> {
 
     /// The finish that waited for unsent data.
     fn finish_late(&mut self) {
+        if self.writes.iter().any(|w| !w.sent) && self.another_tab_progressed() {
+            self.drop_for_other_tab();
+            self.error = None;
+            let ok = self.inner.finish();
+            if let Outcome::Failed(error) = self.outcome(ok, "finish") {
+                self.exit_finishes = self.exit_finishes.saturating_add(1);
+                self.warnings.push(format!("finish failed: {error}"));
+            } else {
+                self.finish_waits = false;
+                self.finished = true;
+            }
+            return;
+        }
         let complete = self.writes.iter().all(|w| w.sent) || self.replay();
         self.error = None;
         let ok = self.inner.finish();
@@ -234,11 +273,104 @@ impl<A: CmiApi> Resend<A> {
                 self.finished = true;
                 // Ending a session saves it. Only a clear yes counts as saved.
                 if complete && matches!(outcome, Outcome::Done) {
+                    self.record_committed_suspend(false);
                     self.writes.clear();
                     self.failures = 0;
                 }
             }
         }
+    }
+
+    fn remember_seen_suspend(&mut self, value: String) {
+        if value.is_empty() || self.seen_suspends.iter().any(|s| s == &value) {
+            return;
+        }
+        if self.seen_suspends.len() >= MAX_SEEN_SUSPENDS {
+            self.seen_suspends.pop_front();
+        }
+        self.seen_suspends.push_back(value);
+    }
+
+    fn record_committed_suspend(&mut self, read_back: bool) {
+        let committed = self
+            .writes
+            .iter()
+            .rev()
+            .find(|w| w.sent && w.key == SUSPEND_KEY)
+            .map(|w| normalize_suspend(&w.value));
+        if let Some(norm) = committed {
+            self.known_suspend.clone_from(&norm);
+            self.remember_seen_suspend(norm);
+            if read_back {
+                let echo = normalize_suspend(&self.inner.get_value(SUSPEND_KEY));
+                self.committed_echo.clone_from(&echo);
+                self.remember_seen_suspend(echo);
+            }
+        }
+        if self.writes.iter().all(|w| w.sent) {
+            self.last_sent_suspend = None;
+        }
+    }
+
+    /// Whether another tab wrote a whole CourseCraft progress text to `cmi.suspend_data`
+    /// that this tab never read or wrote. LMS truncation, XML escaping, whitespace changes,
+    /// or deterministic rewrites returned right after this tab's own commit never trigger this.
+    fn another_tab_progressed(&mut self) -> bool {
+        let raw = self.inner.get_value(SUSPEND_KEY);
+        let current = normalize_suspend(&raw);
+        if current.is_empty() {
+            return false;
+        }
+        if !self.committed_echo.is_empty() && current == self.committed_echo {
+            return false;
+        }
+        let unescaped = normalize_suspend(&unescape_xml(&raw));
+        if unescaped.is_empty() {
+            return false;
+        }
+        if !self.committed_echo.is_empty() && unescaped == self.committed_echo {
+            return false;
+        }
+        let matches_ours = |ours: &str| {
+            !ours.is_empty()
+                && (ours == current
+                    || ours == unescaped
+                    || ours.starts_with(&current)
+                    || ours.starts_with(&unescaped))
+        };
+        if matches_ours(&self.known_suspend)
+            || self.last_sent_suspend.as_deref().is_some_and(matches_ours)
+            || self.seen_suspends.iter().any(|s| matches_ours(s))
+            || self
+                .writes
+                .iter()
+                .filter(|w| w.key == SUSPEND_KEY)
+                .any(|w| matches_ours(&normalize_suspend(&w.value)))
+        {
+            return false;
+        }
+        is_whole_coursecraft_progress(&unescaped)
+    }
+
+    fn drop_for_other_tab(&mut self) {
+        self.writes.clear();
+        self.failures = 0;
+        self.wait_ms = FIRST_WAIT_MS;
+        self.next_try_ms = None;
+        self.gave_up = true;
+        self.error = Some("another tab saved newer progress".to_owned());
+        self.warnings
+            .push("another tab saved newer progress; reload to keep it".to_owned());
+    }
+
+    fn shift_key<'a>(&self, key: &'a str) -> Cow<'a, str> {
+        if self.interaction_shift > 0
+            && let Some((index, rest)) = split_interaction_key(key)
+            && let Some(shifted) = index.checked_sub(self.interaction_shift)
+        {
+            return Cow::Owned(format!("cmi.interactions.{shifted}.{rest}"));
+        }
+        Cow::Borrowed(key)
     }
 
     fn remember(&mut self, key: &str, value: &str, sent: bool) -> bool {
@@ -249,13 +381,26 @@ impl<A: CmiApi> Resend<A> {
             tries: 0,
         };
         // The parts of an interaction must stay behind its id.
-        if is_interaction(key) {
+        if let Some((idx, field)) = split_interaction_key(key) {
             if let Some(old) = self.writes.iter_mut().find(|w| w.key == key) {
                 *old = write;
                 return true;
             }
-            if self.writes.len() >= MAX_KEPT {
-                return false;
+            if field == "id" {
+                if self.writes.len() >= MAX_KEPT {
+                    return false;
+                }
+            } else if self.writes.len() >= MAX_KEPT {
+                let id_key = format!("cmi.interactions.{idx}.id");
+                let started = self.writes.iter().any(|w| w.key == id_key);
+                let fields_for_idx = self
+                    .writes
+                    .iter()
+                    .filter(|w| matches!(split_interaction_key(&w.key), Some((k, _)) if k == idx))
+                    .count();
+                if !started || fields_for_idx >= MAX_INTERACTION_FIELDS {
+                    return false;
+                }
             }
         } else {
             // Only the last value counts, at the place it was written last.
@@ -304,6 +449,11 @@ impl<A: CmiApi> Resend<A> {
             let (key, value) = (write.key.clone(), write.value.clone());
             match self.send(&key, &value) {
                 Taken::Yes => {
+                    if key == SUSPEND_KEY {
+                        let norm = normalize_suspend(&value);
+                        self.remember_seen_suspend(norm.clone());
+                        self.last_sent_suspend = Some(norm);
+                    }
                     if let Some(write) = self.writes.get_mut(at) {
                         write.sent = true;
                     }
@@ -311,7 +461,33 @@ impl<A: CmiApi> Resend<A> {
                     at += 1;
                 }
                 Taken::Refused(error) => {
-                    self.writes.remove(at);
+                    if let Some((idx, "id")) = split_interaction_key(&key) {
+                        let removed_before = self
+                            .writes
+                            .iter()
+                            .take(at)
+                            .filter(|w| {
+                                !w.sent
+                                    && matches!(split_interaction_key(&w.key), Some((k, _)) if k == idx)
+                            })
+                            .count();
+                        self.writes.retain(|w| {
+                            w.sent
+                                || !matches!(split_interaction_key(&w.key), Some((k, _)) if k == idx)
+                        });
+                        for w in &mut self.writes {
+                            if !w.sent
+                                && let Some((k, rest)) = split_interaction_key(&w.key)
+                                && k > idx
+                            {
+                                w.key = format!("cmi.interactions.{}.{rest}", k - 1);
+                            }
+                        }
+                        at = at.saturating_sub(removed_before).min(self.writes.len());
+                        self.interaction_shift = self.interaction_shift.saturating_add(1);
+                    } else {
+                        self.writes.remove(at);
+                    }
                     self.give_up(&key, &error);
                 }
                 Taken::NotNow(error) => {
@@ -321,8 +497,25 @@ impl<A: CmiApi> Resend<A> {
                     });
                     if tries >= WRITE_TRIES {
                         if interaction {
+                            let removed_before = self
+                                .writes
+                                .iter()
+                                .take(at)
+                                .filter(|w| !w.sent && is_interaction(&w.key))
+                                .count();
+                            let dropped_ids = self
+                                .writes
+                                .iter()
+                                .filter(|w| {
+                                    !w.sent
+                                        && matches!(split_interaction_key(&w.key), Some((_, "id")))
+                                })
+                                .count() as u64;
                             // The LMS takes other values but no interactions.
                             self.writes.retain(|w| w.sent || !is_interaction(&w.key));
+                            at = at.saturating_sub(removed_before).min(self.writes.len());
+                            self.interaction_shift =
+                                self.interaction_shift.saturating_add(dropped_ids);
                         } else {
                             self.writes.remove(at);
                         }
@@ -387,8 +580,84 @@ fn error_code(error: &str) -> Option<u32> {
     error.get(..end)?.parse().ok()
 }
 
+/// Parse `"cmi.interactions.<index>.<rest>"` into `(index, rest)`.
+fn split_interaction_key(key: &str) -> Option<(u64, &str)> {
+    let rest = key.strip_prefix("cmi.interactions.")?;
+    let dot = rest.find('.')?;
+    let index = rest[..dot].parse::<u64>().ok()?;
+    Some((index, &rest[dot + 1..]))
+}
+
 fn is_interaction(key: &str) -> bool {
-    key.contains(".interactions.")
+    split_interaction_key(key).is_some()
+}
+
+fn normalize_suspend(value: &str) -> String {
+    value.chars().filter(|c| !c.is_ascii_whitespace()).collect()
+}
+
+/// Undo standard XML character references (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`,
+/// `&#dec;`, `&#xhex;`). Unknown or incomplete sequences are left unchanged.
+fn unescape_xml(text: &str) -> String {
+    if !text.contains('&') {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(amp) = rest.find('&') {
+        out.push_str(&rest[..amp]);
+        let after = &rest[amp + 1..];
+        let decoded = after.find(';').and_then(|semi| {
+            let entity = &after[..semi];
+            let ch = match entity {
+                "amp" => Some('&'),
+                "lt" => Some('<'),
+                "gt" => Some('>'),
+                "quot" => Some('"'),
+                "apos" => Some('\''),
+                _ if entity.starts_with('#') => {
+                    let num = &entity[1..];
+                    let code = if let Some(hex) =
+                        num.strip_prefix('x').or_else(|| num.strip_prefix('X'))
+                    {
+                        u32::from_str_radix(hex, 16).ok()
+                    } else {
+                        num.parse::<u32>().ok()
+                    };
+                    code.and_then(char::from_u32)
+                }
+                _ => None,
+            }?;
+            Some((ch, semi + 1))
+        });
+        if let Some((ch, consumed)) = decoded {
+            out.push(ch);
+            rest = &after[consumed..];
+        } else {
+            out.push('&');
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Whether `text` (already stripped of ASCII whitespace) has the shape of a whole
+/// CourseCraft progress text: `cc<digits>:<base64url>` with a non-empty payload.
+fn is_whole_coursecraft_progress(text: &str) -> bool {
+    let Some(rest) = text.strip_prefix("cc") else {
+        return false;
+    };
+    let Some((version, payload)) = rest.split_once(':') else {
+        return false;
+    };
+    !version.is_empty()
+        && version.len() <= 3
+        && version.bytes().all(|b| b.is_ascii_digit())
+        && !payload.is_empty()
+        && payload
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 
 /// Whether an error is about the element or its value, not about the LMS or the connection.
@@ -407,12 +676,22 @@ impl<A: CmiApi> CmiApi for Resend<A> {
 
     fn get_value(&mut self, key: &str) -> String {
         self.error = None;
-        self.inner.get_value(key)
+        let value = self.inner.get_value(key);
+        if key == SUSPEND_KEY {
+            let norm = normalize_suspend(&value);
+            if !norm.is_empty() {
+                self.known_suspend.clone_from(&norm);
+                self.remember_seen_suspend(norm);
+            }
+        }
+        value
     }
 
     /// `true` also when the value is only kept: the caller goes on as if the LMS had it.
     fn set_value(&mut self, key: &str, value: &str) -> bool {
-        if self.is_unsent() {
+        let shifted = self.shift_key(key);
+        let key = shifted.as_ref();
+        if self.is_unsent() || (!self.online && !self.closing) {
             // Behind what is unsent already, so that the order stays.
             if self.remember(key, value, false) {
                 return true;
@@ -422,6 +701,11 @@ impl<A: CmiApi> CmiApi for Resend<A> {
         }
         match self.send(key, value) {
             Taken::Yes => {
+                if key == SUSPEND_KEY {
+                    let norm = normalize_suspend(value);
+                    self.remember_seen_suspend(norm.clone());
+                    self.last_sent_suspend = Some(norm);
+                }
                 self.remember(key, value, true);
                 true
             }
@@ -439,6 +723,18 @@ impl<A: CmiApi> CmiApi for Resend<A> {
 
     fn commit(&mut self) -> bool {
         self.error = None;
+        if !self.online && !self.closing {
+            for write in &mut self.writes {
+                write.sent = false;
+            }
+            self.failures = self.failures.saturating_add(1);
+            self.error = Some("no connection".to_owned());
+            return false;
+        }
+        if self.writes.iter().any(|w| !w.sent) && self.another_tab_progressed() {
+            self.drop_for_other_tab();
+            return false;
+        }
         let complete = self.replay();
         let refused = self.error.take();
         let ok = self.inner.commit();
@@ -449,7 +745,13 @@ impl<A: CmiApi> CmiApi for Resend<A> {
                 }
                 Some(error)
             }
-            Outcome::Done | Outcome::Unknown => {
+            Outcome::Done => {
+                self.record_committed_suspend(true);
+                self.writes.retain(|w| !w.sent);
+                (!complete).then(|| refused.unwrap_or_default())
+            }
+            Outcome::Unknown => {
+                self.record_committed_suspend(false);
                 self.writes.retain(|w| !w.sent);
                 (!complete).then(|| refused.unwrap_or_default())
             }

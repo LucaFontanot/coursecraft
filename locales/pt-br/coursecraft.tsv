@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 pts
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Adicionar os slides que faltam
 	Add the missing slides to the menu	Adicionar ao menu os slides que faltam
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Adicionar aos comentários as linhas mostradas pelo filtro, cada uma no seu slide. Uma linha sem slide vai para o primeiro.
+	Add the text in the main language first.	Adicione primeiro o texto no idioma principal.
 	Add timeline cue point	Adicionar marca na linha do tempo
 	Add to	Adicionar a
 	Add to Quick Access Toolbar	Adicionar à Barra de Ferramentas de Acesso Rápido
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Gatilhos de conclusão estão sempre ativos
 	Component	Componente
 	Component saved	Componente salvo
+	Component: {title}	Componente: {title}
 	Components	Componentes
 	Components of this course	Componentes deste curso
 	Components…	Componentes…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Não foi possível sincronizar com a narração.
 	Could not update the selected text.	Não foi possível atualizar o texto selecionado.
 	Couldn't add the audio. Nothing was changed.	Não foi possível adicionar o áudio. Nada foi alterado.
+	Couldn't apply the translation.	Não foi possível aplicar a tradução.
+	Couldn't build the XLIFF: {error}	Não foi possível criar o XLIFF: {error}
 	Couldn't build the package: {other}	Não foi possível gerar o pacote: {other}
 	Couldn't create the zip file: {e}	Não foi possível criar o arquivo zip: {e}
 	Couldn't delete the copies: {error}	Não foi possível excluir as cópias: {error}
@@ -3127,6 +3132,7 @@
 	No title	Sem título
 	No transcript is available for this clip.	Não há transcrição disponível para este clipe.
 	No transcription model is installed yet.	Nenhum modelo de transcrição instalado ainda.
+	No translation yet.	Ainda sem tradução.
 	No triggers match the filter.	Nenhum gatilho corresponde ao filtro.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	Ainda não há gatilhos nesta camada. Gatilhos fazem os objetos reagirem a cliques, tempo e variáveis.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	Ainda não há gatilhos neste slide. Gatilhos fazem os objetos reagirem a cliques, tempo e variáveis.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Posicionar uma resposta da pergunta
 	Place a question prompt	Posicionar o enunciado da pergunta
 	Place on phones	Posição em celulares
+	Place the answers of a question	Posicionar as respostas da pergunta
 	Place the button icon to the left or right of its label.	Coloque o ícone do botão à esquerda ou à direita do rótulo.
 	Place the legend above the plot area.	Coloque a legenda acima da área do gráfico.
 	Place the legend below the plot area.	Coloque a legenda abaixo da área do gráfico.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	O LMS transforma as cenas em módulos, os slides em páginas e as perguntas em quizzes próprios. O curso não é reproduzido como slides.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	A chave e o segredo do LRS ficam dentro do pacote publicado e qualquer pessoa com acesso a ele pode ler. Use uma chave limitada, só de gravação, que apenas envie declarações deste curso, nunca sua chave de conta ou de administrador.
 	The address must start with http://, https:// or mailto:	O endereço deve começar com http://, https:// ou mailto:
+	The answer was cut off before it finished.	A resposta foi interrompida antes de terminar.
 	The answers of this kind are edited on the slide. Switch to Slide View.	As respostas deste tipo são editadas no slide. Mude para Modo slide.
 	The bar and the menu take the theme's background and text, and change with the theme.	A barra e o menu usam o plano de fundo e o texto do tema e mudam com o tema.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	A barra passa sobre o slide, com uma aba para o menu e para cada lista. Celulares mostram um botão de menu.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	O menu mostra estas entradas nesta ordem. Os slides continuam sendo reproduzidos na ordem das cenas.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	O menu fica aberto à esquerda e o slide ao lado dele. A barra não tem botão de menu. Celulares e janelas pequenas usam o layout clássico.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	O menu fica aberto à direita do slide, ou à esquerda em um curso da direita para a esquerda.
+	The model didn't translate this one.	O modelo não traduziu este texto.
 	The most points the quiz can award.	O máximo de pontos que o quiz pode dar.
 	The name the learner sees in the player	O nome que o aluno vê no player
 	The narration was replaced.	A narração foi substituída.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Tema {name}
 	Themes	Temas
 	There is no exported file to show.	Não há arquivo exportado para mostrar.
+	There is nothing to apply yet.	Ainda não há nada para aplicar.
+	There is nothing to save yet.	Ainda não há nada para salvar.
 	These feedback files are too large to import	Estes arquivos de feedback são grandes demais para importar
 	These feedback files are too large to import at {file}	Estes arquivos de feedback são grandes demais para importar em {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	Estes arquivos em {name} foram alterados por outro app ou computador: {list} e {more}. Substitua pelo que você tem aqui ou mantenha os dois salvando uma cópia.
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	Este pacote já está nos seus pacotes de temas
 	This part is already removed; Restore it instead	Esta parte já foi removida; use Restaurar
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Este projeto é uma pasta, então o git guarda o histórico dele. O CourseCraft não mantém versões próprias. Use o git para ver ou restaurar estados anteriores.
+	This question has no answers to shuffle	Esta pergunta não tem respostas para embaralhar
 	This question is not graded	Esta pergunta não vale nota
 	This question is not scored	Esta pergunta não é pontuada
 	This quiz sends its score to the LMS	Este quiz envia a pontuação ao LMS
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	Isso envia {images} e o texto próximo nos slides para {destination}.
 	This sends {images} and nearby slide text to {host}, on this computer.	Isso envia {images} e o texto próximo nos slides para {host}, neste computador.
 	This sends {images} and nearby slide text to {host}.	Isso envia {images} e o texto próximo nos slides para {host}.
+	This sends {pieces} from this course to the AI endpoint.	Isso envia {pieces} deste curso para o endpoint de IA.
+	This sends {pieces} from this course to {destination}.	Isso envia {pieces} deste curso para {destination}.
+	This sends {pieces} from this course to {host}, on this computer.	Isso envia {pieces} deste curso para {host}, neste computador.
+	This sends {pieces} from this course to {host}.	Isso envia {pieces} deste curso para {host}.
 	This slide	Este slide
 	This slide already has a question	Este slide já tem uma pergunta
 	This slide already uses the theme background	Este slide já usa o plano de fundo do tema
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…e mais {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Placeholder ausente: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	Definir marcadores da área clicável
 @id	question.set_options	Definir opções da pergunta
 @id	question.set_prompt_frame	Posicionar o enunciado da pergunta
+@id	question.set_rows_frame	Posicionar as respostas da pergunta
 @id	question.set_word_bank_reuse	Definir reuso do banco de palavras
 @id	question.set_word_bank_text	Definir frase do banco de palavras
 @id	question.update_accepted	Atualizar resposta aceita
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} de {total} slides selecionados não cabe: {reason}|{n} de {total} slides selecionados não cabem: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} fora ({n} objeto vai ficar fora do slide)|{n} fora ({n} objetos vão ficar fora do slide)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} imagem, este design tem espaço para {room}|{n} imagens, este design tem espaço para {room}
+@plural	{n} piece of text|{n} pieces of text	{n} texto|{n} textos
 @plural	{n} place|{n} places	{n} lugar|{n} lugares
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	{n} pergunta além das solicitadas foi deixada de fora.|{n} perguntas além das solicitadas foram deixadas de fora.
 @plural	{n} question|{n} questions	{n} pergunta|{n} perguntas
@@ -6888,4 +6907,4 @@ timeline target	this layer	linha do tempo desta camada
 timeline target	timeline	linha do tempo
 verb	Format	Formatar
 verb	Open…	Abrir…
-# end-of-catalog 6877
+# end-of-catalog 6896

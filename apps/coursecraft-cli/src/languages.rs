@@ -11,7 +11,8 @@ use coursecraft_format::languages::{
 
 use crate::{
     Res, StandardArg, glyph_issues, load_project_any, located_glyph_warnings,
-    refuse_input_as_output, run_publish, run_publish_in, write_course_output,
+    refuse_input_as_output, refuse_publish_outputs, run_publish, run_publish_in,
+    write_course_output,
 };
 
 /// What `publish` was asked for.
@@ -100,7 +101,17 @@ pub(crate) fn publish(args: &Publish, language: Option<&str>, each: bool) -> Res
             None,
         );
     }
-    for (tag, name) in course.language_choices() {
+    if args.out.is_none() && args.out_dir.is_none() {
+        return Err("at least one of -o/--out or --out-dir is required".to_string());
+    }
+    let choices = course.language_choices();
+    for (tag, _) in &choices {
+        let out = args.out.as_deref().map(|zip| zip_for(zip, tag));
+        let out_dir = args.out_dir.as_deref().map(|dir| dir.join(tag));
+        refuse_publish_outputs(&args.course, out.as_deref(), out_dir.as_deref())?;
+    }
+    check(&course, None)?;
+    for (tag, name) in choices {
         println!("{name} ({tag})");
         let code = run(
             Some(tag),

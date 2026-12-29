@@ -129,17 +129,6 @@ trait StringSink {
     ) {
     }
 
-    /// Theme-styled text that `visit_text_runs` needs for font coverage/subsetting (e.g.
-    /// word bank sentences and distractors) without altering `course_strings`.
-    fn visit_extra_themed(
-        &mut self,
-        _location: Location,
-        _text: &str,
-        _style: Option<&crate::TextStyle>,
-        _heading: bool,
-    ) {
-    }
-
     /// A chart's word. A chart draws in its own font, or else the theme's, regular
     /// and bold.
     fn emit_chart(
@@ -364,16 +353,6 @@ pub fn visit_text_runs(course: &Course, visit: impl FnMut(&Location, &str, &str,
             fallback_theme_body: bool,
         ) {
             self.emit_styled(&loc, text, runs, style, fallback_theme_body);
-        }
-
-        fn visit_extra_themed(
-            &mut self,
-            loc: Location,
-            text: &str,
-            style: Option<&crate::TextStyle>,
-            heading: bool,
-        ) {
-            self.emit_themed(loc, String::new, text, style, heading);
         }
 
         fn emit_chart(
@@ -1091,8 +1070,9 @@ fn walk_question<S: StringSink>(out: &mut S, slide: &str, place: &str, question:
         }
     }
     if !question.word_bank_text.is_empty() {
-        out.visit_extra_themed(
+        out.emit_themed(
             at("question/word_bank_text".to_owned()),
+            || format!("{place} › Word bank sentence"),
             &question.word_bank_text,
             question.answer_style.as_ref(),
             false,
@@ -1100,8 +1080,9 @@ fn walk_question<S: StringSink>(out: &mut S, slide: &str, place: &str, question:
     }
     for (index, word) in question.word_bank_distractors.iter().enumerate() {
         if !word.is_empty() {
-            out.visit_extra_themed(
+            out.emit_themed(
                 at(format!("question/word_bank_distractor/{index}")),
+                || format!("{place} › Extra word {}", index.saturating_add(1)),
                 word,
                 question.answer_style.as_ref(),
                 false,
@@ -1513,6 +1494,15 @@ fn question_target<'a>(question: &'a mut Question, field: &str) -> Option<String
     if let Some(index) = field.strip_prefix("question/accepted/") {
         let index: usize = index.parse().ok()?;
         return Some(StringTarget::Plain(question.accepted.get_mut(index)?));
+    }
+    if field == "question/word_bank_text" {
+        return Some(StringTarget::Plain(&mut question.word_bank_text));
+    }
+    if let Some(index) = field.strip_prefix("question/word_bank_distractor/") {
+        let index: usize = index.parse().ok()?;
+        return Some(StringTarget::Plain(
+            question.word_bank_distractors.get_mut(index)?,
+        ));
     }
     if let Some(rest) = field.strip_prefix("question/pair/") {
         let (pair_id, side) = rest.rsplit_once('/')?;

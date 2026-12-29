@@ -360,29 +360,50 @@ fn decode_part(part: &str, name: &str) -> Result<Value, LtiError> {
     serde_json::from_slice(&bytes).map_err(|_| invalid(format!("{name} is not JSON")))
 }
 
+fn is_rs256_signing_key(key: &Value) -> bool {
+    let is_rsa = key.get("kty").and_then(Value::as_str) == Some("RSA");
+    let valid_use = match key.get("use") {
+        None => true,
+        Some(value) => value.as_str() == Some("sig"),
+    };
+    let valid_alg = match key.get("alg") {
+        None => true,
+        Some(value) => value.as_str() == Some("RS256"),
+    };
+    let valid_ops = match key.get("key_ops") {
+        None => true,
+        Some(Value::Array(ops)) => ops.iter().any(|op| op.as_str() == Some("verify")),
+        Some(_) => false,
+    };
+    is_rsa && valid_use && valid_alg && valid_ops
+}
+
 fn find_jwk<'a>(jwks: &'a Value, kid: Option<&str>) -> Result<&'a Value, LtiError> {
     let keys = jwks
         .get("keys")
         .and_then(Value::as_array)
         .ok_or_else(|| invalid("platform JWKS has no keys"))?;
     if let Some(kid) = kid {
-        return keys
+        if let Some(key) = keys.iter().find(|key| {
+            key.get("kid").and_then(Value::as_str) == Some(kid) && is_rs256_signing_key(key)
+        }) {
+            return Ok(key);
+        }
+        if keys
             .iter()
-            .find(|key| {
-                key.get("kid").and_then(Value::as_str) == Some(kid)
-                    && key.get("kty").and_then(Value::as_str) == Some("RSA")
-            })
-            .ok_or_else(|| LtiError::UnknownKeyId(kid.into()));
+            .any(|key| key.get("kid").and_then(Value::as_str) == Some(kid))
+        {
+            return Err(invalid("JWK is not an RS256 signing key"));
+        }
+        return Err(LtiError::UnknownKeyId(kid.into()));
     }
-    let mut rsa = keys
-        .iter()
-        .filter(|key| key.get("kty").and_then(Value::as_str) == Some("RSA"));
+    let mut rsa = keys.iter().filter(|key| is_rs256_signing_key(key));
     let Some(only) = rsa.next() else {
-        return Err(invalid("platform JWKS has no RSA key"));
+        return Err(invalid("platform JWKS has no RS256 signing key"));
     };
     if rsa.next().is_some() {
         return Err(invalid(
-            "platform JWKS has several RSA keys and the token has no kid",
+            "platform JWKS has several RSA signing keys and the token has no kid",
         ));
     }
     Ok(only)
@@ -410,7 +431,7 @@ fn check_claims(
     }
     let multiple_audiences =
         matches!(claims.get("aud"), Some(Value::Array(values)) if values.len() > 1);
-    if multiple_audiences
+    if (multiple_audiences || claims.get("azp").is_some())
         && claims.get("azp").and_then(Value::as_str) != Some(cfg.client_id.as_str())
     {
         return Err(invalid("azp does not match client_id"));

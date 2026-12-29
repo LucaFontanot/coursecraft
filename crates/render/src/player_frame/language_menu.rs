@@ -46,6 +46,8 @@ pub struct LanguagePicker {
     pub(super) cursor: usize,
     /// The highlight moved by keyboard: bring it into view.
     reveal: bool,
+    /// Whether the open menu is being navigated by keyboard.
+    keyboard_nav: bool,
     /// The row picked since the last frame was reported.
     picked: Option<usize>,
     /// The start gate's button on the last frame.
@@ -104,18 +106,29 @@ impl LanguagePicker {
         self.open = self.offered();
         self.cursor = self.current;
         self.reveal = true;
+        self.keyboard_nav = self.gate_focused;
     }
 
     /// Handle a key while the menu is open.
     pub(super) fn key(&mut self, key: MenuKey) {
         match key {
-            MenuKey::Up => self.cursor = self.cursor.saturating_sub(1),
+            MenuKey::Up => {
+                self.cursor = self.cursor.saturating_sub(1);
+                self.keyboard_nav = true;
+            }
             MenuKey::Down => {
                 self.cursor = (self.cursor + 1).min(self.choices.len().saturating_sub(1));
+                self.keyboard_nav = true;
             }
-            MenuKey::Close => self.open = false,
+            MenuKey::Close => {
+                self.open = false;
+                self.keyboard_nav = false;
+            }
             MenuKey::Swallow => return,
-            MenuKey::Pick => self.pick(self.cursor),
+            MenuKey::Pick => {
+                self.keyboard_nav = false;
+                self.pick(self.cursor);
+            }
         }
         self.reveal = true;
     }
@@ -135,6 +148,7 @@ impl LanguagePicker {
 
     pub(super) fn close(&mut self) {
         self.open = false;
+        self.keyboard_nav = false;
         self.popup = None;
     }
 }
@@ -305,7 +319,14 @@ pub(super) fn draw_gate_button(
         }
     }
     picker.gate_button = Some(rect);
-    draw_menu(ui, full, rect, picker, false, colors);
+    draw_menu(
+        ui,
+        full,
+        rect,
+        picker,
+        picker.gate_focused || picker.keyboard_nav,
+        colors,
+    );
 }
 
 /// Where the menu goes: above its button when it fits there, else below, and

@@ -56,7 +56,10 @@ fn stacked_is_a_direction_that_saves_and_undoes() {
     let json = s.course.to_json().expect("json");
     assert!(json.contains("\"stacked\""));
     let back = coursecraft_course::Course::from_json(&json).expect("course");
-    assert_eq!(back, s.course);
+    assert_eq!(back.schema_version, 2);
+    let mut expected = s.course.clone();
+    expected.schema_version = 2;
+    assert_eq!(back, expected);
     s.undo().expect("undo");
     assert_eq!(s.course, before);
 }

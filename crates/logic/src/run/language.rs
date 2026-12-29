@@ -177,9 +177,9 @@ impl<'c> Player<'c> {
             .collect()
     }
 
-    /// Stop `objects`; the ones the learner or the author had not paused are
-    /// to start again. The cues and times that fired already do not fire again
-    /// when the new file passes them.
+    /// Stop `objects`; only the ones that were playing are to start again.
+    /// The cues and times that fired already do not fire again when the new
+    /// file passes them.
     fn stop_replaced(&mut self, objects: &[String], out: &mut Vec<Effect>) -> Vec<String> {
         let mut playing = Vec::new();
         for object in objects {
@@ -187,7 +187,8 @@ impl<'c> Player<'c> {
                 self.hold_replaced_at_cue(object, out);
                 continue;
             }
-            let paused = self.st.media_playback.get(object) == Some(&MediaPlaybackState::Paused);
+            let was_playing =
+                self.st.media_playback.get(object) == Some(&MediaPlaybackState::Playing);
             let fired = self.st.cue_progress.remove(object).map(|p| p.fired);
             self.stop_media(object, out);
             if let Some(fired) = fired.filter(|fired| !fired.is_empty()) {
@@ -197,7 +198,7 @@ impl<'c> Player<'c> {
                 };
                 self.st.cue_progress.insert(object.clone(), progress);
             }
-            if !paused {
+            if was_playing {
                 playing.push(object.clone());
             }
         }

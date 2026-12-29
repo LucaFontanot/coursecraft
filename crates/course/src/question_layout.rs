@@ -4,6 +4,8 @@
 //! accessibility tree, the editor canvas and validation all call [`question_layout`], so
 //! they cannot disagree. See `docs/spec/course-model.md` › "Question layout".
 
+use std::collections::BTreeSet;
+
 use crate::{Question, QuestionKind, Rect, Slide};
 
 /// Size of the radio or check mark of an answer row, in slide units.
@@ -103,6 +105,50 @@ pub fn kind_has_placeable_choices(kind: QuestionKind) -> bool {
             | QuestionKind::TrueFalse
             | QuestionKind::Likert
     )
+}
+
+/// Whether `kind` draws its answers as one block the author can place.
+#[must_use]
+pub fn kind_has_answer_block(kind: QuestionKind) -> bool {
+    matches!(
+        kind,
+        QuestionKind::FillIn
+            | QuestionKind::Numeric
+            | QuestionKind::ShortAnswer
+            | QuestionKind::Essay
+            | QuestionKind::Sequence
+            | QuestionKind::Matching
+            | QuestionKind::WordBank
+    )
+}
+
+/// The place the author gave the answer block, when it can be used.
+#[must_use]
+pub fn placed_rows(question: &Question) -> Option<Rect> {
+    usable_frame(question.rows_frame.as_ref()).filter(|_| kind_has_answer_block(question.kind))
+}
+
+/// The grid of an answer block of `count` rows placed at `rows`. A block as tall as rows
+/// drawn automatically gives those same rows back, so moving it never resizes them.
+fn placed_grid(grid: QuestionGrid, rows: Rect, count: usize) -> QuestionGrid {
+    const DEFAULT_GAP: f32 = 16.0;
+    const DEFAULT_STRIDE: f32 = 72.0;
+    const MIN_GAP: f32 = 4.0;
+    let roomy = rows.h + DEFAULT_GAP;
+    // Half a pixel, because a dragged frame is rounded to whole pixels.
+    let available = if roomy + 0.5 >= count.max(1) as f32 * DEFAULT_STRIDE {
+        roomy + 0.5
+    } else {
+        rows.h + MIN_GAP
+    };
+    QuestionGrid {
+        row_x: rows.x,
+        row_top: rows.y,
+        row_w: rows.w,
+        bottom: rows.y + rows.h,
+        available,
+        ..grid
+    }
 }
 
 /// A slide size the layout can use.
@@ -247,6 +293,146 @@ pub fn has_own_prompt(question: &Question) -> bool {
     question.prompt_object.is_some() || question.prompt.trim().is_empty()
 }
 
+/// The part of `place` above the slide's Submit button, when the button sits in the lower part
+/// of it. The answers are drawn over the slide's objects, so they would cover the button and
+/// take its clicks. `None` when nothing has to give way or too little would be left.
+#[must_use]
+pub fn clear_of_submit(slide: &Slide, place: Rect) -> Option<Rect> {
+    const GAP: f32 = 12.0;
+    const LEAST: f32 = 96.0;
+    let place = usable_frame(Some(&place))?;
+    let top = slide
+        .triggers
+        .iter()
+        .filter(|t| !t.disabled && matches!(t.action, crate::Action::SubmitQuestion))
+        .filter_map(|t| match &t.when {
+            crate::Event::Click { object } => slide.objects.iter().find(|o| &o.id == object),
+            _ => None,
+        })
+        .filter_map(|o| usable_frame(Some(&o.frame)))
+        .filter(|f| {
+            f.x < place.x + place.w
+                && place.x < f.x + f.w
+                && f.y < place.y + place.h
+                && place.y < f.y + f.h
+        })
+        .map(|f| f.y)
+        .reduce(f32::min)?;
+    let h = top - GAP - place.y;
+    (h >= LEAST).then_some(Rect { h, ..place })
+}
+
+/// Move what a drag and drop or hotspot question is answered with (its objects, the labels
+/// that sit on them, its regions) into `place`, as one block. A drag block keeps its size; a
+/// hotspot picture and its regions shrink together when they are too large. Returns whether the
+/// block is inside `place` now: it stays where it was when it does not fit, or when one of its
+/// objects is locked, grouped or on a motion path.
+pub fn move_objects_into(slide: &mut Slide, place: Rect) -> bool {
+    let Some(q) = slide.question.as_ref() else {
+        return false;
+    };
+    let hotspot = q.kind == QuestionKind::Hotspot;
+    let mut ids: BTreeSet<String> = match q.kind {
+        QuestionKind::DragDrop => q
+            .drag_items
+            .iter()
+            .map(|d| d.item.clone())
+            .chain(q.drop_targets.iter().cloned())
+            .collect(),
+        QuestionKind::Hotspot => q.hotspot_image.iter().cloned().collect(),
+        _ => return false,
+    };
+    let Some(place) = usable_frame(Some(&place)) else {
+        return false;
+    };
+    let frames: Vec<Rect> = slide
+        .objects
+        .iter()
+        .filter(|o| ids.contains(&o.id))
+        .map(|o| o.frame)
+        .collect();
+    if frames.len() != ids.len() || frames.is_empty() {
+        return false;
+    }
+    let within =
+        |f: &Rect, x: f32, y: f32| x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h;
+    for o in &slide.objects {
+        let (cx, cy) = (o.frame.x + o.frame.w * 0.5, o.frame.y + o.frame.h * 0.5);
+        if matches!(o.kind, crate::ObjectKind::Text { .. })
+            && frames
+                .iter()
+                .any(|f| within(f, cx, cy) && o.frame.w <= f.w && o.frame.h <= f.h)
+        {
+            ids.insert(o.id.clone());
+        }
+    }
+    let block: Vec<&crate::Object> = slide
+        .objects
+        .iter()
+        .filter(|o| ids.contains(&o.id))
+        .collect();
+    if block.iter().any(|o| {
+        o.locked
+            || o.group.is_some()
+            || o.panel.is_some()
+            || !o.motion_paths.is_empty()
+            || usable_frame(Some(&o.frame)).is_none()
+    }) {
+        return false;
+    }
+    let edge = |f: &dyn Fn(&Rect) -> f32, pick: fn(f32, f32) -> f32| {
+        block.iter().map(|o| f(&o.frame)).reduce(pick)
+    };
+    let (Some(left), Some(top), Some(right), Some(bottom)) = (
+        edge(&|f| f.x, f32::min),
+        edge(&|f| f.y, f32::min),
+        edge(&|f| f.x + f.w, f32::max),
+        edge(&|f| f.y + f.h, f32::max),
+    ) else {
+        return false;
+    };
+    if left >= place.x
+        && top >= place.y
+        && right <= place.x + place.w
+        && bottom <= place.y + place.h
+    {
+        return true;
+    }
+    let (w, h) = (right - left, bottom - top);
+    let fit = (place.w / w).min(place.h / h).min(1.0);
+    if !fit.is_finite() || (fit < 1.0 && !hotspot) {
+        return false;
+    }
+    let x = place.x + (place.w - w * fit) * 0.5;
+    let y = place.y + (place.h - h * fit) * 0.5;
+    // Whole pixels, unless the picture shrinks with its regions.
+    let (x, y) = if fit < 1.0 {
+        (x, y)
+    } else {
+        (left + (x - left).round(), top + (y - top).round())
+    };
+    if !x.is_finite() || !y.is_finite() {
+        return false;
+    }
+    let project = |fx: &mut f32, fy: &mut f32, fw: &mut f32, fh: &mut f32| {
+        *fx = x + (*fx - left) * fit;
+        *fy = y + (*fy - top) * fit;
+        *fw *= fit;
+        *fh *= fit;
+    };
+    for o in slide.objects.iter_mut().filter(|o| ids.contains(&o.id)) {
+        let mut f = o.frame;
+        project(&mut f.x, &mut f.y, &mut f.w, &mut f.h);
+        o.set_frame_moving_states(f);
+    }
+    if let Some(q) = slide.question.as_mut() {
+        for r in &mut q.regions {
+            project(&mut r.x, &mut r.y, &mut r.w, &mut r.h);
+        }
+    }
+    true
+}
+
 /// Resolve where `slide`'s question puts its prompt and answer rows.
 ///
 /// `order` is the display order of the choice ids (the shuffled order while playing); one
@@ -268,7 +454,6 @@ pub fn question_layout(
         grid.prompt
     } else {
         usable_frame(question.prompt_frame.as_ref())
-            .filter(|_| placeable)
             .or_else(|| usable_frame(question.layout_prompt_frame.as_ref()))
             .unwrap_or(grid.prompt)
     };
@@ -287,6 +472,14 @@ pub fn question_layout(
             grid.row_top = (lp.y + lp.h + 20.0).max(160.0).min(grid.bottom);
             grid.available = (grid.bottom - grid.row_top).max(0.0);
         }
+    }
+    if let Some(rows) = placed_rows(question) {
+        let count = match question.kind {
+            QuestionKind::Sequence => question.choices.len(),
+            QuestionKind::Matching => question.pairs.len(),
+            _ => 1,
+        };
+        grid = placed_grid(grid, rows, count);
     }
     let mut choices = Vec::new();
     if placeable {

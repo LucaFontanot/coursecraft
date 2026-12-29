@@ -240,8 +240,8 @@ pub fn export_xliff(course: &Course, target_language: &str) -> Result<String, Xl
                 .create_element("file")
                 .with_attribute(("original", "course.json"))
                 .with_attribute(("datatype", "plaintext"))
-                .with_attribute(("source-language", source_language.as_str()))
-                .with_attribute(("target-language", target_language.as_str()))
+                .with_attribute(attr("source-language", &source_language))
+                .with_attribute(attr("target-language", &target_language))
                 .write_inner_content(|writer| {
                     writer
                         .create_element("body")
@@ -332,8 +332,8 @@ pub fn fill_xliff(
                 .create_element("file")
                 .with_attribute(("original", "course.json"))
                 .with_attribute(("datatype", "plaintext"))
-                .with_attribute(("source-language", source_language.as_str()))
-                .with_attribute(("target-language", target_language.as_str()))
+                .with_attribute(attr("source-language", &source_language))
+                .with_attribute(attr("target-language", &target_language))
                 .write_inner_content(|writer| {
                     writer
                         .create_element("body")
@@ -424,7 +424,9 @@ pub(crate) fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
             return Err(XliffError::Xml("invalid marker text".to_owned()));
         };
         if let Some((run, consumed)) = parse_open_tag(after) {
-            parsed.push(&unescape_marker_text(&plain), None);
+            let plain_unescaped = unescape_marker_text(&plain);
+            reject_control_chars(&plain_unescaped)?;
+            parsed.push(&plain_unescaped, None);
             plain.clear();
             let Some(inner) = after.get(consumed..) else {
                 return Err(XliffError::Xml("invalid formatting marker".to_owned()));
@@ -437,7 +439,9 @@ pub(crate) fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
             let Some(segment) = inner.get(..close) else {
                 return Err(XliffError::Xml("invalid formatting marker".to_owned()));
             };
-            parsed.push(&unescape_marker_text(segment), Some(run));
+            let seg_unescaped = unescape_marker_text(segment);
+            reject_control_chars(&seg_unescaped)?;
+            parsed.push(&seg_unescaped, Some(run));
             rest = inner.get(close.saturating_add(4)..).unwrap_or_default();
         } else if after.starts_with("</g>") {
             return Err(XliffError::Xml(
@@ -449,7 +453,9 @@ pub(crate) fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
         }
     }
     plain.push_str(rest);
-    parsed.push(&unescape_marker_text(&plain), None);
+    let tail_unescaped = unescape_marker_text(&plain);
+    reject_control_chars(&tail_unescaped)?;
+    parsed.push(&tail_unescaped, None);
     Ok(parsed)
 }
 
@@ -554,6 +560,26 @@ fn write_decl(writer: &mut Writer<Vec<u8>>) -> Result<(), XliffError> {
     Ok(())
 }
 
+/// `text` as the content of an element of an XLIFF 1.2 file.
+fn character_data(text: &str) -> BytesText<'static> {
+    BytesText::from_escaped(crate::xliff2::escape(text))
+}
+
+/// An attribute of an XLIFF 1.2 file.
+fn attr<'a>(name: &'a str, value: &str) -> Attribute<'a> {
+    Attribute {
+        key: quick_xml::name::QName(name.as_bytes()),
+        value: std::borrow::Cow::Owned(crate::xliff2::escape(value).into_bytes()),
+    }
+}
+
+/// Whether `source`, as a translation file holds it, is `current`. Line ends do
+/// not count: a parser turns `\r\n` and `\r` into `\n`.
+pub(crate) fn same_source(source: &str, current: &str) -> bool {
+    let lines = |text: &str| text.replace("\r\n", "\n").replace('\r', "\n");
+    lines(source) == lines(&xml_safe_text(current))
+}
+
 fn write_unit(
     writer: &mut Writer<Vec<u8>>,
     unit: &ExportUnit<'_>,
@@ -561,7 +587,7 @@ fn write_unit(
 ) -> std::io::Result<()> {
     writer
         .create_element("trans-unit")
-        .with_attribute(("id", unit.id.as_str()))
+        .with_attribute(attr("id", &unit.id))
         .with_attribute(("xml:space", "preserve"))
         .write_inner_content(|writer| {
             writer
@@ -573,15 +599,11 @@ fn write_unit(
                                 writer
                                     .create_element("g")
                                     .with_attribute(("id", format!("r{index}").as_str()))
-                                    .write_text_content(BytesText::new(&xml_safe_text(
-                                        &run.text,
-                                    )))?;
+                                    .write_text_content(character_data(&run.text))?;
                             }
                         }
                         None => {
-                            writer.write_event(Event::Text(BytesText::new(&xml_safe_text(
-                                unit.text,
-                            ))))?;
+                            writer.write_event(Event::Text(character_data(unit.text)))?;
                         }
                     }
                     Ok(())
@@ -604,10 +626,10 @@ fn write_segments(writer: &mut Writer<Vec<u8>>, text: &ParsedText) -> std::io::R
                 writer
                     .create_element("g")
                     .with_attribute(("id", id.as_str()))
-                    .write_text_content(BytesText::new(&xml_safe_text(&segment.text)))?;
+                    .write_text_content(character_data(&segment.text))?;
             }
             None if !segment.text.is_empty() => {
-                writer.write_event(Event::Text(BytesText::new(&xml_safe_text(&segment.text))))?;
+                writer.write_event(Event::Text(character_data(&segment.text)))?;
             }
             None => {}
         }
@@ -945,6 +967,11 @@ fn collect_object_units<'a>(
         }
         ObjectKind::Shape {
             text: Some(text), ..
+        }
+        | ObjectKind::Path {
+            path: coursecraft_course::Path {
+                text: Some(text), ..
+            },
         } => {
             if !text.runs.is_empty() {
                 let joined: String = text.runs.iter().map(|run| run.text.as_str()).collect();
@@ -1021,7 +1048,9 @@ fn collect_object_units<'a>(
             title, body, runs, ..
         } => push_marker_units(units, &prefix, title, body, runs),
         ObjectKind::Shape { text: None, .. }
-        | ObjectKind::Path { .. }
+        | ObjectKind::Path {
+            path: coursecraft_course::Path { text: None, .. },
+        }
         | ObjectKind::Icon { .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
@@ -1094,6 +1123,13 @@ fn push_state_units<'a>(
             StateExtraKind::Shape {
                 text: Some(shape_text),
                 ..
+            }
+            | StateExtraKind::Path {
+                path:
+                    coursecraft_course::Path {
+                        text: Some(shape_text),
+                        ..
+                    },
             } => push_runs_or_plain_unit(
                 units,
                 format!("{prefix}/state/{}/extra/{}/text", state.name, extra.id),
@@ -1106,8 +1142,10 @@ fn push_state_units<'a>(
                 runs: None,
             }),
             StateExtraKind::Shape { text: None, .. }
-            | StateExtraKind::Image { .. }
-            | StateExtraKind::Path { .. } => {}
+            | StateExtraKind::Path {
+                path: coursecraft_course::Path { text: None, .. },
+            }
+            | StateExtraKind::Image { .. } => {}
         }
     }
 }
@@ -1222,6 +1260,7 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
         return Err(XliffError::TooLarge);
     }
     let text = std::str::from_utf8(bytes).map_err(|e| XliffError::InvalidUtf8(e.to_string()))?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     reject_declarations(text)?;
     reject_control_chars(text)?;
 
@@ -1366,6 +1405,7 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
                     let decoded = text.decode().map_err(|e| XliffError::Xml(e.to_string()))?;
                     let unescaped = quick_xml::escape::unescape(&decoded)
                         .map_err(|e| XliffError::Xml(e.to_string()))?;
+                    reject_control_chars(&unescaped)?;
                     append_text(
                         unit,
                         section,
@@ -1435,7 +1475,9 @@ pub(crate) fn resolve_reference(
         .resolve_char_ref()
         .map_err(|e| XliffError::Xml(e.to_string()))?
     {
-        return Ok(c.to_string());
+        let value = c.to_string();
+        reject_control_chars(&value)?;
+        return Ok(value);
     }
     let name = reference
         .decode()
@@ -1475,6 +1517,7 @@ pub(crate) fn attribute<B: std::io::BufRead>(
             let value = attr
                 .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
                 .map_err(|e| XliffError::Xml(e.to_string()))?;
+            reject_control_chars(&value)?;
             return Ok(Some(value.into_owned()));
         }
     }
@@ -1709,7 +1752,7 @@ pub(crate) fn is_earlier_label_default(
     };
     !course.strings.contains_key(key)
         && [None, Some(source_language)].into_iter().any(|language| {
-            player_label(language, key).is_some_and(|label| source == xml_safe_text(label))
+            player_label(language, key).is_some_and(|label| same_source(source, label))
         })
 }
 
@@ -1724,7 +1767,7 @@ fn apply_unit(
         return;
     };
     let source = unit.source.text();
-    if source != xml_safe_text(&current)
+    if !same_source(&source, &current)
         && !is_earlier_label_default(course, &unit.id, &source, source_language)
     {
         report.source_changed.push(unit.id.clone());
@@ -1740,6 +1783,10 @@ fn apply_unit(
     }
     let target_text = target.text();
     if !placeholders_match(&source, &target_text, unit.id.starts_with("chrome/")) {
+        report.placeholder_mismatch.push(unit.id.clone());
+        return;
+    }
+    if unit.id.ends_with("/question/word_bank_text") && !same_blanks(&source, &target_text) {
         report.placeholder_mismatch.push(unit.id.clone());
         return;
     }
@@ -2105,6 +2152,12 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
             }
             ObjectKind::Shape {
                 text: Some(text), ..
+            }
+            | ObjectKind::Path {
+                path:
+                    coursecraft_course::Path {
+                        text: Some(text), ..
+                    },
             } => {
                 if text.runs.is_empty() {
                     Some(text.text.clone())
@@ -2163,6 +2216,13 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
                     StateExtraKind::Shape {
                         text: Some(shape_text),
                         ..
+                    }
+                    | StateExtraKind::Path {
+                        path:
+                            coursecraft_course::Path {
+                                text: Some(shape_text),
+                                ..
+                            },
                     } => Some(runs_or_plain_text(&shape_text.text, &shape_text.runs)),
                     _ => None,
                 };
@@ -2479,6 +2539,12 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
             } => (text, runs, paragraphs),
             ObjectKind::Shape {
                 text: Some(text), ..
+            }
+            | ObjectKind::Path {
+                path:
+                    coursecraft_course::Path {
+                        text: Some(text), ..
+                    },
             } => (&mut text.text, &mut text.runs, &mut text.paragraphs),
             _ => return false,
         };
@@ -2578,6 +2644,13 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                     StateExtraKind::Shape {
                         text: Some(shape_text),
                         ..
+                    }
+                    | StateExtraKind::Path {
+                        path:
+                            coursecraft_course::Path {
+                                text: Some(shape_text),
+                                ..
+                            },
                     } => {
                         apply_parsed_text_to_runs(
                             &mut shape_text.text,
@@ -2702,6 +2775,22 @@ pub(crate) fn placeholders_match(source: &str, target: &str, braces: bool) -> bo
         return false;
     }
     true
+}
+
+/// Answers are kept by blank and word number, so a translated word-bank sentence
+/// must parse cleanly and keep the same number of `{blank}` placeholders.
+pub(crate) fn same_blanks(source: &str, text: &str) -> bool {
+    let count = |sentence: &str| {
+        coursecraft_course::word_bank_segments(sentence)
+            .ok()
+            .map(|segments| {
+                segments
+                    .iter()
+                    .filter(|s| matches!(s, coursecraft_course::WordBankSegment::Blank(_)))
+                    .count()
+            })
+    };
+    matches!((count(source), count(text)), (Some(a), Some(b)) if a == b)
 }
 
 /// Every `%name%` reference in `text` with its number format, sorted, with repeats kept. A literal `%%`

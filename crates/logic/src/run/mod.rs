@@ -1,5 +1,6 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
+mod accents;
 mod custom_buttons;
 mod duck;
 mod follow_ups;
@@ -26,7 +27,7 @@ pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
-pub(crate) use questions::{seed_for, shuffled_ids};
+pub(crate) use questions::{freeform_units, seed_for, shuffled_ids};
 use quiz::acts_on_slide;
 pub use results_report::{ReportedQuestion, ResultsReport};
 pub(crate) use slide_actions::PendingSeek;
@@ -699,10 +700,13 @@ impl<'c> Player<'c> {
         out
     }
 
-    /// Start a new input with a full action budget.
+    /// Start a new input with a full action and event budget.
     fn refill_action_budget(&mut self) {
         self.actions_left = MAX_ACTIONS_PER_INPUT;
         self.actions_warned = false;
+        self.events_left = MAX_EVENTS_PER_INPUT;
+        self.events_warned = false;
+        self.click_reached = false;
         self.pending_seeks.clear();
     }
 
@@ -723,7 +727,6 @@ impl<'c> Player<'c> {
         );
         let suppressed_dc = self.suppress_next_double_click.take();
         let mut q = Queue::new();
-        let mut budget = MAX_EVENTS_PER_INPUT;
         if self.held_by_restart_question(input) {
             return;
         }
@@ -742,14 +745,24 @@ impl<'c> Player<'c> {
             Input::Tick { ms } => {
                 self.advance_video_watch_wall(*ms);
                 let scaled = self.scale_tick(*ms);
-                self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
-                self.tick_quiz_clocks(*ms, &mut q, out);
+                self.tick(scaled, &mut q, out, trace.as_deref_mut());
+                let jump = self.tick_quiz_clocks(*ms, &mut q, out);
                 self.tick_question_clocks(*ms, &mut q, out);
+                if let Some(slide) = jump
+                    && self.current_slide().is_none_or(|s| s.id != slide)
+                {
+                    self.jump(&SlideTarget::Id(slide), &mut q, out);
+                }
                 self.move_background_level(*ms);
             }
             Input::TimeAway { ms } => {
-                self.tick_quiz_clocks(*ms, &mut q, out);
+                let jump = self.tick_quiz_clocks(*ms, &mut q, out);
                 self.tick_question_clocks(*ms, &mut q, out);
+                if let Some(slide) = jump
+                    && self.current_slide().is_none_or(|s| s.id != slide)
+                {
+                    self.jump(&SlideTarget::Id(slide), &mut q, out);
+                }
             }
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
@@ -987,22 +1000,22 @@ impl<'c> Player<'c> {
                 let start_epoch = self.st.epoch;
                 let snap = self.snapshot_click_outside();
                 self.select_choice(choice, &mut q, out);
-                self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
+                self.process(&mut q, out, trace.as_deref_mut());
                 if self.st.epoch == start_epoch && !self.st.exited {
                     self.fire_click_outside(None, snap.as_ref(), out, trace);
                 }
                 return;
             }
             Input::Submit => {
-                self.submit_button(&mut q, out, trace, &mut budget);
+                self.submit_button(&mut q, out, trace);
                 return;
             }
             Input::Menu => {
-                self.menu_button(&mut q, out, trace, &mut budget);
+                self.menu_button(&mut q, out, trace);
                 return;
             }
             Input::Next | Input::Previous | Input::SwipeNext | Input::SwipePrevious => {
-                if !self.nav_input(input, &mut q, out, trace.as_deref_mut(), &mut budget) {
+                if !self.nav_input(input, &mut q, out, trace.as_deref_mut()) {
                     return;
                 }
             }
@@ -1066,7 +1079,7 @@ impl<'c> Player<'c> {
                 let start_epoch = self.st.epoch;
                 let snap = self.snapshot_click_outside();
                 let on_screen = self.set_input_value(object, value, &mut q, out);
-                self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
+                self.process(&mut q, out, trace.as_deref_mut());
                 if on_screen && self.st.epoch == start_epoch && !self.st.exited {
                     self.fire_click_outside(Some(object), snap.as_ref(), out, trace);
                 }
@@ -1127,7 +1140,7 @@ impl<'c> Player<'c> {
             Input::PlayerSeek { ms } => self.seek(*ms, &mut q, out, trace.as_deref_mut()),
             Input::ExitReview => self.exit_review_input(&mut q, out),
         }
-        self.process_with_budget(&mut q, out, trace, &mut budget);
+        self.process(&mut q, out, trace);
     }
 
     /// The slide menu (`go_to`): refused while the menu is off on this slide
@@ -1668,34 +1681,35 @@ impl<'c> Player<'c> {
 
     // ------------------------------------------------------------ processing
 
-    fn process(&mut self, q: &mut Queue, out: &mut Vec<Effect>, trace: Option<&mut TraceSink<'_>>) {
-        let mut budget = MAX_EVENTS_PER_INPUT;
-        self.process_with_budget(q, out, trace, &mut budget);
+    pub(super) fn warn_event_cap(&mut self, out: &mut Vec<Effect>) {
+        if !self.events_warned {
+            self.events_warned = true;
+            warn(
+                out,
+                format!(
+                    "more than {MAX_EVENTS_PER_INPUT} events from one input; stopping (trigger loop?)"
+                ),
+            );
+        }
     }
 
-    fn process_with_budget(
+    pub(super) fn process(
         &mut self,
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) {
         let mut pending_autoplay: Vec<(u64, Option<String>)> = Vec::new();
         while let Some(fired) = q.pop_front() {
             if fired.epoch != self.st.epoch {
                 continue; // belongs to a slide we already left
             }
-            if *budget == 0 {
-                warn(
-                    out,
-                    format!(
-                        "more than {MAX_EVENTS_PER_INPUT} events from one input; stopping (trigger loop?)"
-                    ),
-                );
+            if self.events_left == 0 {
+                self.warn_event_cap(out);
                 q.clear();
                 return;
             }
-            *budget -= 1;
+            self.events_left -= 1;
             if fired.autoplay_at_start
                 && let Event::TimelineStarts { layer } = &fired.event
             {
@@ -2573,11 +2587,13 @@ impl<'c> Player<'c> {
         };
         if ended && !held {
             if loops {
+                let restart_ms = map.effective_start_ms();
                 self.st.media_cut_seek.remove(object);
                 self.start_next_video_round(object);
+                self.seek_cue_position(object, restart_ms as f64);
                 out.push(Effect::MediaSeek {
                     object: object.to_owned(),
-                    ms: map.effective_start_ms(),
+                    ms: restart_ms,
                 });
                 return true;
             }
@@ -2894,6 +2910,7 @@ impl<'c> Player<'c> {
             self.st.media_cut_seek.remove(object);
             self.record_video_watch_ended(object, None);
             self.start_next_video_round(object);
+            self.seek_cue_position(object, restart_ms as f64);
             self.st.media_pending_seek.remove(object);
             self.st
                 .media_playback
@@ -4372,12 +4389,24 @@ impl<'c> Player<'c> {
                     .slide_cache
                     .pointer_trigger_objects
                     .contains(obj.id.as_str())
+                // A click selects it or marks it visited, so the keyboard must too.
+                || self.click_changes_state(obj)
         };
+        // The box a locked fill-in is typed into takes no more text.
+        let locked_input = slide
+            .question
+            .as_ref()
+            .filter(|q| {
+                q.kind == coursecraft_course::QuestionKind::FillIn
+                    && self.question_locked_on_slide(slide)
+            })
+            .and_then(|q| q.input_object.as_deref());
         let mut out = Vec::new();
         let mut seen_groups: std::collections::HashSet<&str> = std::collections::HashSet::new();
         let mut consider = |obj: &coursecraft_course::Object| {
             if let Some((group, _)) = slide.interactive_group_of_object(&obj.id) {
                 if seen_groups.insert(group.id.as_str())
+                    && !self.option_is_final(&group.id)
                     && matches!(self.click_check(&group.id), ClickCheck::ReachesGroup { .. })
                     && slide
                         .group_members(&group.id)
@@ -4389,6 +4418,9 @@ impl<'c> Player<'c> {
                 return;
             }
             if is_candidate(obj)
+                && !self.option_is_final(&obj.id)
+                && !self.is_choice_object(&obj.id)
+                && locked_input != Some(obj.id.as_str())
                 && matches!(self.click_check(&obj.id), ClickCheck::Reaches { .. })
                 && self.object_in_panel_viewport(&obj.id)
             {
@@ -4613,6 +4645,119 @@ impl<'c> Player<'c> {
                     !t.disabled && matches!(&t.when, Event::Click { object } if object == target_id)
                 })
         })
+    }
+
+    /// Whether `unit` draws an answer of the current question (`choice.object`), so its
+    /// focus stop and selection belong to the question rather than its own click toggle.
+    fn is_choice_object(&self, unit: &str) -> bool {
+        self.slide()
+            .and_then(|slide| slide.question.as_ref())
+            .is_some_and(|q| q.choice_of_object(unit).is_some())
+    }
+
+    /// The built-in state a click puts `unit` in, from `before`, given which it defines.
+    fn clicked_state(
+        &self,
+        unit: &str,
+        before: Option<&str>,
+        selectable: bool,
+        visitable: bool,
+    ) -> Option<&'static str> {
+        if self.is_choice_object(unit) {
+            return None;
+        }
+        if selectable {
+            if self.freeform_locked(unit) {
+                None
+            } else if before != Some("selected") {
+                Some("selected")
+            } else {
+                // A button set never toggles its selected member off.
+                (!self.in_button_set(unit)).then_some("normal")
+            }
+        } else {
+            (visitable && before != Some("visited")).then_some("visited")
+        }
+    }
+
+    /// Whether `unit` belongs to a freeform answer that is final, so a click no longer picks
+    /// it. What a feedback layer brings along stays as it is.
+    fn freeform_locked(&self, unit: &str) -> bool {
+        self.slide().is_some_and(|slide| {
+            let on_layer = slide
+                .interactive_group(unit)
+                .map(|(_, layer)| layer)
+                .or_else(|| slide.object(unit).map(|(_, layer)| layer))
+                .flatten()
+                .is_some();
+            slide.question.as_ref().is_some_and(|q| {
+                q.kind == coursecraft_course::QuestionKind::Freeform
+                    && (!on_layer
+                        || questions::freeform_answer_objects(slide, q)
+                            .iter()
+                            .any(|id| id == unit))
+            }) && self.question_locked_on_slide(slide)
+        })
+    }
+
+    /// The options of a freeform question that is final or under review, for reading: the ones
+    /// a click does nothing to any more. The keyboard no longer stops on them by itself.
+    #[must_use]
+    pub fn final_options(&self) -> Vec<String> {
+        let Some(slide) = self.slide() else {
+            return Vec::new();
+        };
+        let Some(question) = &slide.question else {
+            return Vec::new();
+        };
+        questions::freeform_options(slide, question)
+            .into_iter()
+            .filter(|unit| self.option_is_final(unit))
+            .filter(|unit| {
+                matches!(
+                    self.click_check(unit),
+                    ClickCheck::Reaches { .. } | ClickCheck::ReachesGroup { .. }
+                )
+            })
+            .collect()
+    }
+
+    fn option_is_final(&self, unit: &str) -> bool {
+        self.freeform_locked(unit)
+            && !self.slide_cache.pointer_trigger_objects.contains(unit)
+            && self.slide().is_some_and(|slide| {
+                slide.interactive_group(unit).is_some()
+                    || slide.object(unit).is_some_and(|(object, _)| {
+                        object.drag.is_none()
+                            && matches!(
+                                object.kind,
+                                ObjectKind::Shape { .. }
+                                    | ObjectKind::Text { .. }
+                                    | ObjectKind::Button { .. }
+                                    | ObjectKind::Path { .. }
+                                    | ObjectKind::Icon { .. }
+                                    | ObjectKind::Image {
+                                        zoomable: false,
+                                        ..
+                                    }
+                            )
+                    })
+            })
+    }
+
+    /// Whether a click changes `object`'s own state: it selects it or marks it visited.
+    #[must_use]
+    pub fn click_changes_state(&self, object: &coursecraft_course::Object) -> bool {
+        let has = |name: &str| object.states.iter().any(|state| state.name == name);
+        !object.decorative
+            && (has("selected") || has("visited"))
+            && !(has("selected") && self.freeform_locked(&object.id))
+            // An item of a drag and drop question or an answer drawn by an object has its own stop.
+            && !self.slide().and_then(|slide| slide.question.as_ref()).is_some_and(|q| {
+                (q.kind == coursecraft_course::QuestionKind::DragDrop
+                    && q.drag_items.iter().any(|drag| drag.item == object.id))
+                    || q.choice_of_object(&object.id).is_some()
+            })
     }
 
     fn click(&mut self, id: &str, out: &mut Vec<Effect>, mut trace: Option<&mut TraceSink<'_>>) {
@@ -4877,8 +5022,12 @@ impl<'c> Player<'c> {
         }
         let check = self.click_check(id);
         let (obj, _layer) = match check {
-            ClickCheck::Reaches { obj, layer } => (obj, layer),
+            ClickCheck::Reaches { obj, layer } => {
+                self.click_reached = true;
+                (obj, layer)
+            }
             ClickCheck::ReachesGroup { group } => {
+                self.click_reached = true;
                 let group_id = group.id.clone();
                 let before = self.object_state(&group_id).map(str::to_owned);
                 let epoch = self.st.epoch;
@@ -4948,19 +5097,12 @@ impl<'c> Player<'c> {
                 }
                 let members = self.group_members(&group_id);
                 let has = |n: &str| members.iter().any(|m| m.states.iter().any(|s| s.name == n));
-                let in_set = self.in_button_set(&group_id);
-                let next = if has("selected") {
-                    if before.as_deref() == Some("selected") {
-                        // A button set never toggles its selected member off.
-                        (!in_set).then_some("normal")
-                    } else {
-                        Some("selected")
-                    }
-                } else if has("visited") && before.as_deref() != Some("visited") {
-                    Some("visited")
-                } else {
-                    None
-                };
+                let next = self.clicked_state(
+                    &group_id,
+                    before.as_deref(),
+                    has("selected"),
+                    has("visited"),
+                );
                 if let Some(state) = next {
                     self.set_state(&group_id, state, &mut q, out);
                     if state == "selected" {
@@ -5043,18 +5185,7 @@ impl<'c> Player<'c> {
             return ClickOutcome::reached_if(self.st.epoch == epoch && !self.st.exited);
         }
         let has = |n: &str| obj.states.iter().any(|s| s.name == n);
-        let in_set = self.in_button_set(id);
-        let next = if has("selected") {
-            if before.as_deref() == Some("selected") {
-                (!in_set).then_some("normal")
-            } else {
-                Some("selected")
-            }
-        } else if has("visited") && before.as_deref() != Some("visited") {
-            Some("visited")
-        } else {
-            None
-        };
+        let next = self.clicked_state(id, before.as_deref(), has("selected"), has("visited"));
         if let Some(state) = next {
             self.set_state(id, state, &mut q, out);
             if state == "selected" {
@@ -5098,7 +5229,6 @@ impl<'c> Player<'c> {
             }
         }
         let mut q = Queue::new();
-        let mut budget = MAX_EVENTS_PER_INPUT;
         match link {
             Link::Url { url } => {
                 if is_valid_link_url(url) {
@@ -5118,7 +5248,7 @@ impl<'c> Player<'c> {
                 }
                 self.st.visited_links.insert(link.clone());
                 self.jump(&SlideTarget::Id(slide.clone()), &mut q, out);
-                self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
+                self.process(&mut q, out, trace.as_deref_mut());
             }
         }
         if self.st.epoch == start_epoch && !self.st.exited {
@@ -5484,7 +5614,6 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) {
         self.st.background.started_pending = false;
         if self.st.player_paused && !self.dialog_layer_open() {
@@ -5510,7 +5639,7 @@ impl<'c> Player<'c> {
                 layer: None,
                 objects: &slide.objects,
             };
-            match self.advance(clock, dt, &tl, false, q, out, trace.as_deref_mut(), budget) {
+            match self.advance(clock, dt, &tl, false, q, out, trace.as_deref_mut()) {
                 AdvanceOutcome::Completed(next) => self.st.base = next,
                 AdvanceOutcome::Aborted => return,
             }
@@ -5536,7 +5665,7 @@ impl<'c> Player<'c> {
                 layer: Some(&id),
                 objects: &layer.objects,
             };
-            match self.advance(clock, dt, &tl, false, q, out, trace.as_deref_mut(), budget) {
+            match self.advance(clock, dt, &tl, false, q, out, trace.as_deref_mut()) {
                 AdvanceOutcome::Completed(next) => {
                     layer_deltas.insert(id.clone(), (before, next.ms));
                     self.st.layer_clocks.insert(id, next);
@@ -5868,7 +5997,6 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) -> AdvanceOutcome {
         let Timeline {
             duration,
@@ -6042,7 +6170,7 @@ impl<'c> Player<'c> {
                 }
             }
             if !q.is_empty() {
-                self.process_with_budget(q, out, trace.as_deref_mut(), budget);
+                self.process(q, out, trace.as_deref_mut());
                 if self.st.epoch != epoch || self.st.exited {
                     return AdvanceOutcome::Aborted;
                 }
@@ -6331,13 +6459,12 @@ impl<'c> Player<'c> {
             warn(out, "the seekbar is locked on this slide; seek refused");
             return;
         }
-        let mut budget = MAX_EVENTS_PER_INPUT;
         match self.seek_target() {
             SeekTarget::Refused => {
                 warn(out, "the slide timeline is held by a layer; seek refused");
             }
             SeekTarget::Layer(id) => {
-                self.seek_layer(&id, ms, q, out, trace, &mut budget);
+                self.seek_layer(&id, ms, q, out, trace);
             }
             SeekTarget::Base => {
                 if self.base_held_by_layer() {
@@ -6345,7 +6472,7 @@ impl<'c> Player<'c> {
                     return;
                 }
                 self.seeking_timeline = true;
-                self.seek_base(ms, slide, q, out, trace, &mut budget);
+                self.seek_base(ms, slide, q, out, trace);
                 self.seeking_timeline = false;
             }
         }
@@ -6358,7 +6485,6 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) {
         let duration = slide.duration_ms;
         let target = u32::try_from(ms).unwrap_or(u32::MAX).min(duration);
@@ -6378,19 +6504,11 @@ impl<'c> Player<'c> {
                 ended: false,
                 paused: false,
             };
-            let next = match self.advance(
-                clock,
-                target - old,
-                &tl,
-                true,
-                q,
-                out,
-                trace.as_deref_mut(),
-                budget,
-            ) {
-                AdvanceOutcome::Completed(next) => next,
-                AdvanceOutcome::Aborted => return,
-            };
+            let next =
+                match self.advance(clock, target - old, &tl, true, q, out, trace.as_deref_mut()) {
+                    AdvanceOutcome::Completed(next) => next,
+                    AdvanceOutcome::Aborted => return,
+                };
             self.st.base = next;
             if self.st.epoch == epoch && !self.st.exited {
                 self.note_timeline_completed();
@@ -6408,7 +6526,7 @@ impl<'c> Player<'c> {
         self.clear_stale_marker(out);
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
-        self.process_with_budget(q, out, trace, budget);
+        self.process(q, out, trace);
         if self.st.epoch != epoch || self.st.exited {
             return;
         }
@@ -6422,7 +6540,6 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-        budget: &mut usize,
     ) {
         let Some(slide) = self.slides.get(self.st.slide).copied() else {
             return;
@@ -6459,7 +6576,6 @@ impl<'c> Player<'c> {
                 q,
                 out,
                 trace.as_deref_mut(),
-                budget,
             ) {
                 AdvanceOutcome::Completed(moved) => moved,
                 AdvanceOutcome::Aborted => return,
@@ -6485,7 +6601,7 @@ impl<'c> Player<'c> {
         self.clear_stale_marker(out);
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
-        self.process_with_budget(q, out, trace, budget);
+        self.process(q, out, trace);
         if self.st.epoch != epoch
             || self.st.exited
             || !self.st.visible_layers.iter().any(|visible| visible == id)

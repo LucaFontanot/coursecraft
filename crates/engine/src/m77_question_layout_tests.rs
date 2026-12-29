@@ -246,18 +246,25 @@ fn duplicating_a_slide_follows_the_choice_object_to_its_copy() {
 }
 
 #[test]
-fn layout_commands_refuse_a_question_without_choices_to_place() {
+fn each_layout_command_takes_only_the_kinds_it_can_place() {
     let mut s = Session::blank("Fill");
     ok(
         &mut s,
         "question.insert",
         json!({ "slide": "slide1", "kind": "fill_in" }),
     );
-    assert!(
-        s.execute(
-            "question.set_prompt_frame",
-            &json!({ "slide": "slide1", "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } })
-        )
-        .is_err()
+    let frame = json!({ "x": 0, "y": 0, "w": 10, "h": 10 });
+    let params = json!({ "slide": "slide1", "choice": "a", "frame": frame });
+    assert!(s.execute("question.set_choice_frame", &params).is_err());
+    ok(&mut s, "question.set_prompt_frame", params.clone());
+    ok(&mut s, "question.set_rows_frame", params.clone());
+    assert!(question(&s).prompt_frame.is_some() && question(&s).rows_frame.is_some());
+    // A kind without an answer block drops its place, and refuses a new one.
+    ok(
+        &mut s,
+        "question.set_kind",
+        json!({ "slide": "slide1", "kind": "multiple_choice" }),
     );
+    assert!(question(&s).prompt_frame.is_some() && question(&s).rows_frame.is_none());
+    assert!(s.execute("question.set_rows_frame", &params).is_err());
 }

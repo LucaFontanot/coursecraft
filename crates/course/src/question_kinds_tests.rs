@@ -43,8 +43,8 @@ fn a_tolerance_takes_both_of_its_ends() {
     // 0.3 + 0.1 is not 0.4 in binary, yet the learner types 0.4.
     assert!(near(0.3, 0.1).matches(0.4));
     assert_eq!(answer.pattern().as_deref(), Some("4.9[:]5.1"));
-    assert_eq!(answer.shown(), "= 5 \u{b1} 0.1");
-    assert_eq!(answer.shown_in(true), "= 5 \u{b1} 0,1");
+    assert_eq!(answer.shown(), "5 \u{b1} 0.1");
+    assert_eq!(answer.shown_in(true), "5 \u{b1} 0,1");
 }
 
 #[test]

@@ -1,13 +1,16 @@
 //! Question bottom panel: kind, prompt, per-kind answers, attempts/points, and layer targets.
 
+use crate::languages::{PropertyLanguage, PropertyTranslation};
 use crate::widgets::{icon_button_danger_reason, icon_button_enabled_reason};
 use coursecraft_course::{
-    Action, Choice, Condition, DragItem, Event, HotspotRegion, HotspotShape, MatchPair,
-    NumericAnswer, NumericCondition, ObjectKind, Question, QuestionKind, Scoring, Slide, Trigger,
+    Action, Choice, Condition, DragItem, Event, HotspotRegion, HotspotShape, LanguagePart,
+    MatchPair, NumericAnswer, NumericCondition, ObjectKind, Question, QuestionKind, Scoring, Slide,
+    Trigger,
 };
 use coursecraft_render::Icon;
 use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
+use std::collections::BTreeMap;
 
 /// Human-readable name for a QuestionKind.
 #[must_use]
@@ -139,6 +142,7 @@ pub struct QuestionState {
     pub input_object: Option<String>,
     /// Where the drawn prompt was moved to, kept as authored; the canvas edits it.
     pub prompt_frame: Option<coursecraft_course::Rect>,
+    pub rows_frame: Option<coursecraft_course::Rect>,
     pub layout_prompt_frame: Option<coursecraft_course::Rect>,
     pub answers_frame: Option<coursecraft_course::Rect>,
     pub prompt_style: Option<coursecraft_course::TextStyle>,
@@ -150,6 +154,10 @@ pub struct QuestionState {
     pub selected_region: Option<String>,
     /// The prompt or answer row picked on the canvas (see `canvas::question_items`).
     pub selected_item: Option<String>,
+    /// The slide `selected_item` was picked on.
+    pub item_slide: String,
+    /// Arrow keys pressed while an item is picked, for the next canvas frame.
+    pub pending_nudge: Option<egui::Vec2>,
     /// Buffered per-region screen-reader label edits keyed by region id.
     pub region_label_edits: std::collections::BTreeMap<String, String>,
 
@@ -168,7 +176,83 @@ pub struct QuestionState {
     /// Rect of the scroll area's viewport in the last frame (tracked for tests).
     pub scroll_inner_rect: egui::Rect,
     /// Cached slide for the current `(last_synced_revision, last_synced_slide)`.
+    /// While the canvas shows another language its question holds that language's texts.
     pub cached_slide: Option<std::sync::Arc<Slide>>,
+    /// The language the canvas showed at the last sync.
+    pub(crate) shown_tag: Option<String>,
+    /// The translations the text buffers hold, when they hold any.
+    pub(crate) shown: Option<Box<ShownLanguage>>,
+}
+
+/// What the text buffers show while the canvas shows another language.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ShownLanguage {
+    /// The question as it is in the main language.
+    main: Question,
+    /// By the text's place in the question, as in its unit id.
+    texts: BTreeMap<String, PropertyTranslation>,
+}
+
+/// Every text of a question, by its place as in the unit id.
+fn each_text(q: &mut Question, visit: &mut dyn FnMut(String, &mut String)) {
+    visit("prompt".to_owned(), &mut q.prompt);
+    for choice in &mut q.choices {
+        visit(format!("choice/{}", choice.id), &mut choice.text);
+        if let Some(picture) = &mut choice.picture {
+            visit(
+                format!("choice/{}/picture/alt", choice.id),
+                &mut picture.alt,
+            );
+        }
+    }
+    for (index, answer) in q.accepted.iter_mut().enumerate() {
+        visit(format!("accepted/{index}"), answer);
+    }
+    for pair in &mut q.pairs {
+        visit(format!("pair/{}/left", pair.id), &mut pair.left);
+        visit(format!("pair/{}/right", pair.id), &mut pair.right);
+    }
+    for region in &mut q.regions {
+        visit(format!("region/{}", region.id), &mut region.label);
+    }
+    visit("word_bank_text".to_owned(), &mut q.word_bank_text);
+    for (index, word) in q.word_bank_distractors.iter_mut().enumerate() {
+        visit(format!("word_bank_distractors/{index}"), word);
+    }
+}
+
+/// `slide` with its question's texts in `language`, and what to keep to store
+/// them again. `None` when the main language is the one to edit.
+fn question_in_language(
+    slide: &Slide,
+    language: PropertyLanguage<'_>,
+) -> Option<(Slide, ShownLanguage)> {
+    let main = slide.question.clone()?;
+    let mut out = slide.clone();
+    let mut texts = BTreeMap::new();
+    each_text(out.question.as_mut()?, &mut |key, text| {
+        let unit = format!("slide/{}/question/{key}", slide.id);
+        if let Some(translation) = language.resolve(&unit, LanguagePart::Slides) {
+            PropertyLanguage::sync_field(Some(translation.clone()), text);
+            texts.insert(key, translation);
+        }
+    });
+    (!texts.is_empty()).then_some((out, ShownLanguage { main, texts }))
+}
+
+/// Draw a text field, disabled while its text has to be written in the main
+/// language first (what was typed there would be dropped).
+pub(crate) fn translatable<R>(ui: &mut Ui, locked: bool, add: impl FnOnce(&mut Ui) -> R) -> R {
+    if !locked {
+        return add(ui);
+    }
+    ui.add_enabled_ui(false, |ui| {
+        let out = ui.scope(add);
+        out.response
+            .on_disabled_hover_text(crate::tl!(crate::languages::ADD_MAIN_LANGUAGE_TEXT_FIRST));
+        out.inner
+    })
+    .inner
 }
 
 impl Default for QuestionState {
@@ -217,6 +301,7 @@ impl Default for QuestionState {
             prompt_object: None,
             input_object: None,
             prompt_frame: None,
+            rows_frame: None,
             layout_prompt_frame: None,
             answers_frame: None,
             prompt_style: None,
@@ -225,6 +310,8 @@ impl Default for QuestionState {
             entrance: None,
             selected_region: None,
             selected_item: None,
+            item_slide: String::new(),
+            pending_nudge: None,
             region_label_edits: std::collections::BTreeMap::new(),
             prompt_edit_rect: None,
             numeric_value_rects: Vec::new(),
@@ -234,6 +321,8 @@ impl Default for QuestionState {
             scroll_overflow_y: 0.0,
             scroll_inner_rect: egui::Rect::NOTHING,
             cached_slide: None,
+            shown_tag: None,
+            shown: None,
         }
     }
 }
@@ -251,6 +340,52 @@ pub fn next_choice_id(choices: &[Choice]) -> String {
 }
 
 impl QuestionState {
+    /// The translation the buffer for the text at `key` holds.
+    pub(crate) fn translation(&self, key: &str) -> Option<PropertyTranslation> {
+        self.shown.as_ref()?.texts.get(key).cloned()
+    }
+
+    /// The text at `key` has no main-language words to translate yet.
+    pub(crate) fn locked(&self, key: &str) -> bool {
+        matches!(
+            self.translation(key),
+            Some(PropertyTranslation::NeedsMainLanguage)
+        )
+    }
+
+    /// The buffers as an edit of the question: the question with its
+    /// main-language texts, and the commands that store the typed translations.
+    pub(crate) fn main_edit(&self) -> (Question, Vec<(&'static str, Json)>) {
+        let mut question = self.to_question();
+        let mut actions = Vec::new();
+        let Some(shown) = &self.shown else {
+            return (question, actions);
+        };
+        let mut mains = BTreeMap::new();
+        each_text(&mut shown.main.clone(), &mut |key, text| {
+            mains.insert(key, text.clone());
+        });
+        each_text(&mut question, &mut |key, text| {
+            let Some(translation) = shown.texts.get(&key) else {
+                return;
+            };
+            // A region's label is typed in a buffer of its own.
+            let label = key
+                .strip_prefix("region/")
+                .and_then(|id| self.region_label_edits.get(id))
+                .map(|typed| typed.trim().chars().take(200).collect::<String>());
+            PropertyLanguage::flush_field(
+                Some(translation.clone()),
+                label.as_deref().unwrap_or(text),
+                &mut actions,
+            );
+            if let Some(main) = mains.get(&key) {
+                text.clone_from(main);
+            }
+        });
+        (question, actions)
+    }
+
     /// Resync buffers from the selected slide's question.
     pub fn sync(&mut self, slide: &Slide, revision: u64) {
         if self.last_synced_revision == revision && self.last_synced_slide == slide.id {
@@ -258,6 +393,7 @@ impl QuestionState {
         }
         self.last_synced_revision = revision;
         self.last_synced_slide = slide.id.clone();
+        self.shown = None;
         #[cfg(test)]
         crate::guard_counters::note_slide_clone();
         self.cached_slide = Some(std::sync::Arc::new(slide.clone()));
@@ -304,6 +440,7 @@ impl QuestionState {
             self.prompt_object.clone_from(&q.prompt_object);
             self.input_object.clone_from(&q.input_object);
             self.prompt_frame = q.prompt_frame;
+            self.rows_frame = q.rows_frame;
             self.layout_prompt_frame = q.layout_prompt_frame;
             self.answers_frame = q.answers_frame;
             self.prompt_style = q.prompt_style.clone();
@@ -364,6 +501,7 @@ impl QuestionState {
             self.prompt_object = None;
             self.input_object = None;
             self.prompt_frame = None;
+            self.rows_frame = None;
             self.layout_prompt_frame = None;
             self.answers_frame = None;
             self.prompt_style = None;
@@ -419,6 +557,7 @@ impl QuestionState {
             prompt_object: self.prompt_object.clone(),
             input_object: self.input_object.clone(),
             prompt_frame: self.prompt_frame,
+            rows_frame: self.rows_frame,
             layout_prompt_frame: self.layout_prompt_frame,
             answers_frame: self.answers_frame,
             prompt_style: self.prompt_style.clone(),
@@ -496,6 +635,13 @@ pub(crate) fn prompt_overlap_names(
     course: &coursecraft_course::Course,
     slide: &Slide,
 ) -> Vec<String> {
+    if slide
+        .question
+        .as_ref()
+        .is_none_or(coursecraft_course::question_layout::has_own_prompt)
+    {
+        return Vec::new();
+    }
     let Some(layout) = coursecraft_course::question_layout::question_layout(
         slide,
         course.slide_size.w as f32,
@@ -619,6 +765,8 @@ pub(crate) struct PendingEdits {
     slide_id: String,
     question: Option<Question>,
     region_labels: Vec<(String, String)>,
+    /// `language.set_text` commands for texts typed in another language.
+    translations: Vec<(&'static str, Json)>,
 }
 
 /// Flush any buffered Question panel edits that haven't lost focus yet
@@ -641,12 +789,16 @@ pub(crate) fn collect_pending_edits(
     let prev_slide_id = editor.ui.question.last_synced_slide.clone();
     let slide = editor.session.course.slide(&prev_slide_id)?;
     let existing_q = slide.question.as_ref()?;
-    let next_q = editor.ui.question.to_question();
+    let (next_q, translations) = editor.ui.question.main_edit();
     let question = (next_q != *existing_q).then_some(next_q);
     let region_labels: Vec<(String, String)> = existing_q
         .regions
         .iter()
         .filter_map(|r| {
+            let key = format!("region/{}", r.id);
+            if editor.ui.question.translation(&key).is_some() {
+                return None;
+            }
             let buf = editor.ui.question.region_label_edits.get(&r.id)?;
             if buf == &r.label {
                 return None;
@@ -655,13 +807,14 @@ pub(crate) fn collect_pending_edits(
             (normalized != r.label).then(|| (r.id.clone(), normalized))
         })
         .collect();
-    if question.is_none() && region_labels.is_empty() {
+    if question.is_none() && region_labels.is_empty() && translations.is_empty() {
         None
     } else {
         Some(PendingEdits {
             slide_id: prev_slide_id,
             question,
             region_labels,
+            translations,
         })
     }
 }
@@ -671,10 +824,15 @@ pub(crate) fn apply_pending_edits(editor: &mut crate::Editor, pending: Option<Pe
         slide_id,
         question,
         region_labels,
+        translations,
     }) = pending
     else {
         return;
     };
+    let revision = editor.session.revision;
+    for (command, params) in translations {
+        editor.run(command, params);
+    }
     if let Some(question) = question {
         let rev_before = editor.session.revision;
         editor.run(
@@ -726,6 +884,18 @@ pub(crate) fn apply_pending_edits(editor: &mut crate::Editor, pending: Option<Pe
             }
         }
     }
+    // What was refused stays in its field.
+    if editor.session.revision != revision {
+        resync_translated(editor);
+    }
+}
+
+/// Forget the buffers of a translated question after a command, so they are
+/// read again in that language rather than the main one.
+fn resync_translated(editor: &mut crate::Editor) {
+    if editor.ui.question.shown_tag.is_some() {
+        editor.ui.question.last_synced_revision = u64::MAX;
+    }
 }
 
 pub(crate) fn sync_question_slide(editor: &mut crate::Editor) -> Option<std::sync::Arc<Slide>> {
@@ -734,6 +904,25 @@ pub(crate) fn sync_question_slide(editor: &mut crate::Editor) -> Option<std::syn
     {
         flush_pending_edits(editor);
     }
+    let tag = editor
+        .ui
+        .languages
+        .canvas_language(&editor.session.course)
+        .map(ToOwned::to_owned);
+    if editor.ui.question.shown_tag != tag {
+        // What was typed belongs to the language it was typed in.
+        flush_pending_edits(editor);
+        editor.ui.question.shown_tag.clone_from(&tag);
+        editor.ui.question.last_synced_revision = u64::MAX;
+    }
+    let revision = editor.session.revision;
+    let texts = tag.as_ref().map(|tag| {
+        editor
+            .ui
+            .course
+            .languages
+            .texts(&editor.session.course, revision, tag)
+    });
     let crate::Editor {
         session,
         selection,
@@ -744,8 +933,30 @@ pub(crate) fn sync_question_slide(editor: &mut crate::Editor) -> Option<std::syn
     if slide.draw.is_some() {
         return None;
     }
-    editor_ui.question.sync(slide, session.revision);
-    editor_ui.question.cached_slide.clone()
+    let state = &mut editor_ui.question;
+    if state.last_synced_revision != revision || state.last_synced_slide != slide.id {
+        let translated = tag
+            .as_deref()
+            .zip(texts.as_deref())
+            .and_then(|(tag, texts)| {
+                question_in_language(
+                    slide,
+                    PropertyLanguage {
+                        course: &session.course,
+                        tag,
+                        texts: texts.as_slice(),
+                    },
+                )
+            });
+        match translated {
+            Some((shown_slide, shown)) => {
+                state.sync(&shown_slide, revision);
+                state.shown = Some(Box::new(shown));
+            }
+            None => state.sync(slide, revision),
+        }
+    }
+    state.cached_slide.clone()
 }
 
 /// The Question section of Properties: what the slide asks, and the way to the Question
@@ -1074,7 +1285,8 @@ fn show_question_editor_body(
     // switch reads the question `question.set` just wrote and replaces only
     // the fields that belong to the new kind.
     if committed {
-        let updated = editor.ui.question.to_question();
+        let (updated, translations) = editor.ui.question.main_edit();
+        actions.extend(translations);
         actions.push((
             "question.set",
             serde_json::json!({
@@ -1150,13 +1362,16 @@ fn show_prompt_and_choices(
 ) {
     let mut committed = false;
     ui.label(RichText::new(crate::tl!("Prompt")).strong());
-    let pr = crate::widgets::text_field(
-        ui,
-        TextEdit::multiline(&mut editor.ui.question.prompt)
-            .desired_rows(2)
-            .desired_width(f32::INFINITY)
-            .id_salt("question_prompt_edit"),
-    );
+    let locked = editor.ui.question.locked("prompt");
+    let pr = translatable(ui, locked, |ui| {
+        crate::widgets::text_field(
+            ui,
+            TextEdit::multiline(&mut editor.ui.question.prompt)
+                .desired_rows(2)
+                .desired_width(f32::INFINITY)
+                .id_salt("question_prompt_edit"),
+        )
+    });
     // Both the Question tab and Properties › Slide draw this editor; one scrolled out of
     // view does not take the tracked rect from the one on screen.
     if ui.is_rect_visible(pr.rect) || editor.ui.question.prompt_edit_rect.is_none() {
@@ -1231,6 +1446,26 @@ fn show_prompt_and_choices(
             );
         }
         QuestionKind::Freeform => show_freeform(editor, ui, slide, &mut committed),
+    }
+    // The kinds with answer choices offer it beside their choices.
+    if !coursecraft_course::question_layout::kind_has_placeable_choices(editor.ui.question.kind)
+        && slide.question.as_ref().is_some_and(layout_is_changed)
+        && crate::quiet_button_enabled(
+            ui,
+            crate::tl!("Reset layout"),
+            crate::QuietTone::Secondary,
+            true,
+            crate::tl!("Nothing has been moved"),
+        )
+        .on_hover_text(crate::tl!(
+            "Put the question text and the answers back in their places"
+        ))
+        .clicked()
+    {
+        structural.push((
+            "question.reset_layout",
+            serde_json::json!({ "slide": slide.id }),
+        ));
     }
     *committed_out |= committed;
 }
@@ -1542,18 +1777,21 @@ fn show_choice_rows(
             } else {
                 (ui.available_width() - reserve).clamp(40.0, 320.0)
             };
+            let locked = editor.ui.question.locked(&format!("choice/{cid}"));
             let text_committed = {
                 let Some(c) = editor.ui.question.choices.get_mut(idx) else {
                     return;
                 };
-                show_singleline_text_field(
-                    ui,
-                    &mut c.text,
-                    text_w,
-                    format!("choice_text_{cid}"),
-                    narrow,
-                    None,
-                )
+                translatable(ui, locked, |ui| {
+                    show_singleline_text_field(
+                        ui,
+                        &mut c.text,
+                        text_w,
+                        format!("choice_text_{cid}"),
+                        narrow,
+                        None,
+                    )
+                })
             };
             let current = editor.ui.question.choices.get(idx).map(|c| c.text.as_str());
             let saved = slide
@@ -1703,6 +1941,7 @@ fn show_choice_text_boxes(
 /// Whether any prompt or answer of `question` has been moved off its automatic place.
 pub(crate) fn layout_is_changed(question: &Question) -> bool {
     question.prompt_frame.is_some()
+        || question.rows_frame.is_some()
         || question
             .choices
             .iter()
@@ -1845,18 +2084,21 @@ pub(crate) fn show_fill_in(
             } else {
                 (ui.available_width() - 48.0).max(100.0)
             };
+            let locked = editor.ui.question.locked(&format!("accepted/{idx}"));
             let text_committed = {
                 let Some(slot) = editor.ui.question.accepted.get_mut(idx) else {
                     return;
                 };
-                show_singleline_text_field(
-                    ui,
-                    slot,
-                    text_w,
-                    format!("accepted_{idx}"),
-                    stack,
-                    answer_font.cloned(),
-                )
+                translatable(ui, locked, |ui| {
+                    show_singleline_text_field(
+                        ui,
+                        slot,
+                        text_w,
+                        format!("accepted_{idx}"),
+                        stack,
+                        answer_font.cloned(),
+                    )
+                })
             };
             let current = editor.ui.question.accepted.get(idx).map(String::as_str);
             let saved = slide
@@ -2110,6 +2352,7 @@ pub(crate) fn show_word_bank(
         ))
         .color(p.text_secondary),
     );
+    let locked = editor.ui.question.locked("word_bank_text");
     let mut sentence_edit = TextEdit::multiline(&mut editor.ui.question.word_bank_text)
         .desired_rows(3)
         .desired_width(f32::INFINITY)
@@ -2117,7 +2360,9 @@ pub(crate) fn show_word_bank(
     if let Some(font) = answer_font {
         sentence_edit = sentence_edit.font(font.clone());
     }
-    let response = crate::widgets::text_field(ui, sentence_edit);
+    let response = translatable(ui, locked, |ui| {
+        crate::widgets::text_field(ui, sentence_edit)
+    });
     let enter = response.has_focus()
         && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
     if (response.lost_focus() || enter)
@@ -2145,13 +2390,24 @@ pub(crate) fn show_word_bank(
         )
         .clicked()
         {
-            let text = &mut editor.ui.question.word_bank_text;
-            if text.is_empty() || text.ends_with(char::is_whitespace) {
-                text.push_str("{word}");
+            let add_blank = |text: &mut String| {
+                if text.is_empty() || text.ends_with(char::is_whitespace) {
+                    text.push_str("{word}");
+                } else {
+                    text.push_str(" {word}");
+                }
+            };
+            if editor.ui.question.translation("word_bank_text").is_some() {
+                let mut main = editor.ui.question.main_edit().0;
+                add_blank(&mut main.word_bank_text);
+                structural.push((
+                    "question.set",
+                    serde_json::json!({ "slide": sid, "question": main }),
+                ));
             } else {
-                text.push_str(" {word}");
+                add_blank(&mut editor.ui.question.word_bank_text);
+                *committed = true;
             }
-            *committed = true;
         }
         for (i, word) in blanks.iter().enumerate() {
             let n = (i + 1).to_string();
@@ -2199,18 +2455,24 @@ pub(crate) fn show_word_bank(
             } else {
                 (ui.available_width() - 48.0).max(100.0)
             };
+            let locked = editor
+                .ui
+                .question
+                .locked(&format!("word_bank_distractors/{idx}"));
             let text_committed = {
                 let Some(slot) = editor.ui.question.word_bank_distractors.get_mut(idx) else {
                     return;
                 };
-                show_singleline_text_field(
-                    ui,
-                    slot,
-                    text_w,
-                    format!("word_bank_distractor_{idx}"),
-                    stack,
-                    answer_font.cloned(),
-                )
+                translatable(ui, locked, |ui| {
+                    show_singleline_text_field(
+                        ui,
+                        slot,
+                        text_w,
+                        format!("word_bank_distractor_{idx}"),
+                        stack,
+                        answer_font.cloned(),
+                    )
+                })
             };
             let current = editor
                 .ui
@@ -2360,18 +2622,21 @@ pub(crate) fn show_sequence(
             } else {
                 (ui.available_width() - 130.0).max(100.0)
             };
+            let locked = editor.ui.question.locked(&format!("choice/{cid}"));
             let text_committed = {
                 let Some(choice) = editor.ui.question.choices.get_mut(idx) else {
                     return;
                 };
-                show_singleline_text_field(
-                    ui,
-                    &mut choice.text,
-                    text_w,
-                    format!("seq_text_{cid}"),
-                    narrow,
-                    answer_font.cloned(),
-                )
+                translatable(ui, locked, |ui| {
+                    show_singleline_text_field(
+                        ui,
+                        &mut choice.text,
+                        text_w,
+                        format!("seq_text_{cid}"),
+                        narrow,
+                        answer_font.cloned(),
+                    )
+                })
             };
             let current = editor.ui.question.choices.get(idx).map(|c| c.text.as_str());
             let saved = slide
@@ -2468,18 +2733,21 @@ pub(crate) fn show_pairs(
                 ui.spacing_mut().item_spacing.x = 4.0;
                 ui.label(RichText::new(format!("{}.", idx + 1)).strong());
                 text_indent = (ui.cursor().min.x - row_start_x).max(0.0);
+                let locked = editor.ui.question.locked(&format!("pair/{pair_id}/left"));
                 let left_committed = {
                     let Some(pair) = editor.ui.question.pairs.get_mut(idx) else {
                         return;
                     };
-                    show_singleline_text_field(
-                        ui,
-                        &mut pair.left,
-                        f32::INFINITY,
-                        format!("pair_left_{pair_id}"),
-                        true,
-                        answer_font.cloned(),
-                    )
+                    translatable(ui, locked, |ui| {
+                        show_singleline_text_field(
+                            ui,
+                            &mut pair.left,
+                            f32::INFINITY,
+                            format!("pair_left_{pair_id}"),
+                            true,
+                            answer_font.cloned(),
+                        )
+                    })
                 };
                 let current = editor.ui.question.pairs.get(idx).map(|p| p.left.as_str());
                 let saved = slide
@@ -2495,18 +2763,21 @@ pub(crate) fn show_pairs(
                 if text_indent > 0.0 {
                     ui.add_space(text_indent);
                 }
+                let locked = editor.ui.question.locked(&format!("pair/{pair_id}/right"));
                 let right_committed = {
                     let Some(pair) = editor.ui.question.pairs.get_mut(idx) else {
                         return;
                     };
-                    show_singleline_text_field(
-                        ui,
-                        &mut pair.right,
-                        f32::INFINITY,
-                        format!("pair_right_{pair_id}"),
-                        true,
-                        answer_font.cloned(),
-                    )
+                    translatable(ui, locked, |ui| {
+                        show_singleline_text_field(
+                            ui,
+                            &mut pair.right,
+                            f32::INFINITY,
+                            format!("pair_right_{pair_id}"),
+                            true,
+                            answer_font.cloned(),
+                        )
+                    })
                 };
                 let current = editor.ui.question.pairs.get(idx).map(|p| p.right.as_str());
                 let saved = slide
@@ -2562,6 +2833,7 @@ pub(crate) fn show_pairs(
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("{}.", idx + 1)).strong());
             let text_w = ((ui.available_width() - 150.0) * 0.5).max(80.0);
+            let locked = editor.ui.question.locked(&format!("pair/{pair_id}/left"));
             let left_res = {
                 let Some(pair) = editor.ui.question.pairs.get_mut(idx) else {
                     return;
@@ -2573,7 +2845,7 @@ pub(crate) fn show_pairs(
                 if let Some(font) = answer_font {
                     edit = edit.font(font.clone());
                 }
-                crate::widgets::text_field(ui, edit)
+                translatable(ui, locked, |ui| crate::widgets::text_field(ui, edit))
             };
             let current = editor.ui.question.pairs.get(idx).map(|p| p.left.as_str());
             let saved = slide
@@ -2584,6 +2856,7 @@ pub(crate) fn show_pairs(
             if singleline_done(ui, &left_res) && current != saved {
                 *committed = true;
             }
+            let locked = editor.ui.question.locked(&format!("pair/{pair_id}/right"));
             let right_res = {
                 let Some(pair) = editor.ui.question.pairs.get_mut(idx) else {
                     return;
@@ -2595,7 +2868,7 @@ pub(crate) fn show_pairs(
                 if let Some(font) = answer_font {
                     edit = edit.font(font.clone());
                 }
-                crate::widgets::text_field(ui, edit)
+                translatable(ui, locked, |ui| crate::widgets::text_field(ui, edit))
             };
             let current = editor.ui.question.pairs.get(idx).map(|p| p.right.as_str());
             let saved = slide
@@ -3145,6 +3418,8 @@ fn show_hotspot(
         }
 
         let narrow_label = ui.available_width() < 340.0;
+        let translation = editor.ui.question.translation(&format!("region/{}", r.id));
+        let locked = matches!(translation, Some(PropertyTranslation::NeedsMainLanguage));
         let mut show_region_label_input = |ui: &mut Ui, text_w: f32| {
             let buf = editor
                 .ui
@@ -3152,21 +3427,24 @@ fn show_hotspot(
                 .region_label_edits
                 .entry(r.id.clone())
                 .or_insert_with(|| r.label.clone());
-            let res = crate::widgets::text_field(
-                ui,
-                TextEdit::singleline(buf)
-                    .align(egui::Align2::LEFT_CENTER)
-                    .min_size(egui::vec2(0.0, coursecraft_render::CONTROL_COMPACT))
-                    .desired_width(text_w)
-                    .hint_text(crate::tl!("e.g. Fire extinguisher"))
-                    .id_salt(format!("region_label_{}", r.id)),
-            )
+            let res = translatable(ui, locked, |ui| {
+                crate::widgets::text_field(
+                    ui,
+                    TextEdit::singleline(buf)
+                        .align(egui::Align2::LEFT_CENTER)
+                        .min_size(egui::vec2(0.0, coursecraft_render::CONTROL_COMPACT))
+                        .desired_width(text_w)
+                        .hint_text(crate::tl!("e.g. Fire extinguisher"))
+                        .id_salt(format!("region_label_{}", r.id)),
+                )
+            })
             .on_hover_text(crate::tl!(
                 "What a screen-reader user hears for this area. Label some incorrect areas too."
             ));
             if singleline_done(ui, &res) {
                 let trimmed: String = buf.trim().chars().take(200).collect();
-                if trimmed != r.label {
+                if PropertyLanguage::flush_field(translation.clone(), &trimmed, structural) {
+                } else if trimmed != r.label {
                     structural.push((
                         "question.update_region",
                         serde_json::json!({
@@ -3760,7 +4038,9 @@ fn show_settings(
         ui.label(RichText::new(crate::tl!("Feedback")).strong());
         ui.add_space(4.0);
         feedback_rows(editor, ui, slide, committed, true);
-        if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+        if !is_survey
+            && (editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some())
+        {
             ui.horizontal(|ui| {
                 let q = &mut editor.ui.question;
                 layer_picker(
@@ -3816,7 +4096,9 @@ fn show_settings(
     ui.horizontal_wrapped(|ui| {
         crate::quiz_ui::question_options_ui(editor, ui, slide, committed);
     });
-    if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+    if !is_survey
+        && (editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some())
+    {
         ui.horizontal(|ui| {
             let q = &mut editor.ui.question;
             layer_picker(
@@ -3832,8 +4114,9 @@ fn show_settings(
     let show_feedback = !by_choice_feedback(&editor.ui.question)
         && editor.ui.question.correct_layer.is_none()
         && editor.ui.question.incorrect_layer.is_none();
-    let show_try_again =
-        editor.ui.question.attempts != 1 && editor.ui.question.try_again_layer.is_none();
+    let show_try_again = !is_survey
+        && editor.ui.question.attempts != 1
+        && editor.ui.question.try_again_layer.is_none();
     if show_feedback || show_try_again {
         ui.horizontal(|ui| {
             add_feedback_button(editor, ui, slide, structural);
@@ -3994,7 +4277,10 @@ pub(crate) fn add_try_again_button(
     slide: &Slide,
     structural: &mut Vec<(&'static str, Json)>,
 ) {
-    if editor.ui.question.attempts == 1 || editor.ui.question.try_again_layer.is_some() {
+    if editor.ui.question.attempts == 1
+        || editor.ui.question.try_again_layer.is_some()
+        || editor.ui.question.to_question().is_survey()
+    {
         return;
     }
     if crate::quiet_primary_button(ui, crate::tl!("Add Try Again layer")).clicked() {

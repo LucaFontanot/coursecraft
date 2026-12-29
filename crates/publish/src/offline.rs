@@ -39,7 +39,11 @@ pub(crate) fn wanted(course: &Course, standard: PackageStandard, for_review: boo
 
 /// Add the worker to a finished package (all but its SCORM manifest, which lists it) and name
 /// its build in the launch page.
-pub(crate) fn add(course: &Course, files: &mut Vec<PackageFile>) -> Result<(), PublishError> {
+pub(crate) fn add(
+    course: &Course,
+    standard: PackageStandard,
+    files: &mut Vec<PackageFile>,
+) -> Result<(), PublishError> {
     files.retain(|f| f.path != WORKER_PATH);
     let version = build_hash(files);
     let page = files
@@ -58,6 +62,11 @@ pub(crate) fn add(course: &Course, files: &mut Vec<PackageFile>) -> Result<(), P
     let text = |value: Result<String, serde_json::Error>| {
         value.map_err(|e| PublishError::Offline(e.to_string()))
     };
+    let by_folder = if matches!(standard, PackageStandard::Web) {
+        "true"
+    } else {
+        "false"
+    };
     // The list goes in last: a file name can then never be taken for a place to fill.
     let worker = WORKER
         .replacen(
@@ -70,6 +79,7 @@ pub(crate) fn add(course: &Course, files: &mut Vec<PackageFile>) -> Result<(), P
             &text(serde_json::to_string(&version))?,
             1,
         )
+        .replacen("/*BY_FOLDER*/ true", by_folder, 1)
         .replacen("/*FILES*/ {}", &text(serde_json::to_string(&sizes))?, 1);
     files.push(PackageFile {
         path: WORKER_PATH.to_owned(),

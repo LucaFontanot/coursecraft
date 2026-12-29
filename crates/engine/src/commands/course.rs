@@ -475,6 +475,16 @@ fn read_player_preset(cmd: &str, json: &Json) -> Result<(PlayerPreset, Json)> {
         ));
     }
     let mut raw: Json = serde_json::from_str(&text).map_err(invalid)?;
+    if let Some(version) = raw.get("version").and_then(Json::as_u64)
+        && (version == 0 || version > u64::from(PLAYER_PRESET_VERSION))
+    {
+        return Err(bad(
+            cmd,
+            format!(
+                "unsupported player preset version {version} (this build reads 1..={PLAYER_PRESET_VERSION})"
+            ),
+        ));
+    }
     let preset = match serde_json::from_str(&text) {
         Err(_) if coursecraft_course::update_old_json(&mut raw) => {
             serde_json::from_value(raw.clone())
@@ -494,11 +504,11 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         .ok_or_else(|| bad(C, "missing `json`"))?;
     let (mut preset, raw) = read_player_preset(C, raw_json)?;
 
-    if preset.version != PLAYER_PRESET_VERSION {
+    if preset.version == 0 || preset.version > PLAYER_PRESET_VERSION {
         return Err(bad(
             C,
             format!(
-                "unsupported player preset version {} (expected {PLAYER_PRESET_VERSION})",
+                "unsupported player preset version {} (this build reads 1..={PLAYER_PRESET_VERSION})",
                 preset.version
             ),
         ));

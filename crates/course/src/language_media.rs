@@ -1,5 +1,5 @@
 //! Media slots a further language may give another file: pictures, those of
-//! states and picture fills included, sounds, videos, their captions and
+//! states, their extra items and picture fills included, sounds, videos, their captions and
 //! posters, answer pictures and resource files.
 //!
 //! A slot is named like a text unit, with its kind as the last part:
@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     ClipMap, Course, FillStyle, LanguageFile, MAX_TRIM_MS, MediaRole, Object, ObjectKind,
-    ResourceTarget, Slide, caption_tracks::CaptionsShown,
+    ResourceTarget, Slide, StateExtraKind, caption_tracks::CaptionsShown,
 };
 
 /// One slot of the course with the main language's file.
@@ -32,7 +32,9 @@ pub fn media_slot_role(slot: &str) -> Option<MediaRole> {
     let on_slide = owner.starts_with("slide/") || owner.starts_with("master/");
     let object = on_slide && owner.contains("/object/");
     let of_state = object && owner.split('/').nth(4) == Some("state");
+    let of_extra = of_state && owner.rsplit('/').nth(1) == Some("extra");
     match kind {
+        "image" if of_extra => Some(MediaRole::StateExtraImage),
         "image" if of_state => Some(MediaRole::StateImage),
         "fill" if object => Some(MediaRole::PictureFill),
         "image" if object => Some(MediaRole::Image),
@@ -102,6 +104,21 @@ fn look_slots(object: &Object) -> Vec<(String, MediaRole, &str)> {
         if let Some(src) = &state.src {
             let kind = format!("state/{name}/image");
             out.push((kind, MediaRole::StateImage, src.trim()));
+        }
+        for extra in &state.extras {
+            let at = format!("state/{name}/extra/{}", extra.id);
+            let (image, style) = match &extra.kind {
+                StateExtraKind::Image { src, .. } => (Some(src.as_str()), None),
+                StateExtraKind::Shape { fill_style, .. } => (None, fill_style.as_ref()),
+                StateExtraKind::Path { path } => (None, path.fill_style.as_ref()),
+                StateExtraKind::Text { .. } => (None, None),
+            };
+            if let Some(src) = image {
+                out.push((format!("{at}/image"), MediaRole::StateExtraImage, src));
+            }
+            if let Some(src) = style.and_then(FillStyle::picture_src) {
+                out.push((format!("{at}/fill"), MediaRole::PictureFill, src));
+            }
         }
     }
     out
@@ -325,6 +342,23 @@ fn apply_look(prefix: &str, object: &mut Object, files: &BTreeMap<String, Langua
             && let Some(new) = replacement(files, &format!("{prefix}/image"), src.trim())
         {
             new.clone_into(src);
+        }
+        for extra in &mut state.extras {
+            let prefix = format!("{prefix}/extra/{}", extra.id);
+            match &mut extra.kind {
+                StateExtraKind::Image { src, .. } => {
+                    if let Some(new) = replacement(files, &format!("{prefix}/image"), src) {
+                        new.clone_into(src);
+                    }
+                }
+                StateExtraKind::Shape { fill_style, .. } => {
+                    replace_fill(files, &format!("{prefix}/fill"), fill_style.as_mut());
+                }
+                StateExtraKind::Path { path } => {
+                    replace_fill(files, &format!("{prefix}/fill"), path.fill_style.as_mut());
+                }
+                StateExtraKind::Text { .. } => {}
+            }
         }
     }
 }

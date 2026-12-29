@@ -108,6 +108,18 @@ pub(super) fn paint_shape_effect(
     opacity: f32,
 ) {
     let base = apply_dim(color, dimmed, 1.0);
+    let clip = painter.clip_rect();
+    if super::rect_is_finite(clip) {
+        let reach = if radius.is_finite() && radius > 0.0 {
+            radius
+        } else {
+            0.0
+        };
+        let shadow_bounds = rect.translate(vec2(offset.0, offset.1)).expand(reach + 2.0);
+        if super::rect_is_finite(shadow_bounds) && !shadow_bounds.intersects(clip) {
+            return;
+        }
+    }
     if !glow
         && radius.is_finite()
         && radius > 0.1
@@ -389,6 +401,18 @@ pub(super) fn paint_shape_outline_effect(
         return;
     }
     let base = apply_dim(color, dimmed, 1.0);
+    let clip = painter.clip_rect();
+    if super::rect_is_finite(clip) {
+        let reach = if radius.is_finite() && radius > 0.0 {
+            radius
+        } else {
+            0.0
+        } + outline.width * scale;
+        let shadow_bounds = rect.translate(vec2(offset.0, offset.1)).expand(reach + 2.0);
+        if super::rect_is_finite(shadow_bounds) && !shadow_bounds.intersects(clip) {
+            return;
+        }
+    }
     if base.a() == 0 {
         return;
     }

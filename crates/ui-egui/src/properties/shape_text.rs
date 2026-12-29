@@ -736,6 +736,7 @@ pub(super) fn show_text_more_rows(
         button_mode: target.is_button,
         hide_text_content: true,
         content_locked: obj.locked,
+        text_translation: None,
         rows: Some(super::SectionRows::More),
     };
     // The More rows of the font controls never pick a font: nothing to collect.
@@ -1088,7 +1089,12 @@ pub(super) fn show_state_extra_properties(
 ) {
     let mut replace_image_requested = false;
     let rev = editor.session.revision;
-    let extra_changed = {
+    let extra_language = editor
+        .ui
+        .languages
+        .canvas_language(&editor.session.course)
+        .map(ToOwned::to_owned);
+    let extra_changed = editor.ui.properties.extra_language != extra_language || {
         let props = &editor.ui.properties;
         props.extra_cache_key.0 != rev
             || props.extra_cache_key.1 != slide_id
@@ -1104,6 +1110,7 @@ pub(super) fn show_state_extra_properties(
         }
         let rev = editor.session.revision;
         let props = &mut editor.ui.properties;
+        props.extra_language = extra_language;
         props.extra_cache_key = (
             rev,
             slide_id.to_owned(),
@@ -1127,6 +1134,36 @@ pub(super) fn show_state_extra_properties(
             coursecraft_course::StateExtraKind::Image { alt, .. } => alt.clone(),
             _ => String::new(),
         };
+    }
+    let extra_text_tr = crate::languages::property_translation(
+        editor,
+        &crate::languages::object_unit_id(
+            &editor.session.course,
+            slide_id,
+            object_id,
+            &format!("state/{state_name}/extra/{}/text", extra.id),
+        ),
+        coursecraft_course::LanguagePart::Slides,
+    );
+    let extra_alt_tr = crate::languages::property_translation(
+        editor,
+        &crate::languages::object_unit_id(
+            &editor.session.course,
+            slide_id,
+            object_id,
+            &format!("state/{state_name}/extra/{}/alt", extra.id),
+        ),
+        coursecraft_course::LanguagePart::Slides,
+    );
+    if extra_changed {
+        crate::languages::PropertyLanguage::sync_field(
+            extra_text_tr.clone(),
+            &mut editor.ui.properties.extra_text,
+        );
+        crate::languages::PropertyLanguage::sync_field(
+            extra_alt_tr.clone(),
+            &mut editor.ui.properties.extra_alt,
+        );
     }
     let default_shape = editor.session.course.editor.default_shape.as_ref();
     let props = &mut editor.ui.properties;
@@ -1411,64 +1448,129 @@ pub(super) fn show_state_extra_properties(
                 }
             });
             if coursecraft_course::shape_allows_text(*shape) {
-                inspector_row(ui, "Text", |ui| {
-                    let rem_w = ui.available_width().max(30.0);
-                    let r = crate::widgets::text_field_sized(
-                        ui,
-                        [rem_w, coursecraft_render::CONTROL_COMPACT],
-                        TextEdit::singleline(&mut props.extra_text)
+                inspector_row(ui, "Text", |ui| match &extra_text_tr {
+                    Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                        crate::languages::show_needs_main_language_notice(ui);
+                    }
+                    Some(
+                        tr @ crate::languages::PropertyTranslation::Unit {
+                            language,
+                            unit_id,
+                            value,
+                            source,
+                        },
+                    ) => {
+                        let rem_w = ui.available_width().max(30.0);
+                        let mut edit = TextEdit::singleline(&mut props.extra_text)
                             .align(egui::Align2::LEFT_CENTER)
-                            .id_salt("prop_extra_shape_text"),
-                    );
-                    let cur = text.as_ref().map_or("", |t| t.text.as_str());
-                    if is_committed(&r, ui) && props.extra_text != cur {
-                        let fill_color = fill.clone();
-                        let mut new_kind = extra.kind.clone();
-                        if let coursecraft_course::StateExtraKind::Shape {
-                            text: ref mut st, ..
-                        } = new_kind
-                        {
-                            let (default_style, default_autofit) =
-                                crate::properties::default_shape_text_style_for_default(
-                                    default_shape,
-                                    &fill_color,
-                                );
-                            let entry = st.get_or_insert_with(|| coursecraft_course::ShapeText {
-                                text: String::new(),
-                                style: default_style,
-                                runs: Vec::new(),
-                                paragraphs: Vec::new(),
-                                autofit: default_autofit,
-                            });
-                            entry.text = props.extra_text.clone();
-                            entry.runs.clear();
+                            .id_salt("prop_extra_shape_text");
+                        if let Some(hint) = tr.hint() {
+                            edit = edit.hint_text(hint);
                         }
-                        push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                        let r = crate::widgets::text_field_sized(
+                            ui,
+                            [rem_w, coursecraft_render::CONTROL_COMPACT],
+                            edit,
+                        );
+                        if is_committed(&r, ui) && props.extra_text != *value {
+                            actions_to_run.push(crate::languages::set_property_translation_action(
+                                language,
+                                unit_id,
+                                source,
+                                &props.extra_text,
+                            ));
+                        }
+                    }
+                    None => {
+                        let rem_w = ui.available_width().max(30.0);
+                        let r = crate::widgets::text_field_sized(
+                            ui,
+                            [rem_w, coursecraft_render::CONTROL_COMPACT],
+                            TextEdit::singleline(&mut props.extra_text)
+                                .align(egui::Align2::LEFT_CENTER)
+                                .id_salt("prop_extra_shape_text"),
+                        );
+                        let cur = text.as_ref().map_or("", |t| t.text.as_str());
+                        if is_committed(&r, ui) && props.extra_text != cur {
+                            let fill_color = fill.clone();
+                            let mut new_kind = extra.kind.clone();
+                            if let coursecraft_course::StateExtraKind::Shape {
+                                text: ref mut st,
+                                ..
+                            } = new_kind
+                            {
+                                let (default_style, default_autofit) =
+                                    crate::properties::default_shape_text_style_for_default(
+                                        default_shape,
+                                        &fill_color,
+                                    );
+                                let entry =
+                                    st.get_or_insert_with(|| coursecraft_course::ShapeText {
+                                        text: String::new(),
+                                        style: default_style,
+                                        runs: Vec::new(),
+                                        paragraphs: Vec::new(),
+                                        autofit: default_autofit,
+                                    });
+                                entry.text = props.extra_text.clone();
+                                entry.runs.clear();
+                            }
+                            push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                        }
                     }
                 });
             }
         }
         coursecraft_course::StateExtraKind::Text { text, style, .. } => {
             inspector_section_header(ui, "Text");
-            inspector_row(ui, "Text", |ui| {
-                let rem_w = ui.available_width().max(30.0);
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    [rem_w, 56.0],
-                    TextEdit::multiline(&mut props.extra_text).id_salt("prop_extra_text_body"),
-                );
-                if is_committed(&r, ui) && props.extra_text != *text {
-                    let mut new_kind = extra.kind.clone();
-                    if let coursecraft_course::StateExtraKind::Text {
-                        text: ref mut t,
-                        runs: ref mut rns,
-                        ..
-                    } = new_kind
-                    {
-                        *t = props.extra_text.clone();
-                        rns.clear();
+            inspector_row(ui, "Text", |ui| match &extra_text_tr {
+                Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                    crate::languages::show_needs_main_language_notice(ui);
+                }
+                Some(
+                    tr @ crate::languages::PropertyTranslation::Unit {
+                        language,
+                        unit_id,
+                        value,
+                        source,
+                    },
+                ) => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let mut edit =
+                        TextEdit::multiline(&mut props.extra_text).id_salt("prop_extra_text_body");
+                    if let Some(hint) = tr.hint() {
+                        edit = edit.hint_text(hint);
                     }
-                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                    let r = crate::widgets::text_field_sized(ui, [rem_w, 56.0], edit);
+                    if is_committed(&r, ui) && props.extra_text != *value {
+                        actions_to_run.push(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &props.extra_text,
+                        ));
+                    }
+                }
+                None => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, 56.0],
+                        TextEdit::multiline(&mut props.extra_text).id_salt("prop_extra_text_body"),
+                    );
+                    if is_committed(&r, ui) && props.extra_text != *text {
+                        let mut new_kind = extra.kind.clone();
+                        if let coursecraft_course::StateExtraKind::Text {
+                            text: ref mut t,
+                            runs: ref mut rns,
+                            ..
+                        } = new_kind
+                        {
+                            *t = props.extra_text.clone();
+                            rns.clear();
+                        }
+                        push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                    }
                 }
             });
             inspector_row(ui, "Color", |ui| {
@@ -1497,23 +1599,58 @@ pub(super) fn show_state_extra_properties(
                     replace_image_requested = true;
                 }
             });
-            inspector_row(ui, "Alt text", |ui| {
-                let rem_w = ui.available_width().max(30.0);
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    [rem_w, coursecraft_render::CONTROL_COMPACT],
-                    TextEdit::singleline(&mut props.extra_alt)
+            inspector_row(ui, "Alt text", |ui| match &extra_alt_tr {
+                Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                    crate::languages::show_needs_main_language_notice(ui);
+                }
+                Some(
+                    tr @ crate::languages::PropertyTranslation::Unit {
+                        language,
+                        unit_id,
+                        value,
+                        source,
+                    },
+                ) => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let mut edit = TextEdit::singleline(&mut props.extra_alt)
                         .align(egui::Align2::LEFT_CENTER)
-                        .id_salt("prop_extra_alt"),
-                );
-                if is_committed(&r, ui) && props.extra_alt != *alt {
-                    let mut new_kind = extra.kind.clone();
-                    if let coursecraft_course::StateExtraKind::Image { alt: ref mut a, .. } =
-                        new_kind
-                    {
-                        *a = props.extra_alt.clone();
+                        .id_salt("prop_extra_alt");
+                    if let Some(hint) = tr.hint() {
+                        edit = edit.hint_text(hint);
                     }
-                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        edit,
+                    );
+                    if is_committed(&r, ui) && props.extra_alt != *value {
+                        actions_to_run.push(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &props.extra_alt,
+                        ));
+                    }
+                }
+                None => {
+                    let rem_w = ui.available_width().max(30.0);
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        TextEdit::singleline(&mut props.extra_alt)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .id_salt("prop_extra_alt"),
+                    );
+                    if is_committed(&r, ui) && props.extra_alt != *alt {
+                        let mut new_kind = extra.kind.clone();
+                        if let coursecraft_course::StateExtraKind::Image {
+                            alt: ref mut a, ..
+                        } = new_kind
+                        {
+                            *a = props.extra_alt.clone();
+                        }
+                        push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                    }
                 }
             });
         }
@@ -2858,13 +2995,15 @@ fn font_pick_action(
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub(super) struct TextControlsOptions {
     pub include_box_controls: bool,
     pub button_mode: bool,
     pub hide_text_content: bool,
     /// The object is locked, so its text content cannot be edited here.
     pub content_locked: bool,
+    /// When the canvas shows another language, how Text content edits that language.
+    pub text_translation: Option<crate::languages::PropertyTranslation>,
     /// Properties › Object › Text draws these controls in two calls: `Common` gives
     /// font, weight, style, size, colour, alignment and the text itself; `More` gives
     /// character spacing, shadow and highlight. `None` draws the one list a table cell
@@ -3302,6 +3441,7 @@ pub(super) fn show_text_controls(
             obj_id,
             current_text,
             opts.content_locked,
+            opts.text_translation.as_ref(),
         )
     {
         action_to_run = Some(action);
@@ -3649,6 +3789,7 @@ fn show_text_align_row(
     action_to_run
 }
 
+#[allow(clippy::too_many_arguments)]
 fn show_text_content_row(
     ui: &mut Ui,
     props: &mut PropertiesState,
@@ -3657,23 +3798,51 @@ fn show_text_content_row(
     obj_id: &str,
     current_text: &str,
     content_locked: bool,
+    text_translation: Option<&crate::languages::PropertyTranslation>,
 ) -> Option<(&'static str, Json)> {
     let mut action_to_run = None;
     inspector_row(ui, "Text content", |ui| {
+        if matches!(
+            text_translation,
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage)
+        ) {
+            crate::languages::show_needs_main_language_notice(ui);
+            return;
+        }
         let rem_w = ui.available_width().max(30.0);
         let added = ui.add_enabled_ui(!content_locked, |ui| {
-            crate::widgets::text_field_show(
-                ui,
-                TextEdit::multiline(&mut props.text_body)
-                    .id(text_edit_id)
-                    .desired_rows(3)
-                    .min_size(vec2(rem_w, 60.0)),
-            )
+            let mut edit = TextEdit::multiline(&mut props.text_body)
+                .id(text_edit_id)
+                .desired_rows(3)
+                .min_size(vec2(rem_w, 60.0));
+            if let Some(hint) =
+                text_translation.and_then(crate::languages::PropertyTranslation::hint)
+            {
+                edit = edit.hint_text(hint);
+            }
+            crate::widgets::text_field_show(ui, edit)
         });
         added.response.on_disabled_hover_text(tl!(
             "A locked object can't be moved, resized, rotated, flipped, text-edited or deleted until you unlock it."
         ));
         let output = added.inner;
+        if let Some(crate::languages::PropertyTranslation::Unit {
+            language,
+            unit_id,
+            value,
+            source,
+        }) = text_translation
+        {
+            if !content_locked && output.response.lost_focus() && props.text_body != *value {
+                action_to_run = Some(crate::languages::set_property_translation_action(
+                    language,
+                    unit_id,
+                    source,
+                    &props.text_body,
+                ));
+            }
+            return;
+        }
         if !props.spell_words.is_empty() {
             let words = crate::spell_check::underline_rects(
                 &output.galley,

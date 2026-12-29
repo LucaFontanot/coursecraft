@@ -431,3 +431,209 @@ fn the_probe_decides_whether_the_screenshot_control_works() {
     }
     assert_eq!(app.editor.screenshot_support(), ScreenshotSupport::NoPicker);
 }
+
+#[test]
+fn unsaved_dialog_drafts_warn_once_without_auto_applying() {
+    let mut h = ShellHarness::new(ThemeMode::Dark);
+    assert!(!h.app.has_unsaved_work());
+
+    // Open Player window unchanged: must NOT count as unsaved or prompt on New/Quit/Close.
+    h.app.editor.open_player_window();
+    h.frame(Vec::new()).drop_without_applying_deltas();
+    assert!(!h.app.has_unsaved_work());
+    assert!(!crate::should_intercept_close(
+        true,
+        h.app.has_unsaved_work() || h.app.is_saving(),
+        h.app.allow_close,
+    ));
+    h.app.editor.player_window = None;
+
+    // Open Chart data unchanged -> clean; edit its grid -> dirty without mutating the course.
+    let chart_id = h
+        .app
+        .editor
+        .run(
+            "chart.insert",
+            serde_json::json!({
+                "slide": h.app.editor.selection.slide,
+                "chart_kind": "column",
+                "categories": ["A", "B"],
+                "series": [{ "name": "One", "values": [1.0, 2.0] }]
+            }),
+        )
+        .expect("insert chart")["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    h.app.project.saved_revision = h.app.editor.session.revision;
+    let clean_rev = h.app.editor.session.revision;
+    assert!(!h.app.has_unsaved_work());
+
+    let slide_id = h.app.editor.selection.slide.clone();
+    coursecraft_ui_egui::chart_data::open(&mut h.app.editor, &slide_id, &chart_id);
+    assert!(!h.app.has_unsaved_work());
+    h.app.editor.ui.chart_data.as_mut().unwrap().dirty = true;
+    assert!(h.app.has_unsaved_work());
+    assert_eq!(h.app.editor.session.revision, clean_rev);
+
+    for action in [
+        PendingAction::New,
+        PendingAction::Open,
+        PendingAction::Quit,
+        PendingAction::CloseRequested,
+    ] {
+        h.app.pending_action = None;
+        h.app.guard_unsaved(action.clone(), &h.ctx);
+        assert!(
+            h.app.pending_action.is_some(),
+            "dirty dialog draft must prompt for {action:?}"
+        );
+        assert_eq!(
+            h.app.editor.session.revision, clean_rev,
+            "warning must never apply or save dialog drafts on the user's behalf"
+        );
+    }
+
+    // Close via viewport close_requested also intercepts once when a dialog draft is dirty.
+    h.app.pending_action = None;
+    assert!(crate::should_intercept_close(
+        true,
+        h.app.has_unsaved_work() || h.app.is_saving(),
+        h.app.allow_close,
+    ));
+
+    // Other draft dialogs (e.g. Slide size) follow the same rule:
+    // open & unchanged does not warn; edited warns.
+    h.app.editor.ui.chart_data = None;
+    assert!(!h.app.has_unsaved_work());
+
+    h.app.editor.ui.slide_size_dialog.open = true;
+    h.app.editor.ui.slide_size_dialog.w = h.app.editor.session.course.slide_size.w;
+    h.app.editor.ui.slide_size_dialog.h = h.app.editor.session.course.slide_size.h;
+    assert!(!h.app.has_unsaved_work());
+    h.app.editor.ui.slide_size_dialog.w = h.app.editor.session.course.slide_size.w + 100;
+    assert!(h.app.has_unsaved_work());
+    h.app.editor.ui.slide_size_dialog.open = false;
+    assert!(!h.app.has_unsaved_work());
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn desktop_frames_skip_unsaved_work_check_until_close_is_requested() {
+    let mut h = ShellHarness::new(ThemeMode::Light);
+    h.app.editor.open_player_window();
+    // Run one frame to settle window opening.
+    h.frame(Vec::new()).drop_without_applying_deltas();
+
+    coursecraft_ui_egui::unsaved_check_counts::reset_all();
+    for _ in 0..5 {
+        h.frame(Vec::new()).drop_without_applying_deltas();
+    }
+    assert_eq!(
+        coursecraft_ui_egui::unsaved_check_counts::dialog_edit_check_count(),
+        0,
+        "ordinary desktop frames without close_requested must not call has_unsaved_dialog_edits"
+    );
+    assert_eq!(
+        coursecraft_ui_egui::unsaved_check_counts::player_course_compare_count(),
+        0,
+        "ordinary desktop frames with an untouched Player window must not compare whole courses"
+    );
+
+    // Dirtying a dialog draft and requesting close must run the check and intercept close once.
+    h.app.editor.ui.slide_size_dialog.open = true;
+    h.app.editor.ui.slide_size_dialog.w = h.app.editor.session.course.slide_size.w + 100;
+    coursecraft_ui_egui::unsaved_check_counts::reset_all();
+    let mut raw = RawInput {
+        screen_rect: Some(h.screen_rect),
+        time: Some(h.time + 1.0 / 60.0),
+        ..Default::default()
+    };
+    raw.viewports
+        .entry(egui::ViewportId::ROOT)
+        .or_default()
+        .events
+        .push(egui::ViewportEvent::Close);
+    h.ctx
+        .run_ui(raw, |ui| {
+            h.app.show_app(ui);
+        })
+        .drop_without_applying_deltas();
+    assert_eq!(
+        coursecraft_ui_egui::unsaved_check_counts::dialog_edit_check_count(),
+        1,
+        "close_requested should evaluate has_unsaved_dialog_edits once"
+    );
+    assert!(
+        matches!(h.app.pending_action, Some(PendingAction::CloseRequested)),
+        "close_requested with dirty dialog draft must open unsaved-changes prompt"
+    );
+}
+
+#[test]
+fn control_adapter_protects_only_config_dir_and_autosaves() {
+    let base =
+        std::env::temp_dir().join(format!("coursecraft-adapter-roots-{}", std::process::id()));
+    let project_dir = base.join("author-course");
+    let config_dir = base.join("app-config");
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(project_dir.join("templates")).unwrap();
+    std::fs::create_dir_all(&config_dir).unwrap();
+
+    let mut h = ShellHarness::new(ThemeMode::Light);
+    h.app.project.path = Some(project_dir.join("deck.ccraft"));
+    h.app.config_dir = Some(config_dir.clone());
+
+    let save_epoch = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let mut adapter = crate::control_adapter::EditorHostAdapter {
+        editor: &mut h.app.editor,
+        project: &mut h.app.project,
+        prefs: &mut h.app.prefs,
+        config_dir: h.app.config_dir.as_deref(),
+        save_epoch: &save_epoch,
+    };
+
+    // Author's <project>/templates/a.ccraft must be allowed through the running editor adapter.
+    let project_template = project_dir.join("templates").join("a.ccraft");
+    let ok = coursecraft_control::dispatch(
+        &mut adapter,
+        &serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "file.save",
+            "params": { "token": "t", "path": project_template.to_string_lossy() }
+        }),
+        "t",
+    );
+    assert!(
+        ok.get("result").is_some(),
+        "saving to <project>/templates/a.ccraft through editor adapter must succeed: {ok}"
+    );
+    assert!(project_template.is_file());
+
+    // App's own <config_dir>/templates/a.ccraft and <config_dir>/control.json must stay refused.
+    for blocked in [
+        config_dir.join("templates").join("a.ccraft"),
+        config_dir.join("control.json"),
+        project_dir.join("deck.autosave.ccraft"),
+    ] {
+        let err = coursecraft_control::dispatch(
+            &mut adapter,
+            &serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "file.save",
+                "params": { "token": "t", "path": blocked.to_string_lossy() }
+            }),
+            "t",
+        );
+        assert_eq!(
+            err["error"]["code"],
+            serde_json::json!(-32003),
+            "expected FORBIDDEN for {}: {err}",
+            blocked.display()
+        );
+    }
+
+    let _ = std::fs::remove_dir_all(&base);
+}

@@ -80,19 +80,6 @@ fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-fn distance_to_segment(p: Pt, a: Pt, b: Pt) -> f32 {
-    let (abx, aby) = (b.0 - a.0, b.1 - a.1);
-    let (apx, apy) = (p.0 - a.0, p.1 - a.1);
-    let len2 = abx * abx + aby * aby;
-    let t = if len2 > 1e-12 {
-        ((apx * abx + apy * aby) / len2).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let (dx, dy) = (apx - abx * t, apy - aby * t);
-    (dx * dx + dy * dy).sqrt()
-}
-
 pub(super) fn lerp_vertex(a: &Vertex, b: &Vertex, u: f32) -> Vertex {
     let mix = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * u).round() as u8;
     Vertex {
@@ -658,6 +645,397 @@ fn midpoint(
         .0
 }
 
+/// Edges above which [`fade_mesh_with_budget`] coarsens subdivision rather than
+/// keeping full per-edge density. All built-in shapes stay at or below 256 curve segments.
+const COARSE_EDGE_THRESHOLD: usize = 300;
+/// Maximum BVH depth for [`OutlineIndex`].
+const BVH_MAX_DEPTH: usize = 24;
+/// Leaf edge count for [`OutlineIndex`].
+const BVH_LEAF_EDGES: usize = 8;
+/// Minimum edge count before building a BVH instead of scanning linearly.
+const BVH_MIN_EDGES: usize = 32;
+
+fn distance_to_segment_sq(p: Pt, a: Pt, b: Pt) -> f32 {
+    let (abx, aby) = (b.0 - a.0, b.1 - a.1);
+    let (apx, apy) = (p.0 - a.0, p.1 - a.1);
+    let len2 = abx * abx + aby * aby;
+    let t = if len2 > 1e-12 {
+        ((apx * abx + apy * aby) / len2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let (dx, dy) = (apx - abx * t, apy - aby * t);
+    dx * dx + dy * dy
+}
+
+#[derive(Clone, Copy)]
+struct BvhNode {
+    min_x: f32,
+    min_y: f32,
+    max_x: f32,
+    max_y: f32,
+    /// Leaf: start index in `edges`; internal: left child index in `nodes`.
+    first: u32,
+    /// Leaf: unused; internal: right child index in `nodes`.
+    second: u32,
+    /// Non-zero for leaves (edge count); zero for internal nodes.
+    count: u32,
+}
+
+impl BvhNode {
+    fn dist_sq(&self, p: Pos2) -> f32 {
+        let dx = if p.x < self.min_x {
+            self.min_x - p.x
+        } else if p.x > self.max_x {
+            p.x - self.max_x
+        } else {
+            0.0
+        };
+        let dy = if p.y < self.min_y {
+            self.min_y - p.y
+        } else if p.y > self.max_y {
+            p.y - self.max_y
+        } else {
+            0.0
+        };
+        dx * dx + dy * dy
+    }
+}
+
+/// Spatial index over closed contour edges for exact O(log N) distance and
+/// even-odd containment queries.
+pub(super) struct OutlineIndex {
+    edges: Vec<(Pt, Pt)>,
+    nodes: Vec<BvhNode>,
+}
+
+impl OutlineIndex {
+    pub(super) fn from_contours(contours: &[Vec<Pt>]) -> Option<Self> {
+        let mut edges = outline_edges(contours)?;
+        let mut nodes = Vec::new();
+        if edges.len() > BVH_MIN_EDGES {
+            let len = edges.len();
+            build_bvh(&mut edges, 0, len, 0, &mut nodes);
+        }
+        Some(Self { edges, nodes })
+    }
+
+    pub(super) fn edge_count(&self) -> usize {
+        self.edges.len()
+    }
+
+    /// Exact distance from `p` to the nearest outline edge.
+    pub(super) fn distance(&self, p: Pos2) -> f32 {
+        self.distance_capped(p, f32::INFINITY)
+    }
+
+    /// Exact distance from `p` to the nearest outline edge when closer than `cap`,
+    /// otherwise returns at least `cap`. Prunes BVH subtrees farther than `cap`.
+    pub(super) fn distance_capped(&self, p: Pos2, cap: f32) -> f32 {
+        if !(p.x.is_finite() && p.y.is_finite()) {
+            return f32::INFINITY;
+        }
+        let mut best_sq = if cap.is_finite() && cap >= 0.0 {
+            cap * cap
+        } else {
+            f32::INFINITY
+        };
+        if self.nodes.is_empty() {
+            #[cfg(debug_assertions)]
+            crate::media::test_counts::note_fade_edge_tests(self.edges.len() as u64);
+            for &(a, b) in &self.edges {
+                let d2 = distance_to_segment_sq((p.x, p.y), a, b);
+                if d2 < best_sq {
+                    best_sq = d2;
+                }
+            }
+            return best_sq.sqrt();
+        }
+        let mut stack = [0usize; BVH_MAX_DEPTH * 2 + 4];
+        let mut top = 1usize;
+        stack[0] = 0;
+        #[cfg(debug_assertions)]
+        let mut tested: u64 = 0;
+        while top > 0 {
+            top -= 1;
+            let Some(&node) = self.nodes.get(stack[top]) else {
+                continue;
+            };
+            if node.dist_sq(p) >= best_sq {
+                continue;
+            }
+            if node.count > 0 {
+                let start = node.first as usize;
+                let end = start
+                    .saturating_add(node.count as usize)
+                    .min(self.edges.len());
+                #[cfg(debug_assertions)]
+                {
+                    tested = tested.saturating_add((end - start) as u64);
+                }
+                for &(a, b) in &self.edges[start..end] {
+                    let d2 = distance_to_segment_sq((p.x, p.y), a, b);
+                    if d2 < best_sq {
+                        best_sq = d2;
+                    }
+                }
+            } else {
+                let left = node.first as usize;
+                let right = node.second as usize;
+                let dl = self.nodes.get(left).map_or(f32::INFINITY, |n| n.dist_sq(p));
+                let dr = self
+                    .nodes
+                    .get(right)
+                    .map_or(f32::INFINITY, |n| n.dist_sq(p));
+                // Visit the nearer child first so `best_sq` shrinks before the farther one.
+                let (far, d_far, near, d_near) = if dl <= dr {
+                    (right, dr, left, dl)
+                } else {
+                    (left, dl, right, dr)
+                };
+                if d_far < best_sq && top < stack.len() {
+                    stack[top] = far;
+                    top += 1;
+                }
+                if d_near < best_sq && top < stack.len() {
+                    stack[top] = near;
+                    top += 1;
+                }
+            }
+        }
+        #[cfg(debug_assertions)]
+        if tested > 0 {
+            crate::media::test_counts::note_fade_edge_tests(tested);
+        }
+        best_sq.sqrt()
+    }
+
+    /// Exact even-odd point-in-polygon parity against all indexed contours.
+    pub(super) fn contains(&self, p: Pos2) -> bool {
+        const EPS: f32 = 1e-6;
+        if !(p.x.is_finite() && p.y.is_finite()) {
+            return false;
+        }
+        let check = |a: Pt, b: Pt, inside: &mut bool| {
+            if (a.1 > p.y) != (b.1 > p.y) {
+                let dy = b.1 - a.1;
+                if dy.abs() > EPS {
+                    let t = (p.y - a.1) / dy;
+                    let x = a.0 + t * (b.0 - a.0);
+                    if p.x < x {
+                        *inside = !*inside;
+                    }
+                }
+            }
+        };
+        let mut inside = false;
+        if self.nodes.is_empty() {
+            #[cfg(debug_assertions)]
+            crate::media::test_counts::note_fade_edge_tests(self.edges.len() as u64);
+            for &(a, b) in &self.edges {
+                check(a, b, &mut inside);
+            }
+            return inside;
+        }
+        let mut stack = [0usize; BVH_MAX_DEPTH * 2 + 4];
+        let mut top = 1usize;
+        stack[0] = 0;
+        #[cfg(debug_assertions)]
+        let mut tested: u64 = 0;
+        while top > 0 {
+            top -= 1;
+            let Some(&node) = self.nodes.get(stack[top]) else {
+                continue;
+            };
+            if p.y < node.min_y || p.y > node.max_y || p.x > node.max_x {
+                continue;
+            }
+            if node.count > 0 {
+                let start = node.first as usize;
+                let end = start
+                    .saturating_add(node.count as usize)
+                    .min(self.edges.len());
+                #[cfg(debug_assertions)]
+                {
+                    tested = tested.saturating_add((end - start) as u64);
+                }
+                for &(a, b) in &self.edges[start..end] {
+                    check(a, b, &mut inside);
+                }
+            } else {
+                let left = node.first as usize;
+                let right = node.second as usize;
+                if top < stack.len() {
+                    stack[top] = right;
+                    top += 1;
+                }
+                if top < stack.len() {
+                    stack[top] = left;
+                    top += 1;
+                }
+            }
+        }
+        #[cfg(debug_assertions)]
+        if tested > 0 {
+            crate::media::test_counts::note_fade_edge_tests(tested);
+        }
+        inside
+    }
+}
+
+fn build_bvh(
+    edges: &mut [(Pt, Pt)],
+    start: usize,
+    end: usize,
+    depth: usize,
+    nodes: &mut Vec<BvhNode>,
+) -> usize {
+    let mut min_x = f32::INFINITY;
+    let mut min_y = f32::INFINITY;
+    let mut max_x = f32::NEG_INFINITY;
+    let mut max_y = f32::NEG_INFINITY;
+    for &(a, b) in &edges[start..end] {
+        min_x = min_x.min(a.0).min(b.0);
+        min_y = min_y.min(a.1).min(b.1);
+        max_x = max_x.max(a.0).max(b.0);
+        max_y = max_y.max(a.1).max(b.1);
+    }
+    let idx = nodes.len();
+    let count = end.saturating_sub(start);
+    if count <= BVH_LEAF_EDGES || depth >= BVH_MAX_DEPTH {
+        nodes.push(BvhNode {
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+            first: start as u32,
+            second: 0,
+            count: count as u32,
+        });
+        return idx;
+    }
+    let split_x = (max_x - min_x) >= (max_y - min_y);
+    let pivot = if split_x {
+        (min_x + max_x) * 0.5
+    } else {
+        (min_y + max_y) * 0.5
+    };
+    let mut mid = start;
+    for i in start..end {
+        let (a, b) = edges[i];
+        let centre = if split_x {
+            (a.0 + b.0) * 0.5
+        } else {
+            (a.1 + b.1) * 0.5
+        };
+        if centre < pivot {
+            edges.swap(i, mid);
+            mid += 1;
+        }
+    }
+    if mid == start || mid == end {
+        mid = start + count / 2;
+    }
+    nodes.push(BvhNode {
+        min_x,
+        min_y,
+        max_x,
+        max_y,
+        first: 0,
+        second: 0,
+        count: 0,
+    });
+    let left = build_bvh(edges, start, mid, depth + 1, nodes);
+    let right = build_bvh(edges, mid, end, depth + 1, nodes);
+    if let Some(node) = nodes.get_mut(idx) {
+        node.first = left as u32;
+        node.second = right as u32;
+    }
+    idx
+}
+
+/// Clip a triangle mesh to `clip` so off-screen geometry of huge shapes is never
+/// subdivided. Triangles already inside `clip` pass through unchanged.
+pub(super) fn clip_mesh_to_rect(mesh: &Mesh, clip: egui::Rect) -> Mesh {
+    let mut out = Mesh {
+        texture_id: mesh.texture_id,
+        ..Mesh::default()
+    };
+    if !clip.is_positive() || !clip.min.is_finite() || !clip.max.is_finite() || mesh.is_empty() {
+        return out;
+    }
+    let mut poly: Vec<Vertex> = Vec::with_capacity(8);
+    let mut next: Vec<Vertex> = Vec::with_capacity(8);
+    for tri in triangles(mesh) {
+        if !tri.iter().all(finite_vertex) {
+            continue;
+        }
+        let min_x = tri[0].pos.x.min(tri[1].pos.x).min(tri[2].pos.x);
+        let max_x = tri[0].pos.x.max(tri[1].pos.x).max(tri[2].pos.x);
+        let min_y = tri[0].pos.y.min(tri[1].pos.y).min(tri[2].pos.y);
+        let max_y = tri[0].pos.y.max(tri[1].pos.y).max(tri[2].pos.y);
+        if max_x < clip.min.x || min_x > clip.max.x || max_y < clip.min.y || min_y > clip.max.y {
+            continue;
+        }
+        if min_x >= clip.min.x && max_x <= clip.max.x && min_y >= clip.min.y && max_y <= clip.max.y
+        {
+            let base = out.vertices.len() as u32;
+            out.vertices.extend_from_slice(&tri);
+            out.add_triangle(base, base + 1, base + 2);
+            if out.vertices.len() >= MAX_SHADED_FILL_VERTICES {
+                break;
+            }
+            continue;
+        }
+        poly.clear();
+        poly.extend_from_slice(&tri);
+        for plane in 0..4u8 {
+            if poly.len() < 3 {
+                break;
+            }
+            next.clear();
+            let signed = |p: Pos2| match plane {
+                0 => p.x - clip.min.x,
+                1 => clip.max.x - p.x,
+                2 => p.y - clip.min.y,
+                _ => clip.max.y - p.y,
+            };
+            let n = poly.len();
+            for i in 0..n {
+                let a = poly[i];
+                let b = poly[(i + 1) % n];
+                let da = signed(a.pos);
+                let db = signed(b.pos);
+                let a_in = da >= 0.0;
+                let b_in = db >= 0.0;
+                if a_in {
+                    next.push(a);
+                }
+                if a_in != b_in {
+                    let denom = da - db;
+                    if denom.abs() > 1e-12 {
+                        let u = (da / denom).clamp(0.0, 1.0);
+                        next.push(lerp_vertex(&a, &b, u));
+                    }
+                }
+            }
+            std::mem::swap(&mut poly, &mut next);
+        }
+        if poly.len() < 3 {
+            continue;
+        }
+        let base = out.vertices.len() as u32;
+        out.vertices.extend_from_slice(&poly);
+        for k in 1..poly.len() as u32 - 1 {
+            out.add_triangle(base, base + k, base + k + 1);
+        }
+        if out.vertices.len() >= MAX_SHADED_FILL_VERTICES {
+            break;
+        }
+    }
+    out
+}
+
 /// Fade a picture's mesh to nothing at its outline over `width` points.
 ///
 /// `contours` is the picture's outline in the same space as the mesh. A feather that is
@@ -666,10 +1044,10 @@ pub(super) fn feather_mesh(mesh: &Mesh, contours: &[Vec<Pt>], width: f32) -> Mes
     if !(width.is_finite() && width >= MIN_FEATHER) || mesh.is_empty() {
         return mesh.clone();
     }
-    let Some(edges) = outline_edges(contours) else {
+    let Some(index) = OutlineIndex::from_contours(contours) else {
         return mesh.clone();
     };
-    fade_mesh(mesh, width, |p| distance_to_edges(p, &edges))
+    fade_mesh_with_budget(mesh, width, index.edge_count(), |p| index.distance(p))
 }
 
 /// The edges of an outline, or `None` when there are none or too many to measure against.
@@ -690,26 +1068,33 @@ pub(super) fn outline_edges(contours: &[Vec<Pt>]) -> Option<Vec<(Pt, Pt)>> {
     (!edges.is_empty() && edges.len() <= MAX_OUTLINE_EDGES).then_some(edges)
 }
 
-/// The distance from `p` to the nearest edge.
-pub(super) fn distance_to_edges(p: Pos2, edges: &[(Pt, Pt)]) -> f32 {
-    edges
-        .iter()
-        .map(|(a, b)| distance_to_segment((p.x, p.y), *a, *b))
-        .fold(f32::INFINITY, f32::min)
-}
-
 /// Multiply a mesh's opacity by a smooth ramp of `distance`: 0 where it is 0, 1 from `width` on.
 ///
 /// Triangles are split where the ramp needs it, within [`MAX_SHADED_FILL_VERTICES`], and those
 /// that end up fully clear are left out. `distance` must change by at most one point per point.
-pub(super) fn fade_mesh(mesh: &Mesh, width: f32, distance: impl Fn(Pos2) -> f32) -> Mesh {
+/// Above [`COARSE_EDGE_THRESHOLD`] outline edges, subdivision coarsens smoothly instead of
+/// dropping the fade.
+pub(super) fn fade_mesh_with_budget(
+    mesh: &Mesh,
+    width: f32,
+    edge_count: usize,
+    distance: impl Fn(Pos2) -> f32,
+) -> Mesh {
     if !(width.is_finite() && width > 0.0) || mesh.is_empty() {
         return mesh.clone();
     }
-    let min_edge = (width * 0.15).max(1.0);
-    // Reserve a slice of the vertex cap so the conforming pass can still close T-junctions
-    // even if a huge or hostile shape reaches the subdivision cap.
-    let split_vertex_cap = MAX_SHADED_FILL_VERTICES * 7 / 8;
+    let base_min_edge = (width * 0.15).max(1.0);
+    let base_cap = MAX_SHADED_FILL_VERTICES * 7 / 8;
+    let (min_edge, split_vertex_cap) = if edge_count > COARSE_EDGE_THRESHOLD {
+        let excess = (edge_count as f32 / COARSE_EDGE_THRESHOLD as f32).sqrt();
+        let coarse_edge = (base_min_edge * excess).min(width * 0.75);
+        let coarse_cap = (base_cap as f32 / excess)
+            .round()
+            .clamp(6000.0, base_cap as f32) as usize;
+        (coarse_edge, coarse_cap)
+    } else {
+        (base_min_edge, base_cap)
+    };
     let mut split_map: SplitMap = SplitMap::new();
     let mut heap: std::collections::BinaryHeap<PendingCell> = std::collections::BinaryHeap::new();
     let mut done: Vec<DoneCell> = Vec::new();

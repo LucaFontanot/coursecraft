@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::collections::BTreeSet;
 
+use super::language::{SameItem, item_origins, move_texts, reordered};
 use super::{
     bad, clamp_frame, find_object_mut, fresh_id_in, keep_valid, obj, opt, req, slide_mut,
     validate_color,
@@ -495,6 +496,57 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "id": id }))
 }
 
+/// Where the translations of a chart's category and series names go when its
+/// data is replaced: with the same name and numbers, else the same name, else
+/// (a renamed one) the same place.
+fn chart_text_moves(
+    (slide, object): (&str, &str),
+    old: (&[String], &[ChartSeries]),
+    new: (&[String], &[ChartSeries]),
+) -> Vec<(String, Option<String>)> {
+    type Named<'a> = (&'a str, Vec<Option<f64>>);
+    fn categories<'a>(names: &'a [String], series: &[ChartSeries]) -> Vec<Named<'a>> {
+        names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let column = series.iter().map(|s| s.values.get(i).copied().flatten());
+                (name.as_str(), column.collect())
+            })
+            .collect()
+    }
+    fn series(series: &[ChartSeries]) -> Vec<Named<'_>> {
+        series
+            .iter()
+            .map(|s| (s.name.as_str(), s.values.clone()))
+            .collect()
+    }
+    let passes: [SameItem<Named<'_>>; 2] = [|a, b| a == b, |a, b| a.0 == b.0];
+    let origins = item_origins(
+        &categories(old.0, old.1),
+        &categories(new.0, new.1),
+        &passes,
+    );
+    let mut moves = reordered(old.0.len(), &origins, |i| {
+        format!("/{slide}/object/{object}/categories/{i}")
+    });
+    // A series' numbers are compared category by category: read the new ones in
+    // the old order, so that moving the categories too changes no series.
+    let mut new_series = series(new.1);
+    for (_, values) in &mut new_series {
+        let moved = (0..old.0.len()).map(|was| {
+            let now = origins.iter().position(|origin| *origin == Some(was));
+            now.and_then(|i| values.get(i).copied().flatten())
+        });
+        *values = moved.collect();
+    }
+    let origins = item_origins(&series(old.1), &new_series, &passes);
+    moves.extend(reordered(old.1.len(), &origins, |i| {
+        format!("/{slide}/object/{object}/series/{i}/name")
+    }));
+    moves
+}
+
 pub(super) fn chart_set_data(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.set_data";
     let was_valid = s.is_playable();
@@ -515,8 +567,14 @@ pub(super) fn chart_set_data(s: &mut Session, p: &Json) -> Result<Json> {
     if *chart.categories == categories && *chart.series == new_series {
         return Ok(Json::Null);
     }
+    let moves = chart_text_moves(
+        (&sid, &oid),
+        (chart.categories.as_slice(), chart.series.as_slice()),
+        (&categories, &new_series),
+    );
     *chart.categories = categories;
     *chart.series = new_series;
+    move_texts(&mut s.course, &moves);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
@@ -567,8 +625,14 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
         Some(chart.series.as_slice()),
         false,
     )?;
+    let moves = chart_text_moves(
+        (&sid, &oid),
+        (chart.categories.as_slice(), chart.series.as_slice()),
+        (&data.categories, &new_series),
+    );
     *chart.categories = data.categories;
     *chart.series = new_series;
+    move_texts(&mut s.course, &moves);
     keep_valid(s, was_valid)?;
     Ok(result)
 }

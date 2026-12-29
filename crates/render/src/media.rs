@@ -225,6 +225,9 @@ pub mod test_counts {
         static SHAPE_MESH_MISSES: Cell<u64> = const { Cell::new(0) };
         static FULL_RES_THUMBNAIL_DECODES: Cell<u64> = const { Cell::new(0) };
         static PICTURE_ADJUSTS: Cell<u64> = const { Cell::new(0) };
+        static BACKDROP_PIXELS: Cell<u64> = const { Cell::new(0) };
+        static FADE_EDGE_TESTS: Cell<u64> = const { Cell::new(0) };
+        static RASTER_PIXEL_TESTS: Cell<u64> = const { Cell::new(0) };
     }
 
     /// Called after a brightness, contrast or recolour pass ran on decoded pixels.
@@ -298,6 +301,39 @@ pub mod test_counts {
         FULL_RES_THUMBNAIL_DECODES.get()
     }
 
+    /// Record working pixels processed by a backdrop mix pass.
+    pub fn note_backdrop_pixels(pixels: u64) {
+        BACKDROP_PIXELS.set(BACKDROP_PIXELS.get().saturating_add(pixels));
+    }
+
+    /// Number of backdrop working pixels mixed on this thread since the last reset.
+    #[must_use]
+    pub fn backdrop_pixel_count() -> u64 {
+        BACKDROP_PIXELS.get()
+    }
+
+    /// Record outline edge tests performed by inner-shadow / soft-edge distance queries.
+    pub fn note_fade_edge_tests(tests: u64) {
+        FADE_EDGE_TESTS.set(FADE_EDGE_TESTS.get().saturating_add(tests));
+    }
+
+    /// Number of outline edge tests on this thread since the last reset.
+    #[must_use]
+    pub fn fade_edge_test_count() -> u64 {
+        FADE_EDGE_TESTS.get()
+    }
+
+    /// Record pixel-in-triangle tests performed by the offscreen CPU rasteriser.
+    pub fn note_raster_pixel_tests(tests: u64) {
+        RASTER_PIXEL_TESTS.set(RASTER_PIXEL_TESTS.get().saturating_add(tests));
+    }
+
+    /// Number of offscreen triangle pixel tests on this thread since the last reset.
+    #[must_use]
+    pub fn raster_pixel_test_count() -> u64 {
+        RASTER_PIXEL_TESTS.get()
+    }
+
     /// Reset all renderer test counters on this thread to zero.
     pub fn reset_all() {
         PICTURE_DECODES.set(0);
@@ -306,6 +342,9 @@ pub mod test_counts {
         SHAPE_MESH_MISSES.set(0);
         FULL_RES_THUMBNAIL_DECODES.set(0);
         PICTURE_ADJUSTS.set(0);
+        BACKDROP_PIXELS.set(0);
+        FADE_EDGE_TESTS.set(0);
+        RASTER_PIXEL_TESTS.set(0);
     }
 }
 

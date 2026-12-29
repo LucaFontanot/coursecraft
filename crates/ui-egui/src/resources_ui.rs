@@ -129,6 +129,34 @@ impl ResourceBuffers {
         runs
     }
 
+    /// True when any resource or glossary text buffer differs from `course`, including cleared required fields.
+    #[must_use]
+    pub(crate) fn has_uncommitted(&self, course: &Course) -> bool {
+        for row in &self.resources {
+            let Some(saved) = course.resources.iter().find(|r| r.id == row.id) else {
+                continue;
+            };
+            if row.title.trim() != saved.title {
+                return true;
+            }
+            if let ResourceTarget::Url { url } = &saved.target
+                && !row.is_file
+                && row.url.trim() != url
+            {
+                return true;
+            }
+        }
+        for row in &self.glossary {
+            let Some(saved) = course.glossary.iter().find(|g| g.id == row.id) else {
+                continue;
+            };
+            if row.term.trim() != saved.term || row.definition != saved.definition {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Draw the resources list.
     pub(crate) fn show_resources(&mut self, ui: &mut Ui) -> ResourceActions {
         let mut actions = ResourceActions::default();

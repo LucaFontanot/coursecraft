@@ -52,6 +52,7 @@ pub struct AudioEditorState {
     pub preview_pcm: Option<Pcm>,
     pub waveform_peaks: Vec<f32>,
     pub edits: Vec<MediaEdit>,
+    initial_edits: Vec<MediaEdit>,
     pub redo_edits: Vec<MediaEdit>,
     /// Trim and removed parts of the clip when it was opened. They start
     /// the edit stack, so saving renders them out instead of bringing them
@@ -85,6 +86,7 @@ impl Default for AudioEditorState {
             preview_pcm: None,
             waveform_peaks: Vec::new(),
             edits: Vec::new(),
+            initial_edits: Vec::new(),
             redo_edits: Vec::new(),
             trim: None,
             cuts: Vec::new(),
@@ -107,6 +109,12 @@ impl Default for AudioEditorState {
 }
 
 impl AudioEditorState {
+    /// True when the audio editor holds edits beyond what was loaded on open.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(&self) -> bool {
+        self.edits != self.initial_edits
+    }
+
     /// Duration of the current preview PCM in milliseconds (`0` if none loaded),
     /// capped to the running duration validated by `validate_media_edits` so
     /// subsequent ops never target timestamps past the engine validation bound.
@@ -403,6 +411,7 @@ impl Editor {
             }
         }
 
+        state.initial_edits = state.edits.clone();
         self.ui.audio_editor = state;
     }
 }

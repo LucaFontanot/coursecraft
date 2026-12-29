@@ -71,6 +71,25 @@ pub struct ThemeDialogState {
     pub confirm_reset: bool,
 }
 
+impl ThemeDialogState {
+    /// True when the Create New Theme Fonts dialog has font picks different from `course`.
+    #[must_use]
+    pub(crate) fn has_unsaved_fonts(&self, course: &coursecraft_course::Course) -> bool {
+        if !self.fonts_open {
+            return false;
+        }
+        let cur_body = course.theme.font.trim();
+        let cur_heading = course
+            .theme
+            .heading_font
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(cur_body);
+        self.fonts_body.trim() != cur_body || self.fonts_heading.trim() != cur_heading
+    }
+}
+
 /// The most course fonts the Design › Fonts ▾ built-in pairs draw on.
 const MAX_PAIR_FONTS: usize = 4;
 

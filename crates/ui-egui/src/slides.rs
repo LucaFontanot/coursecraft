@@ -2137,6 +2137,7 @@ fn show_slide_rename_editor(editor: &mut Editor, ui: &mut Ui, rect: Rect) {
             .desired_width(rect.width())
             .margin(egui::Margin::same(1)),
     );
+    crate::languages::hint_main_language(editor, &output.response);
 
     if rename.just_entered {
         output.response.request_focus();
@@ -4232,6 +4233,7 @@ fn show_scene_rename_editor(editor: &mut Editor, ui: &mut Ui, rect: Rect) {
             .desired_width(rect.width())
             .margin(egui::Margin::same(1)),
     );
+    crate::languages::hint_main_language(editor, &output.response);
 
     if rename.just_entered {
         output.response.request_focus();

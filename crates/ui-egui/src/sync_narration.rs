@@ -39,7 +39,16 @@ pub struct SyncNarrationState {
     pub clip_object_id: String,
     pub available_clips: Vec<(String, String)>,
     pub rows: Vec<SyncNarrationRow>,
+    initial_rows: Vec<SyncNarrationRow>,
     pub error: Option<String>,
+}
+
+impl SyncNarrationState {
+    /// True when the author edited any row compared to the computed proposal.
+    #[must_use]
+    pub(crate) fn has_unsaved_changes(&self) -> bool {
+        self.rows != self.initial_rows
+    }
 }
 
 fn clip_src(obj: &Object) -> Option<&str> {
@@ -186,6 +195,7 @@ impl Editor {
             clip_object_id,
             available_clips,
             rows: Vec::new(),
+            initial_rows: Vec::new(),
             error: None,
         };
         if state.clip_object_id.is_empty() {
@@ -316,6 +326,7 @@ impl Editor {
         } else {
             state.error = None;
         }
+        state.initial_rows = state.rows.clone();
     }
 
     /// Build the `slide.sync_to_transcript` entries from the included rows,

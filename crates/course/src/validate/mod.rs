@@ -834,11 +834,11 @@ impl Course {
     }
 
     fn check_header<'a>(&'a self, cx: &mut Ctx<'a>) {
-        if self.schema_version != SCHEMA_VERSION {
+        if self.schema_version == 0 || self.schema_version > SCHEMA_VERSION {
             cx.err_at(
                 "schema_version",
                 format!(
-                    "unsupported schema_version {} (this build reads {SCHEMA_VERSION})",
+                    "unsupported schema_version {} (this build reads 1..={SCHEMA_VERSION})",
                     self.schema_version
                 ),
             );
@@ -958,13 +958,16 @@ impl Course {
                     let is_number = matches!(v.value, crate::Value::Number(_));
                     if let Some(random) = &v.random_start {
                         if !is_number {
-                            cx.err("random_start needs a number variable");
+                            cx.err_at("random_start", "random_start needs a number variable");
                         } else if random.whole_bounds().is_none() {
-                            cx.err("random_start must have two finite numbers within ±2^53");
+                            cx.err_at(
+                                "random_start",
+                                "random_start must have two finite numbers within ±2^53",
+                            );
                         }
                     }
                     if v.empty_when_zero && !is_number {
-                        cx.err("empty_when_zero needs a number variable");
+                        cx.err_at("empty_when_zero", "empty_when_zero needs a number variable");
                     }
                 });
                 if cx.should_stop() {
@@ -1276,11 +1279,21 @@ fn check_palette(course: &Course, cx: &mut Ctx<'_>) {
     });
 }
 
-fn check_editor_settings(course: &Course, cx: &mut Ctx<'_>) {
+fn check_editor_settings<'a>(course: &'a Course, cx: &mut Ctx<'a>) {
+    let has_guides = !course.editor.guides.is_empty() || !course.editor.slide_guides.is_empty();
     let Some(ds) = &course.editor.default_shape else {
+        if has_guides {
+            cx.with_field("editor", |cx| check_editor_guides(&course.editor, cx));
+        }
         return;
     };
     cx.with_field("editor", |cx| {
+        if has_guides {
+            check_editor_guides(&course.editor, cx);
+            if cx.should_stop() {
+                return;
+            }
+        }
         cx.with_field("default_shape", |cx| {
             if !ds.fill.is_valid() {
                 cx.err_at(
@@ -1333,6 +1346,61 @@ fn check_editor_settings(course: &Course, cx: &mut Ctx<'_>) {
                 objects::check_text_style_extras(cx, "text_style", style);
             }
         });
+    });
+}
+
+fn check_editor_guides<'a>(editor: &'a crate::EditorSettings, cx: &mut Ctx<'a>) {
+    let valid_pos = |at: f32| {
+        at.is_finite()
+            && (-crate::MAX_OBJECT_FRAME_SIZE..=crate::MAX_OBJECT_FRAME_SIZE).contains(&at)
+    };
+    if !editor.guides.is_empty() {
+        cx.with_field("guides", |cx| {
+            for (i, guide) in editor.guides.iter().enumerate() {
+                if !valid_pos(guide.at) {
+                    cx.with_index(i, |cx| {
+                        cx.err_at(
+                            "at",
+                            format!(
+                                "guide position must be finite and within ±{}",
+                                crate::MAX_OBJECT_FRAME_SIZE
+                            ),
+                        );
+                    });
+                }
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+    if cx.should_stop() || editor.slide_guides.is_empty() {
+        return;
+    }
+    cx.with_field("slide_guides", |cx| {
+        for (slide_id, guides) in &editor.slide_guides {
+            cx.with_key(slide_id.as_str(), |cx| {
+                for (i, guide) in guides.iter().enumerate() {
+                    if !valid_pos(guide.at) {
+                        cx.with_index(i, |cx| {
+                            cx.err_at(
+                                "at",
+                                format!(
+                                    "guide position must be finite and within ±{}",
+                                    crate::MAX_OBJECT_FRAME_SIZE
+                                ),
+                            );
+                        });
+                    }
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
     });
 }
 
@@ -1759,56 +1827,53 @@ fn check_master_media_cues(course: &Course, cx: &mut Ctx<'_>, only: Option<&str>
 
 /// Check the originals of components: their ids, their content, and the size limits.
 fn check_components(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BTreeSet<&str>) {
-    if course.components.is_empty() {
-        return;
-    }
-    let mut ids = BTreeSet::new();
-    cx.with_field("components", |cx| {
-        if course.components.len() > crate::MAX_COMPONENTS {
-            cx.err(format!(
-                "a course holds at most {} components",
-                crate::MAX_COMPONENTS
-            ));
-            return;
-        }
-        for (i, component) in course.components.iter().enumerate() {
-            cx.with_index(i, |cx| {
-                let id = component.id.as_str();
-                if !valid_name(id) {
-                    cx.err(format!(
-                        "component id {id:?} must be 1-128 chars of [A-Za-z0-9_-]"
-                    ));
-                }
-                let clash = slide_ids.contains(id)
-                    || course.masters.iter().any(|m| m.id == id)
-                    || course.templates.iter().any(|t| t.id == id)
-                    || course.feedback_layouts.as_ref().is_some_and(|l| l.id == id);
-                if clash {
-                    cx.err(format!(
-                        "component id {id:?} is also a slide, master or template id"
-                    ));
-                }
-                if !ids.insert(id) {
-                    cx.err(format!("duplicate component id {id:?}"));
-                }
-                if !cx.should_stop() {
-                    check_component(course, cx, component);
-                }
-            });
-            if cx.should_stop() {
+    if !course.components.is_empty() {
+        let mut ids = BTreeSet::new();
+        cx.with_field("components", |cx| {
+            if course.components.len() > crate::MAX_COMPONENTS {
+                cx.err(format!(
+                    "a course holds at most {} components",
+                    crate::MAX_COMPONENTS
+                ));
                 return;
             }
+            for (i, component) in course.components.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    let id = component.id.as_str();
+                    if !valid_name(id) {
+                        cx.err(format!(
+                            "component id {id:?} must be 1-128 chars of [A-Za-z0-9_-]"
+                        ));
+                    }
+                    let clash = slide_ids.contains(id)
+                        || course.masters.iter().any(|m| m.id == id)
+                        || course.templates.iter().any(|t| t.id == id)
+                        || course.feedback_layouts.as_ref().is_some_and(|l| l.id == id);
+                    if clash {
+                        cx.err(format!(
+                            "component id {id:?} is also a slide, master or template id"
+                        ));
+                    }
+                    if !ids.insert(id) {
+                        cx.err(format!("duplicate component id {id:?}"));
+                    }
+                    if !cx.should_stop() {
+                        check_component(course, cx, component);
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+        if cx.should_stop() {
+            return;
         }
-    });
-    if cx.should_stop() {
-        return;
     }
-    let placed = course
-        .slides_with_copies()
-        .flat_map(|s| s.component_copies.iter())
-        .map(|c| c.parts.len())
-        .fold(0usize, usize::saturating_add);
-    if placed > crate::MAX_COMPONENT_COPY_OBJECTS {
+    let totals = course.component_copy_totals();
+    if totals.objects > crate::MAX_COMPONENT_COPY_OBJECTS
+        || totals.triggers > crate::MAX_COMPONENT_COPY_TRIGGERS
+    {
         cx.err_at("components", crate::ComponentError::TooLarge.to_string());
     }
 }

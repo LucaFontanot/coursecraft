@@ -1697,3 +1697,719 @@ fn a_state_shown_on_the_canvas_keeps_the_video_bar_of_the_language_drawn() {
         assert_eq!(h.editor.ui.preview_state.as_deref(), Some("hover"));
     }
 }
+
+fn run(h: &mut TestHarness, command: &str, params: serde_json::Value) {
+    h.editor.run(command, params).expect(command);
+}
+
+fn french(h: &mut TestHarness, id: &str, text: &str) {
+    run(
+        h,
+        "language.set_text",
+        json!({ "language": "fr", "id": id, "text": text }),
+    );
+}
+
+/// The translation French holds for `id`.
+fn in_french(h: &TestHarness, id: &str) -> Option<String> {
+    let course = &h.editor.session.course;
+    let french = course.course_language("fr").expect("French");
+    french.texts.get(id).map(|t| t.text.clone())
+}
+
+/// A blank course with French, and the canvas still in the main language.
+fn blank_with_french() -> TestHarness {
+    let mut h = TestHarness::new_with_size(
+        coursecraft_engine::Session::blank("Course").course,
+        (1500.0, 1300.0),
+    );
+    run(&mut h, "language.add", json!({ "language": "fr" }));
+    h
+}
+
+fn radio_rows(course: &Course, slide: &str) -> Vec<(String, String)> {
+    let (object, _) = course
+        .slide(slide)
+        .expect("slide")
+        .object("rg")
+        .expect("rg");
+    match &object.kind {
+        coursecraft_course::ObjectKind::RadioGroup { options, .. } => options
+            .iter()
+            .map(|o| (o.value.clone(), o.label.clone()))
+            .collect(),
+        other => panic!("not a radio group: {other:?}"),
+    }
+}
+
+/// A radio group of three options with French, selected and shown in French.
+fn french_radio_group() -> (TestHarness, String) {
+    let mut h = blank_with_french();
+    let slide = h.editor.selection.slide.clone();
+    run(
+        &mut h,
+        "variable.add",
+        json!({ "name": "pick", "value": "1" }),
+    );
+    run(
+        &mut h,
+        "object.add",
+        json!({
+            "slide": slide, "id": "rg",
+            "frame": { "x": 40, "y": 200, "w": 240, "h": 120 },
+            "kind": { "type": "radio_group", "variable": "pick", "options": [
+                { "label": "One", "value": "1" },
+                { "label": "Two", "value": "2" },
+                { "label": "Three", "value": "3" }
+            ] }
+        }),
+    );
+    for (index, text) in [(0, "Un"), (1, "Deux"), (2, "Trois")] {
+        french(
+            &mut h,
+            &format!("slide/{slide}/object/rg/options/{index}/label"),
+            text,
+        );
+    }
+    h.editor.show_canvas_language(Some("fr"));
+    h.editor.selection.object = Some("rg".to_owned());
+    h.editor.ui.dock.enabled = true;
+    crate::dock::request_properties_tab(&mut h.editor, crate::PropertiesTab::Object);
+    h.collapse_sections_except(&[crate::panels::Section::ObjectKind]);
+    h.idle_frame();
+    h.idle_frame();
+    (h, slide)
+}
+
+/// Click "Move up" on the radio option in row `row`.
+fn move_option_up(h: &mut TestHarness, row: usize) {
+    let mut ups: Vec<_> = h
+        .last_widgets
+        .iter()
+        .filter(|n| n.label.as_deref() == Some("Move up"))
+        .map(|n| n.bounds)
+        .collect();
+    ups.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
+    h.click_at(ups[row].center());
+    h.idle_frame();
+    h.idle_frame();
+}
+
+#[test]
+fn moving_a_radio_option_in_another_language_moves_the_whole_option() {
+    let (mut h, slide) = french_radio_group();
+    move_option_up(&mut h, 1);
+    let pairs = |rows: [(&str, &str); 3]| rows.map(|(v, l)| (v.to_owned(), l.to_owned())).to_vec();
+    let main = radio_rows(&h.editor.session.course, &slide);
+    assert_eq!(main, pairs([("2", "Two"), ("1", "One"), ("3", "Three")]));
+    let shown = coursecraft_format::languages::course_in_language(&h.editor.session.course, "fr")
+        .expect("French");
+    assert_eq!(
+        radio_rows(&shown, &slide),
+        pairs([("2", "Deux"), ("1", "Un"), ("3", "Trois")])
+    );
+    // A value typed in the other language is kept, with the words untouched.
+    h.editor.ui.properties.input_options[0].value = "20".to_owned();
+    h.editor.flush_pending_edits();
+    assert_eq!(
+        radio_rows(&h.editor.session.course, &slide)[0],
+        ("20".to_owned(), "Two".to_owned())
+    );
+}
+
+#[test]
+fn a_refused_radio_move_leaves_every_translation_with_its_option() {
+    let (mut h, slide) = french_radio_group();
+    let before = h.editor.session.course.clone();
+    // Two options may not have one value, so the move is refused.
+    h.editor.ui.properties.input_options[1].value = "1".to_owned();
+    move_option_up(&mut h, 2);
+    // Then only go into a label and out of it again.
+    let label = h.editor.ui.properties.input_option_rects[1].center();
+    h.click_at(label);
+    h.press(egui::Key::Tab, egui::Modifiers::NONE);
+    h.idle_frame();
+    h.editor.flush_pending_edits();
+    assert_eq!(
+        radio_rows(&h.editor.session.course, &slide),
+        radio_rows(&before, &slide)
+    );
+    assert_eq!(h.editor.session.course.languages, before.languages);
+}
+
+#[test]
+fn what_is_not_text_still_changes_the_question_while_translating() {
+    let (mut h, slide) = french_question(false);
+    let question = |h: &TestHarness| {
+        let slide = h.editor.session.course.slide(&slide);
+        slide.and_then(|s| s.question.clone()).expect("question")
+    };
+    let before = question(&h);
+    let french_before = h.editor.session.course.languages.clone();
+    h.editor.ui.question.choices[0].correct = false;
+    h.editor.ui.question.choices[1].correct = true;
+    h.editor.flush_pending_edits();
+    let after = question(&h);
+    assert!(!after.choices[0].correct && after.choices[1].correct);
+    assert_eq!(after.prompt, before.prompt);
+    assert_eq!(after.choices[0].text, before.choices[0].text);
+    assert_eq!(h.editor.session.course.languages, french_before);
+}
+
+#[test]
+fn a_table_cell_shows_and_keeps_the_shown_languages_text() {
+    let mut h = blank_with_french();
+    let slide = h.editor.selection.slide.clone();
+    run(
+        &mut h,
+        "object.add",
+        json!({
+            "slide": slide, "id": "tb",
+            "frame": { "x": 100, "y": 100, "w": 600, "h": 300 },
+            "kind": { "type": "table", "columns": [0.5, 0.5], "rows": [
+                { "height": 1.0, "cells": [{ "text": "Cell A" }, { "text": "Cell B" }] }
+            ] }
+        }),
+    );
+    let unit = |column: usize| format!("slide/{slide}/object/tb/table/0/{column}/text");
+    french(&mut h, &unit(0), "Cellule A");
+    french(&mut h, &unit(1), "Cellule B");
+    h.editor.selection.object = Some("tb".to_owned());
+    h.editor.ui.table_cell = Some((0, 0));
+    h.idle_frame();
+    h.idle_frame();
+    assert_eq!(h.editor.ui.properties.text_body, "Cell A");
+    h.editor.show_canvas_language(Some("fr"));
+    h.idle_frame();
+    h.idle_frame();
+    assert_eq!(h.editor.ui.properties.text_body, "Cellule A");
+    // Typed and not yet left, as when Save or Close runs.
+    h.editor.ui.properties.text_body = "Cellule A!".to_owned();
+    h.editor.flush_pending_edits();
+    assert_eq!(in_french(&h, &unit(0)).as_deref(), Some("Cellule A!"));
+    h.idle_frame();
+    // Typed, then another cell picked.
+    h.editor.ui.properties.text_body = "Cellule A?".to_owned();
+    h.editor.ui.table_cell = Some((0, 1));
+    h.idle_frame();
+    h.idle_frame();
+    assert_eq!(in_french(&h, &unit(0)).as_deref(), Some("Cellule A?"));
+    assert_eq!(h.editor.ui.properties.text_body, "Cellule B");
+    run(&mut h, "edit.undo", json!({}));
+    h.idle_frame();
+    h.idle_frame();
+    h.editor.flush_pending_edits();
+    assert_eq!(in_french(&h, &unit(0)).as_deref(), Some("Cellule A!"));
+    assert_eq!(in_french(&h, &unit(1)).as_deref(), Some("Cellule B"));
+}
+
+/// The Question panel on a multiple choice question with French, shown in French.
+fn french_question(form_view: bool) -> (TestHarness, String) {
+    let mut h = blank_with_french();
+    let slide = h.editor.selection.slide.clone();
+    run(
+        &mut h,
+        "question.insert",
+        json!({ "slide": slide, "kind": "multiple_choice", "prompt": "Main prompt" }),
+    );
+    let prefix = format!("slide/{slide}/question");
+    let choices: Vec<String> = h
+        .editor
+        .session
+        .course
+        .slide(&slide)
+        .expect("slide")
+        .question
+        .iter()
+        .flat_map(|q| q.choices.iter().map(|c| c.id.clone()))
+        .collect();
+    french(&mut h, &format!("{prefix}/prompt"), "Question");
+    french(
+        &mut h,
+        &format!("{prefix}/choice/{}", choices[0]),
+        "Premier",
+    );
+    h.editor.show_canvas_language(Some("fr"));
+    h.editor.ui.dock.enabled = true;
+    h.editor.ui.question_form_view = form_view;
+    crate::dock::request_bottom_tab(&mut h.editor, crate::BottomTab::Question);
+    h.idle_frame();
+    h.idle_frame();
+    (h, slide)
+}
+
+#[test]
+fn the_question_editor_edits_the_shown_languages_texts() {
+    for form_view in [false, true] {
+        let (mut h, slide) = french_question(form_view);
+        let prefix = format!("slide/{slide}/question");
+        assert_eq!(h.editor.ui.question.prompt, "Question", "{form_view}");
+        assert_eq!(h.editor.ui.question.choices[0].text, "Premier");
+        let question = |h: &TestHarness| {
+            let course = &h.editor.session.course;
+            course
+                .slide(&slide)
+                .expect("slide")
+                .question
+                .clone()
+                .expect("question")
+        };
+        let before = question(&h);
+        h.editor.ui.question.prompt = "Autre question".to_owned();
+        h.editor.flush_pending_edits();
+        assert_eq!(question(&h), before, "the main language is untouched");
+        let prompt = in_french(&h, &format!("{prefix}/prompt"));
+        assert_eq!(prompt.as_deref(), Some("Autre question"));
+        h.idle_frame();
+        h.idle_frame();
+        // Order and marks belong to the question; each choice keeps its texts.
+        h.editor.ui.question.choices.swap(0, 1);
+        h.editor.ui.question.choices[1].text = "Le premier".to_owned();
+        h.editor.flush_pending_edits();
+        let after = question(&h);
+        assert_eq!(after.prompt, "Main prompt");
+        assert_eq!(after.choices[0], before.choices[1]);
+        assert_eq!(after.choices[1], before.choices[0]);
+        let first = in_french(&h, &format!("{prefix}/choice/{}", before.choices[0].id));
+        assert_eq!(first.as_deref(), Some("Le premier"));
+        h.editor.show_canvas_language(None);
+        h.idle_frame();
+        h.idle_frame();
+        assert_eq!(h.editor.ui.question.prompt, "Main prompt");
+    }
+}
+
+#[test]
+fn escape_in_the_edit_language_form_leaves_the_name_alone() {
+    let mut h = one_language();
+    run(
+        &mut h,
+        "language.add",
+        json!({ "language": "it", "name": "Italiano" }),
+    );
+    h.idle_frame();
+    click(&mut h, "Edit…");
+    h.idle_frame();
+    let field = h.find_text_last("Italiano").expect("name field");
+    h.click_at(field);
+    h.press(egui::Key::A, egui::Modifiers::COMMAND);
+    h.type_text("Italian");
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+    h.idle_frame();
+    let name = h.editor.session.course.languages[0].name.clone();
+    assert_eq!(name.as_deref(), Some("Italiano"));
+    assert!(h.editor.ui.languages.open);
+}
+
+#[test]
+fn closing_with_a_typed_new_language_asks_first() {
+    for lose in [false, true] {
+        let mut h = one_language();
+        click(&mut h, "Add language…");
+        let field = h.find_text("fr-CA").expect("tag field");
+        h.set_field(field, "de");
+        h.idle_frame();
+        click(&mut h, "Close");
+        h.idle_frame();
+        assert!(h.editor.ui.languages.open);
+        if lose {
+            click(&mut h, "Close and lose");
+            assert!(!h.editor.ui.languages.open);
+        } else {
+            click(&mut h, "Keep editing");
+            h.idle_frame();
+            assert!(h.editor.ui.languages.open);
+            assert!(h.find_text("de").is_some(), "the typed tag is still there");
+        }
+    }
+}
+
+#[test]
+fn a_states_text_field_edits_the_shown_language() {
+    let mut h = blank_with_french();
+    let slide = h.editor.selection.slide.clone();
+    run(
+        &mut h,
+        "object.add",
+        json!({
+            "slide": slide, "id": "bt",
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 60 },
+            "kind": { "type": "button", "label": "Go" }
+        }),
+    );
+    run(
+        &mut h,
+        "object.add_state",
+        json!({ "slide": slide, "object": "bt", "state": { "name": "done", "text": "Done" } }),
+    );
+    let unit = format!("slide/{slide}/object/bt/state/done/text");
+    french(&mut h, &unit, "Fini");
+    h.editor.selection.object = Some("bt".to_owned());
+    h.editor.show_canvas_language(Some("fr"));
+    h.editor.ui.dock.enabled = true;
+    crate::dock::request_bottom_tab(&mut h.editor, crate::BottomTab::States);
+    h.idle_frame();
+    h.idle_frame();
+    let buffer = |h: &TestHarness| {
+        h.editor.ui.states.edit_buffers["done"]
+            .text_override
+            .clone()
+    };
+    assert_eq!(buffer(&h), "Fini");
+    h.editor
+        .ui
+        .states
+        .edit_buffers
+        .get_mut("done")
+        .expect("buffer")
+        .text_override = "Terminé".to_owned();
+    h.editor.flush_pending_edits();
+    assert_eq!(in_french(&h, &unit).as_deref(), Some("Terminé"));
+    let course = &h.editor.session.course;
+    let (button, _) = course
+        .slide(&slide)
+        .expect("slide")
+        .object("bt")
+        .expect("bt");
+    assert_eq!(
+        button.states.last().and_then(|s| s.text.as_deref()),
+        Some("Done")
+    );
+}
+
+/// Type over the field showing `shown` and leave it.
+fn retype(h: &mut TestHarness, shown: &str, text: &str) {
+    let field = h
+        .find_text_last(shown)
+        .unwrap_or_else(|| panic!("no field shows {shown}"));
+    h.click_at(field);
+    h.press(egui::Key::A, egui::Modifiers::COMMAND);
+    h.type_text(text);
+    h.press(egui::Key::Tab, egui::Modifiers::NONE);
+    h.idle_frame();
+    h.idle_frame();
+}
+
+#[test]
+fn typing_in_the_question_editor_stores_the_shown_languages_text() {
+    // Question kind, form view, and the end of the id of the text typed over.
+    let cases: &[(&str, bool, &str)] = &[
+        ("fill_in", false, "/question/accepted/0"),
+        ("matching", false, "/left"),
+        ("matching", false, "/right"),
+        ("sequence", false, "/question/choice/"),
+        ("word_bank", false, "/question/word_bank_text"),
+        ("word_bank", false, "/question/word_bank_distractors/0"),
+        ("hotspot", false, "/question/region/"),
+        ("multiple_choice", true, "/question/prompt"),
+        ("multiple_choice", true, "/question/choice/"),
+        ("multiple_choice", true, "/picture/alt"),
+        ("multiple_choice", true, "/object/media/alt"),
+        ("multiple_choice", true, "/text"),
+    ];
+    for &(kind, form_view, end) in cases {
+        let mut h = blank_with_french();
+        let slide = h.editor.selection.slide.clone();
+        run(
+            &mut h,
+            "question.insert",
+            json!({ "slide": slide, "kind": kind, "prompt": "Main prompt" }),
+        );
+        match end {
+            "/question/word_bank_distractors/0" => run(
+                &mut h,
+                "question.add_word_bank_distractor",
+                json!({ "slide": slide, "text": "spare" }),
+            ),
+            "/question/region/" => run(
+                &mut h,
+                "question.add_region",
+                json!({ "slide": slide, "label": "Spot" }),
+            ),
+            "/picture/alt" => {
+                let choice = h
+                    .editor
+                    .session
+                    .course
+                    .slide(&slide)
+                    .and_then(|s| s.question.as_ref())
+                    .expect("question")
+                    .choices[0]
+                    .id
+                    .clone();
+                run(
+                    &mut h,
+                    "question.set_choice_picture",
+                    json!({ "slide": slide, "choice": choice, "src": "media/a.png", "alt": "A dot" }),
+                );
+            }
+            "/object/media/alt" => run(
+                &mut h,
+                "object.add",
+                json!({
+                    "slide": slide, "id": "media",
+                    "frame": { "x": 40, "y": 60, "w": 80, "h": 60 },
+                    "kind": { "type": "image", "src": "media/a.png", "alt": "A dot" }
+                }),
+            ),
+            _ => {}
+        }
+        let unit = coursecraft_format::languages::language_texts(&h.editor.session.course, "fr")
+            .expect("French")
+            .into_iter()
+            .map(|unit| unit.id)
+            .find(|id| {
+                if end.ends_with('/') {
+                    id.contains(end) && !id.ends_with("/picture/alt")
+                } else if end == "/text" {
+                    // The message of a feedback layer, under its heading.
+                    id.contains("/object/feedback_") && !id.contains("heading") && id.ends_with(end)
+                } else {
+                    id.ends_with(end)
+                }
+            })
+            .unwrap_or_else(|| panic!("{kind} has no text {end}"));
+        // A word bank sentence keeps its blanks in every language.
+        let blanks = if end == "/question/word_bank_text" {
+            let sentence = h
+                .editor
+                .session
+                .course
+                .slide(&slide)
+                .and_then(|s| s.question.as_ref())
+                .map(|q| q.word_bank_text.clone())
+                .expect("sentence");
+            sentence
+                .split('{')
+                .skip(1)
+                .filter_map(|rest| rest.split_once('}'))
+                .map(|(word, _)| format!(" {{{word}}}"))
+                .collect()
+        } else {
+            String::new()
+        };
+        let (old, new) = (format!("Ancien{blanks}"), format!("Nouveau{blanks}"));
+        french(&mut h, &unit, &old);
+        h.editor.show_canvas_language(Some("fr"));
+        h.editor.ui.question_form_view = form_view;
+        h.show_question_panel();
+        let before = h.editor.session.course.slide(&slide).cloned();
+        retype(&mut h, &old, &new);
+        assert_eq!(in_french(&h, &unit), Some(new), "{unit}");
+        assert_eq!(
+            h.editor.session.course.slide(&slide).cloned(),
+            before,
+            "{unit}"
+        );
+    }
+}
+
+#[test]
+fn adding_a_choice_or_a_blank_while_translating_writes_no_translation_into_the_main_language() {
+    for (kind, button) in [
+        ("multiple_choice", "+ Add choice"),
+        ("word_bank", "Insert blank"),
+    ] {
+        let mut h = blank_with_french();
+        let slide = h.editor.selection.slide.clone();
+        run(
+            &mut h,
+            "question.insert",
+            json!({ "slide": slide, "kind": kind, "prompt": "Main prompt" }),
+        );
+        let question = |h: &TestHarness| {
+            let slide = h.editor.session.course.slide(&slide);
+            slide.and_then(|s| s.question.clone()).expect("question")
+        };
+        let before = question(&h);
+        let unit = format!("slide/{slide}/question/prompt");
+        french(&mut h, &unit, "Consigne");
+        h.editor.show_canvas_language(Some("fr"));
+        h.show_question_panel();
+        let languages = h.editor.session.course.languages.clone();
+        let add = h.find_text(button).expect("button");
+        h.click_at(add);
+        h.idle_frame();
+        h.idle_frame();
+        let after = question(&h);
+        assert_eq!(after.prompt, "Main prompt", "{kind}");
+        if kind == "word_bank" {
+            let sentence = format!("{} {{word}}", before.word_bank_text);
+            assert_eq!(after.word_bank_text, sentence);
+        } else {
+            assert_eq!(after.choices.len(), before.choices.len() + 1);
+            assert_eq!(after.choices[..before.choices.len()], before.choices[..]);
+        }
+        assert_eq!(h.editor.session.course.languages, languages, "{kind}");
+    }
+}
+
+#[test]
+fn saving_stores_what_is_typed_in_the_translation_box_on_the_canvas() {
+    let (mut h, words) = harness();
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    crate::canvas::start_inline_edit(&mut h.editor, &words);
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_text("Translation").expect("the empty field");
+    h.click_at(field);
+    h.type_text("Buongiorno");
+    // As Save and Preview do, with the box still open.
+    h.editor.flush_pending_edits();
+    assert_eq!(stored(&h, &words).as_deref(), Some("Buongiorno"));
+}
+
+#[test]
+fn renaming_a_slide_while_translating_says_that_the_main_title_is_edited() {
+    let mut h = blank_with_french();
+    let slide = h.editor.selection.slide.clone();
+    h.editor.show_canvas_language(Some("fr"));
+    crate::course_map::start_map_slide_rename(&mut h.editor, &slide);
+    h.editor.ui.story_view = true;
+    for _ in 0..3 {
+        h.idle_frame();
+    }
+    let field = h
+        .editor
+        .ui
+        .course_map
+        .slide_rename_edit_rect
+        .expect("field");
+    assert!(h.find_text("Main language").is_none());
+    h.hover_at(field.center());
+    for _ in 0..3 {
+        h.advance_time(1.0);
+        h.idle_frame();
+    }
+    assert!(h.find_text("Main language").is_some());
+}
+
+/// A one-cell table, selected, in a window tall enough to show the cell's text box.
+fn one_cell_table() -> (TestHarness, String) {
+    let mut h = TestHarness::new_with_size(
+        coursecraft_engine::Session::blank("Course").course,
+        (1500.0, 2400.0),
+    );
+    run(&mut h, "language.add", json!({ "language": "fr" }));
+    let slide = h.editor.selection.slide.clone();
+    run(
+        &mut h,
+        "object.add",
+        json!({
+            "slide": slide, "id": "tb",
+            "frame": { "x": 100, "y": 100, "w": 600, "h": 300 },
+            "kind": { "type": "table", "columns": [1.0], "rows": [
+                { "height": 1.0, "cells": [{ "text": "Cell A" }] }
+            ] }
+        }),
+    );
+    h.editor.selection.object = Some("tb".to_owned());
+    h.editor.ui.table_cell = Some((0, 0));
+    (h, slide)
+}
+
+/// Type over the cell's text box in Properties and stay in it.
+fn type_in_cell(h: &mut TestHarness, text: &str) {
+    h.idle_frame();
+    h.idle_frame();
+    let field = h
+        .last_widgets
+        .iter()
+        .find(|n| n.role == egui::accesskit::Role::MultilineTextInput)
+        .expect("the cell's text box")
+        .bounds
+        .center();
+    h.click_at(field);
+    h.press(egui::Key::A, egui::Modifiers::COMMAND);
+    h.type_text(text);
+}
+
+#[test]
+fn undo_and_preview_keep_what_is_typed_in_a_translated_cell() {
+    for preview in [false, true] {
+        let (mut h, slide) = one_cell_table();
+        let unit = format!("slide/{slide}/object/tb/table/0/0/text");
+        french(&mut h, &unit, "Case");
+        h.editor.show_canvas_language(Some("fr"));
+        type_in_cell(&mut h, "Nouvelle");
+        if preview {
+            // What every Preview button and shortcut calls.
+            h.editor.open_preview();
+            assert!(h.editor.preview.is_some(), "Preview opened");
+        } else {
+            // Undo from the toolbar takes back just what was typed.
+            let undo = h
+                .find_icon(coursecraft_render::Icon::ArrowCounterClockwise)
+                .expect("Undo");
+            h.click_at(undo);
+            h.idle_frame();
+            assert_eq!(in_french(&h, &unit).as_deref(), Some("Case"));
+            run(&mut h, "edit.redo", json!({}));
+        }
+        assert_eq!(
+            in_french(&h, &unit).as_deref(),
+            Some("Nouvelle"),
+            "{preview}"
+        );
+    }
+}
+
+#[test]
+fn saving_keeps_a_main_language_cell_that_was_not_left() {
+    let (mut h, _) = one_cell_table();
+    type_in_cell(&mut h, "Typed");
+    h.editor.flush_pending_edits();
+    let course = serde_json::to_string(&h.editor.session.course).expect("course");
+    assert!(course.contains("Typed"), "{course}");
+}
+
+#[test]
+fn a_tag_typed_for_a_new_language_stays_while_another_category_is_shown() {
+    let (mut h, _) = harness();
+    show(&mut h, TranslationsCategory::Languages);
+    click(&mut h, "Add language…");
+    let field = h.find_text("fr-CA").expect("the tag field");
+    h.set_field(field, "de");
+    click(&mut h, "Import and export");
+    assert!(h.find_text("fr-CA").is_none());
+    click(&mut h, "Languages");
+    assert!(h.find_text("de").is_some(), "what was typed is there");
+
+    // Closing from elsewhere asks, and keeping goes back to the form.
+    click(&mut h, "Import and export");
+    click(&mut h, "Close");
+    click(&mut h, "Keep editing");
+    assert!(h.editor.ui.languages.open);
+    assert!(h.find_text("de").is_some());
+
+    click(&mut h, "Cancel");
+    click(&mut h, "Import and export");
+    click(&mut h, "Languages");
+    click(&mut h, "Add language…");
+    assert!(h.find_text("de").is_none(), "Cancel drops the tag");
+
+    // Escape in the form drops it too, and the window stays.
+    let field = h.find_text("fr-CA").expect("the tag field");
+    h.set_field(field, "de");
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.editor.ui.languages.open);
+    assert!(h.find_text("de").is_none());
+    assert!(h.find_text("Add language…").is_some());
+
+    // Escape from another category asks, as Close does.
+    click(&mut h, "Add language…");
+    let field = h.find_text("fr-CA").expect("the tag field");
+    h.set_field(field, "de");
+    click(&mut h, "Import and export");
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+    h.idle_frame();
+    assert!(h.editor.ui.languages.open);
+    click(&mut h, "Keep editing");
+    assert!(h.find_text("de").is_some());
+    assert_eq!(h.editor.session.course.languages.len(), 1);
+}

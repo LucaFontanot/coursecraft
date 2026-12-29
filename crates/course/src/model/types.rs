@@ -15,8 +15,11 @@ use super::theme::{
 };
 use super::triggers::{Condition, Trigger};
 
-/// Version of the `course.json` schema this build reads and writes.
-pub const SCHEMA_VERSION: u32 = 1;
+/// Highest version of the `course.json` schema this build reads and writes.
+///
+/// Courses that use only version 1 features save as `1`; courses that use any
+/// version 2 feature save as `2` (see [`Course::required_schema_version`]).
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// Every learner-facing string the player paints itself, with its English
 /// default. A course can override any of them in [`Course::strings`].

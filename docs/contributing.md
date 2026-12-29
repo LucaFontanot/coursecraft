@@ -96,6 +96,12 @@ the browser checks run there exactly as they do on main. Tag only after all of t
 - Never panic on input. Use `get()` instead of indexing for input-derived indices, use checked/saturating arithmetic, and bound recursion.
 - Write tests first for formats and runtime rules. One behaviour per test, named after the behaviour.
 
+## README pictures
+
+`python3 scripts/readme_media.py` retakes `docs/screenshots/*.jpg` and `tour.gif` from the sample
+courses (needs Pillow and ffmpeg; `--only charts,video` retakes single shots). Run it from a
+released version, so the README never shows what people cannot download yet.
+
 ## Tester feedback
 
 Tester notes, screenshots and screen recordings are kept outside the repo, in a `ScormCraft-feedback/` folder next to the checkout (`docs/user-feedback/` is ignored by git). Plans and reports cite those files by name; summarize what a plan needs from them rather than committing the originals.

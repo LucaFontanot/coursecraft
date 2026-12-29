@@ -52,7 +52,12 @@
 //!     [`name_key`] of its id (u32 LE, as in 13), the attempts used (varint) and a byte (1
 //!     while the result of the last one stands, 0 once it was cleared).
 //!
-//! It is written only when there is something to say in 13 to 17. Version 0.22.0 knows
+//! 18. `quiz_submissions`, only in a course with `quizzes` once one was submitted, and
+//!     left out when empty: varint count, then per quiz (the course-wide one too):
+//!     [`name_key`] of its id (u32 LE) and a byte (1 when its current attempt was
+//!     submitted).
+//!
+//! It is written only when there is something to say in 13 to 18. Version 0.22.0 knows
 //! `cc3:` and not `cc4:`: it refuses the prefix as it would refuse the length, and the
 //! learner starts over there. In front of these sections nothing may change: 0.22.0 reads
 //! `cc2:` and `cc3:` and is read.
@@ -86,9 +91,7 @@ use super::{
 };
 use crate::{Answer, HeldQuiz, PlayerState};
 
-mod branch;
 mod further;
-use branch::Branch;
 use further::Further;
 
 /// Which of the `cc2:` family a text is.
@@ -259,7 +262,19 @@ fn video_layout_key(slide: &Slide) -> u16 {
 /// Key of how a question is graded: kind, scoring, points, attempts, which choices
 /// (by id) are correct and the like. Wording, layout and feedback layers are left
 /// out, so rewording a question keeps a learner's saved answer.
-fn question_key(q: &Question) -> u16 {
+fn question_key(slide: &Slide, q: &Question) -> u16 {
+    grading_key(q, Some(slide))
+}
+
+/// Whether `saved` is the key of how `q` is graded, as this version or an earlier one wrote
+/// it. The earlier key left out what [`question_key`] adds for numeric, word bank and hotspot
+/// questions; progress saved with it keeps its answers.
+fn question_key_matches(slide: &Slide, q: &Question, saved: u16) -> bool {
+    question_key(slide, q) == saved || grading_key(q, None) == saved
+}
+
+/// The key; without `slide`, the one earlier versions wrote.
+fn grading_key(q: &Question, slide: Option<&Slide>) -> u16 {
     let mut h = Fnv::new();
     h.bytes(format!("{:?}|{:?}", q.kind, q.scoring).as_bytes())
         .bytes(&q.points.to_le_bytes())
@@ -295,6 +310,42 @@ fn question_key(q: &Question) -> u16 {
     if let Some(cond) = &q.correct_when {
         h.bytes(format!("{cond:?}").as_bytes());
     }
+    let Some(slide) = slide else {
+        return h.u16();
+    };
+    for n in &q.numeric_answers {
+        h.bytes(b"n")
+            .bytes(format!("{:?}|{:?}|{:?}", n.condition, n.value, n.upper).as_bytes());
+        if let Some(tolerance) = n.tolerance.filter(|t| *t > 0.0) {
+            h.bytes(b"~").bytes(format!("{tolerance:?}").as_bytes());
+        }
+    }
+    if q.penalty > 0 {
+        h.bytes(b"-").bytes(&q.penalty.to_le_bytes());
+    }
+    // The words that fill the blanks, not the sentence around them.
+    for word in q.word_bank_blanks() {
+        h.bytes(b"w").bytes(word.as_bytes());
+    }
+    if q.word_bank_reuse {
+        h.bytes(b"u");
+    }
+    // Where each region sits on the picture: moving or resizing them together changes nothing.
+    if let Some((picture, _)) = q.hotspot_image.as_deref().and_then(|id| slide.object(id)) {
+        let f = &picture.frame;
+        let part = |v: f32, side: f32| (f64::from(v) / f64::from(side) * 1000.0).round() as i64;
+        for r in &q.regions {
+            h.bytes(b"g").bytes(format!("{:?}", r.shape).as_bytes());
+            for v in [
+                part(r.x - f.x, f.w),
+                part(r.y - f.y, f.h),
+                part(r.w, f.w),
+                part(r.h, f.h),
+            ] {
+                h.bytes(&v.to_le_bytes());
+            }
+        }
+    }
     h.u16()
 }
 
@@ -321,11 +372,15 @@ fn reporting_slides<'c>(course: &Course, draw_seed: u32, slides: &[&'c Slide]) -
 /// swapping, reordering, re-weighting, or adding graded questions invalidates
 /// the held result while leaving saved answers untouched.
 fn graded_quiz_key(course: &Course, slides: &[&Slide]) -> u16 {
+    quiz_key(course, slides, question_key)
+}
+
+fn quiz_key(course: &Course, slides: &[&Slide], key: fn(&Slide, &Question) -> u16) -> u16 {
     let graded: Vec<(u16, u16)> = slides
         .iter()
         .filter_map(|s| {
             let q = s.question.as_ref().filter(|q| !q.practice)?;
-            Some((slide_key(course, s), question_key(q)))
+            Some((slide_key(course, s), key(s, q)))
         })
         .collect();
     let mut h = Fnv::new();
@@ -396,7 +451,7 @@ fn push_value(buf: &mut Vec<u8>, val: &Value) {
 
 /// Encode durable player state as a `cc2:` string, as `cc3:` when any `cc3:`-only field
 /// (`held_quiz`, `all_tracking_reported`, or `videos_watched`) is set, and as `cc4:` when
-/// there is something 0.22.0 does not know.
+/// there is something 0.22.0 does not know, the record of submissions among it.
 pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     let slides = crate::draw::play_order(course, st.draw_seed);
     let mut buf = Vec::new();
@@ -489,7 +544,10 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         .enumerate()
         .filter_map(|(i, slide)| {
             let answer = st.answers.get(&slide.id)?;
-            let key = slide.question.as_ref().map_or(0, question_key);
+            let key = slide
+                .question
+                .as_ref()
+                .map_or(0, |q| question_key(slide, q));
             Some((i, key, answer))
         })
         .collect();
@@ -611,7 +669,6 @@ struct Saved {
     any_rules_reported: (bool, bool),
     videos_watched: Vec<SavedVideosWatched>,
     further: Further,
-    branch: Branch,
 }
 
 impl Cursor<'_> {
@@ -740,16 +797,10 @@ fn read_saved(raw: &[u8], format: Format) -> Result<Saved, SuspendError> {
         ));
     }
 
-    let (branch, unreleased) = if format == Format::V2 && !c.is_empty() {
-        branch::read(&mut c, n)?
-    } else {
-        (Branch::default(), Further::default())
-    };
-    let mut any_rules_reported = (branch.reports.slides, branch.reports.variable);
-    let mut has_tracking_flags = branch.reports.known;
+    let mut any_rules_reported = (false, false);
+    let has_tracking_flags = format != Format::V2;
     let (all_tracking_reported, held_quiz, videos_watched) = if format != Format::V2 {
         // Section 11: tracking flags + optional held quiz.
-        has_tracking_flags = true;
         let flags = c.read_byte()?;
         if (flags & 0xc0) != 0 {
             return Err(SuspendError::CorruptData);
@@ -801,17 +852,13 @@ fn read_saved(raw: &[u8], format: Format) -> Result<Saved, SuspendError> {
         }
         (all_reported, held, videos)
     } else {
-        (
-            branch.reports.all,
-            branch.reports.held.map(|held| (held, None)),
-            Vec::new(),
-        )
+        (false, None, Vec::new())
     };
 
     let further = if format == Format::V4 {
         Further::read(&mut c, n)?
     } else {
-        unreleased
+        Further::default()
     };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
@@ -832,7 +879,6 @@ fn read_saved(raw: &[u8], format: Format) -> Result<Saved, SuspendError> {
         videos_watched,
         has_tracking_flags,
         further,
-        branch,
     })
 }
 
@@ -886,9 +932,11 @@ fn resolve_held_quiz(
         .iter()
         .filter_map(|s| s.question.as_ref().filter(|q| !q.practice))
         .fold(0u32, |acc, q| acc.saturating_add(q.max_points()));
-    if held.max != new_graded_max
-        || saved_quiz_key.is_some_and(|key| key != graded_quiz_key(course, slides))
-    {
+    let same_quiz = saved_quiz_key.is_none_or(|key| {
+        key == graded_quiz_key(course, slides)
+            || key == quiz_key(course, slides, |_, q| grading_key(q, None))
+    });
+    if held.max != new_graded_max || !same_quiz {
         return None;
     }
     let settings = match course.reporting_quiz_set() {
@@ -919,7 +967,8 @@ pub(super) fn decode(
     // tests) the course may have been edited since, so import leniently there too.
     let strict = same_build && this_build != [0u8; 16];
 
-    let slides = crate::draw::play_order(course, saved.draw_seed);
+    let slides_with_origin = crate::draw::play_order_with_origin(course, saved.draw_seed);
+    let slides: Vec<&Slide> = slides_with_origin.iter().map(|(s, _)| *s).collect();
     if slides.is_empty() {
         return Err(SuspendError::InvalidSlideIndex);
     }
@@ -1012,16 +1061,40 @@ pub(super) fn decode(
         }
     }
 
+    let mut dropped_answers: Vec<(usize, &Slide)> = Vec::new();
+    let mut dropped_missing_slide = false;
     for (i, key, answer) in saved.answers {
-        let slide = mapped(i).and_then(|j| slides.get(j));
-        let fits = slide.is_some_and(|s| s.question.as_ref().map_or(0, question_key) == key);
-        match slide {
-            Some(slide) if fits => {
+        let mapped_slide = mapped(i).and_then(|j| slides.get(j).map(|s| (j, *s)));
+        let fits = mapped_slide.is_some_and(|(_, s)| {
+            s.question
+                .as_ref()
+                .map_or(key == 0, |q| question_key_matches(s, q, key))
+        });
+        match mapped_slide {
+            Some((_, slide)) if fits => {
                 st.answers.insert(slide.id.clone(), answer);
             }
             _ if strict => return Err(SuspendError::CorruptData),
-            _ => report.answers_dropped = report.answers_dropped.saturating_add(1),
+            Some((j, slide)) => {
+                report.answers_dropped = report.answers_dropped.saturating_add(1);
+                dropped_answers.push((j, slide));
+            }
+            None => {
+                report.answers_dropped = report.answers_dropped.saturating_add(1);
+                dropped_missing_slide = true;
+            }
         }
+    }
+
+    if !strict && (!dropped_answers.is_empty() || dropped_missing_slide) {
+        refund_dropped_quiz_tries(
+            course,
+            &slides_with_origin,
+            &dropped_answers,
+            dropped_missing_slide,
+            &mut st,
+            &mut report,
+        );
     }
 
     let reporting = reporting_slides(course, saved.draw_seed, &slides);
@@ -1033,7 +1106,6 @@ pub(super) fn decode(
     st.all_tracking_reported = saved.all_tracking_reported;
     st.held_quiz = resolve_held_quiz(course, &reporting, saved.held_quiz, report.answers_dropped);
 
-    saved.branch.apply_videos(&slides, mapped, &mut st);
     for (i, key, mask) in saved.videos_watched {
         let Some(slide) = mapped(i).and_then(|j| slides.get(j)) else {
             continue;
@@ -1076,6 +1148,98 @@ pub(super) fn decode(
     let report = (!same_build).then_some(report);
     st.suspend_imported = !strict;
     Ok((st, report))
+}
+
+/// Give back the single submitted attempt that a dropped answer belonged to on a cross-build
+/// import, leaving quizzes with no dropped answer unchanged. If the saved slide is a results
+/// slide of a refunded quiz, move to its first dropped question so resuming does not submit
+/// again before the learner answers.
+fn refund_dropped_quiz_tries(
+    course: &Course,
+    slides_with_origin: &[(&Slide, Option<&Slide>)],
+    dropped_answers: &[(usize, &Slide)],
+    dropped_missing_slide: bool,
+    st: &mut PlayerState,
+    report: &mut SuspendImport,
+) {
+    let course_has_graded = course
+        .slides()
+        .chain(course.banks.iter().flat_map(|b| b.slides.iter()))
+        .any(|s| s.question.as_ref().is_some_and(|q| !q.practice));
+    let mut refunded: BTreeSet<String> = BTreeSet::new();
+
+    for (quiz_id, tries) in &mut st.quiz_tries {
+        if !tries.taken {
+            continue;
+        }
+        let affected = if quiz_id.is_empty() {
+            dropped_answers.iter().any(|(_, s)| {
+                s.question
+                    .as_ref()
+                    .is_none_or(|q| !course_has_graded || !q.practice)
+            }) || (dropped_missing_slide && course.quizzes.is_empty())
+        } else if let Some(quiz) = course.quizzes.iter().find(|q| q.id == *quiz_id) {
+            let covers = |j: usize, s: &Slide| {
+                quiz.questions.contains(&s.id)
+                    || slides_with_origin
+                        .get(j)
+                        .and_then(|(_, origin)| *origin)
+                        .is_some_and(|origin| quiz.questions.contains(&origin.id))
+            };
+            let quiz_has_graded = slides_with_origin.iter().enumerate().any(|(j, (s, _))| {
+                covers(j, s) && s.question.as_ref().is_some_and(|q| !q.practice)
+            });
+            dropped_answers.iter().any(|&(j, s)| {
+                covers(j, s)
+                    && s.question
+                        .as_ref()
+                        .is_none_or(|q| !quiz_has_graded || !q.practice)
+            })
+        } else {
+            false
+        };
+        if affected {
+            tries.used = tries.used.saturating_sub(1);
+            tries.taken = false;
+            refunded.insert(quiz_id.clone());
+        }
+    }
+    st.quiz_tries
+        .retain(|_, tries| tries.used > 0 || tries.taken);
+
+    if !refunded.is_empty()
+        && let Some((cur, _)) = slides_with_origin.get(st.slide)
+        && course.slide_submits_results(cur)
+    {
+        let current_quiz_id = course
+            .quiz_set_of_results_slide(&cur.id)
+            .map_or("", |q| q.id.as_str());
+        if refunded.contains(current_quiz_id) {
+            let target = dropped_answers.iter().find_map(|&(j, s)| {
+                let _ = s.question.as_ref()?;
+                let belongs = if current_quiz_id.is_empty() {
+                    !course_has_graded || s.question.as_ref().is_some_and(|q| !q.practice)
+                } else {
+                    course
+                        .quizzes
+                        .iter()
+                        .find(|q| q.id == current_quiz_id)
+                        .is_some_and(|quiz| {
+                            quiz.questions.contains(&s.id)
+                                || slides_with_origin
+                                    .get(j)
+                                    .and_then(|(_, origin)| *origin)
+                                    .is_some_and(|origin| quiz.questions.contains(&origin.id))
+                        })
+                };
+                belongs.then_some(j)
+            });
+            if let Some(j) = target {
+                st.slide = j;
+                report.moved_current = true;
+            }
+        }
+    }
 }
 
 /// The states a saved entry list sets on `slide`, or an error for an index that

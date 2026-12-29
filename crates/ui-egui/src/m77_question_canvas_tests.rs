@@ -210,3 +210,266 @@ fn picking_a_text_box_in_the_panel_links_it_and_none_clears_it() {
     );
     assert!(question_of(&h, &sid).choices[0].object.is_none());
 }
+
+const ANSWER_BLOCK_KINDS: [&str; 7] = [
+    "fill_in",
+    "numeric",
+    "short_answer",
+    "essay",
+    "sequence",
+    "matching",
+    "word_bank",
+];
+
+/// A harness on a fresh slide that holds a question of `kind`.
+fn harness_of(kind: &str) -> (TestHarness, String) {
+    let (mut h, _) = harness();
+    let sid = h
+        .editor
+        .run("slide.add", json!({ "title": "Other" }))
+        .and_then(|v| v["id"].as_str().map(str::to_owned))
+        .expect("slide");
+    h.editor.run(
+        "question.insert",
+        json!({ "slide": sid, "kind": kind, "prompt": "Pick" }),
+    );
+    h.editor.selection.slide = sid.clone();
+    h.editor.selection.object = None;
+    h.idle_frame();
+    h.idle_frame();
+    (h, sid)
+}
+
+#[test]
+fn the_prompt_of_every_kind_can_be_dragged() {
+    for kind in ANSWER_BLOCK_KINDS.into_iter().chain([
+        "multiple_choice",
+        "multiple_response",
+        "true_false",
+        "likert",
+        "drag_drop",
+        "hotspot",
+        "freeform",
+    ]) {
+        let (mut h, sid) = harness_of(kind);
+        assert_eq!(question_of(&h, &sid).prompt, "Pick", "{kind}");
+        let start = to_screen(&h, Pos2::new(400.0, 100.0));
+        let by = vec2(60.0, 30.0) * scale(&h);
+        h.drag_by(start, by, 4, egui::Modifiers::NONE);
+        h.idle_frame();
+        let frame = question_of(&h, &sid)
+            .prompt_frame
+            .unwrap_or_else(|| panic!("{kind}: the prompt did not move"));
+        assert!(
+            (frame.x - 140.0).abs() <= 2.0 && (frame.y - 90.0).abs() <= 2.0,
+            "{kind}: {frame:?}"
+        );
+        assert!(
+            h.editor
+                .session
+                .course
+                .validate()
+                .iter()
+                .all(|i| i.severity != coursecraft_course::Severity::Error),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn the_answer_block_moves_without_changing_its_rows() {
+    for kind in ANSWER_BLOCK_KINDS {
+        let (mut h, sid) = harness_of(kind);
+        let rows = |h: &TestHarness| -> Vec<egui::Rect> {
+            coursecraft_render::compose_authoring(
+                &h.editor.session.course,
+                h.editor.session.course.slide(&sid).expect("slide"),
+                None,
+            )
+            .into_iter()
+            .filter(|it| {
+                matches!(
+                    it.visual,
+                    coursecraft_render::Visual::FillIn { .. }
+                        | coursecraft_render::Visual::SequenceRow { .. }
+                        | coursecraft_render::Visual::MatchRow { .. }
+                        | coursecraft_render::Visual::WordBankText { .. }
+                        | coursecraft_render::Visual::WordBankBlank { .. }
+                        | coursecraft_render::Visual::WordBankWord { .. }
+                )
+            })
+            .map(|it| it.rect)
+            .collect()
+        };
+        let before = rows(&h);
+        assert!(!before.is_empty(), "{kind}");
+        let start = to_screen(&h, before[0].center());
+        let by = vec2(40.0, 60.0) * scale(&h);
+        h.drag_by(start, by, 4, egui::Modifiers::NONE);
+        h.idle_frame();
+        assert!(question_of(&h, &sid).rows_frame.is_some(), "{kind}");
+        let after = rows(&h);
+        assert_eq!(before.len(), after.len(), "{kind}");
+        for (a, b) in before.iter().zip(&after) {
+            let d = b.min - a.min;
+            assert!(
+                (d.x - 40.0).abs() <= 2.0 && (d.y - 60.0).abs() <= 2.0,
+                "{kind}: {a:?} -> {b:?}"
+            );
+            assert!(
+                (a.size() - b.size()).length() <= 1.5,
+                "{kind}: {a:?} -> {b:?}"
+            );
+        }
+        h.show_question_panel();
+        let at = h
+            .scroll_right_panel_to("Reset layout")
+            .expect("Reset layout");
+        h.click_at(at);
+        h.idle_frame();
+        assert!(question_of(&h, &sid).rows_frame.is_none(), "{kind}");
+    }
+}
+
+#[test]
+fn an_object_over_the_prompt_stays_in_reach() {
+    let (mut h, sid) = harness_of("drag_drop");
+    let id = question_of(&h, &sid).drag_items[0].item.clone();
+    h.editor.run(
+        "object.set_frame",
+        json!({ "slide": sid, "object": id, "frame": { "x": 300, "y": 70, "w": 200, "h": 60 } }),
+    );
+    h.idle_frame();
+    h.click_at(to_screen(&h, Pos2::new(400.0, 100.0)));
+    h.idle_frame();
+    assert_eq!(h.editor.selection.object.as_deref(), Some(id.as_str()));
+}
+
+const NONE: egui::Modifiers = egui::Modifiers::NONE;
+
+#[test]
+fn arrow_keys_move_the_picked_item_and_escape_lets_go() {
+    for kind in ["drag_drop", "essay", "word_bank"] {
+        let (mut h, sid) = harness_of(kind);
+        h.click_at(to_screen(&h, Pos2::new(120.0, 100.0)));
+        h.idle_frame();
+        assert_eq!(
+            h.editor.ui.question.selected_item.as_deref(),
+            Some("qi:prompt")
+        );
+        let steps = h.editor.session.undo_len();
+        h.press(egui::Key::ArrowRight, egui::Modifiers::SHIFT);
+        h.idle_frame();
+        let first = question_of(&h, &sid).prompt_frame.expect("moved").x;
+        assert!(first > 80.0, "{kind}: {first}");
+        h.press(egui::Key::ArrowDown, NONE);
+        h.idle_frame();
+        assert_eq!(h.editor.session.undo_len(), steps + 2, "{kind}");
+        h.press(egui::Key::Escape, NONE);
+        h.idle_frame();
+        assert_eq!(h.editor.ui.question.selected_item, None, "{kind}");
+    }
+}
+
+#[test]
+fn a_picked_hotspot_region_is_nudged_and_deleted_with_the_keyboard() {
+    let (mut h, sid) = harness_of("hotspot");
+    h.editor.run(
+        "question.add_region",
+        json!({ "slide": sid, "x": 300, "y": 250, "w": 80, "h": 60, "correct": false }),
+    );
+    h.idle_frame();
+    h.click_at(to_screen(&h, Pos2::new(340.0, 280.0)));
+    h.idle_frame();
+    h.press(egui::Key::ArrowRight, NONE);
+    h.idle_frame();
+    assert!(question_of(&h, &sid).regions[1].x > 300.0);
+    h.press(egui::Key::Delete, NONE);
+    h.idle_frame();
+    assert_eq!(
+        question_of(&h, &sid).regions.len(),
+        1,
+        "{:?}",
+        h.editor.ui.last_error
+    );
+    // Nothing is picked now, so Delete leaves the last region alone.
+    h.press(egui::Key::Delete, NONE);
+    h.idle_frame();
+    assert_eq!(question_of(&h, &sid).regions.len(), 1);
+    assert!(h.editor.ui.last_error.is_none());
+}
+
+#[test]
+fn a_pick_does_not_follow_to_another_slide() {
+    let (mut h, _) = harness_of("essay");
+    h.click_at(to_screen(&h, Pos2::new(120.0, 100.0)));
+    h.idle_frame();
+    assert!(h.editor.ui.question.selected_item.is_some());
+    let other = h.editor.session.course.scenes[0].slides[0].id.clone();
+    h.editor.selection.slide = other;
+    h.idle_frame();
+    assert!(h.editor.ui.question.selected_item.is_none());
+}
+
+#[test]
+fn double_clicking_the_prompt_never_edits_what_is_behind_it() {
+    let (mut h, sid) = harness_of("essay");
+    h.editor.run(
+        "object.add",
+        json!({ "slide": sid, "id": "card",
+                "kind": { "type": "text", "text": "Behind", "style": { "font": "Inter", "size": 20, "color": "#111111", "bold": false } },
+                "frame": { "x": 20, "y": 20, "w": 1240, "h": 500 } }),
+    );
+    h.idle_frame();
+    let at = to_screen(&h, Pos2::new(120.0, 100.0));
+    h.double_click_at(at);
+    h.idle_frame();
+    assert!(h.editor.ui.inline_edit.is_none());
+}
+
+#[test]
+fn shuffle_is_offered_only_where_there_are_answers_to_shuffle() {
+    use crate::ribbon::{contextual::available, spec::ContextOp};
+    for (kind, reason) in [
+        ("multiple_choice", None),
+        ("multiple_response", None),
+        ("true_false", None),
+        ("word_bank", Some("Shuffled each attempt")),
+        ("sequence", Some("Shuffled each attempt")),
+        ("matching", Some("Shuffled each attempt")),
+        ("likert", Some("This question has no answers to shuffle")),
+        ("numeric", Some("This question has no answers to shuffle")),
+        ("hotspot", Some("This question has no answers to shuffle")),
+        ("freeform", Some("This question has no answers to shuffle")),
+    ] {
+        let (h, _) = harness_of(kind);
+        let got = available(&h.editor, ContextOp::QuestionShuffle);
+        assert_eq!(got.err(), reason, "{kind}");
+    }
+}
+
+#[test]
+fn a_word_bank_block_made_too_low_still_holds_its_words() {
+    let (mut h, sid) = harness_of("word_bank");
+    h.editor.run(
+        "question.set_rows_frame",
+        json!({ "slide": sid, "frame": { "x": 80, "y": 160, "w": 600, "h": 40 } }),
+    );
+    h.idle_frame();
+    let composed = coursecraft_render::compose_authoring(
+        &h.editor.session.course,
+        h.editor.session.course.slide(&sid).expect("slide"),
+        None,
+    );
+    let lowest = composed
+        .iter()
+        .filter(|i| matches!(i.visual, coursecraft_render::Visual::WordBankWord { .. }))
+        .map(|i| i.rect.max.y)
+        .fold(0.0, f32::max);
+    let block = crate::canvas::question_items::items(&h.editor, &composed)
+        .into_iter()
+        .find(|(key, _)| key == "qi:rows")
+        .expect("block")
+        .1;
+    assert!(block.max.y >= lowest, "{block:?} {lowest}");
+}

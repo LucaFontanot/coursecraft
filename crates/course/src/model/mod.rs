@@ -108,7 +108,7 @@ pub use questions::{
     CHOICE_PICTURE_MAX_ALT, Choice, ChoicePicture, DragItem, FeedbackMode, HotspotRegion,
     HotspotShape, MAX_COUNT, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
     QuestionKind, Scoring, WordBankSegment, format_numeric_value, language_uses_decimal_comma,
-    word_bank_blanks_of, word_bank_segments,
+    word_bank_blanks_of, word_bank_segments, word_bank_text_with_gaps,
 };
 pub use quiz::{
     MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS, MAX_QUIZ_SETS,

@@ -18,6 +18,7 @@
 	 pt	 نقطة
 	 pts	 نقطة
 	 px	 بكسل
+	 px/s	 بكسل/ث
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	إضافة الشرائح الناقصة
 	Add the missing slides to the menu	إضافة الشرائح الناقصة إلى القائمة
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	إضافة الصفوف التي يعرضها عامل التصفية إلى التعليقات، كل منها على شريحته. الصف الذي بلا شريحة يوضع على الأولى.
+	Add the text in the main language first.	أضف النص باللغة الرئيسية أولاً.
 	Add timeline cue point	إضافة نقطة توقيت في الخط الزمني
 	Add to	إضافة إلى
 	Add to Quick Access Toolbar	إضافة إلى شريط أدوات الوصول السريع
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	محفّزات الإكمال نشطة دائماً
 	Component	مكوّن
 	Component saved	حُفظ المكوّن
+	Component: {title}	مكوّن: {title}
 	Components	المكوّنات
 	Components of this course	مكوّنات هذه الدورة
 	Components…	المكوّنات…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	تعذّرت المزامنة مع التعليق الصوتي.
 	Could not update the selected text.	تعذّر تحديث النص المحدد.
 	Couldn't add the audio. Nothing was changed.	تعذّرت إضافة الصوت. لم يتغير شيء.
+	Couldn't apply the translation.	تعذر تطبيق الترجمة.
+	Couldn't build the XLIFF: {error}	تعذر إنشاء ملف XLIFF: {error}
 	Couldn't build the package: {other}	تعذّر بناء الحزمة: {other}
 	Couldn't create the zip file: {e}	تعذّر إنشاء ملف zip: {e}
 	Couldn't delete the copies: {error}	تعذّر حذف النسخ: {error}
@@ -3127,6 +3132,7 @@
 	No title	بدون عنوان
 	No transcript is available for this clip.	لا يتوفر نص منطوق لهذا المقطع.
 	No transcription model is installed yet.	لم يُثبّت أي نموذج تفريغ صوتي بعد.
+	No translation yet.	لا توجد ترجمة بعد.
 	No triggers match the filter.	لا توجد محفّزات تطابق التصفية.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	لا توجد محفّزات في هذه الطبقة بعد. تجعل المحفّزات العناصر تتفاعل مع النقرات والتوقيت والمتغيرات.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	لا توجد محفّزات في هذه الشريحة بعد. تجعل المحفّزات العناصر تتفاعل مع النقرات والتوقيت والمتغيرات.
@@ -3575,6 +3581,7 @@
 	Place a question answer	وضع إجابة سؤال
 	Place a question prompt	وضع نص سؤال
 	Place on phones	الموضع على الهواتف
+	Place the answers of a question	وضع إجابات سؤال
 	Place the button icon to the left or right of its label.	وضع أيقونة الزر إلى يسار تسميته أو يمينها.
 	Place the legend above the plot area.	وضع وسيلة الإيضاح أعلى منطقة الرسم.
 	Place the legend below the plot area.	وضع وسيلة الإيضاح أسفل منطقة الرسم.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	يحوّل LMS المشاهد إلى وحدات، والشرائح إلى صفحات، والأسئلة إلى اختباراته الخاصة. لا تُشغَّل الدورة كشرائح.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	يُحفظ مفتاح LRS والرمز السري داخل الحزمة المنشورة ويمكن لأي شخص لديه وصول إليها قراءتهما. استخدم مفتاحاً محدود النطاق للكتابة فقط يرسل عبارات لهذه الدورة فقط، وليس مفتاح حسابك أو المدير أبداً.
 	The address must start with http://, https:// or mailto:	يجب أن يبدأ العنوان بـ http:// أو https:// أو mailto:
+	The answer was cut off before it finished.	انقطعت الإجابة قبل اكتمالها.
 	The answers of this kind are edited on the slide. Switch to Slide View.	تُحرّر إجابات هذا النوع على الشريحة. بدّل إلى «عرض الشريحة».
 	The bar and the menu take the theme's background and text, and change with the theme.	يأخذ الشريط والقائمة خلفية السمة ونصها، ويتغيران مع السمة.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	يمتد الشريط فوق الشريحة، مع علامة تبويب للقائمة ولكل قائمة أخرى. تعرض الهواتف زر قائمة.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	تعرض القائمة هذه الإدخالات بهذا الترتيب. وتظل الشرائح تُشغَّل بترتيب المشاهد.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	تبقى القائمة مفتوحة على اليسار وتظهر الشريحة بجانبها، دون زر قائمة في الشريط. وتستخدم الهواتف والنوافذ الصغيرة التخطيط الكلاسيكي.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	تبقى القائمة مفتوحة على يمين الشريحة، أو على يسارها في الدورة التي تُقرأ من اليمين إلى اليسار.
+	The model didn't translate this one.	لم يترجم النموذج هذا النص.
 	The most points the quiz can award.	أعلى عدد نقاط يمكن أن يمنحها الاختبار.
 	The name the learner sees in the player	الاسم الذي يراه المتعلّم في المشغّل
 	The narration was replaced.	استُبدل التعليق الصوتي.
@@ -5231,6 +5240,8 @@
 	Theme {name}	السمة {name}
 	Themes	السمات
 	There is no exported file to show.	لا يوجد ملف مصدّر لإظهاره.
+	There is nothing to apply yet.	لا يوجد ما يمكن تطبيقه بعد.
+	There is nothing to save yet.	لا يوجد ما يمكن حفظه بعد.
 	These feedback files are too large to import	ملفات الملاحظات هذه كبيرة جداً للاستيراد
 	These feedback files are too large to import at {file}	ملفات الملاحظات هذه كبيرة جداً للاستيراد عند {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	تغيّرت هذه الملفات في {name} عبر تطبيق أو كمبيوتر آخر: {list} و{more}. هل تريد استبدالها بما لديك هنا، أم الاحتفاظ بالنسختين عبر حفظ نسخة جديدة؟
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	هذه الحزمة موجودة بالفعل في حزم السمات الخاصة بك
 	This part is already removed; Restore it instead	هذا الجزء محذوف بالفعل؛ اختر «استعادة» بدلاً من ذلك
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	هذا المشروع عبارة عن مجلد، لذا فإن git هو سجله. لا يحتفظ CourseCraft بإصدارات له؛ استخدم git لعرض الحالات السابقة أو استعادتها.
+	This question has no answers to shuffle	لا توجد في هذا السؤال إجابات لخلطها
 	This question is not graded	هذا السؤال غير مُقيّم
 	This question is not scored	هذا السؤال بلا درجات
 	This quiz sends its score to the LMS	يرسل هذا الاختبار درجته إلى LMS
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	سيتم إرسال {images} والنص القريب في الشريحة إلى {destination}.
 	This sends {images} and nearby slide text to {host}, on this computer.	سيتم إرسال {images} والنص القريب في الشريحة إلى {host} على هذا الكمبيوتر.
 	This sends {images} and nearby slide text to {host}.	سيتم إرسال {images} والنص القريب في الشريحة إلى {host}.
+	This sends {pieces} from this course to the AI endpoint.	سيتم إرسال {pieces} من هذه الدورة إلى نقطة نهاية AI.
+	This sends {pieces} from this course to {destination}.	سيتم إرسال {pieces} من هذه الدورة إلى {destination}.
+	This sends {pieces} from this course to {host}, on this computer.	سيتم إرسال {pieces} من هذه الدورة إلى {host} على هذا الكمبيوتر.
+	This sends {pieces} from this course to {host}.	سيتم إرسال {pieces} من هذه الدورة إلى {host}.
 	This slide	هذه الشريحة
 	This slide already has a question	تحتوي هذه الشريحة على سؤال بالفعل
 	This slide already uses the theme background	هذه الشريحة تستخدم خلفية السمة بالفعل
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…و{count} أخرى.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ عنصر نائب مفقود: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	ضبط علامات النقطة التفاعلية
 @id	question.set_options	ضبط خيارات السؤال
 @id	question.set_prompt_frame	وضع نص سؤال
+@id	question.set_rows_frame	وضع إجابات سؤال
 @id	question.set_word_bank_reuse	ضبط إعادة استخدام بنك الكلمات
 @id	question.set_word_bank_text	ضبط جملة بنك الكلمات
 @id	question.update_accepted	تحديث الإجابة المقبولة
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} من أصل {total} من الشرائح المحددة لا تناسب التصميم: {reason}|{n} من أصل {total} من الشرائح المحددة لا تناسب التصميم: {reason}|{n} من أصل {total} من الشرائح المحددة لا تناسبان التصميم: {reason}|{n} من أصل {total} من الشرائح المحددة لا تناسب التصميم: {reason}|{n} من أصل {total} من الشرائح المحددة لا تناسب التصميم: {reason}|{n} من أصل {total} من الشرائح المحددة لا تناسب التصميم: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} بالخارج ({n} عناصر ستقع خارج الشريحة)|{n} بالخارج ({n} عنصر سيقع خارج الشريحة)|{n} بالخارج ({n} من العناصر سيقعان خارج الشريحة)|{n} بالخارج ({n} عناصر ستقع خارج الشريحة)|{n} بالخارج ({n} عنصراً سيقع خارج الشريحة)|{n} بالخارج ({n} عنصر سيقع خارج الشريحة)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} صور، وهذا التصميم يتسع لـ {room}|{n} صورة، وهذا التصميم يتسع لـ {room}|{n} من الصور، وهذا التصميم يتسع لـ {room}|{n} صور، وهذا التصميم يتسع لـ {room}|{n} صورة، وهذا التصميم يتسع لـ {room}|{n} صورة، وهذا التصميم يتسع لـ {room}
+@plural	{n} piece of text|{n} pieces of text	{n} نص|{n} نص|{n} نصين|{n} نصوص|{n} نصاً|{n} نص
 @plural	{n} place|{n} places	لا مواضع ({n})|موضع واحد|موضعان|{n} مواضع|{n} موضعاً|{n} موضع
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	لم يُغفل أي سؤال ({n}) زائد على المطلوب.|أُغفل سؤال واحد زائد على المطلوب.|أُغفل سؤالان زائدان على المطلوب.|أُغفلت {n} أسئلة زائدة على المطلوب.|أُغفل {n} سؤالاً زائداً على المطلوب.|أُغفل {n} سؤال زائد على المطلوب.
 @plural	{n} question|{n} questions	{n} أسئلة|{n} سؤال|{n} من الأسئلة|{n} أسئلة|{n} سؤالاً|{n} سؤال
@@ -6888,4 +6907,4 @@ timeline target	this layer	الخط الزمني لهذه الطبقة
 timeline target	timeline	الخط الزمني
 verb	Format	تنسيق
 verb	Open…	فتح…
-# end-of-catalog 6877
+# end-of-catalog 6896

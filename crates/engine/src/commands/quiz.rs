@@ -126,10 +126,19 @@ pub(super) fn course_set_question_defaults(s: &mut Session, p: &Json) -> Result<
     if map.contains_key("shuffle") {
         defaults.shuffle = opt(C, p, "shuffle")?;
     }
+    if defaults.points.is_some_and(|n| n > MAX_PASSING_POINTS) {
+        return Err(bad(C, format!("`points` must be 0..={MAX_PASSING_POINTS}")));
+    }
     if defaults.penalty.is_some_and(|n| n > MAX_QUESTION_PENALTY) {
         return Err(bad(
             C,
             format!("`penalty` must be 0..={MAX_QUESTION_PENALTY}"),
+        ));
+    }
+    if defaults.attempts.is_some_and(|n| n > MAX_QUIZ_ATTEMPTS) {
+        return Err(bad(
+            C,
+            format!("`attempts` must be 0..={MAX_QUIZ_ATTEMPTS}; 0 is no limit"),
         ));
     }
     s.course.question_defaults = defaults;

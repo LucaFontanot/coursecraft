@@ -14,6 +14,8 @@ use crate::{
 const MAX_DRAW_GROUP_CHARS: usize = 128;
 
 pub(super) fn check_question_options(cx: &mut Ctx<'_>, q: &Question) {
+    check_question_points(cx, "points", q.points);
+    check_question_attempts(cx, "attempts", q.attempts);
     check_penalty(cx, "penalty", q.penalty);
     check_time_limit(cx, q.time_limit_s);
     if q.draw_group.trim() != q.draw_group
@@ -25,6 +27,24 @@ pub(super) fn check_question_options(cx: &mut Ctx<'_>, q: &Question) {
             format!(
                 "a draw group name must be at most {MAX_DRAW_GROUP_CHARS} characters, with no line breaks and no space at either end"
             ),
+        );
+    }
+}
+
+fn check_question_points(cx: &mut Ctx<'_>, field: &str, points: u32) {
+    if points > MAX_PASSING_POINTS {
+        cx.err_at(
+            field,
+            format!("a question may be worth at most {MAX_PASSING_POINTS} points"),
+        );
+    }
+}
+
+fn check_question_attempts(cx: &mut Ctx<'_>, field: &str, attempts: u32) {
+    if attempts > MAX_QUIZ_ATTEMPTS {
+        cx.err_at(
+            field,
+            format!("a question may allow at most {MAX_QUIZ_ATTEMPTS} attempts; 0 is no limit"),
         );
     }
 }
@@ -105,9 +125,20 @@ pub(super) fn check_quizzes(course: &Course, cx: &mut Ctx<'_>) {
             check_mark_in_reach(course, cx, None, quiz);
         });
     }
-    if let Some(penalty) = course.question_defaults.penalty {
+    if course.question_defaults.points.is_some()
+        || course.question_defaults.penalty.is_some()
+        || course.question_defaults.attempts.is_some()
+    {
         cx.with_field("question_defaults", |cx| {
-            check_penalty(cx, "penalty", penalty);
+            if let Some(points) = course.question_defaults.points {
+                check_question_points(cx, "points", points);
+            }
+            if let Some(penalty) = course.question_defaults.penalty {
+                check_penalty(cx, "penalty", penalty);
+            }
+            if let Some(attempts) = course.question_defaults.attempts {
+                check_question_attempts(cx, "attempts", attempts);
+            }
         });
     }
     if course.quizzes.is_empty() {

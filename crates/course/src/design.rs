@@ -291,7 +291,8 @@ fn is_hidden(o: &Object) -> bool {
 
 /// The title among `content`: what fills the current title place, else the box showing the
 /// slide's name, one named "Title", or one whose own id is the new title place. A slide with
-/// no layout content also offers a heading-styled box, then the topmost box.
+/// no layout content also offers a heading-styled box, then the topmost box; not on a slide
+/// that draws a question's prompt, which is its title, so a label of the question stays put.
 fn title_of<'a>(
     course: &Course,
     slide: &Slide,
@@ -329,6 +330,13 @@ fn title_of<'a>(
         .or_else(|| find(&|o| new_title_place.is_some_and(|p| o.id == p)))
         .or_else(|| {
             if !free && current_title_place.is_some() {
+                return None;
+            }
+            let prompt_is_title = slide
+                .question
+                .as_ref()
+                .is_some_and(|q| !crate::question_layout::has_own_prompt(q));
+            if prompt_is_title {
                 return None;
             }
             let heading = find(&|o| {

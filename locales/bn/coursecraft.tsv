@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 পয়েন্ট
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	না থাকা স্লাইডগুলি যোগ করুন
 	Add the missing slides to the menu	না থাকা স্লাইডগুলি মেনুতে যোগ করুন
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	ফিল্টারে যে সারিগুলি দেখাচ্ছে সেগুলি মন্তব্যে যোগ করুন, প্রতিটি তার স্লাইডে। স্লাইড ছাড়া সারি প্রথম স্লাইডে যায়।
+	Add the text in the main language first.	আগে মূল ভাষায় টেক্সট যোগ করুন।
 	Add timeline cue point	টাইমলাইনে কিউ পয়েন্ট যোগ করুন
 	Add to	এতে যোগ করুন
 	Add to Quick Access Toolbar	কুইক অ্যাক্সেস টুলবারে যোগ করুন
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	সম্পন্ন করার ট্রিগার সবসময় চালু
 	Component	কম্পোনেন্ট
 	Component saved	কম্পোনেন্ট সেভ হয়েছে
+	Component: {title}	কম্পোনেন্ট: {title}
 	Components	কম্পোনেন্ট
 	Components of this course	এই কোর্সের কম্পোনেন্ট
 	Components…	কম্পোনেন্ট…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	ন্যারেশনের সাথে সিঙ্ক করা যায়নি।
 	Could not update the selected text.	সিলেক্ট করা টেক্সট আপডেট করা যায়নি।
 	Couldn't add the audio. Nothing was changed.	অডিও যোগ করা যায়নি। কিছুই বদলায়নি।
+	Couldn't apply the translation.	অনুবাদ প্রয়োগ করা যায়নি।
+	Couldn't build the XLIFF: {error}	XLIFF তৈরি করা যায়নি: {error}
 	Couldn't build the package: {other}	প্যাকেজ তৈরি করা যায়নি: {other}
 	Couldn't create the zip file: {e}	zip ফাইল তৈরি করা যায়নি: {e}
 	Couldn't delete the copies: {error}	কপিগুলি মোছা যায়নি: {error}
@@ -3127,6 +3132,7 @@
 	No title	টাইটেল নেই
 	No transcript is available for this clip.	এই ক্লিপের কোনো ট্রান্সক্রিপ্ট নেই।
 	No transcription model is installed yet.	এখনও কোনো ট্রান্সক্রিপশন মডেল ইনস্টল করা নেই।
+	No translation yet.	এখনো কোনো অনুবাদ নেই।
 	No triggers match the filter.	ফিল্টারের সাথে কোনো ট্রিগার মেলেনি।
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	এই লেয়ারে এখনও কোনো ট্রিগার নেই। ট্রিগার দিয়ে অবজেক্ট ক্লিক, সময় ও ভেরিয়েবলে সাড়া দেয়।
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	এই স্লাইডে এখনও কোনো ট্রিগার নেই। ট্রিগার দিয়ে অবজেক্ট ক্লিক, সময় ও ভেরিয়েবলে সাড়া দেয়।
@@ -3575,6 +3581,7 @@
 	Place a question answer	প্রশ্নের উত্তর বসান
 	Place a question prompt	প্রশ্নের লেখা বসান
 	Place on phones	ফোনে অবস্থান
+	Place the answers of a question	প্রশ্নের উত্তরগুলো বসান
 	Place the button icon to the left or right of its label.	বাটনের আইকন লেবেলের বাঁ বা ডান দিকে রাখুন।
 	Place the legend above the plot area.	লেজেন্ডটিকে চার্ট এরিয়ার উপরে রাখুন।
 	Place the legend below the plot area.	লেজেন্ডটিকে চার্ট এরিয়ার নিচে রাখুন।
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS সিনকে মডিউল, স্লাইডকে পেজ এবং প্রশ্নকে নিজস্ব কুইজে পরিণত করে। কোর্সটি স্লাইড হিসেবে চালানো হয় না।
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS কী আর সিক্রেট পাবলিশ করা প্যাকেজের ভেতরে থাকে, যার কাছে প্যাকেজ আছে সে পড়তে পারে। শুধু এই কোর্সের স্টেটমেন্ট পাঠাতে পারে এমন সীমিত, শুধু-লেখার কী ব্যবহার করুন, কখনও আপনার অ্যাকাউন্ট বা অ্যাডমিন কী নয়।
 	The address must start with http://, https:// or mailto:	ঠিকানাটি অবশ্যই http://, https:// বা mailto: দিয়ে শুরু হতে হবে
+	The answer was cut off before it finished.	উত্তর শেষ হওয়ার আগেই কেটে গেছে।
 	The answers of this kind are edited on the slide. Switch to Slide View.	এই ধরনের উত্তর স্লাইডেই এডিট করা হয়। স্লাইড ভিউতে যান।
 	The bar and the menu take the theme's background and text, and change with the theme.	বার ও মেনু থিমের ব্যাকগ্রাউন্ড ও টেক্সট নেয়, এবং থিমের সাথে বদলায়।
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	বারটি স্লাইডের উপর দিয়ে যায়, মেনু ও প্রতিটি তালিকার জন্য একটি ট্যাব সহ। ফোনে একটি মেনু বাটন দেখায়।
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	মেনু এই ক্রমে এন্ট্রিগুলি দেখায়। স্লাইডগুলি তবু সিনের ক্রমেই চলে।
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	মেনু বাঁ দিকে খোলা থাকে আর স্লাইড তার পাশে বসে। বারে কোনো মেনু বাটন থাকে না। ফোন আর ছোট উইন্ডোতে ক্লাসিক লেআউট দেখায়।
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	মেনু স্লাইডের ডানে খোলা থাকে, বা ডান থেকে বাঁয়ে লেখা কোর্সে বাঁয়ে।
+	The model didn't translate this one.	মডেল এটি অনুবাদ করেনি।
 	The most points the quiz can award.	কুইজে সর্বোচ্চ যত পয়েন্ট পাওয়া যায়।
 	The name the learner sees in the player	প্লেয়ারে শিক্ষার্থী যে নাম দেখে
 	The narration was replaced.	ন্যারেশন বদলানো হয়েছে।
@@ -5231,6 +5240,8 @@
 	Theme {name}	থিম {name}
 	Themes	থিম
 	There is no exported file to show.	দেখানোর মতো কোনো এক্সপোর্ট করা ফাইল নেই।
+	There is nothing to apply yet.	এখনো প্রয়োগ করার মতো কিছু নেই।
+	There is nothing to save yet.	এখনো সেভ করার মতো কিছু নেই।
 	These feedback files are too large to import	এই ফিডব্যাক ফাইলগুলো ইমপোর্ট করার জন্য অনেক বড়
 	These feedback files are too large to import at {file}	{file}-এ এসে ফিডব্যাক ফাইলগুলো ইমপোর্ট করার জন্য অনেক বড় হয়ে যাচ্ছে
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name}-এর এই ফাইলগুলো অন্য কোনো অ্যাপ বা কম্পিউটার থেকে বদলানো হয়েছে: {list} এবং {more}। আপনার এখানকার ফাইল দিয়ে এগুলো বদলে দেবেন, নাকি একটি কপি সেভ করে দুটোই রাখবেন?
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	এই প্যাক আগে থেকেই আপনার থিম প্যাকে আছে
 	This part is already removed; Restore it instead	এই অংশ আগেই সরানো হয়েছে; বরং "ফিরিয়ে আনুন" ব্যবহার করুন
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	এই প্রজেক্টটি একটি ফোল্ডার, তাই git-ই এর হিস্ট্রি। CourseCraft এর কোনো ভার্সন রাখে না। আগের অবস্থা দেখতে বা ফিরিয়ে আনতে git ব্যবহার করুন।
+	This question has no answers to shuffle	এই প্রশ্নে এলোমেলো করার মতো কোনো উত্তর নেই
 	This question is not graded	এই প্রশ্নে গ্রেড দেওয়া হয় না
 	This question is not scored	এই প্রশ্নে স্কোর দেওয়া হয় না
 	This quiz sends its score to the LMS	এই কুইজ তার স্কোর LMS-এ পাঠায়
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	এতে {images} আর কাছের স্লাইড টেক্সট {destination}-এ পাঠানো হবে।
 	This sends {images} and nearby slide text to {host}, on this computer.	এতে {images} আর কাছের স্লাইড টেক্সট এই কম্পিউটারের {host}-এ পাঠানো হবে।
 	This sends {images} and nearby slide text to {host}.	এতে {images} আর কাছের স্লাইড টেক্সট {host}-এ পাঠানো হবে।
+	This sends {pieces} from this course to the AI endpoint.	এতে এই কোর্স থেকে {pieces} AI এন্ডপয়েন্টে পাঠানো হবে।
+	This sends {pieces} from this course to {destination}.	এতে এই কোর্স থেকে {pieces} {destination}-এ পাঠানো হবে।
+	This sends {pieces} from this course to {host}, on this computer.	এতে এই কোর্স থেকে {pieces} এই কম্পিউটারের {host}-এ পাঠানো হবে।
+	This sends {pieces} from this course to {host}.	এতে এই কোর্স থেকে {pieces} {host}-এ পাঠানো হবে।
 	This slide	এই স্লাইড
 	This slide already has a question	এই স্লাইডে আগে থেকেই একটি প্রশ্ন আছে
 	This slide already uses the theme background	এই স্লাইডে আগে থেকেই থিমের ব্যাকগ্রাউন্ড ব্যবহার করা হচ্ছে
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…এবং আরও {count}টি।
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ প্লেসহোল্ডার নেই: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	হটস্পট মার্কার সেট করুন
 @id	question.set_options	প্রশ্নের বিকল্প সেট করুন
 @id	question.set_prompt_frame	প্রশ্নের লেখা বসান
+@id	question.set_rows_frame	প্রশ্নের উত্তরগুলো বসান
 @id	question.set_word_bank_reuse	শব্দ ব্যাঙ্কের শব্দ আবার ব্যবহার সেট করুন
 @id	question.set_word_bank_text	শব্দ ব্যাঙ্কের বাক্য সেট করুন
 @id	question.update_accepted	মেনে নেওয়া উত্তর আপডেট করুন
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	সিলেক্ট করা {total}টি স্লাইডের মধ্যে {n}টি ফিট হচ্ছে না: {reason}|সিলেক্ট করা {total}টি স্লাইডের মধ্যে {n}টি ফিট হচ্ছে না: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n}টি বাইরে ({n}টি অবজেক্ট স্লাইডের বাইরে থাকবে)|{n}টি বাইরে ({n}টি অবজেক্ট স্লাইডের বাইরে থাকবে)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n}টি ছবি, এই ডিজাইনে {room}টির জায়গা আছে|{n}টি ছবি, এই ডিজাইনে {room}টির জায়গা আছে
+@plural	{n} piece of text|{n} pieces of text	{n}টি টেক্সট|{n}টি টেক্সট
 @plural	{n} place|{n} places	{n}টি জায়গা|{n}টি জায়গা
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	চাওয়ার চেয়ে {n}টি বেশি প্রশ্ন বাদ দেওয়া হয়েছে।|চাওয়ার চেয়ে {n}টি বেশি প্রশ্ন বাদ দেওয়া হয়েছে।
 @plural	{n} question|{n} questions	{n}টি প্রশ্ন|{n}টি প্রশ্ন
@@ -6888,4 +6907,4 @@ timeline target	this layer	এই লেয়ারের টাইমলাই
 timeline target	timeline	টাইমলাইন
 verb	Format	ফরম্যাট
 verb	Open…	খুলুন…
-# end-of-catalog 6877
+# end-of-catalog 6896

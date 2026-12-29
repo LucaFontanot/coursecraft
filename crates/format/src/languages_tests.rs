@@ -279,6 +279,45 @@ fn a_package_in_one_further_language_has_a_course_id_of_its_own() {
 }
 
 #[test]
+fn a_long_course_id_never_gives_two_packages_one_id() {
+    const MAX: usize = coursecraft_course::MAX_COURSE_ID_CHARS;
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    for tag in ["fr", "br", "pt-BR"] {
+        c.languages.push(CourseLanguage::new(tag));
+    }
+    let tail = |end: &str| format!("{}{end}", "a".repeat(MAX - end.len()));
+    for id in [
+        tail("-fr"),
+        tail("-br"),
+        tail("-pt-br"),
+        tail("-pt-br-br"),
+        tail("_pt-br"),
+        tail("_pt_br"),
+        tail("_fr"),
+        format!("{}-ptxyz", "a".repeat(MAX - 6)),
+        format!("{}_ptxyz", "a".repeat(MAX - 6)),
+        "a".repeat(MAX),
+        "short".to_owned(),
+    ] {
+        c.id = id.clone();
+        let ids: Vec<String> = ["en", "fr", "br", "pt-BR"]
+            .iter()
+            .map(|tag| course_for_language_package(&c, tag).unwrap().id)
+            .collect();
+        for (i, one) in ids.iter().enumerate() {
+            assert!(one.len() <= MAX, "{id}: {one}");
+            assert!(
+                one.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
+                "{id}: {one}"
+            );
+            assert!(!ids[i + 1..].contains(one), "{id}: {ids:?}");
+        }
+        assert_eq!(course_for_language_package(&c, "PT_br").unwrap().id, ids[3]);
+    }
+}
+
+#[test]
 fn only_a_course_with_several_languages_has_the_label_of_the_list_to_translate() {
     let mut c = course(json!({ "id": "s1", "title": "Hello" }));
     let has_label = |c: &Course| {
@@ -999,4 +1038,34 @@ fn a_chart_translation_past_the_limits_is_refused_and_never_shown() {
         texts.into_iter().find(|text| text.id == id).unwrap().state
     };
     assert_eq!(state(suffix), TextState::Broken);
+}
+
+#[test]
+fn pictures_in_a_states_extra_items_change_with_the_language() {
+    let picture = json!({ "type": "picture", "src": "tile.png" });
+    let at = json!({ "x": 0, "y": 0, "w": 20, "h": 20 });
+    let mut c = course(json!({
+        "id": "s", "title": "S", "objects": [{
+            "id": "o", "kind": { "type": "text", "text": "Hi" }, "frame": at,
+            "states": [{ "name": "hover", "extras": [
+                { "id": "a", "frame": at, "kind": { "type": "image", "src": "badge.png" } },
+                { "id": "b", "frame": at, "kind": { "type": "shape", "shape": "rectangle",
+                    "fill": "#FFFFFF", "fill_style": picture } },
+                { "id": "c", "frame": at, "kind": { "type": "path",
+                    "points": [{ "x": 0, "y": 0 }, { "x": 10, "y": 0 }, { "x": 10, "y": 10 }],
+                    "closed": true, "fill_style": picture, "outline": { "color": "#000000", "width": 1 } } }
+            ] }]
+        }]
+    }));
+    c.languages.push(CourseLanguage::new("fr"));
+    let prefix = "slide/s/object/o/state/hover/extra";
+    for slot in ["a/image", "b/fill", "c/fill"] {
+        set_language_file(&mut c, "fr", &format!("{prefix}/{slot}"), Some("fr.png")).unwrap();
+    }
+    let french = serde_json::to_string(&course_in_language(&c, "fr").unwrap().scenes).unwrap();
+    assert!(
+        !french.contains("badge.png") && !french.contains("tile.png"),
+        "{french}"
+    );
+    assert_eq!(french.matches("fr.png").count(), 3, "{french}");
 }

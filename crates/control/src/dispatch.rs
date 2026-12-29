@@ -21,13 +21,123 @@ pub const CODE_UNSAVED_CHANGES: i32 = -32002;
 pub const CODE_FORBIDDEN: i32 = -32003;
 pub const CODE_NOT_FOUND: i32 = -32004;
 
+/// Folder names CourseCraft owns inside its data directory.
+const PROTECTED_APP_DIRS: &[&str] = &[
+    "versions",
+    "theme-packs",
+    "templates",
+    "clipboard-media",
+    "models",
+    "voices",
+    "dictionaries",
+    "updates",
+];
+
+/// File stems CourseCraft owns (configuration, discovery, crash notes, markers).
+const PROTECTED_APP_FILES: &[&str] = &[
+    "control.json",
+    "prefs.json",
+    "ai_settings.json",
+    "ai-settings.json",
+    "ai.json",
+    "last-crash.txt",
+    "coursecraft-write-check",
+    "portable.txt",
+];
+
+/// True when a single path component names a CourseCraft autosave file or any
+/// of its temp/owner/backup variants, case-insensitively.
+fn is_autosave_filename(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    let trimmed = lower.trim_end_matches(['.', ' ']);
+    trimmed.ends_with(".autosave.ccraft")
+        || trimmed.contains(".autosave.ccraft.")
+        || trimmed.contains(".autosave.ccraft~")
+        || trimmed.contains(".autosave.ccraft-")
+}
+
+/// True when a single path component names a CourseCraft-owned file inside the
+/// app's own data/settings folder, including case variants, leading dot/tilde
+/// temp names, and `.tmp-*` / `.corrupt-*` / `.owner` / `.part` / backup variants.
+fn is_protected_app_data_filename(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    let trimmed = lower.trim_end_matches(['.', ' ']);
+    let stripped = trimmed.trim_start_matches(['.', '~']);
+    PROTECTED_APP_FILES.iter().any(|stem| {
+        stripped == *stem
+            || stripped
+                .strip_prefix(stem)
+                .is_some_and(|rest| rest.starts_with(['.', '~', '-']))
+    })
+}
+
+/// True when `rel` (relative to CourseCraft's own data/settings folder) targets
+/// one of CourseCraft's own files or sits inside one of CourseCraft's owned subfolders.
+fn is_protected_app_data_subpath(rel: &Path) -> bool {
+    let mut normal = rel.components().filter_map(|c| match c {
+        Component::Normal(name) => Some(name.to_string_lossy()),
+        _ => None,
+    });
+    let Some(first) = normal.next() else {
+        return false;
+    };
+    let first_lower = first.to_ascii_lowercase();
+    let first_trimmed = first_lower.trim_end_matches(['.', ' ']);
+    if PROTECTED_APP_DIRS.contains(&first_trimmed) {
+        return true;
+    }
+    if is_protected_app_data_filename(&first) {
+        return true;
+    }
+    normal.any(|part| is_protected_app_data_filename(&part))
+}
+
+/// Resolve `path` by canonicalising its nearest existing ancestor and re-attaching
+/// any non-existent trailing components. Refuses dangling symlinks.
+fn resolve_through_links(path: &Path, shown: &dyn std::fmt::Display) -> Result<PathBuf, String> {
+    let mut existing = path;
+    let mut tail: Vec<&std::ffi::OsStr> = Vec::new();
+    let mut resolved = loop {
+        match std::fs::canonicalize(existing) {
+            Ok(real) => break real,
+            Err(e) => {
+                // A link that cannot be resolved could still lead out of the roots.
+                if std::fs::symlink_metadata(existing).is_ok() {
+                    return Err(format!("cannot resolve '{}': {e}", existing.display()));
+                }
+                let (Some(name), Some(parent)) = (existing.file_name(), existing.parent()) else {
+                    return Err(format!("cannot resolve path '{shown}'"));
+                };
+                tail.push(name);
+                existing = parent;
+            }
+        }
+    };
+    resolved.extend(tail.into_iter().rev());
+    Ok(resolved)
+}
+
 /// Check that a path the control channel is asked to write stays inside one
-/// of `allowed_roots`.
+/// of `allowed_roots` and does not overwrite an autosave file.
+///
+/// Use [`check_write_path_with_app_data`] when one of the roots is CourseCraft's
+/// own data/settings folder so its internal files and folders stay protected there.
+pub fn check_write_path(target: &Path, allowed_roots: &[PathBuf]) -> Result<PathBuf, String> {
+    check_write_path_with_app_data(target, allowed_roots, None)
+}
+
+/// Check that a path the control channel is asked to write stays inside one
+/// of `allowed_roots`, never targets an autosave file, and when `app_data_dir`
+/// is set does not target CourseCraft's own application files or folders inside it.
 ///
 /// The path must not be empty, hold a null byte or use `..`. The nearest
 /// existing ancestor is resolved through links, the rest is added back, and the
 /// result must lie under a resolved root. Returns the resolved path.
-pub fn check_write_path(target: &Path, allowed_roots: &[PathBuf]) -> Result<PathBuf, String> {
+pub fn check_write_path_with_app_data(
+    target: &Path,
+    allowed_roots: &[PathBuf],
+    app_data_dir: Option<&Path>,
+) -> Result<PathBuf, String> {
     let shown = target.display();
     if target.as_os_str().is_empty() {
         return Err("empty path".to_owned());
@@ -49,37 +159,56 @@ pub fn check_write_path(target: &Path, allowed_roots: &[PathBuf]) -> Result<Path
             .join(target)
     };
 
-    let mut existing = absolute.as_path();
-    let mut tail: Vec<&std::ffi::OsStr> = Vec::new();
-    let mut resolved = loop {
-        match std::fs::canonicalize(existing) {
-            Ok(real) => break real,
-            Err(e) => {
-                // A link that cannot be resolved could still lead out of the roots.
-                if std::fs::symlink_metadata(existing).is_ok() {
-                    return Err(format!("cannot resolve '{}': {e}", existing.display()));
-                }
-                let (Some(name), Some(parent)) = (existing.file_name(), existing.parent()) else {
-                    return Err(format!("cannot resolve path '{shown}'"));
-                };
-                tail.push(name);
-                existing = parent;
-            }
-        }
-    };
-    resolved.extend(tail.into_iter().rev());
+    let resolved = resolve_through_links(&absolute, &shown)?;
 
-    let inside = allowed_roots
+    let canonical_roots: Vec<PathBuf> = allowed_roots
         .iter()
         .filter_map(|root| std::fs::canonicalize(root).ok())
+        .collect();
+    let inside = canonical_roots
+        .iter()
         .any(|root| resolved.starts_with(root));
-    if inside {
-        Ok(resolved)
-    } else {
-        Err(format!(
+    if !inside {
+        return Err(format!(
             "path '{shown}' is outside the folders the control channel may write to"
-        ))
+        ));
     }
+
+    // Autosave files stay protected wherever CourseCraft writes them.
+    let targets_autosave = resolved
+        .file_name()
+        .is_some_and(|name| is_autosave_filename(&name.to_string_lossy()))
+        || canonical_roots.iter().any(|root| {
+            resolved.strip_prefix(root).is_ok_and(|rel| {
+                rel.components().any(|c| match c {
+                    Component::Normal(name) => is_autosave_filename(&name.to_string_lossy()),
+                    _ => false,
+                })
+            })
+        });
+    if targets_autosave {
+        return Err(format!(
+            "path '{shown}' targets a CourseCraft autosave file and cannot be overwritten"
+        ));
+    }
+
+    // CourseCraft's own data/config files and subfolders are protected only inside
+    // its data folder (including when a project lies inside or equals it).
+    if let Some(data_dir) = app_data_dir {
+        let canonical_data = std::fs::canonicalize(data_dir)
+            .ok()
+            .or_else(|| resolve_through_links(data_dir, &data_dir.display()).ok());
+        if let Some(data_root) = canonical_data
+            && resolved
+                .strip_prefix(&data_root)
+                .is_ok_and(is_protected_app_data_subpath)
+        {
+            return Err(format!(
+                "path '{shown}' targets a CourseCraft application file and cannot be overwritten"
+            ));
+        }
+    }
+    Ok(resolved)
 }
 
 fn success(id: Json, result: Json) -> Json {
@@ -359,7 +488,11 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
             };
             let path_opt = path_str.map(Path::new);
             if let Some(target) = path_opt
-                && let Err(msg) = check_write_path(target, &host.allowed_write_roots())
+                && let Err(msg) = check_write_path_with_app_data(
+                    target,
+                    &host.allowed_write_roots(),
+                    host.app_data_dir().as_deref(),
+                )
             {
                 return error(id, CODE_FORBIDDEN, &msg);
             }
@@ -605,7 +738,11 @@ fn dispatch_pack_save(
         return error(id, CODE_INVALID_PARAMS, "missing file path");
     };
     let target = Path::new(path);
-    if let Err(msg) = check_write_path(target, &host.allowed_write_roots()) {
+    if let Err(msg) = check_write_path_with_app_data(
+        target,
+        &host.allowed_write_roots(),
+        host.app_data_dir().as_deref(),
+    ) {
         return error(id, CODE_FORBIDDEN, &msg);
     }
     let held = fetch_media(host, &wanted_media(host.course(), None));
@@ -834,7 +971,11 @@ fn handle_render_slide(
     };
 
     if let Some(target_path) = path_opt {
-        if let Err(msg) = check_write_path(Path::new(target_path), &host.allowed_write_roots()) {
+        if let Err(msg) = check_write_path_with_app_data(
+            Path::new(target_path),
+            &host.allowed_write_roots(),
+            host.app_data_dir().as_deref(),
+        ) {
             return error(id.clone(), CODE_FORBIDDEN, &msg);
         }
         if let Err(e) = std::fs::write(target_path, &png_bytes) {
@@ -1068,6 +1209,15 @@ fn course_pointer_value(course: &Course, ptr: &str) -> Result<Option<Json>, serd
                 serialize_pointer_tail(&course.editor, tail)
             }
         }
+        "build_id" => match &course.build_id {
+            Some(b) => serialize_pointer_tail(b, tail),
+            None => Ok(None),
+        },
+        "languages" => slice_pointer(&course.languages, tail, true),
+        "shown" => match &course.shown {
+            Some(s) => serialize_pointer_tail(s, tail),
+            None => Ok(None),
+        },
         _ => Ok(None),
     }
 }

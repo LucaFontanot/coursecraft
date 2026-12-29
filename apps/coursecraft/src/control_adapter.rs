@@ -289,6 +289,10 @@ impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
         coursecraft_control::scoped_write_roots(self.project.path.as_deref(), self.config_dir)
     }
 
+    fn app_data_dir(&self) -> Option<PathBuf> {
+        self.config_dir.map(Path::to_path_buf)
+    }
+
     fn info(&self) -> coursecraft_control::SessionInfo {
         coursecraft_control::SessionInfo {
             title: self.editor.session.course.title.clone(),

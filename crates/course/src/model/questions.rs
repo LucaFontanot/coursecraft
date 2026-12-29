@@ -146,10 +146,14 @@ pub struct Question {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_object: Option<String>,
     /// Where the drawn prompt sits, when the author moved it off its automatic place.
-    /// Ignored when `prompt_object` shows the prompt. Only for the kinds with answer
-    /// choices. Omitted when unset.
+    /// Ignored when `prompt_object` shows the prompt. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_frame: Option<Rect>,
+    /// Where the block of drawn answers sits, when the author moved it off its automatic
+    /// place. Only for the kinds that draw one block: fill in, numeric, short answer, essay,
+    /// sequence, matching and word bank. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows_frame: Option<Rect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout_prompt_frame: Option<crate::Rect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -354,8 +358,8 @@ impl NumericAnswer {
         }
     }
 
-    /// How this answer reads in answer review (for example `= 42`, `10–20`,
-    /// `> 5`, `= 5 ± 0.1`). Numbers use plain decimal notation with a point.
+    /// How this answer reads in answer review (for example `42`, `10–20`,
+    /// `> 5`, `5 ± 0.1`). Numbers use plain decimal notation with a point.
     #[must_use]
     pub fn shown(&self) -> String {
         self.shown_in(false)
@@ -376,8 +380,8 @@ impl NumericAnswer {
         let value = number(self.value);
         match self.condition {
             NumericCondition::EqualTo => match self.tolerance.filter(|t| *t > 0.0) {
-                Some(tolerance) => format!("= {value} \u{b1} {}", number(tolerance)),
-                None => format!("= {value}"),
+                Some(tolerance) => format!("{value} \u{b1} {}", number(tolerance)),
+                None => value,
             },
             NumericCondition::Between => match self.upper {
                 Some(upper) => format!("{value}\u{2013}{}", number(upper)),
@@ -456,6 +460,26 @@ pub fn word_bank_blanks_of(text: &str) -> Vec<String> {
             .collect(),
         Err(_) => Vec::new(),
     }
+}
+
+/// A word bank sentence with a line in place of each blank, so it can be shown without
+/// giving the answers away. An unparsable sentence loses only its braces' content.
+#[must_use]
+pub fn word_bank_text_with_gaps(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_blank = false;
+    for c in text.chars() {
+        match c {
+            '{' if !in_blank => {
+                in_blank = true;
+                out.push_str("_____");
+            }
+            '}' => in_blank = false,
+            _ if in_blank => {}
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 /// A finite number in plain decimal notation (`42`, `2.5`, `-3`), with no

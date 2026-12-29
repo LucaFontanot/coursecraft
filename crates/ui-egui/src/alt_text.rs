@@ -397,6 +397,7 @@ pub fn show_alt_text_window(
                     return;
                 }
 
+                crate::languages::show_main_language_note(editor, ui);
                 ui.label(
                     RichText::new(crate::tl!(
                         "CourseCraft sends each image with a little of its slide's text, then shows the suggestion here. Nothing changes until Apply."

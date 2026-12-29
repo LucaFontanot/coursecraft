@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 गुण
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	गहाळ स्लाइड्स जोडा
 	Add the missing slides to the menu	गहाळ स्लाइड्स मेनूमध्ये जोडा
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	फिल्टर दाखवत असलेल्या ओळी कमेंट्समध्ये जोडा, प्रत्येक तिच्या स्लाइडवर. स्लाइड नसलेली ओळ पहिल्या स्लाइडवर जाते.
+	Add the text in the main language first.	प्रथम मुख्य भाषेत मजकूर जोडा.
 	Add timeline cue point	टाइमलाइन क्यू पॉइंट जोडा
 	Add to	यात जोडा
 	Add to Quick Access Toolbar	क्विक ॲक्सेस टूलबारमध्ये जोडा
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	कम्प्लीशन ट्रिगर्स नेहमी सक्रिय असतात
 	Component	कंपोनंट
 	Component saved	कंपोनंट सेव्ह झाला
+	Component: {title}	कंपोनंट: {title}
 	Components	कंपोनंट्स
 	Components of this course	या कोर्सचे कंपोनंट्स
 	Components…	कंपोनंट्स…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	नॅरेशनशी सिंक करता आले नाही.
 	Could not update the selected text.	निवडलेला मजकूर अपडेट करता आला नाही.
 	Couldn't add the audio. Nothing was changed.	ऑडिओ जोडता आला नाही. कोणताही बदल केला गेला नाही.
+	Couldn't apply the translation.	भाषांतर लागू करता आले नाही.
+	Couldn't build the XLIFF: {error}	XLIFF तयार करता आले नाही: {error}
 	Couldn't build the package: {other}	पॅकेज तयार करता आले नाही: {other}
 	Couldn't create the zip file: {e}	zip फाइल तयार करता आली नाही: {e}
 	Couldn't delete the copies: {error}	प्रती हटवता आल्या नाहीत: {error}
@@ -3127,6 +3132,7 @@
 	No title	शीर्षक नाही
 	No transcript is available for this clip.	या क्लिपसाठी कोणतेही ट्रान्सक्रिप्ट उपलब्ध नाही.
 	No transcription model is installed yet.	अजून कोणतेही ट्रान्सक्रिप्शन मॉडेल इन्स्टॉल केलेले नाही.
+	No translation yet.	अद्याप भाषांतर नाही.
 	No triggers match the filter.	फिल्टरशी कोणतेही ट्रिगर्स जुळत नाहीत.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	या लेयरवर अजून ट्रिगर्स नाहीत. ट्रिगर्समुळे ऑब्जेक्ट्स क्लिक, वेळ आणि व्हेरिएबल्सना प्रतिसाद देतात.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	या स्लाइडवर अजून ट्रिगर्स नाहीत. ट्रिगर्समुळे ऑब्जेक्ट्स क्लिक, वेळ आणि व्हेरिएबल्सना प्रतिसाद देतात.
@@ -3575,6 +3581,7 @@
 	Place a question answer	प्रश्नाचे उत्तर ठेवा
 	Place a question prompt	प्रश्नाचा मजकूर ठेवा
 	Place on phones	फोनवरील स्थान
+	Place the answers of a question	प्रश्नाची उत्तरे ठेवा
 	Place the button icon to the left or right of its label.	बटण आयकॉन त्याच्या लेबलच्या डावीकडे किंवा उजवीकडे ठेवा.
 	Place the legend above the plot area.	लेजेंड प्लॉट एरियाच्या वर ठेवा.
 	Place the legend below the plot area.	लेजेंड प्लॉट एरियाच्या खाली ठेवा.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS सीन्सचे मॉड्यूल्स, स्लाइड्सची पेजेस आणि प्रश्नांच्या स्वतःच्या क्विझ बनवते. कोर्स स्लाइड्स म्हणून चालवला जात नाही.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS की आणि सीक्रेट पब्लिश केलेल्या पॅकेजमध्ये सेव्ह केलेले असतात आणि ज्याला त्याचा ॲक्सेस आहे तो कोणीही ते वाचू शकतो. फक्त या कोर्ससाठी स्टेटमेंट्स पाठवू शकणारी मर्यादित, राइट-ओन्ली की वापरा, तुमची अकाउंट किंवा ॲडमिन की कधीही वापरू नका.
 	The address must start with http://, https:// or mailto:	पत्ता http://, https:// किंवा mailto: ने सुरू झाला पाहिजे
+	The answer was cut off before it finished.	उत्तर पूर्ण होण्यापूर्वीच कट झाले.
 	The answers of this kind are edited on the slide. Switch to Slide View.	या प्रकारची उत्तरे स्लाइडवर एडिट केली जातात. स्लाइड व्ह्यूवर जा.
 	The bar and the menu take the theme's background and text, and change with the theme.	बार आणि मेनू थीमची पार्श्वभूमी व मजकूर घेतात, आणि थीमसोबत बदलतात.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	बार स्लाइडवर येतो, मेनू आणि प्रत्येक यादीसाठी एक टॅबसह. फोनवर मेनू बटण दिसते.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	मेनू या एंट्रीज याच क्रमाने दाखवतो. स्लाइड्स मात्र सीन्सच्या क्रमानेच चालतात.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	मेनू डावीकडे उघडा राहतो आणि स्लाइड त्याच्या बाजूला असते. बारवर मेनू बटण नसते. फोन आणि लहान विंडोजमध्ये क्लासिक लेआउट वापरले जाते.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	मेनू स्लाइडच्या उजवीकडे उघडा राहतो, किंवा उजवीकडून डावीकडे लिहिल्या जाणाऱ्या कोर्समध्ये डावीकडे.
+	The model didn't translate this one.	मॉडेलने याचे भाषांतर केले नाही.
 	The most points the quiz can award.	क्विझमधून मिळू शकणारे कमाल गुण.
 	The name the learner sees in the player	लर्नरला प्लेअरमध्ये दिसणारे नाव
 	The narration was replaced.	नॅरेशन बदलले.
@@ -5231,6 +5240,8 @@
 	Theme {name}	थीम {name}
 	Themes	थीम्स
 	There is no exported file to show.	दाखवण्यासाठी कोणतीही एक्स्पोर्ट केलेली फाइल नाही.
+	There is nothing to apply yet.	लागू करण्यासाठी अद्याप काही नाही.
+	There is nothing to save yet.	जतन करण्यासाठी अद्याप काही नाही.
 	These feedback files are too large to import	या फीडबॅक फाइल्स इम्पोर्ट करण्यासाठी खूप मोठ्या आहेत
 	These feedback files are too large to import at {file}	{file} येथे या फीडबॅक फाइल्स इम्पोर्ट करण्यासाठी खूप मोठ्या आहेत
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	{name} मधील या फाइल्स दुसऱ्या ॲपमध्ये किंवा कॉम्प्युटरवर बदलल्या गेल्या आहेत: {list} आणि {more}. तुमच्याकडील फाइल्सने त्या रिप्लेस करा, किंवा कॉपी सेव्ह करून दोन्ही ठेवा.
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	हा पॅक आधीच तुमच्या थीम पॅक्समध्ये आहे
 	This part is already removed; Restore it instead	हा भाग आधीच काढलेला आहे; त्याऐवजी रीस्टोर करा वापरा
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	हा प्रोजेक्ट एक फोल्डर आहे, त्यामुळे git हीच त्याची हिस्ट्री आहे. CourseCraft याची व्हर्जन्स ठेवत नाही. आधीच्या स्टेट्स पाहण्यासाठी किंवा रीस्टोर करण्यासाठी git वापरा.
+	This question has no answers to shuffle	या प्रश्नात शफल करण्यासाठी उत्तरे नाहीत
 	This question is not graded	या प्रश्नाला गुण नाहीत
 	This question is not scored	या प्रश्नाचा स्कोअर मोजला जात नाही
 	This quiz sends its score to the LMS	ही क्विझ तिचा स्कोअर LMS ला पाठवते
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	यामुळे {images} आणि जवळचा स्लाइड मजकूर {destination} कडे पाठवला जातो.
 	This sends {images} and nearby slide text to {host}, on this computer.	यामुळे {images} आणि जवळचा स्लाइड मजकूर या कॉम्प्युटरवरील {host} कडे पाठवला जातो.
 	This sends {images} and nearby slide text to {host}.	यामुळे {images} आणि जवळचा स्लाइड मजकूर {host} कडे पाठवला जातो.
+	This sends {pieces} from this course to the AI endpoint.	यामुळे या कोर्समधील {pieces} AI एंडपॉइंटकडे पाठवले जातात.
+	This sends {pieces} from this course to {destination}.	यामुळे या कोर्समधील {pieces} {destination} कडे पाठवले जातात.
+	This sends {pieces} from this course to {host}, on this computer.	यामुळे या कोर्समधील {pieces} या कॉम्प्युटरवरील {host} कडे पाठवले जातात.
+	This sends {pieces} from this course to {host}.	यामुळे या कोर्समधील {pieces} {host} कडे पाठवले जातात.
 	This slide	ही स्लाइड
 	This slide already has a question	या स्लाइडवर आधीच एक प्रश्न आहे
 	This slide already uses the theme background	ही स्लाइड आधीच थीम बॅकग्राउंड वापरते
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…आणि आणखी {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ प्लेसहोल्डर नाही: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	हॉटस्पॉट मार्कर्स सेट करा
 @id	question.set_options	प्रश्न पर्याय सेट करा
 @id	question.set_prompt_frame	प्रश्नाचा मजकूर ठेवा
+@id	question.set_rows_frame	प्रश्नाची उत्तरे ठेवा
 @id	question.set_word_bank_reuse	शब्द बँक पुनर्वापर सेट करा
 @id	question.set_word_bank_text	शब्द बँक वाक्य सेट करा
 @id	question.update_accepted	मान्य उत्तर अपडेट करा
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	निवडलेल्या {total} पैकी {n} स्लाइड बसत नाही: {reason}|निवडलेल्या {total} पैकी {n} स्लाइड्स बसत नाहीत: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} बाहेर ({n} ऑब्जेक्ट स्लाइडच्या बाहेर राहील)|{n} बाहेर ({n} ऑब्जेक्ट्स स्लाइडच्या बाहेर राहतील)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} चित्र, या डिझाइनमध्ये {room} साठी जागा आहे|{n} चित्रे, या डिझाइनमध्ये {room} साठी जागा आहे
+@plural	{n} piece of text|{n} pieces of text	{n} मजकूर|{n} मजकूर
 @plural	{n} place|{n} places	{n} जागा|{n} जागा
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	मागितल्यापेक्षा {n} जास्त प्रश्न वगळला.|मागितल्यापेक्षा {n} जास्त प्रश्न वगळले.
 @plural	{n} question|{n} questions	{n} प्रश्न|{n} प्रश्न
@@ -6888,4 +6907,4 @@ timeline target	this layer	या लेयरची टाइमलाइन
 timeline target	timeline	टाइमलाइन
 verb	Format	फॉर्मॅट करा
 verb	Open…	उघडा…
-# end-of-catalog 6877
+# end-of-catalog 6896

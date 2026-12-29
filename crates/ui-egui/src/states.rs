@@ -1,6 +1,7 @@
 //! States side panel section: lists normal and custom states with add, edit, delete, and initial state.
 
 use crate::Editor;
+use crate::languages::{PropertyLanguage, PropertyTranslation};
 use crate::properties::{color_swatch_picker, is_committed, mark_color_picked};
 use coursecraft_course::{
     Action, Color, Condition, Course, Event, Object, ObjectKind, Size, Slide, StateDef, Trigger,
@@ -128,6 +129,10 @@ pub struct StatesState {
     pub pending_builtin_rename: Option<PendingBuiltinRename>,
     pub card_strip_focused: bool,
     pub edit_buffers: HashMap<String, StateEditBuffer>,
+    /// The canvas language the buffers were filled in.
+    language: Option<String>,
+    /// By state name, the translation its Text buffer holds.
+    texts: HashMap<String, PropertyTranslation>,
     pub delete_error: Option<(String, String)>,
 
     // Tracked rects for test interaction
@@ -182,6 +187,7 @@ impl StatesState {
         self.last_synced_revision.set(revision);
         self.last_synced_selection = selection.clone();
         self.delete_error = None;
+        self.texts.clear();
 
         let Some(slide) = course.slide(&selection.slide) else {
             self.edit_buffers.clear();
@@ -205,6 +211,49 @@ impl StatesState {
             buf.name = state.name.clone();
             buf.fill_hex = state.fill.as_ref().map(|c| c.0.clone()).unwrap_or_default();
             buf.text_override = state_plain_text(state).unwrap_or_default();
+        }
+    }
+}
+
+/// Fill the Text buffers with the shown language's words, when the canvas shows
+/// another language. A language change stores what was typed first.
+fn sync_states(editor: &mut Editor) {
+    let tag = editor
+        .ui
+        .languages
+        .canvas_language(&editor.session.course)
+        .map(ToOwned::to_owned);
+    if editor.ui.states.language != tag {
+        flush_pending_edits(editor);
+        editor.ui.states.language.clone_from(&tag);
+        editor.ui.states.last_synced_revision = Default::default();
+    }
+    let revision = editor.session.revision;
+    let fresh = !editor.ui.states.last_synced_revision.is(revision)
+        || editor.ui.states.last_synced_selection != editor.selection;
+    editor
+        .ui
+        .states
+        .sync(&editor.session.course, &editor.selection, revision);
+    let (true, Some(tag), Some(object)) = (fresh, tag, editor.selection.object.clone()) else {
+        return;
+    };
+    let texts = editor
+        .ui
+        .course
+        .languages
+        .texts(&editor.session.course, revision, &tag);
+    let language = PropertyLanguage {
+        course: &editor.session.course,
+        tag: &tag,
+        texts: texts.as_slice(),
+    };
+    let states = &mut editor.ui.course.states;
+    for (name, buf) in &mut states.edit_buffers {
+        let field = format!("state/{name}/text");
+        if let Some(translation) = language.object(&editor.selection.slide, &object, &field) {
+            PropertyLanguage::sync_field(Some(translation.clone()), &mut buf.text_override);
+            states.texts.insert(name.clone(), translation);
         }
     }
 }
@@ -537,7 +586,10 @@ pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> Pendi
             }
         }
 
-        if allows_state_text {
+        let translation = editor.ui.states.texts.get(&state.name).cloned();
+        if allows_state_text
+            && !PropertyLanguage::flush_field(translation, &buf.text_override, &mut actions)
+        {
             let new_text = if buf.text_override.trim().is_empty() {
                 None
             } else {
@@ -634,11 +686,13 @@ pub(crate) fn apply_pending_edits(editor: &mut Editor, mut pending: PendingEdits
             editor.run(cmd, params);
         }
         if editor.session.revision != rev_before {
-            editor
-                .ui
-                .states
-                .last_synced_revision
-                .set(editor.session.revision);
+            if editor.ui.states.language.is_none() {
+                editor
+                    .ui
+                    .states
+                    .last_synced_revision
+                    .set(editor.session.revision);
+            }
             if let Some((old_name, new_name)) = pending.renamed {
                 if editor.ui.preview_state.as_deref() == Some(old_name.as_str()) {
                     editor.ui.preview_state = Some(new_name.clone());
@@ -1975,11 +2029,7 @@ fn show_states_tab_inner(
         editor.ui.states.renaming_state = None;
         editor.ui.states.card_strip_focused = false;
     }
-    editor.ui.states.sync(
-        &editor.session.course,
-        &editor.selection,
-        editor.session.revision,
-    );
+    sync_states(editor);
 
     let p = coursecraft_render::palette(ui.ctx());
 
@@ -2355,16 +2405,21 @@ fn show_states_tab_inner(
                     _ => false,
                 };
                 if allows_state_text {
+                    let translation = states_ui.texts.get(&active_name).cloned();
+                    let locked =
+                        matches!(translation, Some(PropertyTranslation::NeedsMainLanguage));
                     ui.horizontal(|ui| {
                         ui.label(crate::tl!("Text"));
                         let text_w = (ui.available_width() - 56.0).clamp(80.0, 140.0);
-                        let r_text = crate::widgets::text_field(
-                            ui,
-                            TextEdit::singleline(&mut buf.text_override)
-                                .align(egui::Align2::LEFT_CENTER)
-                                .id_salt(format!("state_tab_text_{active_name}"))
-                                .desired_width(text_w),
-                        );
+                        let r_text = crate::question::translatable(ui, locked, |ui| {
+                            crate::widgets::text_field(
+                                ui,
+                                TextEdit::singleline(&mut buf.text_override)
+                                    .align(egui::Align2::LEFT_CENTER)
+                                    .id_salt(format!("state_tab_text_{active_name}"))
+                                    .desired_width(text_w),
+                            )
+                        });
                         buf.text_rect = Some(r_text.rect);
                         if states_ui.focus_override_bar {
                             r_text.request_focus();
@@ -2372,7 +2427,15 @@ fn show_states_tab_inner(
                         }
                         let enter =
                             r_text.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        if r_text.lost_focus() || enter {
+                        if translation.is_some() {
+                            if r_text.lost_focus() || enter {
+                                PropertyLanguage::flush_field(
+                                    translation,
+                                    &buf.text_override,
+                                    actions,
+                                );
+                            }
+                        } else if r_text.lost_focus() || enter {
                             let new_text = if buf.text_override.trim().is_empty() {
                                 None
                             } else {

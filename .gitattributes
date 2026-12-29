@@ -1,0 +1,4 @@
+# The same line ends on every system: tests and published files read these as they are.
+*.rs text eol=lf
+*.js text eol=lf
+*.json text eol=lf

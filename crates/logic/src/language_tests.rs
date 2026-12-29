@@ -529,7 +529,7 @@ fn numbers_are_reported_and_printed_by_the_language_of_the_slides() {
         Some(LearnerResponse::Text("3.5".into()))
     );
     let report = player.results_report(None);
-    assert_eq!(report.questions[0].right_answer.as_deref(), Some("= 2,5"));
+    assert_eq!(report.questions[0].right_answer.as_deref(), Some("2,5"));
 }
 
 #[test]

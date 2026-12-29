@@ -132,7 +132,7 @@ pub(super) fn time_field(ui: &mut Ui, path: &MotionPath) -> Option<Json> {
                 d.speed(2.0)
                     .range(min..=max)
                     .max_decimals(1)
-                    .suffix(" px/s")
+                    .suffix(tl!(" px/s"))
             });
             let seconds = format!("{:.2}", f64::from(path.leg_ms()) / 1000.0);
             field.on_hover_text(craft_i18n::fmt(

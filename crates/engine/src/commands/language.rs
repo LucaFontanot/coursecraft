@@ -55,6 +55,94 @@ pub(crate) fn renumbers_texts(command: &str, params: &Json) -> bool {
         || (command == "object.update" && params.get("kind").is_some())
 }
 
+/// Every language's texts go where their items went. Each move is the end of a
+/// text's id before and after (`None`: the item is gone, and its texts with it).
+/// Commands that shift the items of a list call this: the words alone cannot
+/// say which of two equal items a translation belongs to.
+pub(super) fn move_texts(course: &mut Course, moves: &[(String, Option<String>)]) {
+    for language in &mut course.languages {
+        let held: Vec<_> = moves
+            .iter()
+            .filter_map(|(from, to)| {
+                let id = language.texts.keys().find(|id| id.ends_with(from))?.clone();
+                let owner = id.strip_suffix(from)?.to_owned();
+                Some((owner, to, language.texts.remove(&id)?))
+            })
+            .collect();
+        for (owner, to, text) in held {
+            if let Some(to) = to {
+                language.texts.insert(format!("{owner}{to}"), text);
+            }
+        }
+    }
+}
+
+/// The moves of a list of `len` items when the one at `index` is removed, or,
+/// with `added`, when one is put in before it. `end` is the end of an item's id.
+pub(super) fn shifted(
+    len: usize,
+    index: usize,
+    added: bool,
+    end: impl Fn(usize) -> String,
+) -> Vec<(String, Option<String>)> {
+    (index..len)
+        .map(|i| {
+            let to = if added {
+                Some(i.saturating_add(1))
+            } else {
+                (i != index).then(|| i.saturating_sub(1))
+            };
+            (end(i), to.map(&end))
+        })
+        .collect()
+}
+
+/// A rule saying that two items of a list, before and after, are one.
+pub(super) type SameItem<T> = fn(&T, &T) -> bool;
+
+/// Where each of the `new` items was among the `old` ones: by each rule of
+/// `passes` in turn, then the one in its place when that one is left over.
+/// `None` for a new one.
+pub(super) fn item_origins<T>(old: &[T], new: &[T], passes: &[SameItem<T>]) -> Vec<Option<usize>> {
+    let mut origins = vec![None; new.len()];
+    let mut taken = vec![false; old.len()];
+    for same in passes {
+        for (origin, item) in origins.iter_mut().zip(new) {
+            if origin.is_none()
+                && let Some((index, used)) = old
+                    .iter()
+                    .zip(taken.iter_mut())
+                    .enumerate()
+                    .find_map(|(i, (o, used))| (!*used && same(o, item)).then_some((i, used)))
+            {
+                *origin = Some(index);
+                *used = true;
+            }
+        }
+    }
+    for (index, (origin, used)) in origins.iter_mut().zip(taken.iter_mut()).enumerate() {
+        if origin.is_none() && !*used {
+            *origin = Some(index);
+            *used = true;
+        }
+    }
+    origins
+}
+
+/// The moves of a list of `old_len` items that now stand as `origins` says.
+pub(super) fn reordered(
+    old_len: usize,
+    origins: &[Option<usize>],
+    end: impl Fn(usize) -> String,
+) -> Vec<(String, Option<String>)> {
+    (0..old_len)
+        .map(|old| {
+            let new = origins.iter().position(|origin| *origin == Some(old));
+            (end(old), new.map(&end))
+        })
+        .collect()
+}
+
 pub(super) fn refused(error: LanguageError) -> EngineError {
     match error {
         LanguageError::NoLanguage(_) | LanguageError::NoText(_) | LanguageError::NoSlot(_) => {

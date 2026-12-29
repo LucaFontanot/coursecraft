@@ -14,6 +14,7 @@
 "use strict";
 const COURSE = "coursecraft-offline:" + /*COURSE*/ "" + ":";
 const VERSION = /*VERSION*/ "";
+const BY_FOLDER = /*BY_FOLDER*/ true;
 const CACHE = COURSE + VERSION;
 // Each file and its size in bytes.
 const FILES = /*FILES*/ {};
@@ -50,13 +51,23 @@ const key = (file) => new URL("/coursecraft-offline/" + encoded(file), HOME).hre
 const isLaunchPage = (html) => html.includes('name="coursecraft-standard"');
 const isThisBuild = (html) => html.includes('name="coursecraft-offline" content="' + VERSION + '"');
 
+/** Whether `url` is this folder's home address, ignoring percent-encoding hex case. */
+function sameHome(url) {
+  try {
+    const u = new URL(url);
+    return u.origin === HOME.origin && decodeURIComponent(u.pathname) === decodeURIComponent(HOME.pathname);
+  } catch (e) {
+    return false;
+  }
+}
+
 /** Save `file`, unless it is saved already. */
 async function keep(cache, file) {
   if (await cache.match(key(file))) return;
   const res = await fetch(address(file), { cache: "no-cache" });
   // A sign-in page answers for everything once a session has ended. Some hosts
   // do send index.html to the folder itself.
-  const moved = res.redirected && !(file === "index.html" && new URL(res.url).pathname === HOME.pathname);
+  const moved = res.redirected && !(file === "index.html" && sameHome(res.url));
   if (res.status !== 200 || moved) throw new Error(file + ": " + res.status);
   const body = await res.blob();
   // Some answer with a plain 200. A host may add to the page, not to the rest.
@@ -70,12 +81,14 @@ async function keep(cache, file) {
 // In each copy, the folder it was made for: a course that got a new name still
 // replaces its older copy.
 const FOLDER = new URL("/coursecraft-offline//folder", HOME).href;
+// Written only once every listed file has been saved.
+const COMPLETE = new URL("/coursecraft-offline//complete", HOME).href;
 
 /** Delete what was kept of other builds of this course. */
 async function dropOthers() {
   for (const name of await caches.keys()) {
     if (name === CACHE || !name.startsWith("coursecraft-offline:")) continue;
-    let ours = name.startsWith(COURSE);
+    let ours = !BY_FOLDER && name.startsWith(COURSE);
     if (!ours) {
       const folder = await (await caches.open(name)).match(FOLDER);
       ours = !!folder && (await folder.text()) === HOME.href;
@@ -87,10 +100,11 @@ async function dropOthers() {
 const full = () => Object.assign(new Error("not enough free storage"), { full: true });
 
 /** Fail when what is still missing does not fit in this browser. */
-async function checkRoom(cache) {
+async function checkRoom() {
+  const cache = (await caches.has(CACHE)) ? await caches.open(CACHE) : null;
   let missing = 0;
   for (const file of known) {
-    if (!(await cache.match(key(file)))) missing += FILES[file];
+    if (!cache || !(await cache.match(key(file)))) missing += FILES[file];
   }
   const storage = self.navigator && self.navigator.storage;
   if (!missing || !storage || !storage.estimate) return;
@@ -100,21 +114,55 @@ async function checkRoom(cache) {
 
 // The build was replaced on the host: nothing more is kept or served.
 let replaced = false;
+// A late launch page showed another build: already-open copy pages keep their files,
+// but no new navigation may open this copy.
+let stale = false;
+let verifiedComplete = false;
+
+/** Whether `cache` holds every listed file. Accepts a finished copy saved by an older worker
+ * build that did not write `COMPLETE`. */
+async function isComplete(cache) {
+  if (verifiedComplete) return true;
+  if (await cache.match(COMPLETE)) {
+    verifiedComplete = true;
+    return true;
+  }
+  for (const file of known) {
+    if (!(await cache.match(key(file)))) return false;
+  }
+  verifiedComplete = true;
+  return true;
+}
+
+async function putOrDrop(cache, at, response) {
+  try {
+    await cache.put(at, response);
+  } catch (e) {
+    if (e.full || e.name === "QuotaExceededError") {
+      verifiedComplete = false;
+      await caches.delete(CACHE);
+      throw full();
+    }
+    throw e;
+  }
+}
 
 let keeping = null;
 async function keepAll() {
+  if (replaced || stale) throw new Error("replaced by another build");
+  await checkRoom();
   const cache = await caches.open(CACHE);
-  await checkRoom(cache);
-  await cache.put(FOLDER, new Response(HOME.href));
+  await putOrDrop(cache, FOLDER, new Response(HOME.href));
   let failed = null;
   for (const file of known) {
-    if (replaced) throw new Error("replaced by another build");
+    if (replaced || stale) throw new Error("replaced by another build");
     // One file the host changes doesn't keep the others from being saved.
     try {
       await keep(cache, file);
     } catch (e) {
       // A full storage stays full, and part of a course is of no use.
       if (e.full || e.name === "QuotaExceededError") {
+        verifiedComplete = false;
         await caches.delete(CACHE);
         throw full();
       }
@@ -122,12 +170,17 @@ async function keepAll() {
     }
   }
   if (failed) throw failed;
+  if (replaced || stale) throw new Error("replaced by another build");
+  await putOrDrop(cache, COMPLETE, new Response("1"));
+  verifiedComplete = true;
 }
 
 /** The saved copy, whole or the part a video or sound asked for. */
-async function saved(file, request) {
-  if (replaced || !(await caches.has(CACHE))) return undefined;
-  const res = await (await caches.open(CACHE)).match(key(file));
+async function saved(file, request, fromSavedPage) {
+  if (replaced || (!fromSavedPage && stale) || !(await caches.has(CACHE))) return undefined;
+  const cache = await caches.open(CACHE);
+  if (!(await isComplete(cache))) return undefined;
+  const res = await cache.match(key(file));
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
   if (!res || !range || (!range[1] && !range[2])) return res;
   const blob = await res.blob();
@@ -143,14 +196,24 @@ async function saved(file, request) {
   return new Response(blob.slice(from, to + 1, blob.type), { status: 206, headers });
 }
 
-/** The host sent a launch page: if it is another build's, this one is over. Unless the page
- * came too late and the kept one is open already. */
+/** The host sent a launch page: if it is another build's, this one is over. If the page
+ * came too late and the kept one is open already, keep assets for that page but stop new
+ * navigations from opening the stale copy. */
 async function look(res, attempt) {
   try {
     const html = await res.clone().text();
-    if (attempt.late || res.status !== 200 || !isLaunchPage(html)) return;
-    replaced = !isThisBuild(html);
-    if (replaced) await caches.delete(CACHE);
+    if (res.status !== 200 || !isLaunchPage(html) || isThisBuild(html)) return;
+    if (attempt.late) {
+      stale = true;
+      if (await caches.has(CACHE)) {
+        const cache = await caches.open(CACHE);
+        if (typeof cache.delete === "function") await cache.delete(key("index.html"));
+      }
+      return;
+    }
+    replaced = true;
+    verifiedComplete = false;
+    await caches.delete(CACHE);
   } catch (e) { /* the page is still the host's answer */ }
 }
 
@@ -159,7 +222,7 @@ const fromCopy = new Set();
 
 async function answer(file, request, page, opened) {
   if (page && fromCopy.has(page)) {
-    const copy = await saved(file, request);
+    const copy = await saved(file, request, true);
     if (copy) return copy;
   }
   const attempt = { late: false };
@@ -177,7 +240,7 @@ async function answer(file, request, page, opened) {
     if (res && ![502, 503, 504].includes(res.status)) return res;
     if (!res) attempt.late = true;
   } catch (e) { /* no connection */ } finally { clearTimeout(timer); }
-  const copy = await saved(file, request);
+  const copy = await saved(file, request, false);
   if (copy) {
     if (opened) fromCopy.add(opened);
     return copy;

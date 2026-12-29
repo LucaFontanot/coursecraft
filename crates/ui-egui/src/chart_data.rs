@@ -922,15 +922,26 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
     let mut pending_focus: Option<egui::Id> =
         ctx.data_mut(|d| d.remove_temp::<Option<egui::Id>>(focus_temp_id).flatten());
 
+    // Escape closes the paste box before anything else; dirty edits are never
+    // silently discarded by Escape (matching the Player window).
+    if state.paste_box_open
+        && !egui::Popup::is_any_open(ctx)
+        && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+    {
+        state.paste_box_open = false;
+    }
+
     let mut dialog_open = true;
     let _ = Dialog::new(tl!("Chart data"), egui::Id::unique("chart_data_dialog"))
         .open(&mut dialog_open)
+        .close_on_escape(!state.dirty && !state.paste_box_open)
         .default_size(vec2(720.0, 700.0))
         .resizable(true)
         .fills()
         .show_with_footer(ctx, |d| {
             d.body(|ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
+                crate::languages::show_main_language_note(editor, ui);
                 if edit_blocked {
                     ui.label(
                         egui::RichText::new(blocked_reason)

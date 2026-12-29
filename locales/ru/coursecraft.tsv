@@ -18,6 +18,7 @@
 	 pt	 пт
 	 pts	 б.
 	 px	 пикс.
+	 px/s	 пикс/с
 	 s	 с
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	Добавить недостающие слайды
 	Add the missing slides to the menu	Добавить недостающие слайды в меню
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	Добавить строки, отобранные фильтром, в комментарии, каждую на своём слайде. Строка без слайда попадёт на первый.
+	Add the text in the main language first.	Сначала добавьте текст на основном языке.
 	Add timeline cue point	Добавить метку времени на шкале
 	Add to	Добавить к
 	Add to Quick Access Toolbar	Добавить на панель быстрого доступа
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	Триггеры завершения активны всегда
 	Component	Компонент
 	Component saved	Компонент сохранён
+	Component: {title}	Компонент: {title}
 	Components	Компоненты
 	Components of this course	Компоненты этого курса
 	Components…	Компоненты…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	Не удалось синхронизировать с озвучкой.
 	Could not update the selected text.	Не удалось обновить выбранный текст.
 	Couldn't add the audio. Nothing was changed.	Не удалось добавить аудио. Ничего не изменено.
+	Couldn't apply the translation.	Не удалось применить перевод.
+	Couldn't build the XLIFF: {error}	Не удалось создать XLIFF: {error}
 	Couldn't build the package: {other}	Не удалось собрать пакет: {other}
 	Couldn't create the zip file: {e}	Не удалось создать ZIP-архив: {e}
 	Couldn't delete the copies: {error}	Не удалось удалить копии: {error}
@@ -3127,6 +3132,7 @@
 	No title	Без заголовка
 	No transcript is available for this clip.	Для этого клипа нет расшифровки.
 	No transcription model is installed yet.	Ни одна модель расшифровки пока не установлена.
+	No translation yet.	Перевода пока нет.
 	No triggers match the filter.	Подходящие триггеры не найдены.
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	На этом слое пока нет триггеров. Триггеры заставляют объекты реагировать на нажатия, время и переменные.
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	На этом слайде пока нет триггеров. Триггеры заставляют объекты реагировать на нажатия, время и переменные.
@@ -3575,6 +3581,7 @@
 	Place a question answer	Разместить ответ на вопрос
 	Place a question prompt	Разместить текст вопроса
 	Place on phones	Разместить на телефонах
+	Place the answers of a question	Разместить ответы на вопрос
 	Place the button icon to the left or right of its label.	Разместить значок кнопки слева или справа от подписи.
 	Place the legend above the plot area.	Разместить легенду над областью построения.
 	Place the legend below the plot area.	Разместить легенду под областью построения.
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS превращает сцены в модули, слайды — в страницы, а вопросы — в свои тесты. Курс не воспроизводится как слайды.
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	Ключ и секрет LRS хранятся внутри опубликованного пакета и доступны любому, кто его откроет. Используйте ограниченный ключ только на запись для этого курса — никогда не указывайте ключ аккаунта или администратора.
 	The address must start with http://, https:// or mailto:	Адрес должен начинаться с http://, https:// или mailto:
+	The answer was cut off before it finished.	Ответ оборвался до завершения.
 	The answers of this kind are edited on the slide. Switch to Slide View.	Ответы этого типа редактируются на слайде. Переключитесь в режим слайда.
 	The bar and the menu take the theme's background and text, and change with the theme.	Панель и меню берут фон и текст темы и меняются вместе с темой.
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	Панель идёт поверх слайда, с вкладкой для меню и каждого списка. На телефонах показывается кнопка меню.
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Меню показывает эти пункты в таком порядке. Слайды по-прежнему идут в порядке сцен.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Меню остаётся открытым слева, а слайд расположен рядом. На панели нет кнопки меню. На телефонах и в узких окнах используется классический макет.
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	Меню остаётся открытым справа от слайда, а в курсе с письмом справа налево — слева.
+	The model didn't translate this one.	Модель не перевела этот текст.
 	The most points the quiz can award.	Максимальное количество баллов, которое можно набрать в тесте.
 	The name the learner sees in the player	Имя, которое учащийся видит в плеере
 	The narration was replaced.	Озвучка заменена.
@@ -5231,6 +5240,8 @@
 	Theme {name}	Тема {name}
 	Themes	Темы
 	There is no exported file to show.	Нет экспортированного файла для показа.
+	There is nothing to apply yet.	Пока нечего применять.
+	There is nothing to save yet.	Пока нечего сохранять.
 	These feedback files are too large to import	Эти файлы обратной связи слишком велики для импорта
 	These feedback files are too large to import at {file}	Файлы обратной связи слишком велики для импорта на файле {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	Эти файлы в «{name}» были изменены другим приложением или на другом компьютере: {list} и {more}. Перезаписать их текущей версией или оставить обе, сохранив копию?
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	Этот набор уже есть в ваших наборах тем
 	This part is already removed; Restore it instead	Этот фрагмент уже удалён; используйте «Восстановить»
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	Этот проект — папка, поэтому его история хранится в git. CourseCraft не сохраняет отдельные версии. Используйте git, чтобы посмотреть или восстановить прежние состояния.
+	This question has no answers to shuffle	В этом вопросе нет ответов для перемешивания
 	This question is not graded	Этот вопрос не оценивается
 	This question is not scored	За этот вопрос не начисляются баллы
 	This quiz sends its score to the LMS	Этот тест отправляет свой результат в LMS
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	{images} и текст рядом на слайде будут отправлены в {destination}.
 	This sends {images} and nearby slide text to {host}, on this computer.	{images} и текст рядом на слайде будут отправлены на {host} (на этом компьютере).
 	This sends {images} and nearby slide text to {host}.	{images} и текст рядом на слайде будут отправлены на {host}.
+	This sends {pieces} from this course to the AI endpoint.	{pieces} из этого курса будут отправлены по адресу API.
+	This sends {pieces} from this course to {destination}.	{pieces} из этого курса будут отправлены в {destination}.
+	This sends {pieces} from this course to {host}, on this computer.	{pieces} из этого курса будут отправлены на {host} (на этом компьютере).
+	This sends {pieces} from this course to {host}.	{pieces} из этого курса будут отправлены на {host}.
 	This slide	Этот слайд
 	This slide already has a question	На этом слайде уже есть вопрос
 	This slide already uses the theme background	Этот слайд уже использует фон темы
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…и ещё {count}.
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ Отсутствует заполнитель: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	Задать маркеры активной области
 @id	question.set_options	Задать параметры вопроса
 @id	question.set_prompt_frame	Разместить текст вопроса
+@id	question.set_rows_frame	Разместить ответы на вопрос
 @id	question.set_word_bank_reuse	Настроить повтор слов банка
 @id	question.set_word_bank_text	Задать предложение банка слов
 @id	question.update_accepted	Обновить допустимый ответ
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	{n} из {total} выбранных слайдов не подходит: {reason}|{n} из {total} выбранных слайдов не подходят: {reason}|{n} из {total} выбранных слайдов не подходят: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	{n} за пределами ({n} объект окажется за пределами слайда)|{n} за пределами ({n} объекта окажутся за пределами слайда)|{n} за пределами ({n} объектов окажутся за пределами слайда)
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	{n} рисунок (мест в этом оформлении: {room})|{n} рисунка (мест в этом оформлении: {room})|{n} рисунков (мест в этом оформлении: {room})
+@plural	{n} piece of text|{n} pieces of text	{n} фрагмент текста|{n} фрагмента текста|{n} фрагментов текста
 @plural	{n} place|{n} places	{n} место|{n} места|{n} мест
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	Пропущен {n} вопрос сверх запрошенного числа.|Пропущено {n} вопроса сверх запрошенного числа.|Пропущено {n} вопросов сверх запрошенного числа.
 @plural	{n} question|{n} questions	{n} вопрос|{n} вопроса|{n} вопросов
@@ -6888,4 +6907,4 @@ timeline target	this layer	шкала времени этого слоя
 timeline target	timeline	шкала времени
 verb	Format	Форматировать
 verb	Open…	Открыть…
-# end-of-catalog 6877
+# end-of-catalog 6896

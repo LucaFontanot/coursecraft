@@ -37,6 +37,26 @@ pub struct ComponentsUi {
     own_triggers: Option<(u64, String, String, bool)>,
 }
 
+impl ComponentsUi {
+    /// True when the Components window holds an unsaved new name or inline rename draft.
+    #[must_use]
+    pub(crate) fn has_unsaved_draft(&self, course: &coursecraft_course::Course) -> bool {
+        if !self.open {
+            return false;
+        }
+        if !self.name.trim().is_empty() {
+            return true;
+        }
+        if let Some((id, draft)) = &self.rename {
+            let current = course.component(id).map_or("", |comp| comp.title.as_str());
+            if draft.trim() != current {
+                return true;
+            }
+        }
+        false
+    }
+}
+
 /// What a click in the window or the Properties section asks for.
 enum Request {
     Create,
@@ -261,6 +281,7 @@ pub fn show(editor: &mut Editor, ctx: &egui::Context) {
         egui::Id::unique(("coursecraft_dialog", "Components")),
     )
     .open(&mut open)
+    .close_on_escape(state.rename.is_none())
     .width(crate::dialog::DIALOG_MEDIUM)
     .show_with_footer(ctx, |dialog| {
         dialog.body(|ui| {
@@ -346,7 +367,9 @@ fn component_row(
                     .char_limit(MAX_NAME_CHARS)
                     .align(crate::i18n::text_edit_align()),
             );
-            if field.lost_focus() {
+            if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+                request = Some(Request::Rename(id.to_owned(), String::new()));
+            } else if field.lost_focus() {
                 // Escape leaves the name as it was: an empty one is not applied.
                 let kept = ui.input(|i| i.key_pressed(egui::Key::Escape));
                 let name = if kept { String::new() } else { draft.clone() };

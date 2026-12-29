@@ -470,23 +470,33 @@ impl<'c, 'a> Lesson<'c, 'a> {
         }
         let size = self.cx.size;
         if !tabs.iter().all(|t| t.fits(size)) {
+            let had_room = !self.full();
             for tab in tabs {
+                if self.full() {
+                    break;
+                }
                 self.content(tab.text, tab.media);
             }
-            let kind = if accordion { "accordion" } else { "tabs" };
-            self.no_match(&format!("{kind} with an item too long for a layer"), true);
+            if had_room {
+                let kind = if accordion { "accordion" } else { "tabs" };
+                self.no_match(&format!("{kind} with an item too long for a layer"), true);
+            }
             return true;
         }
         self.write_out();
+        let mut made = false;
         for chunk in tabs.chunks(layout::MAX_TABS) {
             if !self.emit(Vec::new()) {
                 break;
             }
             if let Some(slide) = self.slides.last_mut() {
                 layout::add_tabs(slide, size, self.theme, chunk, accordion);
+                made = true;
             }
         }
-        self.tabs += 1;
+        if made {
+            self.tabs += 1;
+        }
         true
     }
 

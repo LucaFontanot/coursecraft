@@ -1231,7 +1231,7 @@ pub struct AnswerSnapshot {
     /// reset` restores the objects' start states) can show the same layer.
     #[serde(default)]
     pub object_feedback_layer: Option<String>,
-    /// Freeform: the states of the objects the answer reads, when it was graded.
+    /// The states of the objects a freeform question is answered with, when it was graded.
     #[serde(default)]
     pub object_states: BTreeMap<String, String>,
 }
@@ -1540,6 +1540,11 @@ pub struct PlayerState {
     /// suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub quiz_tries: BTreeMap<String, QuizTries>,
+    /// In a course with several quizzes, whether the current attempt of each was
+    /// submitted: quiz id (empty for the course-wide quiz). A quiz without an entry is
+    /// not known. Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quiz_submissions: BTreeMap<String, bool>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1968,6 +1973,13 @@ pub struct Player<'c> {
     actions_left: usize,
     /// Whether the action cap already warned for the current input.
     actions_warned: bool,
+    /// Trigger events this input may still run (see [`MAX_EVENTS_PER_INPUT`]).
+    /// Shared across the main queue, follow-up rounds and seeks; refilled per input.
+    events_left: usize,
+    /// Whether the event cap already warned for the current input.
+    events_warned: bool,
+    /// Whether `Input::Click` actually reached its target on the current input.
+    click_reached: bool,
     /// The current input is something the learner did (a click, a key, a seek), not
     /// time passing or media playing. Decides how a video start is credited.
     input_by_learner: bool,
@@ -2216,6 +2228,9 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            events_left: MAX_EVENTS_PER_INPUT,
+            events_warned: false,
+            click_reached: false,
             input_by_learner: false,
             seeking_timeline: false,
             hover_restores: BTreeMap::new(),
@@ -2263,6 +2278,9 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            events_left: MAX_EVENTS_PER_INPUT,
+            events_warned: false,
+            click_reached: false,
             input_by_learner: false,
             seeking_timeline: false,
             hover_restores: BTreeMap::new(),
@@ -2445,6 +2463,9 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            events_left: MAX_EVENTS_PER_INPUT,
+            events_warned: false,
+            click_reached: false,
             input_by_learner: false,
             seeking_timeline: false,
             hover_restores: BTreeMap::new(),
@@ -2492,6 +2513,11 @@ impl<'c> Player<'c> {
                     .cloned()
                     .collect();
             p.st.timeline_completed.extend(earlier);
+        }
+        // Progress saved without saying which quizzes were submitted: judge it now, before
+        // play changes what it is judged from.
+        if p.st.quiz_attempts != 0 {
+            p.record_submissions();
         }
         if !p.st.started && p.st.reviewing_from.is_none() && !p.st.visited.is_empty() {
             if !p.st.suspend_has_tracking_flags
@@ -3918,6 +3944,31 @@ impl<'c> Player<'c> {
         self.menu_modes_of(slide)
             .into_iter()
             .any(|mode| self.menu_mode_opens(mode, slide))
+    }
+
+    /// What the learner submitted in the text box `object`, while answers are reviewed and a
+    /// fill-in is typed there. Its variable may hold something else by then.
+    #[must_use]
+    pub fn reviewed_input_text(&self, object: &str) -> Option<&str> {
+        let slide = self.current_slide()?;
+        let question = slide.question.as_ref()?;
+        (self.is_reviewing()
+            && question.kind == QuestionKind::FillIn
+            && question.input_object.as_deref() == Some(object)
+            && self.st.review_answers.contains_key(&slide.id))
+        .then_some(self.st.text_entry.as_str())
+    }
+
+    /// Whether the text box `object` is where a fill-in that is final is typed.
+    #[must_use]
+    pub fn input_locked(&self, object: &str) -> bool {
+        self.question_locked()
+            && self
+                .current_slide()
+                .and_then(|slide| slide.question.as_ref())
+                .is_some_and(|q| {
+                    q.kind == QuestionKind::FillIn && q.input_object.as_deref() == Some(object)
+                })
     }
 
     /// Whether the current slide's question takes no more answers: it is answered, out of

@@ -183,7 +183,10 @@ fn check_args(args: &BatchArgs) -> Res<()> {
     if args.publish.is_some() && args.publish_dir.is_none() {
         return Err("--publish needs --publish-dir <dir>".to_owned());
     }
-    if args.publish.is_some() && args.player.is_none() {
+    if let Some(standard) = args.publish
+        && standard != StandardArg::Cartridge
+        && args.player.is_none()
+    {
         return Err("--publish needs --player <dir> (the built player files)".to_owned());
     }
     if args.publish.is_none() && (args.publish_dir.is_some() || args.player.is_some()) {
@@ -589,7 +592,9 @@ fn build_publish(
     }
     crate::languages::check(&edited.course, None)?;
     let (published_course, embedded_map): (Cow<'_, Course>, HashMap<String, Arc<[u8]>>) =
-        if needs_system_font_scan_with_media(&edited.course, &edited.media) {
+        if standard != StandardArg::Cartridge
+            && needs_system_font_scan_with_media(&edited.course, &edited.media)
+        {
             let index = job.font_index.get_or_init(SystemFontIndex::scan_default);
             let auto = auto_embed_fonts_with_media(
                 &edited.course,
@@ -730,12 +735,13 @@ pub(crate) fn unique_package_path(target: PathBuf, taken: &mut HashSet<String>) 
     let stem = target
         .file_stem()
         .map_or_else(|| "course".to_owned(), |s| s.to_string_lossy().into_owned());
+    let ext = target.extension().and_then(|e| e.to_str()).unwrap_or("zip");
     let mut number = 1u32;
     loop {
         let name = if number == 1 {
-            format!("{stem}.zip")
+            format!("{stem}.{ext}")
         } else {
-            format!("{stem}-{number}.zip")
+            format!("{stem}-{number}.{ext}")
         };
         let candidate = target.with_file_name(&name);
         if taken.insert(format!("package:{}", candidate.display())) {
@@ -848,7 +854,8 @@ pub(crate) fn run_batch_to(args: &BatchArgs, out: &mut impl std::io::Write) -> R
         serde_json::from_str(&read(&args.script)?).map_err(|e| format!("script: {e}"))?;
     let replacements = parse_replacements(&args.replace_media)?;
     let courses = all_courses(args)?;
-    let player = match (&args.publish, &args.player) {
+    let player = match (args.publish, &args.player) {
+        (Some(StandardArg::Cartridge), _) => Some(Vec::new()),
         (Some(_), Some(dir)) => Some(collect_player_files(dir)?),
         _ => None,
     };

@@ -163,6 +163,12 @@ pub trait ControlHost {
         default_write_roots(self.info().path.as_deref().map(Path::new))
     }
 
+    /// CourseCraft's own data/settings folder, if the host exposes it as a write root.
+    /// Application files and subfolders are protected inside this folder only.
+    fn app_data_dir(&self) -> Option<PathBuf> {
+        None
+    }
+
     /// Revert the last mutating command.
     fn undo(&mut self) -> Result<u64, HostError>;
 
@@ -347,6 +353,8 @@ pub struct HeadlessHost {
     folder: Option<(PathBuf, coursecraft_format::FolderRecord)>,
     /// Replaces the default write roots when set.
     write_roots: Option<Vec<PathBuf>>,
+    /// CourseCraft's own data/settings folder, when protected under `write_roots`.
+    app_data_dir: Option<PathBuf>,
 }
 
 impl HeadlessHost {
@@ -373,6 +381,7 @@ impl HeadlessHost {
             media_source,
             folder: None,
             write_roots: None,
+            app_data_dir: None,
         }
     }
 
@@ -381,6 +390,14 @@ impl HeadlessHost {
     #[must_use]
     pub fn with_allowed_roots(mut self, roots: Vec<PathBuf>) -> Self {
         self.write_roots = Some(roots);
+        self
+    }
+
+    /// Identify CourseCraft's own data/settings folder so its internal files and
+    /// subfolders are protected from control-channel overwrites.
+    #[must_use]
+    pub fn with_app_data_dir(mut self, dir: Option<PathBuf>) -> Self {
+        self.app_data_dir = dir;
         self
     }
 
@@ -731,6 +748,10 @@ impl ControlHost for HeadlessHost {
         self.write_roots
             .clone()
             .unwrap_or_else(|| default_write_roots(self.path.as_deref()))
+    }
+
+    fn app_data_dir(&self) -> Option<PathBuf> {
+        self.app_data_dir.clone()
     }
 
     fn undo(&mut self) -> Result<u64, HostError> {

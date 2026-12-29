@@ -1,7 +1,8 @@
 use super::sections::more_link;
 use super::{
-    PropertiesState, inspector_row, inspector_section_header, inspector_separator, is_committed,
-    shape_text::TextControlsOptions, show_color_field, show_paragraph_controls, show_text_controls,
+    PropertiesState, inspector_row, inspector_row_literal, inspector_section_header,
+    inspector_separator, is_committed, shape_text::TextControlsOptions, show_color_field,
+    show_paragraph_controls, show_text_controls,
 };
 use crate::panels::{PanelsState, Section};
 use crate::ribbon::contextual::{TablePen, resized};
@@ -27,6 +28,32 @@ pub(super) struct TableMore<'a> {
     pub inline_cell: Option<(usize, usize)>,
     /// The range of cells selected on the canvas, as (row, column, rows, columns).
     pub cell_range: Option<(usize, usize, usize, usize)>,
+    /// Active canvas language when viewing a translation.
+    pub lang: Option<crate::languages::PropertyLanguage<'a>>,
+}
+
+fn cell_text_field(row: usize, column: usize) -> String {
+    format!("table/{row}/{column}/text")
+}
+
+/// Store the translation typed in the cell's Text box, if that box still holds
+/// the draft of this cell as it was filled. Main-language cells are stored as
+/// they are typed.
+pub(super) fn flush_cell_translation(
+    props: &PropertiesState,
+    slide_id: &str,
+    object_id: &str,
+    (row, column): (usize, usize),
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let Some(language) = lang else {
+        return;
+    };
+    let current = language.object(slide_id, object_id, &cell_text_field(row, column));
+    if current.is_some() && current == props.table_cell_translation {
+        crate::languages::PropertyLanguage::flush_field(current, &props.text_body, actions);
+    }
 }
 
 /// The Properties › Object › Table section's rows. Common: rows, columns and the
@@ -76,13 +103,32 @@ pub(super) fn show_table_controls(
     let cell_owner = resolved_cell.map(|_| (slide_id.to_owned(), object_id.to_owned()));
     let identity_changed =
         props.table_cell != resolved_cell || props.table_cell_owner != cell_owner;
+    // A translation typed for the cell left behind is stored before the buffer
+    // takes the new cell's words.
+    if identity_changed
+        && let Some(cell) = props.table_cell
+        && props.table_cell_owner == cell_owner
+    {
+        flush_cell_translation(props, slide_id, object_id, cell, more.lang, actions);
+    }
     props.table_cell = resolved_cell;
     props.table_cell_owner = cell_owner;
+    let cell_tr = resolved_cell.and_then(|(row, column)| {
+        more.lang
+            .and_then(|l| l.object(slide_id, object_id, &cell_text_field(row, column)))
+    });
+    let translation_changed = props.table_cell_translation != cell_tr;
+    props.table_cell_translation.clone_from(&cell_tr);
     if let Some((row, column)) = resolved_cell
         && let Some(cell) = rows.get(row).and_then(|line| line.cells.get(column))
     {
+        let synced_text = match &cell_tr {
+            Some(crate::languages::PropertyTranslation::Unit { value, .. }) => value.as_str(),
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => "",
+            None => cell.text.as_str(),
+        };
         if identity_changed {
-            props.text_body = cell.text.clone();
+            props.text_body = synced_text.to_owned();
             props.text_size = cell.style.size;
             props.text_color = cell.style.color.0.clone();
             props.text_bold = cell.style.bold;
@@ -94,8 +140,8 @@ pub(super) fn show_table_controls(
                 .fill
                 .as_ref()
                 .map_or_else(|| "#FFFFFF".into(), |fill| fill.0.clone());
-        } else if props.text_body != cell.text {
-            props.text_body = cell.text.clone();
+        } else if translation_changed || (cell_tr.is_none() && props.text_body != synced_text) {
+            props.text_body = synced_text.to_owned();
         }
     }
 
@@ -175,6 +221,7 @@ pub(super) fn show_table_controls(
                 TextControlsOptions {
                     include_box_controls: true,
                     content_locked: obj.locked,
+                    text_translation: cell_tr.clone(),
                     ..Default::default()
                 },
                 system_fonts,
@@ -754,7 +801,7 @@ fn show_style_section(
         ),
     ];
     for (label, key, mut value) in options {
-        inspector_row(ui, label, |ui| {
+        inspector_row_literal(ui, label, |ui| {
             if crate::widgets::checkbox(ui, &mut value, "").changed()
                 && let Some(t) = table
             {
@@ -2270,6 +2317,7 @@ impl ChartPropDrafts {
         &self,
         slide: &str,
         object: &Object,
+        lang: Option<crate::languages::PropertyLanguage<'_>>,
         actions: &mut Vec<(&'static str, Json)>,
     ) {
         let ObjectKind::Chart {
@@ -2296,6 +2344,15 @@ impl ChartPropDrafts {
         }
         let mut patch = serde_json::Map::new();
         let mut text = |key: &str, draft: &str, model: &Option<String>| {
+            if lang.is_some_and(|l| {
+                crate::languages::PropertyLanguage::flush_field(
+                    l.object(slide, &object.id, key),
+                    draft,
+                    actions,
+                )
+            }) {
+                return;
+            }
             if draft != model.as_deref().unwrap_or_default() {
                 let value = (!draft.is_empty()).then_some(draft);
                 patch.insert(key.to_owned(), json!(value));
@@ -2373,7 +2430,7 @@ fn show_chart_color_row(
     salt: &'static str,
     automatic: bool,
 ) -> ((egui::Response, bool), bool) {
-    inspector_row(ui, label, |ui| {
+    inspector_row_literal(ui, label, |ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             let name = crate::tl!("Automatic colour");
@@ -2406,6 +2463,7 @@ pub(super) fn show_chart_controls(
     obj: &Object,
     font_families: &[String],
     state_locked: bool,
+    lang: Option<crate::languages::PropertyLanguage<'_>>,
     actions: &mut Vec<(&'static str, Json)>,
 ) -> bool {
     use coursecraft_course::{
@@ -2454,11 +2512,23 @@ pub(super) fn show_chart_controls(
     let decimal_comma = super::decimal_comma(course);
     drafts.decimal_comma = decimal_comma;
 
-    let model_title = title.clone().unwrap_or_default();
-    let model_cat_axis = category_axis_title.clone().unwrap_or_default();
-    let model_val_axis = value_axis_title.clone().unwrap_or_default();
-    let model_prefix = prefix.clone().unwrap_or_default();
-    let model_suffix = suffix.clone().unwrap_or_default();
+    let title_tr = lang.and_then(|l| l.object(slide_id, object_id, "title"));
+    let cat_axis_tr = lang.and_then(|l| l.object(slide_id, object_id, "category_axis_title"));
+    let val_axis_tr = lang.and_then(|l| l.object(slide_id, object_id, "value_axis_title"));
+    let prefix_tr = lang.and_then(|l| l.object(slide_id, object_id, "prefix"));
+    let suffix_tr = lang.and_then(|l| l.object(slide_id, object_id, "suffix"));
+
+    let shown_for =
+        |tr: &Option<crate::languages::PropertyTranslation>, main: &Option<String>| match tr {
+            Some(crate::languages::PropertyTranslation::Unit { value, .. }) => value.clone(),
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => String::new(),
+            None => main.clone().unwrap_or_default(),
+        };
+    let model_title = shown_for(&title_tr, title);
+    let model_cat_axis = shown_for(&cat_axis_tr, category_axis_title);
+    let model_val_axis = shown_for(&val_axis_tr, value_axis_title);
+    let model_prefix = shown_for(&prefix_tr, prefix);
+    let model_suffix = shown_for(&suffix_tr, suffix);
     let model_min = format_opt_f64(*min, decimal_comma);
     let model_max = format_opt_f64(*max, decimal_comma);
     let model_size = format_opt_f32(*text_size);
@@ -2547,7 +2617,7 @@ pub(super) fn show_chart_controls(
 
     ui.add_enabled_ui(!edit_blocked, |ui| {
         // Chart type combo
-        inspector_row(ui, crate::tl!("Chart type"), |ui| {
+        inspector_row(ui, "Chart type", |ui| {
             egui::ComboBox::from_id_salt(("chart_kind_combo", object_id))
                 .width(ui.available_width().max(80.0))
                 .selected_text(chart_kind_label(*chart_kind))
@@ -2587,34 +2657,71 @@ pub(super) fn show_chart_controls(
         });
 
         // Title
-        inspector_row(ui, crate::tl!("Title"), |ui| {
-            let r = crate::widgets::text_field_sized(
-                ui,
-                vec2(
-                    ui.available_width().max(40.0),
-                    coursecraft_render::CONTROL_COMPACT,
-                ),
-                egui::TextEdit::singleline(&mut drafts.title)
+        inspector_row(ui, "Title", |ui| match &title_tr {
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                crate::languages::show_needs_main_language_notice(ui);
+            }
+            Some(
+                tr @ crate::languages::PropertyTranslation::Unit {
+                    language,
+                    unit_id,
+                    value,
+                    source,
+                },
+            ) => {
+                let mut edit = egui::TextEdit::singleline(&mut drafts.title)
                     .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_title)
-                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("No title")))
-                    .desired_width(f32::INFINITY),
-            );
-            if is_committed(&r, ui) && drafts.title != model_title {
-                let next = if drafts.title.trim().is_empty() {
-                    Json::Null
-                } else {
-                    json!(drafts.title.trim())
-                };
-                actions.push((
-                    "chart.set_options",
-                    json!({ "slide": slide_id, "object": object_id, "title": next }),
-                ));
+                    .desired_width(f32::INFINITY);
+                if let Some(hint) = tr.hint() {
+                    edit = edit.hint_text(hint);
+                }
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    edit,
+                );
+                if is_committed(&r, ui) && drafts.title != *value {
+                    actions.push(crate::languages::set_property_translation_action(
+                        language,
+                        unit_id,
+                        source,
+                        &drafts.title,
+                    ));
+                }
+            }
+            None => {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.title)
+                        .align(crate::i18n::start_align2(egui::Align::Center))
+                        .id(id_title)
+                        .hint_text(crate::widgets::hint_text(ui, crate::tl!("No title")))
+                        .desired_width(f32::INFINITY),
+                );
+                if is_committed(&r, ui) && drafts.title != model_title {
+                    let next = if drafts.title.trim().is_empty() {
+                        Json::Null
+                    } else {
+                        json!(drafts.title.trim())
+                    };
+                    actions.push((
+                        "chart.set_options",
+                        json!({ "slide": slide_id, "object": object_id, "title": next }),
+                    ));
+                }
             }
         });
 
         // Legend position
-        inspector_row(ui, crate::tl!("Legend"), |ui| {
+        inspector_row(ui, "Legend", |ui| {
             egui::ComboBox::from_id_salt(("chart_legend_combo", object_id))
                 .width(ui.available_width().max(80.0))
                 .selected_text(chart_legend_label(*legend))
@@ -2645,7 +2752,7 @@ pub(super) fn show_chart_controls(
         });
 
         // Value labels & Patterns
-        inspector_row(ui, crate::tl!("Value labels"), |ui| {
+        inspector_row(ui, "Value labels", |ui| {
             // A pie can say its shares too, so one choice holds what other charts have
             // as a switch.
             if chart_kind.is_pie_like() {
@@ -2690,7 +2797,7 @@ pub(super) fn show_chart_controls(
                 ));
             }
         });
-        inspector_row(ui, crate::tl!("Patterns"), |ui| {
+        inspector_row(ui, "Patterns", |ui| {
             let mut pat = *patterns;
             if crate::widgets::checkbox(ui, &mut pat, "")
                 .on_hover_text(crate::tl!("Helps people who cannot tell the colours apart"))
@@ -2708,7 +2815,7 @@ pub(super) fn show_chart_controls(
         });
 
         // Number format (Auto | Integer | Decimal | Percent — no Currency)
-        inspector_row(ui, crate::tl!("Number format"), |ui| {
+        inspector_row(ui, "Number format", |ui| {
             egui::ComboBox::from_id_salt(("chart_fmt_combo", object_id))
                 .width(ui.available_width().max(80.0))
                 .selected_text(chart_format_label(*number_format))
@@ -2738,56 +2845,132 @@ pub(super) fn show_chart_controls(
         });
 
         // Prefix & Suffix (at most 8 chars each, omitted when empty)
-        inspector_row(ui, crate::tl!("Prefix"), |ui| {
-            let r = crate::widgets::text_field_sized(
-                ui,
-                vec2(
-                    ui.available_width().max(40.0),
-                    coursecraft_render::CONTROL_COMPACT,
-                ),
-                egui::TextEdit::singleline(&mut drafts.prefix)
+        inspector_row(ui, "Prefix", |ui| match &prefix_tr {
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                crate::languages::show_needs_main_language_notice(ui);
+            }
+            Some(
+                tr @ crate::languages::PropertyTranslation::Unit {
+                    language,
+                    unit_id,
+                    value,
+                    source,
+                },
+            ) => {
+                let mut edit = egui::TextEdit::singleline(&mut drafts.prefix)
                     .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_prefix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
-                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("None")))
-                    .desired_width(f32::INFINITY),
-            );
-            if is_committed(&r, ui) && drafts.prefix != model_prefix {
-                let next = if drafts.prefix.is_empty() {
-                    Json::Null
-                } else {
-                    json!(drafts.prefix)
-                };
-                actions.push((
-                    "chart.set_options",
-                    json!({ "slide": slide_id, "object": object_id, "prefix": next }),
-                ));
+                    .desired_width(f32::INFINITY);
+                if let Some(hint) = tr.hint() {
+                    edit = edit.hint_text(hint);
+                }
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    edit,
+                );
+                if is_committed(&r, ui) && drafts.prefix != *value {
+                    actions.push(crate::languages::set_property_translation_action(
+                        language,
+                        unit_id,
+                        source,
+                        &drafts.prefix,
+                    ));
+                }
+            }
+            None => {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.prefix)
+                        .align(crate::i18n::start_align2(egui::Align::Center))
+                        .id(id_prefix)
+                        .char_limit(CHART_MAX_AFFIX_CHARS)
+                        .hint_text(crate::widgets::hint_text(ui, crate::tl!("None")))
+                        .desired_width(f32::INFINITY),
+                );
+                if is_committed(&r, ui) && drafts.prefix != model_prefix {
+                    let next = if drafts.prefix.is_empty() {
+                        Json::Null
+                    } else {
+                        json!(drafts.prefix)
+                    };
+                    actions.push((
+                        "chart.set_options",
+                        json!({ "slide": slide_id, "object": object_id, "prefix": next }),
+                    ));
+                }
             }
         });
-        inspector_row(ui, crate::tl!("Suffix"), |ui| {
-            let r = crate::widgets::text_field_sized(
-                ui,
-                vec2(
-                    ui.available_width().max(40.0),
-                    coursecraft_render::CONTROL_COMPACT,
-                ),
-                egui::TextEdit::singleline(&mut drafts.suffix)
+        inspector_row(ui, "Suffix", |ui| match &suffix_tr {
+            Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                crate::languages::show_needs_main_language_notice(ui);
+            }
+            Some(
+                tr @ crate::languages::PropertyTranslation::Unit {
+                    language,
+                    unit_id,
+                    value,
+                    source,
+                },
+            ) => {
+                let mut edit = egui::TextEdit::singleline(&mut drafts.suffix)
                     .align(crate::i18n::start_align2(egui::Align::Center))
                     .id(id_suffix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
-                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("None")))
-                    .desired_width(f32::INFINITY),
-            );
-            if is_committed(&r, ui) && drafts.suffix != model_suffix {
-                let next = if drafts.suffix.is_empty() {
-                    Json::Null
-                } else {
-                    json!(drafts.suffix)
-                };
-                actions.push((
-                    "chart.set_options",
-                    json!({ "slide": slide_id, "object": object_id, "suffix": next }),
-                ));
+                    .desired_width(f32::INFINITY);
+                if let Some(hint) = tr.hint() {
+                    edit = edit.hint_text(hint);
+                }
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    edit,
+                );
+                if is_committed(&r, ui) && drafts.suffix != *value {
+                    actions.push(crate::languages::set_property_translation_action(
+                        language,
+                        unit_id,
+                        source,
+                        &drafts.suffix,
+                    ));
+                }
+            }
+            None => {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.suffix)
+                        .align(crate::i18n::start_align2(egui::Align::Center))
+                        .id(id_suffix)
+                        .char_limit(CHART_MAX_AFFIX_CHARS)
+                        .hint_text(crate::widgets::hint_text(ui, crate::tl!("None")))
+                        .desired_width(f32::INFINITY),
+                );
+                if is_committed(&r, ui) && drafts.suffix != model_suffix {
+                    let next = if drafts.suffix.is_empty() {
+                        Json::Null
+                    } else {
+                        json!(drafts.suffix)
+                    };
+                    actions.push((
+                        "chart.set_options",
+                        json!({ "slide": slide_id, "object": object_id, "suffix": next }),
+                    ));
+                }
             }
         });
 
@@ -2809,62 +2992,138 @@ pub(super) fn show_chart_controls(
             );
         }
         ui.add_enabled_ui(has_axes, |ui| {
-            inspector_row(ui, crate::tl!("Category axis"), |ui| {
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    vec2(
-                        ui.available_width().max(40.0),
-                        coursecraft_render::CONTROL_COMPACT,
-                    ),
-                    egui::TextEdit::singleline(&mut drafts.cat_axis)
+            inspector_row(ui, "Category axis", |ui| match &cat_axis_tr {
+                Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                    crate::languages::show_needs_main_language_notice(ui);
+                }
+                Some(
+                    tr @ crate::languages::PropertyTranslation::Unit {
+                        language,
+                        unit_id,
+                        value,
+                        source,
+                    },
+                ) => {
+                    let mut edit = egui::TextEdit::singleline(&mut drafts.cat_axis)
                         .align(crate::i18n::start_align2(egui::Align::Center))
                         .id(id_cat_axis)
-                        .desired_width(f32::INFINITY),
-                )
-                .on_disabled_hover_text(no_axes_reason);
-                if has_axes && is_committed(&r, ui) && drafts.cat_axis != model_cat_axis {
-                    let next = if drafts.cat_axis.trim().is_empty() {
-                        Json::Null
-                    } else {
-                        json!(drafts.cat_axis.trim())
-                    };
-                    actions.push((
-                        "chart.set_options",
-                        json!({
-                            "slide": slide_id,
-                            "object": object_id,
-                            "category_axis_title": next,
-                        }),
-                    ));
+                        .desired_width(f32::INFINITY);
+                    if let Some(hint) = tr.hint() {
+                        edit = edit.hint_text(hint);
+                    }
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        vec2(
+                            ui.available_width().max(40.0),
+                            coursecraft_render::CONTROL_COMPACT,
+                        ),
+                        edit,
+                    )
+                    .on_disabled_hover_text(no_axes_reason);
+                    if has_axes && is_committed(&r, ui) && drafts.cat_axis != *value {
+                        actions.push(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &drafts.cat_axis,
+                        ));
+                    }
+                }
+                None => {
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        vec2(
+                            ui.available_width().max(40.0),
+                            coursecraft_render::CONTROL_COMPACT,
+                        ),
+                        egui::TextEdit::singleline(&mut drafts.cat_axis)
+                            .align(crate::i18n::start_align2(egui::Align::Center))
+                            .id(id_cat_axis)
+                            .desired_width(f32::INFINITY),
+                    )
+                    .on_disabled_hover_text(no_axes_reason);
+                    if has_axes && is_committed(&r, ui) && drafts.cat_axis != model_cat_axis {
+                        let next = if drafts.cat_axis.trim().is_empty() {
+                            Json::Null
+                        } else {
+                            json!(drafts.cat_axis.trim())
+                        };
+                        actions.push((
+                            "chart.set_options",
+                            json!({
+                                "slide": slide_id,
+                                "object": object_id,
+                                "category_axis_title": next,
+                            }),
+                        ));
+                    }
                 }
             });
-            inspector_row(ui, crate::tl!("Value axis"), |ui| {
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    vec2(
-                        ui.available_width().max(40.0),
-                        coursecraft_render::CONTROL_COMPACT,
-                    ),
-                    egui::TextEdit::singleline(&mut drafts.val_axis)
+            inspector_row(ui, "Value axis", |ui| match &val_axis_tr {
+                Some(crate::languages::PropertyTranslation::NeedsMainLanguage) => {
+                    crate::languages::show_needs_main_language_notice(ui);
+                }
+                Some(
+                    tr @ crate::languages::PropertyTranslation::Unit {
+                        language,
+                        unit_id,
+                        value,
+                        source,
+                    },
+                ) => {
+                    let mut edit = egui::TextEdit::singleline(&mut drafts.val_axis)
                         .align(crate::i18n::start_align2(egui::Align::Center))
                         .id(id_val_axis)
-                        .desired_width(f32::INFINITY),
-                )
-                .on_disabled_hover_text(no_axes_reason);
-                if has_axes && is_committed(&r, ui) && drafts.val_axis != model_val_axis {
-                    let next = if drafts.val_axis.trim().is_empty() {
-                        Json::Null
-                    } else {
-                        json!(drafts.val_axis.trim())
-                    };
-                    actions.push((
-                        "chart.set_options",
-                        json!({
-                            "slide": slide_id,
-                            "object": object_id,
-                            "value_axis_title": next,
-                        }),
-                    ));
+                        .desired_width(f32::INFINITY);
+                    if let Some(hint) = tr.hint() {
+                        edit = edit.hint_text(hint);
+                    }
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        vec2(
+                            ui.available_width().max(40.0),
+                            coursecraft_render::CONTROL_COMPACT,
+                        ),
+                        edit,
+                    )
+                    .on_disabled_hover_text(no_axes_reason);
+                    if has_axes && is_committed(&r, ui) && drafts.val_axis != *value {
+                        actions.push(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &drafts.val_axis,
+                        ));
+                    }
+                }
+                None => {
+                    let r = crate::widgets::text_field_sized(
+                        ui,
+                        vec2(
+                            ui.available_width().max(40.0),
+                            coursecraft_render::CONTROL_COMPACT,
+                        ),
+                        egui::TextEdit::singleline(&mut drafts.val_axis)
+                            .align(crate::i18n::start_align2(egui::Align::Center))
+                            .id(id_val_axis)
+                            .desired_width(f32::INFINITY),
+                    )
+                    .on_disabled_hover_text(no_axes_reason);
+                    if has_axes && is_committed(&r, ui) && drafts.val_axis != model_val_axis {
+                        let next = if drafts.val_axis.trim().is_empty() {
+                            Json::Null
+                        } else {
+                            json!(drafts.val_axis.trim())
+                        };
+                        actions.push((
+                            "chart.set_options",
+                            json!({
+                                "slide": slide_id,
+                                "object": object_id,
+                                "value_axis_title": next,
+                            }),
+                        ));
+                    }
                 }
             });
 
@@ -2874,7 +3133,7 @@ pub(super) fn show_chart_controls(
                 (parsed_min, parsed_max),
                 (Ok(Some(lo)), Ok(Some(hi))) if lo >= hi
             );
-            inspector_row(ui, crate::tl!("Min"), |ui| {
+            inspector_row(ui, "Min", |ui| {
                 let r = crate::widgets::text_field_sized(
                     ui,
                     vec2(
@@ -2904,7 +3163,7 @@ pub(super) fn show_chart_controls(
                     ));
                 }
             });
-            inspector_row(ui, crate::tl!("Max"), |ui| {
+            inspector_row(ui, "Max", |ui| {
                 let r = crate::widgets::text_field_sized(
                     ui,
                     vec2(
@@ -3074,7 +3333,7 @@ pub(super) fn show_chart_controls(
         // Appearance
         inspector_separator(ui);
         inspector_section_header(ui, crate::tl!("Appearance"));
-        inspector_row(ui, crate::tl!("Font"), |ui| {
+        inspector_row(ui, "Font", |ui| {
             let selected_font = font.as_deref().unwrap_or(crate::tl!("Theme default"));
             egui::ComboBox::from_id_salt(("chart_font_combo", object_id))
                 .width(ui.available_width().max(80.0))
@@ -3105,7 +3364,7 @@ pub(super) fn show_chart_controls(
                 });
         });
 
-        inspector_row(ui, crate::tl!("Text size"), |ui| {
+        inspector_row(ui, "Text size", |ui| {
             let r = crate::widgets::text_field_sized(
                 ui,
                 vec2(

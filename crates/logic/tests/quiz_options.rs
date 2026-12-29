@@ -1639,3 +1639,81 @@ fn a_reported_rule_tells_that_a_quiz_was_submitted_with_open_questions() {
     let player = Player::resume(&new, state).expect("resume");
     assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
 }
+
+/// Two quizzes; the second reports and is submitted only by a button on its results slide.
+fn second_submits_by_button(attempts: u32) -> Course {
+    course(|value| {
+        second_reports(value);
+        again_buttons(value);
+        value["quizzes"][0]["settings"]["attempts"] = json!(attempts);
+        let slide = &mut value["scenes"][0]["slides"][5];
+        slide["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .retain(|trigger| trigger["action"]["action"] != "submit_results");
+        slide["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(button("finish"));
+        slide["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .push(on_click("finish", json!({ "action": "submit_results" })));
+    })
+}
+
+/// Visit the results of the second quiz without submitting it, then close its questions.
+fn close_second_unsubmitted(player: &mut Player<'_>) {
+    go(player, "r2");
+    answer(player, "q3", "right");
+    assert_eq!(quiz_status(player), Some(QuizRuleStatus::Pending));
+}
+
+#[test]
+fn a_locked_quiz_that_was_never_submitted_is_not_reported_after_a_resume() {
+    let course = second_submits_by_button(0);
+    let mut player = started(&course);
+    answer(&mut player, "q1", "right");
+    go(&mut player, "r1");
+    close_second_unsubmitted(&mut player);
+    let player = saved_and_resumed(&course, player.state());
+    assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
+    let mut player = saved_and_resumed(&course, player.state());
+    assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
+    // Once submitted, it stays so.
+    go(&mut player, "r2");
+    click(&mut player, "finish");
+    go(&mut player, "intro");
+    let player = saved_and_resumed(&course, player.state());
+    let passed = Some(QuizRuleStatus::Reported(CompletionStatus::Passed));
+    assert_eq!(quiz_status(&player), passed);
+}
+
+#[test]
+fn a_quiz_stays_unsubmitted_after_a_new_start_that_keeps_another() {
+    let course = second_submits_by_button(1);
+    let mut player = started(&course);
+    answer(&mut player, "q1", "right");
+    go(&mut player, "r1");
+    go(&mut player, "intro");
+    click(&mut player, "restart_course");
+    close_second_unsubmitted(&mut player);
+    let player = saved_and_resumed(&course, player.state());
+    assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
+}
+
+#[test]
+fn progress_that_does_not_say_what_was_submitted_is_judged_by_the_questions() {
+    let course = second_submits_by_button(0);
+    let mut player = started(&course);
+    answer(&mut player, "q1", "right");
+    go(&mut player, "r1");
+    go(&mut player, "r2");
+    answer(&mut player, "q3", "right");
+    let mut state = player.state().clone();
+    assert_eq!(state.quiz_submissions.len(), 3);
+    state.quiz_submissions.clear();
+    let player = saved_and_resumed(&course, &state);
+    let passed = Some(QuizRuleStatus::Reported(CompletionStatus::Passed));
+    assert_eq!(quiz_status(&player), passed);
+}

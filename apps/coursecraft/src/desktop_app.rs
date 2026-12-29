@@ -851,7 +851,8 @@ impl EditorApp {
                 .set_status(coursecraft_ui_egui::tl!("That version no longer exists."));
             return;
         };
-        if self.project.is_dirty(&self.editor.session) {
+        self.editor.flush_pending_edits();
+        if self.has_unsaved_work() {
             self.pending_action = Some(PendingAction::OpenVersion(path));
         } else {
             self.execute_pending_action(PendingAction::OpenVersion(path), ctx);
@@ -1280,10 +1281,16 @@ impl EditorApp {
         }
     }
 
+    /// True when the open course has unsaved changes or an open dialog holds
+    /// uncommitted edits/drafts.
+    pub(crate) fn has_unsaved_work(&self) -> bool {
+        self.project.is_dirty(&self.editor.session) || self.editor.has_unsaved_dialog_edits()
+    }
+
     /// Run `action` now, or ask about unsaved changes first.
     pub(crate) fn guard_unsaved(&mut self, action: PendingAction, ctx: &egui::Context) {
         self.editor.flush_pending_edits();
-        if self.project.is_dirty(&self.editor.session) {
+        if self.has_unsaved_work() {
             self.pending_action = Some(action);
         } else {
             self.execute_pending_action(action, ctx);
@@ -1311,6 +1318,7 @@ impl EditorApp {
                     | EditorRequest::Open
                     | EditorRequest::Save
                     | EditorRequest::SaveAs
+                    | EditorRequest::Quit
             )
     }
 
@@ -1324,7 +1332,8 @@ impl EditorApp {
 
     /// Run an import that replaces the course now, or after the unsaved-changes prompt.
     fn start_import(&mut self, action: PendingAction, ctx: &egui::Context) {
-        if self.project.is_dirty(&self.editor.session) {
+        self.editor.flush_pending_edits();
+        if self.has_unsaved_work() {
             self.pending_action = Some(action);
         } else {
             self.execute_pending_action(action, ctx);
@@ -1534,11 +1543,7 @@ impl EditorApp {
                 self.begin_save_as(None, None);
             }
             EditorRequest::Quit => {
-                if self.project.is_dirty(&self.editor.session) {
-                    self.pending_action = Some(PendingAction::Quit);
-                } else {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                }
+                self.guard_unsaved(PendingAction::Quit, ctx);
             }
             EditorRequest::Preview { .. } => {}
             EditorRequest::PickImage => {

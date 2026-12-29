@@ -1470,19 +1470,23 @@ pub(super) fn handle_canvas_click(
         if let Some(slide) = editor.session.course.slide(&editor.selection.slide)
             && let Some(ref q) = slide.question
             && q.kind == QuestionKind::Hotspot
+            && editor.ui.format_painter.is_none()
         {
             for region in q.regions.iter().rev() {
                 let r_rect =
                     Rect::from_min_size(pos2(region.x, region.y), vec2(region.w, region.h));
                 if r_rect.contains(slide_pos) {
                     editor.ui.question.selected_region = Some(region.id.clone());
+                    editor.ui.question.selected_item =
+                        Some(super::question_items::region_key(&region.id));
                     editor.selection.clear_objects();
                     return;
                 }
             }
         }
-        if !editor.is_editing_custom_state() {
-            if let Some((key, _)) = super::question_items::hit(editor, items, slide_pos) {
+        if !editor.is_editing_custom_state() && editor.ui.format_painter.is_none() {
+            if let Some((key, _)) = super::question_items::hit(editor, items, slide_pos, t.scale())
+            {
                 editor.ui.question.selected_item = Some(key);
                 editor.selection.clear_objects();
                 return;
@@ -1587,6 +1591,18 @@ pub(super) fn handle_canvas_double_click(
                 &session.state_name,
                 &extra_id,
             );
+            return;
+        }
+        // The prompt and the answers are written in the Question panel, not in what is under
+        // them on the slide. While another language is shown, translate them in place instead.
+        if !editor.is_editing_custom_state()
+            && let Some((item_key, item_rect)) =
+                super::question_items::hit(editor, items, slide_pos, t.scale())
+        {
+            if crate::languages::translate_question_in_place(editor, &item_key, item_rect) {
+                return;
+            }
+            crate::dock::request_bottom_tab(editor, crate::BottomTab::Question);
             return;
         }
         let picked = pick_object(

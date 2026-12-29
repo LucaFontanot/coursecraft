@@ -1,6 +1,6 @@
 //! What a printed result of a quiz says. See "Printing" in `docs/spec/triggers.md`.
 
-use coursecraft_course::{CompletionStatus, Question, QuestionKind};
+use coursecraft_course::{Choice, CompletionStatus, Question, QuestionKind, Slide};
 
 use crate::{AnswerSnapshot, Player};
 
@@ -64,7 +64,14 @@ impl Player<'_> {
                 let question = slide.question.as_ref()?;
                 let answer = self.st.answers.get(&slide.id);
                 let right = answer.is_some_and(|answer| answer.correct);
-                let prompt = self.display_text(&question.prompt);
+                let prompt = question
+                    .prompt_object
+                    .as_deref()
+                    .and_then(|id| slide.object(id))
+                    .and_then(|(object, _)| coursecraft_course::object_words(&object.kind))
+                    .map(|words| self.display_text(&words))
+                    .filter(|words| !words.trim().is_empty())
+                    .unwrap_or_else(|| self.display_text(&question.prompt));
                 let prompt_is_title = prompt.trim().is_empty();
                 Some(ReportedQuestion {
                     prompt: if prompt_is_title {
@@ -85,12 +92,12 @@ impl Player<'_> {
                         .st
                         .review_answers
                         .get(&slide.id)
-                        .and_then(|given| self.answer_words(question, given)),
+                        .and_then(|given| self.answer_words(slide, question, given)),
                     right_answer: (show_right
                         && !right
                         && self.question_locked_on_slide(slide)
                         && self.shown_in_review(slide))
-                    .then(|| self.right_answer_words(question))
+                    .then(|| self.right_answer_words(slide, question))
                     .flatten(),
                 })
             })
@@ -105,21 +112,37 @@ impl Player<'_> {
         }
     }
 
-    fn choice_words(&self, question: &Question, id: &str) -> String {
+    fn choice_label(&self, slide: &Slide, choice: &Choice) -> String {
+        choice
+            .object
+            .as_deref()
+            .and_then(|id| slide.object(id))
+            .and_then(|(object, _)| coursecraft_course::object_words(&object.kind))
+            .map(|words| self.display_text(&words))
+            .filter(|words| !words.trim().is_empty())
+            .unwrap_or_else(|| self.display_text(&choice.text))
+    }
+
+    fn choice_words(&self, slide: &Slide, question: &Question, id: &str) -> String {
         question
             .choices
             .iter()
             .find(|choice| choice.id == id)
-            .map_or_else(String::new, |choice| self.display_text(&choice.text))
+            .map_or_else(String::new, |choice| self.choice_label(slide, choice))
     }
 
     /// The items of a sequence in the order the learner gave them.
-    fn ranked_words(&self, question: &Question, given: &AnswerSnapshot) -> Vec<String> {
+    fn ranked_words(
+        &self,
+        slide: &Slide,
+        question: &Question,
+        given: &AnswerSnapshot,
+    ) -> Vec<String> {
         if !question.drop_downs {
             return given
                 .sequence
                 .iter()
-                .map(|id| self.choice_words(question, id))
+                .map(|id| self.choice_words(slide, question, id))
                 .collect();
         }
         question
@@ -130,12 +153,17 @@ impl Player<'_> {
                     .matches
                     .iter()
                     .find(|(_, chosen)| **chosen == place.id)?;
-                Some(self.choice_words(question, item))
+                Some(self.choice_words(slide, question, item))
             })
             .collect()
     }
 
-    fn answer_words(&self, question: &Question, given: &AnswerSnapshot) -> Option<String> {
+    fn answer_words(
+        &self,
+        slide: &Slide,
+        question: &Question,
+        given: &AnswerSnapshot,
+    ) -> Option<String> {
         match question.kind {
             QuestionKind::MultipleChoice
             | QuestionKind::MultipleResponse
@@ -144,14 +172,14 @@ impl Player<'_> {
                     .choices
                     .iter()
                     .filter(|choice| given.selected.contains(&choice.id))
-                    .map(|choice| self.display_text(&choice.text))
+                    .map(|choice| self.choice_label(slide, choice))
                     .collect(),
             ),
             QuestionKind::FillIn
             | QuestionKind::Numeric
             | QuestionKind::ShortAnswer
             | QuestionKind::Essay => joined(vec![given.text_entry.clone()]),
-            QuestionKind::Sequence => joined(self.ranked_words(question, given)),
+            QuestionKind::Sequence => joined(self.ranked_words(slide, question, given)),
             QuestionKind::Matching => joined(
                 question
                     .pairs
@@ -183,7 +211,7 @@ impl Player<'_> {
         }
     }
 
-    fn right_answer_words(&self, question: &Question) -> Option<String> {
+    fn right_answer_words(&self, slide: &Slide, question: &Question) -> Option<String> {
         match question.kind {
             QuestionKind::MultipleChoice
             | QuestionKind::MultipleResponse
@@ -192,7 +220,7 @@ impl Player<'_> {
                     .choices
                     .iter()
                     .filter(|choice| choice.correct)
-                    .map(|choice| self.display_text(&choice.text))
+                    .map(|choice| self.choice_label(slide, choice))
                     .collect(),
             ),
             QuestionKind::FillIn => joined(question.accepted.iter().take(1).cloned().collect()),
@@ -212,7 +240,7 @@ impl Player<'_> {
                 question
                     .choices
                     .iter()
-                    .map(|choice| self.display_text(&choice.text))
+                    .map(|choice| self.choice_label(slide, choice))
                     .collect(),
             ),
             QuestionKind::Matching => joined(

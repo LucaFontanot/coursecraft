@@ -11,15 +11,15 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Autofit, Color, PhoneBlock, PhoneBlockKind, PhoneMetrics, PhonePlaced, Size, TextStyle, Theme,
-    VAlign, place_blocks,
+    Autofit, Color, PhoneBlock, PhoneBlockKind, PhoneMetrics, PhonePlaced, Question, Size,
+    TextStyle, Theme, VAlign, place_blocks,
 };
 use coursecraft_logic::{Input, Player};
 use egui::{Context, Pos2, Rect, Vec2, pos2, vec2};
 
 use crate::compose::{
     AnimLook, DrawItem, GroupAnim, Hit, ItemOwner, Visual, WHOLE_SOURCE, resting_item,
-    resting_question_items, sequence_button_rects,
+    resting_question_items, sequence_button_rects, word_bank_runs_right_to_left,
 };
 use crate::phone_order::Plans;
 use crate::text_layout::text_box_layout;
@@ -116,6 +116,8 @@ pub struct PhoneStage {
     /// Whether the column keeps still because of a sheet.
     modal: bool,
     places: HashMap<String, Place>,
+    /// Reserved strip for a bound fill-in's right-answer line, keyed by its input object id.
+    bound_answer: Option<(String, Rect)>,
     question: Option<(Rect, Vec<Row>)>,
     background: HashSet<String>,
     /// Those of the background that the learner can use.
@@ -154,7 +156,8 @@ impl PhoneStage {
                     .into_iter()
                     .filter(|item| item.owner == ItemOwner::Question)
                     .collect();
-                let (made, height) = QuestionFlow::new(ctx, theme, &metrics, width).run(&items);
+                let (made, height) = QuestionFlow::new(ctx, theme, &metrics, width)
+                    .run(&items, slide.question.as_ref());
                 rows = made;
                 height
             }
@@ -179,6 +182,7 @@ impl PhoneStage {
             sheet: plan.sheets.last().map(|sheet| sheet.layer.clone()),
             modal: plan.sheets.iter().any(|sheet| sheet.modal),
             places: HashMap::new(),
+            bound_answer: None,
             question: None,
             background: plan.background.iter().cloned().collect(),
             usable: plan.usable.iter().cloned().collect(),
@@ -190,7 +194,45 @@ impl PhoneStage {
         let at = |y: f32| (metrics.margin, y, metrics.column());
         let limit = |end: f32| (end + metrics.margin - window.y).max(0.0);
 
-        let (placed, end) = place_blocks(&plan.blocks, at(metrics.margin), &metrics, &mut measure);
+        let resting_q = resting_question_items(player);
+        let bound_input = bound_fill_in_correct_answer(player, slide);
+
+        let (mut placed, mut end) =
+            place_blocks(&plan.blocks, at(metrics.margin), &metrics, &mut measure);
+        let mut bound_column_strip = bound_input.as_ref().and_then(|(id, text)| {
+            reserve_bound_answer(ctx, theme, &metrics, &mut placed, &mut end, id, text)
+        });
+
+        let has_question_block = plan
+            .blocks
+            .iter()
+            .any(|b| b.kind == PhoneBlockKind::Question)
+            || plan
+                .sheets
+                .iter()
+                .any(|s| s.blocks.iter().any(|b| b.kind == PhoneBlockKind::Question));
+        let mut trailing_question: Option<(Rect, Vec<Row>)> = None;
+        if !has_question_block {
+            let own_items: Vec<DrawItem> = resting_q
+                .into_iter()
+                .filter(|item| item.owner == ItemOwner::Question)
+                .collect();
+            if !own_items.is_empty() {
+                let (made, height) = QuestionFlow::new(ctx, theme, &metrics, metrics.column())
+                    .run(&own_items, slide.question.as_ref());
+                let top = if placed.is_empty() {
+                    metrics.margin
+                } else {
+                    end + metrics.gap
+                };
+                trailing_question = Some((
+                    Rect::from_min_size(pos2(metrics.margin, top), vec2(metrics.column(), height)),
+                    made,
+                ));
+                end = top + height;
+            }
+        }
+
         stage.limit.column = limit(end);
         stage.scroll.column = clamped(scroll.column, stage.limit.column);
         for block in &placed {
@@ -204,11 +246,24 @@ impl PhoneStage {
                 stage.grounds.push((ground.clone(), band));
             }
         }
+        if let Some((id, strip)) = bound_column_strip.take() {
+            stage.bound_answer = Some((id, strip.translate(vec2(0.0, -stage.scroll.column))));
+        }
+        let trailing_rows = if let Some((frame, made)) = trailing_question {
+            stage.question = Some((frame.translate(vec2(0.0, -stage.scroll.column)), Vec::new()));
+            Some(made)
+        } else {
+            None
+        };
 
         let last = plan.sheets.len().saturating_sub(1);
         for (i, sheet) in plan.sheets.iter().enumerate() {
             stage.background.extend(sheet.background.iter().cloned());
-            let (placed, end) = place_blocks(&sheet.blocks, at(0.0), &metrics, &mut measure);
+            let (mut placed, mut end) =
+                place_blocks(&sheet.blocks, at(0.0), &metrics, &mut measure);
+            let bound_sheet_strip = bound_input.as_ref().and_then(|(id, text)| {
+                reserve_bound_answer(ctx, theme, &metrics, &mut placed, &mut end, id, text)
+            });
             let free = window.y - 2.0 * metrics.margin - end;
             let top = if free >= 0.0 {
                 metrics.margin + free * 0.5
@@ -222,8 +277,14 @@ impl PhoneStage {
             for block in &placed {
                 stage.put(block, top, true);
             }
+            if let Some((id, strip)) = bound_sheet_strip {
+                stage.bound_answer = Some((id, strip.translate(vec2(0.0, top))));
+            }
         }
         // The question's rows are measured from the corner of its block.
+        if let Some(made) = trailing_rows {
+            rows = made;
+        }
         if let Some((frame, slots)) = &mut stage.question {
             for row in &mut rows {
                 row.rect = row.rect.translate(frame.min.to_vec2());
@@ -490,6 +551,16 @@ impl PhoneStage {
     }
 
     fn place(&self, ctx: &Context, item: &mut DrawItem, place: Place, groups: &mut Groups) {
+        if matches!(item.visual, Visual::CorrectAnswer { .. })
+            && let Some((id, strip)) = &self.bound_answer
+            && matches!(&item.owner, ItemOwner::Object(owner) if owner == id)
+        {
+            item.rect = *strip;
+            item.clip_rect = None;
+            item.group_anim = None;
+            item.anim.scale = (1.0, 1.0);
+            return;
+        }
         let factor = place.factor();
         let center = place.point(item.rect.center());
         let mut size = item.rect.size() * factor;
@@ -559,6 +630,91 @@ impl PhoneStage {
             _ => {}
         }
     }
+}
+
+/// The `(input_object_id, text)` of a reviewed bound fill-in's right-answer line, when shown.
+fn bound_fill_in_correct_answer(
+    player: &Player<'_>,
+    slide: &coursecraft_course::Slide,
+) -> Option<(String, String)> {
+    if !player.is_reviewing() || !player.review_shows_correct() {
+        return None;
+    }
+    let question = slide.question.as_ref()?;
+    if question.kind != coursecraft_course::QuestionKind::FillIn {
+        return None;
+    }
+    let input_id = question.input_object.as_deref()?;
+    if !player
+        .state()
+        .answers
+        .get(&slide.id)
+        .is_some_and(|answer| !answer.correct)
+    {
+        return None;
+    }
+    let accepted = question.accepted.first()?;
+    let text = coursecraft_course::fill(
+        player.course().chrome_string("correctAnswer"),
+        &[("answer", &player.display_text(accepted))],
+    );
+    Some((input_id.to_owned(), text))
+}
+
+/// Reserve room right below `input_id`'s block for a bound fill-in's right-answer line,
+/// shifting everything below it down and growing any enclosing card.
+fn reserve_bound_answer(
+    ctx: &Context,
+    theme: &Theme,
+    metrics: &PhoneMetrics,
+    placed: &mut [PhonePlaced<'_>],
+    end: &mut f32,
+    input_id: &str,
+    text: &str,
+) -> Option<(String, Rect)> {
+    let idx = placed
+        .iter()
+        .position(|p| p.block.objects.iter().any(|id| id == input_id))?;
+    let control = placed[idx].frame;
+    let control_bottom = control.y + control.h;
+    let mut strip_x = metrics.margin;
+    let mut strip_w = metrics.column();
+    for p in placed.iter().take(idx) {
+        if p.block.kind == PhoneBlockKind::Card
+            && p.frame.y <= control.y + 0.1
+            && p.frame.y + p.frame.h >= control_bottom - 0.1
+        {
+            let pad = metrics.gap.min(p.frame.w * 0.25);
+            strip_x = p.frame.x + pad;
+            strip_w = (p.frame.w - 2.0 * pad).max(1.0);
+        }
+    }
+    let flow = QuestionFlow::new(ctx, theme, metrics, strip_w);
+    let style = TextStyle {
+        size: ANSWER_SIZE * 0.85,
+        ..theme_style(false)
+    };
+    let text_h = flow.text(text, Some(&style), false, strip_w - 12.0);
+    let strip_h = (text_h + 4.0).max(1.0);
+    let gap = 4.0;
+    let extra = gap + strip_h;
+    let strip = Rect::from_min_size(pos2(strip_x, control_bottom + gap), vec2(strip_w, strip_h));
+
+    for (i, p) in placed.iter_mut().enumerate() {
+        if i == idx {
+            continue;
+        }
+        if p.block.kind == PhoneBlockKind::Card
+            && p.frame.y <= control.y + 0.1
+            && p.frame.y + p.frame.h >= control_bottom - 0.1
+        {
+            p.frame.h += extra;
+        } else if p.frame.y >= control_bottom - 0.1 {
+            p.frame.y += extra;
+        }
+    }
+    *end += extra;
+    Some((input_id.to_owned(), strip))
 }
 
 /// The picture the slide's hotspot question is about.
@@ -722,6 +878,9 @@ struct QuestionFlow<'a> {
     /// Whether that answer's picture stands beside its text.
     beside: bool,
     words: Option<Words>,
+    /// The word bank's sentence runs from the right: its words are set from the left, as
+    /// they are composed, and each is then turned about the column.
+    right_to_left: bool,
 }
 
 /// Where the next word of a word bank goes.
@@ -747,11 +906,14 @@ impl<'a> QuestionFlow<'a> {
             row: Rect::ZERO,
             beside: false,
             words: None,
+            right_to_left: false,
         }
     }
 
-    /// The place of every item, and the height of them all.
-    fn run(mut self, items: &[DrawItem]) -> (Vec<Row>, f32) {
+    /// The place of every item of `question`, and the height of them all.
+    fn run(mut self, items: &[DrawItem], question: Option<&Question>) -> (Vec<Row>, f32) {
+        self.right_to_left =
+            question.is_some_and(|question| word_bank_runs_right_to_left(items, question));
         let right = items
             .iter()
             .filter(|item| {
@@ -872,7 +1034,9 @@ impl<'a> QuestionFlow<'a> {
                     ..theme_style(false)
                 };
                 let height = self.text(text, Some(&style), false, self.width - 12.0);
-                self.y -= self.metrics.gap;
+                if self.y > 0.0 {
+                    self.y = (self.y - self.metrics.gap).max(0.0);
+                }
                 plain(self.take(height + 4.0))
             }
             Visual::FillIn { multiline, .. } => {
@@ -957,6 +1121,11 @@ impl<'a> QuestionFlow<'a> {
         };
         words.x = rect.right();
         words.last = from;
+        let rect = if self.right_to_left {
+            rect.translate(vec2(self.width - rect.left() - rect.right(), 0.0))
+        } else {
+            rect
+        };
         self.y = rect.bottom() + self.metrics.gap;
         self.row = rect;
         rect

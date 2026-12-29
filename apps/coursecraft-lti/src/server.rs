@@ -21,14 +21,16 @@ use serde_json::{Value, json};
 
 use crate::class_page::{can_read_class, class_page};
 use crate::courses::{NoCourse, ServedCourse, Target, course_for_path, course_for_target};
-use crate::http::{Request, Response, content_type_for, parse_form, percent_decode, read_request};
+use crate::http::{
+    REQUEST_READ_TIMEOUT, Request, Response, content_type_for, parse_form, percent_decode_path,
+    read_request,
+};
 use crate::pages::page;
 use crate::pick::{PendingPick, offer, picked};
 use crate::sending::{score, start_sender};
 use crate::state::{StateStore, class_key};
 
 const MAX_CONNECTIONS: usize = 64;
-const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(5);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
@@ -326,7 +328,7 @@ impl Server {
 }
 
 fn handle_connection(stream: &mut TcpStream, shared: &Shared) {
-    let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
+    let _ = stream.set_read_timeout(Some(REQUEST_READ_TIMEOUT));
     let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
     let _ = stream.set_nodelay(true);
 
@@ -623,7 +625,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-fn tool_path_prefix(tool_url: &str) -> &str {
+pub(crate) fn tool_path_prefix(tool_url: &str) -> &str {
     let after_scheme = tool_url
         .split_once("://")
         .map_or(tool_url, |(_, rest)| rest);
@@ -706,7 +708,7 @@ fn course(served: &ServedCourse, request: &Request, relative: &str) -> Response 
     } else {
         relative
     };
-    let Some(relative) = percent_decode(relative) else {
+    let Some(relative) = percent_decode_path(relative) else {
         return Response::text(404, "not found");
     };
     if !is_safe_relative_path(&relative) {
@@ -886,7 +888,7 @@ pub(crate) fn parse_origin_header(raw: &str) -> Option<(String, String, u16)> {
     parse_origin(raw)
 }
 
-fn parse_origin(url: &str) -> Option<(String, String, u16)> {
+pub(crate) fn parse_origin(url: &str) -> Option<(String, String, u16)> {
     if url.contains('\\') || url.chars().any(char::is_control) {
         return None;
     }

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust, egui, craft-ui, craft-i18n.
 
-**Spec:** `docs/superpowers/specs/2026-12-27-lingue-sottotitoli-player-design.md` (Parte 1). Captions window and player per language are deliveries 2 and 3, with plans of their own.
+**Spec:** `docs/superpowers/specs/2026-12-27-translations-captions-player-design.md` (Part 1). Captions window and player per language are deliveries 2 and 3, with plans of their own.
 
 ## Global Constraints
 

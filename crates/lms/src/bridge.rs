@@ -9,7 +9,7 @@ use coursecraft_scorm::{LessonStatus, Standard};
 use crate::api::CmiApi;
 use crate::interaction::{
     InteractionKind, InteractionRecord, Response, cap_fill_in_items, deduplicate_id_list,
-    deduplicate_pair_list, interaction_record, truncate_utf16, unique_sanitized_id,
+    deduplicate_pair_list, interaction_record, one_line, truncate_utf16, unique_sanitized_id,
 };
 use crate::time::{WallClock, format_scaled_score, format_session_time, format_session_time_iso};
 
@@ -25,9 +25,9 @@ pub const LOCATION_LIMIT_12: usize = 255;
 /// Maximum number of characters allowed for SCORM 2004 `cmi.location`.
 pub const LOCATION_LIMIT_2004: usize = 1000;
 
-/// The exit value of every session, finished or not. Any other value ends the
-/// attempt: the LMS may clear it, and the next launch starts a new one whose
-/// `incomplete` replaces the result.
+/// Exit value for sessions that stay suspended (unfinished, passed, completed, or failed with
+/// an in-course retry still available). One whose attempt in play failed with no in-course retry
+/// exits normally (`""` in SCORM 1.2, `"normal"` in SCORM 2004) so an LMS can start a new one.
 const EXIT_SUSPEND: &str = "suspend";
 
 #[derive(Debug, Clone, Copy)]
@@ -77,6 +77,7 @@ struct CmiMapping {
     learner_name_key: &'static str,
     learner_language_key: &'static str,
     exit_key: &'static str,
+    exit_normal: &'static str,
     session_time_key: &'static str,
     score: ScoreKeys,
     interaction: InteractionMapping,
@@ -95,6 +96,7 @@ impl CmiMapping {
                 learner_name_key: "cmi.core.student_name",
                 learner_language_key: "cmi.student_preference.language",
                 exit_key: "cmi.core.exit",
+                exit_normal: "",
                 session_time_key: "cmi.core.session_time",
                 score: ScoreKeys {
                     min: "cmi.core.score.min",
@@ -133,6 +135,7 @@ impl CmiMapping {
                 learner_name_key: "cmi.learner_name",
                 learner_language_key: "cmi.learner_preference.language",
                 exit_key: "cmi.exit",
+                exit_normal: "normal",
                 session_time_key: "cmi.session_time",
                 score: ScoreKeys {
                     min: "cmi.score.min",
@@ -370,12 +373,23 @@ impl CmiMapping {
             record.learner.clone()
         };
         let learner = self.interaction_value(&learner_capped, false, record.case_sensitive);
-        set_cmi(
-            api,
-            &format!("{base}.{}", self.interaction.learner_key),
-            &learner,
-            warnings,
-        );
+        // SCORM 2004 takes only a number as the answer to a numeric question. Anything else
+        // is refused, so the wrong answer is reported by its result alone.
+        let refused = self.standard == Standard::Scorm2004
+            && record.kind == InteractionKind::Numeric
+            && !(learner.parse::<f64>().is_ok_and(f64::is_finite)
+                // Plain decimals only: no exponent.
+                && learner
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+')));
+        if !refused {
+            set_cmi(
+                api,
+                &format!("{base}.{}", self.interaction.learner_key),
+                &learner,
+                warnings,
+            );
+        }
         let result = if record.survey {
             "neutral"
         } else if record.is_correct {
@@ -415,6 +429,54 @@ impl CmiMapping {
         true
     }
 
+    /// `items` joined by `separator`: only as many as fit whole in the standard's limit, so
+    /// the end is never half an item. One item longer than the limit is cut.
+    fn join_whole(&self, items: &[String], separator: &str) -> String {
+        let limit = self.interaction.value_limit.unwrap_or(usize::MAX);
+        let units = |text: &str| text.encode_utf16().count();
+        let mut out = String::new();
+        let mut len = 0usize;
+        for (i, item) in items.iter().enumerate() {
+            let gap = if i == 0 { 0 } else { units(separator) };
+            let next = len.saturating_add(gap).saturating_add(units(item));
+            if i > 0 && next > limit {
+                break;
+            }
+            if i > 0 {
+                out.push_str(separator);
+            }
+            out.push_str(item);
+            len = next;
+        }
+        out
+    }
+
+    /// One matching pair. Two ids too long for the standard's limit are cut by the same
+    /// amount, so both sides stay in the report.
+    fn fit_pair(&self, left: &str, right: &str) -> String {
+        let separator = self.interaction.pair_separator;
+        let limit = self.interaction.value_limit.unwrap_or(usize::MAX);
+        let units = |text: &str| text.encode_utf16().count();
+        let room = limit.saturating_sub(units(separator));
+        let (l, r) = (units(left), units(right));
+        if l.saturating_add(r) <= room {
+            return format!("{left}{separator}{right}");
+        }
+        let half = room / 2;
+        let (l, r) = if l <= half {
+            (l, room - l)
+        } else if r <= half {
+            (room - r, r)
+        } else {
+            (half, half)
+        };
+        format!(
+            "{}{separator}{}",
+            truncate_utf16(left, l),
+            truncate_utf16(right, r)
+        )
+    }
+
     fn interaction_value(
         &self,
         response: &Response,
@@ -432,8 +494,8 @@ impl CmiMapping {
                 (text.to_owned(), false)
             }
             Response::Ids(ids) => {
-                let joined = deduplicate_id_list(ids).join(mapping.id_separator);
-                (joined, false)
+                let items = deduplicate_id_list(ids);
+                (self.join_whole(&items, mapping.id_separator), false)
             }
             // Word bank blanks: the words themselves, one item per blank
             // with duplicates kept. Each item is sanitized like text and
@@ -455,15 +517,14 @@ impl CmiMapping {
                         }
                     })
                     .collect();
-                (items.join(mapping.id_separator), false)
+                (self.join_whole(&items, mapping.id_separator), false)
             }
             Response::Pairs(pairs) => {
-                let joined = deduplicate_pair_list(pairs)
+                let items: Vec<String> = deduplicate_pair_list(pairs)
                     .into_iter()
-                    .map(|(left, right)| format!("{left}{}{right}", mapping.pair_separator))
-                    .collect::<Vec<_>>()
-                    .join(mapping.pairs_separator);
-                (joined, false)
+                    .map(|(left, right)| self.fit_pair(&left, &right))
+                    .collect();
+                (self.join_whole(&items, mapping.pairs_separator), false)
             }
             Response::Text(text) => {
                 let mut value = sanitize_text(text, mapping.escape_text);
@@ -485,7 +546,7 @@ impl CmiMapping {
 }
 
 fn sanitize_text(value: &str, escape_sequences: bool) -> String {
-    let text: String = value.chars().filter(|c| !c.is_control()).collect();
+    let text = one_line(value);
     if escape_sequences {
         text.replace("[,]", ",").replace("[.]", ".")
     } else {
@@ -522,6 +583,14 @@ pub struct LmsBridge {
     last_watched_count: usize,
     finished: bool,
     completed: bool,
+    /// The attempt in play has failed; with no try left, the session exits normally.
+    failed: bool,
+    /// The LMS held a failure at launch.
+    lms_failed: bool,
+    /// The quiz that reports had no attempts left in the saved progress, so starting
+    /// over keeps its result.
+    result_stands: bool,
+    can_retry_in_course: bool,
     ever_completed: bool,
     /// SCORM 1.2: rank of the highest `cmi.core.lesson_status` reported (see `scorm12_rank`).
     scorm12_rank: u8,
@@ -549,6 +618,86 @@ fn watched_count(state: &PlayerState) -> usize {
         .values()
         .map(std::collections::BTreeSet::len)
         .sum()
+}
+
+/// Whether `slide` (including its layers and master chain) offers an enabled `retry_quiz`.
+fn slide_has_retry(course: &Course, slide: &coursecraft_course::Slide) -> bool {
+    let has_retry = |triggers: &[coursecraft_course::Trigger]| {
+        triggers
+            .iter()
+            .any(|t| !t.disabled && t.action == coursecraft_course::Action::RetryQuiz)
+    };
+    if has_retry(&slide.triggers) || slide.layers.iter().any(|l| has_retry(&l.triggers)) {
+        return true;
+    }
+    let mut master_id = slide.master.as_deref();
+    for _ in 0..2 {
+        let Some(id) = master_id else { break };
+        let Some(master) = course.master(id) else {
+            break;
+        };
+        if has_retry(&master.triggers) {
+            return true;
+        }
+        master_id = master.master.as_deref();
+    }
+    false
+}
+
+/// Whether the reporting quiz has an in-course Retry trigger and at least one attempt left.
+fn course_can_retry(course: &Course, state: Option<&PlayerState>) -> bool {
+    let reporting = course.reporting_quiz_set();
+    let offered = course
+        .slides()
+        .chain(course.banks.iter().flat_map(|b| b.slides.iter()))
+        .any(|slide| {
+            let targets_reporting = course.quiz_set_of_results_slide(&slide.id).is_none()
+                || reporting.is_some_and(|quiz| quiz.slide == slide.id);
+            targets_reporting && slide_has_retry(course, slide)
+        });
+    if !offered {
+        return false;
+    }
+    state.is_none_or(|state| !attempts_used_up(course, state))
+}
+
+/// Whether the progress says that the current attempt of the quiz that reports was not
+/// submitted. False where it does not say.
+fn attempt_not_submitted(course: &Course, state: &PlayerState) -> bool {
+    let key = course
+        .reporting_quiz_set()
+        .map_or("", |quiz| quiz.id.as_str());
+    if let Some(submitted) = state
+        .quiz_tries
+        .get(key)
+        .map(|tries| tries.taken)
+        .or_else(|| state.quiz_submissions.get(key).copied())
+    {
+        return !submitted;
+    }
+    // Submissions are counted only in a course with a course-wide quiz or banks.
+    (course.quiz.is_some() || !course.banks.is_empty()) && state.quiz_attempts == 0
+}
+
+/// Whether the quiz that reports has no attempts left in `state`, by its own limit or
+/// that of the course-wide quiz.
+fn attempts_used_up(course: &Course, state: &PlayerState) -> bool {
+    let reporting = course.reporting_quiz_set();
+    let (key, limit) = match reporting {
+        Some(quiz) => (quiz.id.as_str(), quiz.settings.attempts),
+        None => ("", course.quiz.map_or(0, |q| q.attempts)),
+    };
+    if limit != 0 && state.quiz_tries.get(key).is_some_and(|t| t.used >= limit) {
+        return true;
+    }
+    reporting.is_some()
+        && course.quiz.is_some_and(|cw| {
+            cw.attempts != 0
+                && state
+                    .quiz_tries
+                    .get("")
+                    .is_some_and(|t| t.taken && t.used >= cw.attempts)
+        })
 }
 
 /// When an answer was given, for its interaction record.
@@ -698,6 +847,13 @@ impl LmsBridge {
                 .ok()
                 .filter(|&percent| percent.is_finite() && (0.0..=100.0).contains(&percent));
         }
+        self.failed = !self.passed
+            && match self.mapping.standard {
+                Standard::Scorm12 => statuses.first().is_some_and(|s| s == "failed"),
+                Standard::Scorm2004 => statuses.get(1).is_some_and(|s| s == "failed"),
+            };
+        self.lms_failed = self.failed;
+        self.result_stands = false;
 
         let suspend_data = api.get_value(self.mapping.suspend_key);
         let never = course.player.resume == coursecraft_course::ResumeMode::Never;
@@ -706,8 +862,11 @@ impl LmsBridge {
             self.start_over(api);
         }
         if never || suspend_data.is_empty() {
+            // Without saved progress the attempt is new and has not failed.
+            self.failed = false;
             self.last_suspend = None;
             self.last_watched_count = 0;
+            self.can_retry_in_course = course_can_retry(course, None);
             (
                 StartPlan {
                     resume: None,
@@ -723,6 +882,12 @@ impl LmsBridge {
                     }
                     self.last_suspend = Some(suspend_data);
                     self.last_watched_count = watched_count(&state);
+                    self.can_retry_in_course = course_can_retry(course, Some(&state));
+                    self.result_stands = attempts_used_up(course, &state);
+                    // The failure the LMS holds is of an earlier attempt.
+                    if !self.result_stands && attempt_not_submitted(course, &state) {
+                        self.failed = false;
+                    }
                     (
                         StartPlan {
                             resume: Some(state),
@@ -734,6 +899,8 @@ impl LmsBridge {
                 Err(err) => {
                     self.last_suspend = None;
                     self.last_watched_count = 0;
+                    self.failed = false;
+                    self.can_retry_in_course = course_can_retry(course, None);
                     warnings.push(format!("failed to decode suspend_data: {err}"));
                     (
                         StartPlan {
@@ -763,12 +930,16 @@ impl LmsBridge {
     /// the fresh player's first input). The new attempt replaces the progress,
     /// but the result the LMS holds is not lowered: `start` has read the status,
     /// and this reads the score. A failed quiz then does not replace a completion,
-    /// which it may do on a launch that resumes.
+    /// which it may do on a launch that resumes. The new attempt has not failed, so it
+    /// suspends, unless the quiz that reports has no attempts left and its result stands.
     pub fn start_over(&mut self, api: &mut impl CmiApi) {
         if !self.active || self.finished {
             return;
         }
         self.held_completion = self.ever_completed;
+        if !self.result_stands {
+            self.failed = false;
+        }
         self.held_score = api
             .get_value(self.mapping.score.raw)
             .trim()
@@ -864,6 +1035,9 @@ impl LmsBridge {
                 // The fresh progress replaces the saved one at once. A status or score
                 // already reported stays: SCORM cannot take a completion back.
                 Effect::Restarted => {
+                    if !attempts_used_up(course, state) {
+                        self.failed = false;
+                    }
                     durable_changed = true;
                     needs_commit = true;
                 }
@@ -924,6 +1098,8 @@ impl LmsBridge {
             self.last_watched_count = current_watched;
         }
 
+        self.can_retry_in_course = course_can_retry(course, Some(state));
+
         if should_finish {
             warnings.extend(self.finish_session(api, session_ms));
         } else if needs_commit && !api.commit() {
@@ -931,6 +1107,14 @@ impl LmsBridge {
         }
 
         warnings
+    }
+
+    fn exit_value(&self) -> &'static str {
+        if self.failed && !self.can_retry_in_course {
+            self.mapping.exit_normal
+        } else {
+            EXIT_SUSPEND
+        }
     }
 
     /// Save the session without ending it: the exit value, the session time so
@@ -942,7 +1126,7 @@ impl LmsBridge {
             return Vec::new();
         }
         let mut warnings = Vec::new();
-        set_cmi(api, self.mapping.exit_key, EXIT_SUSPEND, &mut warnings);
+        set_cmi(api, self.mapping.exit_key, self.exit_value(), &mut warnings);
         self.mapping
             .write_session_time(api, session_ms, &mut warnings);
         if !api.commit() {
@@ -953,9 +1137,10 @@ impl LmsBridge {
 
     /// Finish the LMS session.
     ///
-    /// Sets the exit value to `"suspend"`, also once passed, failed, or
-    /// completed, so a reopened course keeps its result. Sets the session time,
-    /// commits, and finishes. Subsequent calls do nothing.
+    /// Exits normally (`""` in SCORM 1.2, `"normal"` in SCORM 2004) when the
+    /// attempt in play failed with no in-course retry available, and suspends otherwise
+    /// (unfinished, passed, completed, or failed with an in-course try left).
+    /// Sets the session time, commits, and finishes. Subsequent calls do nothing.
     pub fn finish_session(&mut self, api: &mut impl CmiApi, session_ms: u64) -> Vec<String> {
         if !self.active || self.finished {
             return Vec::new();
@@ -964,7 +1149,7 @@ impl LmsBridge {
 
         let mut warnings = Vec::new();
 
-        set_cmi(api, self.mapping.exit_key, EXIT_SUSPEND, &mut warnings);
+        set_cmi(api, self.mapping.exit_key, self.exit_value(), &mut warnings);
 
         self.mapping
             .write_session_time(api, session_ms, &mut warnings);
@@ -1014,6 +1199,7 @@ impl LmsBridge {
             self.mapping
                 .write_status(api, status, last_status, warnings, self.lms_status);
             self.raise_scorm12_rank(status);
+            self.update_failed_flag(status);
             let now_ever_completed = match self.mapping.standard {
                 Standard::Scorm12 => matches!(
                     map_status(status, self.lms_status),
@@ -1029,6 +1215,8 @@ impl LmsBridge {
             if now_ever_completed {
                 self.ever_completed = true;
             }
+        } else {
+            self.note_held_back_failure(status);
         }
         if status_allowed {
             self.passed = true;
@@ -1068,10 +1256,33 @@ impl LmsBridge {
             }
     }
 
+    /// A new failure that is not written over a held completion, where the LMS already
+    /// holds a failure: the attempt in play has failed all the same.
+    fn note_held_back_failure(&mut self, status: CompletionStatus) {
+        if self.lms_failed && self.lowers_held_completion(status) {
+            self.update_failed_flag(status);
+        }
+    }
+
     fn raise_scorm12_rank(&mut self, status: CompletionStatus) {
         if self.mapping.standard == Standard::Scorm12 {
             let rank = scorm12_rank(map_status(status, self.lms_status), self.lms_status);
             self.scorm12_rank = self.scorm12_rank.max(rank);
+        }
+    }
+
+    fn update_failed_flag(&mut self, status: CompletionStatus) {
+        match self.mapping.standard {
+            Standard::Scorm12 => match map_status(status, self.lms_status) {
+                LessonStatus::Failed => self.failed = true,
+                LessonStatus::Passed | LessonStatus::Completed => self.failed = false,
+                LessonStatus::Incomplete | LessonStatus::Browsed | LessonStatus::NotAttempted => {}
+            },
+            Standard::Scorm2004 => match status {
+                CompletionStatus::Failed => self.failed = true,
+                CompletionStatus::Passed => self.failed = false,
+                CompletionStatus::Completed | CompletionStatus::Incomplete => {}
+            },
         }
     }
 
@@ -1110,11 +1321,13 @@ impl LmsBridge {
             }
         };
         if downgrade || self.lowers_held_completion(status) {
+            self.note_held_back_failure(status);
             return;
         }
         self.mapping
             .write_status(api, status, last_status, warnings, self.lms_status);
         self.raise_scorm12_rank(status);
+        self.update_failed_flag(status);
         let now_ever_completed = match self.mapping.standard {
             Standard::Scorm12 => matches!(
                 map_status(status, self.lms_status),

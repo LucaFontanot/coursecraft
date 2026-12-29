@@ -531,3 +531,245 @@ fn a_course_shown_in_one_language_gets_further_ones_after_its_language_changes()
     assert_eq!(s.course.shown, None);
     s.execute("language.add", &german).unwrap();
 }
+
+/// One slide with a radio group `r1` of `labels`, French for those given.
+fn radio_session(labels: &[&str], french: &[(usize, &str)]) -> Session {
+    let mut s = session();
+    let options: Vec<_> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, label)| json!({ "value": format!("v{i}"), "label": label }))
+        .collect();
+    s.course
+        .variables
+        .push(serde_json::from_value(json!({ "name": "pick", "value": "v0" })).unwrap());
+    s.course.scenes[0].slides[0].objects.push(
+        serde_json::from_value(json!({
+            "id": "r1",
+            "kind": { "type": "radio_group", "variable": "pick", "options": options },
+            "frame": { "x": 0, "y": 100, "w": 200, "h": 90 },
+        }))
+        .unwrap(),
+    );
+    for (index, text) in french {
+        s.execute(
+            "language.set_text",
+            &json!({ "language": "fr", "id": format!("slide/s1/object/r1/options/{index}/label"), "text": text }),
+        )
+        .unwrap();
+    }
+    s
+}
+
+fn set_options(s: &mut Session, options: &[(&str, &str)]) {
+    let options: Vec<_> = options
+        .iter()
+        .map(|(value, label)| json!({ "value": value, "label": label }))
+        .collect();
+    s.execute(
+        "object.set_input",
+        &json!({ "slide": "s1", "object": "r1", "patch": { "options": options } }),
+    )
+    .unwrap();
+}
+
+fn french_labels(course: &Course) -> Vec<String> {
+    let french = course_in_language(course, "fr").unwrap();
+    let (object, _) = french.slide("s1").unwrap().object("r1").unwrap();
+    match &object.kind {
+        coursecraft_course::ObjectKind::RadioGroup { options, .. } => {
+            options.iter().map(|o| o.label.clone()).collect()
+        }
+        other => panic!("not a radio group: {other:?}"),
+    }
+}
+
+#[test]
+fn a_moved_option_takes_its_translation_and_leaves_none_behind() {
+    let mut s = radio_session(&["One", "Two"], &[(0, "Un")]);
+    set_options(&mut s, &[("v1", "Two"), ("v0", "One")]);
+    assert_eq!(french_labels(&s.course), ["Two", "Un"]);
+    let french = &s.course.languages[0].texts;
+    assert!(!french.contains_key("slide/s1/object/r1/options/0/label"));
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(french_labels(&s.course), ["Un", "Two"]);
+}
+
+#[test]
+fn options_with_the_same_words_keep_their_own_translations() {
+    let mut s = radio_session(&["Yes", "Yes", "No"], &[(0, "Oui"), (1, "Si"), (2, "Non")]);
+    set_options(&mut s, &[("v1", "Yes"), ("v2", "No"), ("v0", "Yes")]);
+    assert_eq!(french_labels(&s.course), ["Si", "Non", "Oui"]);
+    set_options(&mut s, &[("v1", "Yes"), ("v0", "Yes")]);
+    assert_eq!(french_labels(&s.course), ["Si", "Oui"]);
+    set_options(
+        &mut s,
+        &[("changed", "Yes"), ("v0", "Yes"), ("v3", "Maybe")],
+    );
+    assert_eq!(french_labels(&s.course), ["Si", "Oui", "Maybe"]);
+}
+
+fn put(s: &mut Session, command: &str, params: serde_json::Value) {
+    s.execute(command, &params).expect(command);
+}
+
+fn french(s: &mut Session, id: &str, text: &str) {
+    let params = json!({ "language": "fr", "id": id, "text": text });
+    put(s, "language.set_text", params);
+}
+
+/// What French holds for each of `ids`.
+fn held(s: &Session, ids: &[String]) -> Vec<Option<String>> {
+    let texts = &s.course.languages[0].texts;
+    ids.iter()
+        .map(|id| texts.get(id).map(|t| t.text.clone()))
+        .collect()
+}
+
+fn words(texts: &[Option<&str>]) -> Vec<Option<String>> {
+    texts.iter().map(|t| t.map(str::to_owned)).collect()
+}
+
+#[test]
+fn equal_table_cells_keep_their_own_translations_when_rows_and_columns_move() {
+    let mut s = session();
+    let cell = |text: &str| json!({ "text": text });
+    s.course.scenes[0].slides[0].objects.push(
+        serde_json::from_value(json!({
+            "id": "tb",
+            "frame": { "x": 0, "y": 100, "w": 300, "h": 200 },
+            "kind": { "type": "table", "columns": [0.5, 0.5], "rows": [
+                { "height": 0.5, "cells": [cell("Yes"), cell("No")] },
+                { "height": 0.5, "cells": [cell("Yes"), cell("No")] }
+            ] }
+        }))
+        .unwrap(),
+    );
+    let id = |r: usize, c: usize| format!("slide/s1/object/tb/table/{r}/{c}/text");
+    french(&mut s, &id(0, 0), "Oui");
+    french(&mut s, &id(1, 0), "Si");
+    let table = json!({ "slide": "s1", "object": "tb" });
+    let with = |index: usize| {
+        let mut params = table.clone();
+        params["index"] = json!(index);
+        params
+    };
+    put(&mut s, "table.delete_row", with(0));
+    assert_eq!(held(&s, &[id(0, 0), id(1, 0)]), words(&[Some("Si"), None]));
+    put(&mut s, "table.insert_row", with(0));
+    assert_eq!(held(&s, &[id(0, 0), id(1, 0)]), words(&[None, Some("Si")]));
+    put(&mut s, "table.insert_column", with(0));
+    assert_eq!(held(&s, &[id(1, 0), id(1, 1)]), words(&[None, Some("Si")]));
+    put(&mut s, "table.delete_column", with(0));
+    assert_eq!(held(&s, &[id(1, 0), id(1, 1)]), words(&[Some("Si"), None]));
+}
+
+#[test]
+fn equal_answers_and_words_keep_their_own_translations_when_one_is_removed() {
+    for (kind, list, command) in [
+        ("fill_in", "accepted", "question.remove_accepted"),
+        (
+            "word_bank",
+            "word_bank_distractors",
+            "question.remove_word_bank_distractor",
+        ),
+    ] {
+        let mut s = session();
+        put(
+            &mut s,
+            "question.insert",
+            json!({ "slide": "s1", "kind": kind, "prompt": "Ask" }),
+        );
+        let question = s.course.scenes[0].slides[0].question.as_mut().unwrap();
+        let equal = vec!["same".to_owned(), "same".to_owned()];
+        if kind == "fill_in" {
+            question.accepted = equal;
+        } else {
+            question.word_bank_distractors = equal;
+        }
+        let id = |i: usize| format!("slide/s1/question/{list}/{i}");
+        french(&mut s, &id(0), "un");
+        french(&mut s, &id(1), "deux");
+        put(&mut s, command, json!({ "slide": "s1", "index": 0 }));
+        assert_eq!(held(&s, &[id(0), id(1)]), words(&[Some("deux"), None]));
+    }
+}
+
+#[test]
+fn chart_names_take_their_translations_when_the_data_is_reordered() {
+    let mut s = session();
+    put(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "s1", "id": "ch",
+            "frame": { "x": 0, "y": 100, "w": 400, "h": 300 },
+            "kind": { "type": "chart", "chart_kind": "column", "categories": ["a", "b"],
+                "series": [{ "name": "one", "values": [1, 2] }, { "name": "one", "values": [3, 4] }] }
+        }),
+    );
+    let category = |i: usize| format!("slide/s1/object/ch/categories/{i}");
+    let series = |i: usize| format!("slide/s1/object/ch/series/{i}/name");
+    french(&mut s, &category(0), "A");
+    french(&mut s, &series(0), "premier");
+    french(&mut s, &series(1), "second");
+    put(
+        &mut s,
+        "chart.set_data",
+        json!({ "slide": "s1", "object": "ch", "categories": ["b", "a"],
+            "series": [{ "name": "one", "values": [4, 3] }, { "name": "one", "values": [2, 1] }] }),
+    );
+    assert_eq!(
+        held(&s, &[category(0), category(1)]),
+        words(&[None, Some("A")])
+    );
+    // Equal names, told apart by their numbers, though both lists changed order.
+    assert_eq!(
+        held(&s, &[series(0), series(1)]),
+        words(&[Some("second"), Some("premier")])
+    );
+    put(
+        &mut s,
+        "chart.set_data",
+        json!({ "slide": "s1", "object": "ch", "categories": ["b", "a"],
+            "series": [{ "name": "one", "values": [2, 1] }] }),
+    );
+    assert_eq!(
+        held(&s, &[series(0), series(1)]),
+        words(&[Some("premier"), None])
+    );
+}
+
+#[test]
+fn an_out_of_date_translation_follows_its_item_and_stays_out_of_date() {
+    let mut s = session();
+    let cell = |text: &str| json!({ "text": text });
+    s.course.scenes[0].slides[0].objects.push(
+        serde_json::from_value(json!({
+            "id": "tb",
+            "frame": { "x": 0, "y": 100, "w": 300, "h": 200 },
+            "kind": { "type": "table", "columns": [1.0], "rows": [
+                { "height": 0.5, "cells": [cell("First")] },
+                { "height": 0.5, "cells": [cell("Second")] }
+            ] }
+        }))
+        .unwrap(),
+    );
+    let id = |r: usize| format!("slide/s1/object/tb/table/{r}/0/text");
+    french(&mut s, &id(1), "Deuxième");
+    put(
+        &mut s,
+        "table.set_cell",
+        json!({ "slide": "s1", "object": "tb", "row": 1, "column": 0, "text": "Changed" }),
+    );
+    put(
+        &mut s,
+        "table.delete_row",
+        json!({ "slide": "s1", "object": "tb", "index": 0 }),
+    );
+    let text = &s.course.languages[0].texts[&id(0)];
+    assert_eq!(
+        (text.source.as_str(), text.text.as_str()),
+        ("Second", "Deuxième")
+    );
+}

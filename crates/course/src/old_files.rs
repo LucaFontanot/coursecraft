@@ -266,3 +266,23 @@ fn update_text_ids(texts: &mut Map<String, Value>) -> bool {
     }
     !moved.is_empty()
 }
+
+/// Rewrite legacy chart translation keys in loaded `Course::languages` even when
+/// the rest of the course already parsed in the present format.
+pub(crate) fn update_course_language_text_ids(languages: &mut [crate::CourseLanguage]) {
+    for language in languages {
+        let moved: Vec<(String, String)> = language
+            .texts
+            .keys()
+            .filter_map(|id| match present_text_id(id) {
+                Cow::Owned(present) => Some((id.clone(), present)),
+                Cow::Borrowed(_) => None,
+            })
+            .collect();
+        for (old, present) in moved {
+            if let Some(entry) = language.texts.remove(&old) {
+                language.texts.entry(present).or_insert(entry);
+            }
+        }
+    }
+}

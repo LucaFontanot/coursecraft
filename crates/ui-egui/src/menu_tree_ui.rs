@@ -124,6 +124,25 @@ impl MenuBuffers {
             .collect()
     }
 
+    /// True when any menu entry buffer differs from `course`, including cleared required titles.
+    #[must_use]
+    pub(crate) fn has_uncommitted(&self, course: &Course) -> bool {
+        let Some(menu) = &course.menu else {
+            return false;
+        };
+        self.rows
+            .iter()
+            .zip(&menu.entries)
+            .filter(|(row, saved)| row.id == saved.id)
+            .any(|(row, saved)| {
+                row.title.trim() != saved.title
+                    || saved
+                        .url
+                        .as_deref()
+                        .is_some_and(|old| old != row.url.trim())
+            })
+    }
+
     /// Draw the editor; returns the commands the author's edits ask for.
     pub(crate) fn show(&mut self, ui: &mut Ui, course: &Course) -> Vec<Run> {
         let mut runs = Vec::new();

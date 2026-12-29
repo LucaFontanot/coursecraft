@@ -9,11 +9,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
     Action, CompletionStatus, Event, ObjectKind, Question, QuestionKind, QuizSet, QuizSettings,
-    Slide, SlideTarget, TrackingMode, Value,
+    Slide, TrackingMode, Value,
 };
 
 use super::Queue;
-use super::questions::{TEXT_CAP, cap_chars, freeform_answer_objects, seed_for, sequence_order};
+use super::questions::{
+    TEXT_CAP, cap_chars, freeform_units, seed_for, sequence_order, start_state,
+};
 use crate::{Effect, HeldQuiz, Input, Player, PlayerState, QuizClock, QuizTimeLeft};
 
 /// The questions a quiz covers.
@@ -84,6 +86,11 @@ pub(super) fn clear_quizzes(
     st.review_answers.retain(|id, _| keep_slide(id));
     st.question_clocks.retain(|id, _| keep_slide(id));
     st.quiz_clocks.retain(|id, _| keep_clock(id));
+    for (id, submitted) in &mut st.quiz_submissions {
+        if begins(id) {
+            *submitted = false;
+        }
+    }
     for (id, tries) in &mut st.quiz_tries {
         if begins(id) {
             tries.taken = false;
@@ -92,7 +99,7 @@ pub(super) fn clear_quizzes(
 }
 
 /// How a quiz is named in `PlayerState::quiz_clocks`.
-fn clock_key(quiz: Option<&QuizSet>) -> &str {
+pub(super) fn clock_key(quiz: Option<&QuizSet>) -> &str {
     quiz.map_or("", |quiz| quiz.id.as_str())
 }
 
@@ -192,6 +199,10 @@ impl<'c> Player<'c> {
         if self.quiz_closed_by_time(quiz) {
             return;
         }
+        self.record_submissions();
+        if let Some(submitted) = self.st.quiz_submissions.get_mut(clock_key(quiz)) {
+            *submitted = true;
+        }
         self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
         self.note_quiz_taken(quiz);
         if let Some(clock) = self.st.quiz_clocks.get_mut(clock_key(quiz)) {
@@ -245,20 +256,45 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// In a course with several quizzes, give each quiz its entry in `quiz_submissions`,
+    /// so saved progress says which were submitted.
+    pub(crate) fn record_submissions(&mut self) {
+        if self.course.quizzes.is_empty() {
+            return;
+        }
+        for quiz in self.all_quizzes() {
+            if !self.st.quiz_submissions.contains_key(clock_key(quiz)) {
+                let submitted = self.quiz_was_submitted(quiz);
+                self.st
+                    .quiz_submissions
+                    .insert(clock_key(quiz).to_owned(), submitted);
+            }
+        }
+    }
+
     /// Whether `quiz`, the one that reports, has a submitted result in restored state.
     /// `quiz_attempts` counts the submissions of all quizzes, so in a course with several
-    /// it is not enough. The attempts of the quiz and the end of its time tell for sure, and
-    /// so does a report under `mode: all` on the same build: it includes the quiz. Without
-    /// them its questions must all be closed and its results slide visited.
+    /// it is not enough. The attempts of the quiz, `quiz_submissions` and the end of its
+    /// time tell for sure. Progress saved without them is judged: a report under
+    /// `mode: all` on the same build includes the quiz that reports; else its questions
+    /// must all be closed and its results slide visited.
     pub(crate) fn quiz_was_submitted(&self, quiz: Option<&QuizSet>) -> bool {
-        if self.st.quiz_attempts == 0 {
+        let recorded = self
+            .st
+            .quiz_tries
+            .get(clock_key(quiz))
+            .map(|tries| tries.taken)
+            .or_else(|| self.st.quiz_submissions.get(clock_key(quiz)).copied());
+        // `quiz_attempts` is not saved for a course with neither a course-wide quiz nor
+        // banks; the records are.
+        if self.st.quiz_attempts == 0 && recorded != Some(true) {
             return false;
         }
         if self.course.quizzes.is_empty() || self.quiz_closed_by_time(quiz) {
             return true;
         }
-        if let Some(tries) = self.st.quiz_tries.get(clock_key(quiz)) {
-            return tries.taken;
+        if let Some(submitted) = recorded {
+            return submitted;
         }
         let scope = self.quiz_scope(quiz);
         let tracking = &self.course.tracking;
@@ -266,6 +302,7 @@ impl<'c> Player<'c> {
             && !self.st.suspend_imported
             && tracking.mode == TrackingMode::All
             && tracking.quiz.is_some()
+            && self.course.reporting_quiz_set().map(|set| &set.id) == quiz.map(|set| &set.id)
             // A passed quiz that was taken again keeps the flag. Without an answer yet it
             // would count as failed.
             && self
@@ -388,9 +425,16 @@ impl<'c> Player<'c> {
     }
 
     /// Run the clocks by `ms` of real time and end the quizzes whose time is up.
-    pub(super) fn tick_quiz_clocks(&mut self, ms: u32, q: &mut Queue, out: &mut Vec<Effect>) {
+    /// Returns the results slide of the first ended quiz to jump to once every
+    /// ended quiz (and any question clock ending on the same tick) has graded.
+    pub(super) fn tick_quiz_clocks(
+        &mut self,
+        ms: u32,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) -> Option<String> {
         if self.st.quiz_clocks.is_empty() || self.quiz_clocks_held() {
-            return;
+            return None;
         }
         let mut ended = Vec::new();
         for (quiz, _) in self.timed_quizzes() {
@@ -409,10 +453,10 @@ impl<'c> Player<'c> {
                 out.push(quiz_time(quiz, clock));
             }
         }
-        let mut jumped = false;
-        for quiz in ended {
-            self.end_quiz_time(quiz, &mut jumped, q, out);
+        if ended.is_empty() {
+            return None;
         }
+        self.end_quizzes_time(&ended, q, out)
     }
 
     /// Whether the clocks stand still: the learner paused the player, or is reviewing.
@@ -420,49 +464,54 @@ impl<'c> Player<'c> {
         (self.st.player_paused && !self.dialog_layer_open()) || self.st.reviewing_from.is_some()
     }
 
-    /// Time is up: submit the answer on screen, close the quiz's questions and go to its
-    /// results slide. The quiz is submitted there, or here when it has no results slide.
-    fn end_quiz_time(
+    /// Time is up for `ended`: grade any unsent answer on screen (or under an open
+    /// lightbox) across every ended quiz before closing their questions and returning
+    /// the first results slide to jump to.
+    fn end_quizzes_time(
         &mut self,
-        quiz: Option<&'c QuizSet>,
-        jumped: &mut bool,
+        ended: &[Option<&'c QuizSet>],
         q: &mut Queue,
         out: &mut Vec<Effect>,
-    ) {
-        let scope = self.quiz_scope(quiz);
-        let results = self.results_slide_of(quiz);
-        self.grade_unsent_answer(&scope, q, out);
-        // A lightbox over a question of the quiz holds that question's answer: close it.
+    ) -> Option<String> {
+        let entries: Vec<(Option<&'c QuizSet>, QuizScope, Option<String>)> = ended
+            .iter()
+            .map(|&quiz| (quiz, self.quiz_scope(quiz), self.results_slide_of(quiz)))
+            .collect();
+        for (_, scope, _) in &entries {
+            self.grade_unsent_answer(scope, q, out);
+        }
+        // A lightbox over a question of an ended quiz holds that question's answer: close it.
         let under_box = self
             .st
             .lightbox
             .as_ref()
             .and_then(|lightbox| self.slides.get(lightbox.base_slide))
-            .is_some_and(|slide| scope.has(slide));
+            .is_some_and(|slide| entries.iter().any(|(_, scope, _)| scope.has(slide)));
         if under_box {
-            self.close_lightbox(results.is_none(), out);
-            self.grade_unsent_answer(&scope, q, out);
+            let resume_media = entries.iter().all(|(_, _, results)| results.is_none());
+            self.close_lightbox(resume_media, out);
+            for (_, scope, _) in &entries {
+                self.grade_unsent_answer(scope, q, out);
+            }
         }
-        self.rule_closed_question |= self.slides.iter().any(|slide| {
-            scope.has(slide)
-                && slide
-                    .question
-                    .as_ref()
-                    .is_some_and(coursecraft_course::Question::counts_toward_score)
-                && !self.question_locked_on(slide)
-        });
-        if let Some(clock) = self.st.quiz_clocks.get_mut(clock_key(quiz)) {
-            clock.expired = true;
-            clock.pending_submit = true;
-            out.push(quiz_time(quiz, clock));
+        for (quiz, scope, _) in &entries {
+            self.rule_closed_question |= self.slides.iter().any(|slide| {
+                scope.has(slide)
+                    && slide
+                        .question
+                        .as_ref()
+                        .is_some_and(coursecraft_course::Question::counts_toward_score)
+                    && !self.question_locked_on(slide)
+            });
+            if let Some(clock) = self.st.quiz_clocks.get_mut(clock_key(*quiz)) {
+                clock.expired = true;
+                clock.pending_submit = true;
+                out.push(quiz_time(*quiz, clock));
+            }
         }
-        if let Some(slide) = results
-            && !*jumped
-            && self.current_slide().is_none_or(|s| s.id != slide)
-        {
-            *jumped = true;
-            self.jump(&SlideTarget::Id(slide), q, out);
-        }
+        entries.into_iter().find_map(|(_, _, results)| {
+            results.filter(|slide| self.current_slide().is_none_or(|s| s.id != *slide))
+        })
     }
 
     fn grade_unsent_answer(&mut self, scope: &QuizScope, q: &mut Queue, out: &mut Vec<Effect>) {
@@ -551,24 +600,24 @@ impl<'c> Player<'c> {
                 self.st.sequence != sequence_order(&ids, seed_for(&slide.id, attempt))
             }
             QuestionKind::Freeform => {
-                let touched = freeform_answer_objects(question).iter().any(|object| {
-                    let start = slide
-                        .object(object)
-                        .map_or("normal", |(obj, _)| obj.start_state());
+                let touched = freeform_units(slide, question).iter().any(|object| {
+                    let start = start_state(slide, object);
                     self.st
                         .object_states
                         .get(&slide.id)
                         .and_then(|states| states.get(object))
                         .is_some_and(|state| state != start)
                 });
-                let given = touched
-                    || question
-                        .correct_when
-                        .as_ref()
-                        .is_some_and(|condition| self.eval(condition, 0));
+                let now_correct = question
+                    .correct_when
+                    .as_ref()
+                    .is_some_and(|condition| self.eval(condition, 0));
+                let given = touched || now_correct;
+                let prev_correct = self.st.answers.get(&slide.id).is_some_and(|a| a.correct);
                 given
                     && submitted.is_none_or(|sent| {
                         sent.object_states != self.freeform_states(slide, question)
+                            || now_correct != prev_correct
                     })
             }
             // The others say themselves when the answer is missing.
@@ -605,7 +654,7 @@ impl<'c> Player<'c> {
         question: &Question,
     ) -> BTreeMap<String, String> {
         let states = self.st.object_states.get(&slide.id);
-        freeform_answer_objects(question)
+        freeform_units(slide, question)
             .into_iter()
             .filter_map(|object| {
                 let state = states?.get(&object)?.clone();
@@ -768,6 +817,21 @@ impl<'c> Player<'c> {
             |quiz| !kept.quizzes.contains(quiz),
         );
         self.st.quiz_tries = old.quiz_tries;
+        // A new start of quizzes with nothing kept needs no record of submissions: none
+        // was submitted. That is not so where `quiz_attempts` still counts, or where it
+        // is not saved and only the records tell.
+        let counted = self.course.quiz.is_some() || !self.course.banks.is_empty();
+        if !self.course.quizzes.is_empty() && (!kept.quizzes.is_empty() || !counted) {
+            self.st.quiz_submissions = old.quiz_submissions;
+            if !counted {
+                for quiz in self.all_quizzes() {
+                    self.st
+                        .quiz_submissions
+                        .entry(clock_key(quiz).to_owned())
+                        .or_insert(false);
+                }
+            }
+        }
         if kept.quizzes.is_empty() {
             return;
         }

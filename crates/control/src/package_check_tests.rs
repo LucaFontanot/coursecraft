@@ -96,6 +96,7 @@ fn every_published_standard_is_ready() {
         (PackageStandard::Xapi(Flavor::Xapi), "xapi"),
         (PackageStandard::Lti, "lti"),
         (PackageStandard::Web, "web"),
+        (PackageStandard::Cartridge, "cartridge"),
         (PackageStandard::Review, "review"),
     ] {
         let report = check(&published(standard));

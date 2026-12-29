@@ -18,6 +18,7 @@
 	 pt	 pt
 	 pts	 点
 	 px	 px
+	 px/s	 px/s
 	 s	 s
 	 {name}	 {name}
 	 {n}	 {n}
@@ -360,6 +361,7 @@
 	Add the missing slides	不足しているスライドを追加
 	Add the missing slides to the menu	不足しているスライドをメニューに追加
 	Add the rows the filter shows to the comments, each on its slide. A row without a slide goes on the first one.	フィルターで表示中の行を、各スライドのコメントに追加します。スライドのない行は最初のスライドに追加されます。
+	Add the text in the main language first.	まずメイン言語でテキストを追加してください。
 	Add timeline cue point	タイムラインのキューポイントを追加
 	Add to	追加先
 	Add to Quick Access Toolbar	クイックアクセスツールバーに追加
@@ -1136,6 +1138,7 @@
 	Completion triggers are always active	完了トリガーは常に有効です
 	Component	コンポーネント
 	Component saved	コンポーネントを保存しました
+	Component: {title}	コンポーネント: {title}
 	Components	コンポーネント
 	Components of this course	このコースのコンポーネント
 	Components…	コンポーネント…
@@ -1240,6 +1243,8 @@
 	Could not sync to narration.	ナレーションに同期できませんでした。
 	Could not update the selected text.	選択したテキストを更新できませんでした。
 	Couldn't add the audio. Nothing was changed.	オーディオを追加できませんでした。何も変更されていません。
+	Couldn't apply the translation.	翻訳を適用できませんでした。
+	Couldn't build the XLIFF: {error}	XLIFF を作成できませんでした: {error}
 	Couldn't build the package: {other}	パッケージを作成できませんでした: {other}
 	Couldn't create the zip file: {e}	ZIP ファイルを作成できませんでした: {e}
 	Couldn't delete the copies: {error}	コピーを削除できませんでした: {error}
@@ -3127,6 +3132,7 @@
 	No title	タイトルなし
 	No transcript is available for this clip.	このクリップには文字起こしがありません。
 	No transcription model is installed yet.	文字起こしモデルがまだインストールされていません。
+	No translation yet.	まだ翻訳がありません。
 	No triggers match the filter.	条件に一致するトリガーがありません。
 	No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.	このレイヤーにトリガーはまだありません。トリガーを使うと、クリックやタイミング、変数に反応してオブジェクトが動きます。
 	No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.	このスライドにトリガーはまだありません。トリガーを使うと、クリックやタイミング、変数に反応してオブジェクトが動きます。
@@ -3575,6 +3581,7 @@
 	Place a question answer	問題の回答を配置
 	Place a question prompt	問題文を配置
 	Place on phones	スマートフォンでの配置
+	Place the answers of a question	問題の回答欄をまとめて配置
 	Place the button icon to the left or right of its label.	ボタンのアイコンをラベルの左または右に配置します。
 	Place the legend above the plot area.	凡例をグラフエリアの上に配置します。
 	Place the legend below the plot area.	凡例をグラフエリアの下に配置します。
@@ -5040,6 +5047,7 @@
 	The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides.	LMS はシーンをモジュールに、スライドをページに、問題を独自のクイズに変換します。コースはスライドとしては再生されません。
 	The LRS key and secret are stored inside the published package and can be read by anyone with access to it. Use a scoped, write-only key that can only send statements for this course, never your account or admin key.	LRS のキーとシークレットは公開パッケージ内に保存されるため、パッケージにアクセスできる人なら誰でも読み取れます。アカウントキーや管理者キーではなく、このコースのステートメント送信のみを許可する書き込み専用キーを使用してください。
 	The address must start with http://, https:// or mailto:	アドレスは http://、https://、または mailto: で始まる必要があります
+	The answer was cut off before it finished.	応答が途中で切れました。
 	The answers of this kind are edited on the slide. Switch to Slide View.	この種類の回答はスライド上で編集します。スライド表示に切り替えてください。
 	The bar and the menu take the theme's background and text, and change with the theme.	バーとメニューはテーマの背景色と文字色を使い、テーマに合わせて変わります。
 	The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button.	バーはスライドの上に重なり、メニューと各リストのタブがあります。スマートフォンではメニューボタンが表示されます。
@@ -5132,6 +5140,7 @@
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	メニューはこの順で項目を表示します。スライドの再生順はシーンの順のままです。
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	メニューが左側に開いたまま表示され、その隣にスライドが並びます。バーにメニューボタンはありません。スマートフォンや小さいウィンドウではクラシック表示になります。
 	The menu stays open at the right of the slide, or at the left in a right-to-left course.	メニューはスライドの右側（右から左へ書くコースでは左側）に開いたままになります。
+	The model didn't translate this one.	モデルはこの項目を翻訳しませんでした。
 	The most points the quiz can award.	クイズで獲得できる最高点数。
 	The name the learner sees in the player	プレイヤーで受講者に表示される名前
 	The narration was replaced.	ナレーションを置き換えました。
@@ -5231,6 +5240,8 @@
 	Theme {name}	テーマ {name}
 	Themes	テーマ
 	There is no exported file to show.	表示する書き出しファイルがありません。
+	There is nothing to apply yet.	適用するものがまだありません。
+	There is nothing to save yet.	保存するものがまだありません。
 	These feedback files are too large to import	これらのフィードバックファイルは大きすぎて読み込めません
 	These feedback files are too large to import at {file}	フィードバックファイルが大きすぎて読み込めません: {file}
 	These files in {name} were changed by another app or computer: {list} and {more}. Overwrite them with what you have here, or keep both by saving a copy.	「{name}」内の次のファイルが別のアプリやコンピューターで変更されました: {list}、{more}。現在の内容で上書きするか、コピーを保存して両方残してください。
@@ -5296,6 +5307,7 @@
 	This pack is already in your theme packs	このパックはすでにマイテーマパックにあります
 	This part is already removed; Restore it instead	この部分はすでに削除されています。代わりに「復元」を使ってください
 	This project is a folder, so git is its history. CourseCraft keeps no versions of it. Use git to see or restore earlier states.	このプロジェクトはフォルダー形式のため、履歴は Git で管理されます。CourseCraft 自体はバージョンを保存しません。以前の状態を確認・復元するには Git を使用してください。
+	This question has no answers to shuffle	この問題にはシャッフルする解答がありません
 	This question is not graded	この問題は採点対象外です
 	This question is not scored	この問題には配点がありません
 	This quiz sends its score to the LMS	このクイズはスコアを LMS に送信します
@@ -5313,6 +5325,10 @@
 	This sends {images} and nearby slide text to {destination}.	{images} と周辺のスライドテキストを {destination} に送信します。
 	This sends {images} and nearby slide text to {host}, on this computer.	{images} と周辺のスライドテキストをこのコンピューター上の {host} に送信します。
 	This sends {images} and nearby slide text to {host}.	{images} と周辺のスライドテキストを {host} に送信します。
+	This sends {pieces} from this course to the AI endpoint.	このコースの {pieces} を AI エンドポイントに送信します。
+	This sends {pieces} from this course to {destination}.	このコースの {pieces} を {destination} に送信します。
+	This sends {pieces} from this course to {host}, on this computer.	このコースの {pieces} をこのコンピューター上の {host} に送信します。
+	This sends {pieces} from this course to {host}.	このコースの {pieces} を {host} に送信します。
 	This slide	このスライド
 	This slide already has a question	このスライドにはすでに問題があります
 	This slide already uses the theme background	このスライドはすでにテーマ背景を使用しています
@@ -6342,6 +6358,7 @@
 	• {check}	• {check}
 	• {item}	• {item}
 	• {note}	• {note}
+	…and {count} more.	…ほか {count} 件。
 	› State "	› State "
 	↑↓ Enter  Esc	↑↓ Enter  Esc
 	⚠ Missing placeholder: {tokens}	⚠ プレースホルダーが不足しています: {tokens}
@@ -6584,6 +6601,7 @@
 @id	question.set_markers	ホットスポットマーカーを設定
 @id	question.set_options	問題のオプションを設定
 @id	question.set_prompt_frame	問題文を配置
+@id	question.set_rows_frame	問題の回答欄をまとめて配置
 @id	question.set_word_bank_reuse	語群の再利用を設定
 @id	question.set_word_bank_text	語群の文を設定
 @id	question.update_accepted	正解テキストを更新
@@ -6818,6 +6836,7 @@
 @plural	{n} of {total} selected slides does not fit: {reason}|{n} of {total} selected slides do not fit: {reason}	選択した {total} 枚中 {n} 枚のスライドは収まりません: {reason}
 @plural	{n} outside ({n} objects will sit outside the slide)|{n} outside ({n} objects will sit outside the slide)	範囲外 {n} 件（{n} 個のオブジェクトがスライドの外に出ます）
 @plural	{n} picture, this design has room for {room}|{n} pictures, this design has room for {room}	画像が {n} 枚ありますが、このデザインでは {room} 枚までです
+@plural	{n} piece of text|{n} pieces of text	{n} 件のテキスト
 @plural	{n} place|{n} places	{n} か所
 @plural	{n} question more than asked for was left out.|{n} questions more than asked for were left out.	指定数を超えた {n} 問を除外しました。
 @plural	{n} question|{n} questions	{n} 問
@@ -6888,4 +6907,4 @@ timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6877
+# end-of-catalog 6896

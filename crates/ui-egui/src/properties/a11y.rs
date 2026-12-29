@@ -62,19 +62,57 @@ pub(super) fn show_object_a11y(
         .as_ref()
         .filter(|s| s.is_custom() && s.slide_id == slide.id && s.object_id == obj.id)
         .and_then(|s| obj.states.iter().find(|state| state.name == s.state_name));
+    let desc_field = match edit_state {
+        Some(state) => format!("state/{}/description", state.name),
+        None => "description".to_owned(),
+    };
+    let desc_unit =
+        crate::languages::object_unit_id(&editor.session.course, &slide.id, &obj.id, &desc_field);
+    let desc_tr = crate::languages::property_translation(
+        editor,
+        &desc_unit,
+        coursecraft_course::LanguagePart::Slides,
+    );
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return;
+    };
+    let Some(ref obj_id) = editor.selection.object else {
+        return;
+    };
+    let Some((obj, _)) = slide.object(obj_id) else {
+        return;
+    };
+    let edit_state = editor
+        .ui
+        .editing_state
+        .as_ref()
+        .filter(|s| s.is_custom() && s.slide_id == slide.id && s.object_id == obj.id)
+        .and_then(|s| obj.states.iter().find(|state| state.name == s.state_name));
     let props = &mut editor.ui.properties;
     let mut bulk_alt = false;
 
     match rows {
         SectionRows::Common => {
             inspector_row(ui, "Description", |ui| {
+                if matches!(
+                    desc_tr,
+                    Some(crate::languages::PropertyTranslation::NeedsMainLanguage)
+                ) {
+                    crate::languages::show_needs_main_language_notice(ui);
+                    return;
+                }
                 let rem_w = ui.available_width().max(30.0);
                 let never_read =
                     edit_state.is_some_and(|state| matches!(state.name.as_str(), "hover" | "down"));
                 let mut field = TextEdit::singleline(&mut props.description)
                     .align(egui::Align2::LEFT_CENTER)
                     .id_salt("prop_description");
-                if edit_state.is_some() {
+                if let Some(hint) = desc_tr
+                    .as_ref()
+                    .and_then(crate::languages::PropertyTranslation::hint)
+                {
+                    field = field.hint_text(hint);
+                } else if edit_state.is_some() {
                     // An empty state keeps the object's own text: show it as the hint.
                     let own = obj
                         .description
@@ -99,6 +137,23 @@ pub(super) fn show_object_a11y(
                     .on_disabled_hover_text(tl!(
                         "Screen readers do not read hover and pressed looks."
                     ));
+                if let Some(crate::languages::PropertyTranslation::Unit {
+                    language,
+                    unit_id,
+                    value,
+                    source,
+                }) = &desc_tr
+                {
+                    if is_committed(&r, ui) && props.description != *value {
+                        actions_to_run.push(crate::languages::set_property_translation_action(
+                            language,
+                            unit_id,
+                            source,
+                            &props.description,
+                        ));
+                    }
+                    return;
+                }
                 let current = match edit_state {
                     Some(state) => state.description.as_deref().unwrap_or(""),
                     None => obj.description.as_deref().unwrap_or(""),

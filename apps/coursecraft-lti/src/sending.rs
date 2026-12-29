@@ -201,6 +201,7 @@ fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), Failure> {
 /// A grade the LMS refuses waits longer and does not hold up the next one. One
 /// that is too old for the LMS gets a later time for its next try.
 pub(crate) fn send_due(shared: &Shared, now: i64) {
+    shared.state.catch_up();
     let mut skipped = 0_usize;
     for _ in 0..MAX_PER_LOOK {
         let Some(grade) = shared.state.take_due(now) else {

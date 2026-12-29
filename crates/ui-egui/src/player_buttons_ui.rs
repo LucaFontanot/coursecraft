@@ -196,6 +196,29 @@ impl ButtonBuffers {
             .collect()
     }
 
+    /// True when any button label or step draft differs from `course`, including unfinished drafts.
+    #[must_use]
+    pub(crate) fn has_uncommitted(&self, course: &Course) -> bool {
+        let any = any_slide(course);
+        self.rows
+            .iter()
+            .zip(&course.player.buttons)
+            .filter(|(row, saved)| row.id == saved.id)
+            .any(|(row, saved)| {
+                if row.label.trim() != saved.label {
+                    return true;
+                }
+                row.steps.iter().any(|draft| {
+                    if draft.change(course).is_some() {
+                        return true;
+                    }
+                    any.as_ref().is_some_and(|slide| {
+                        draft.form != StepDraft::new(&draft.stored, slide, course).form
+                    })
+                })
+            })
+    }
+
     /// Draw the editor; returns the commands the author's edits ask for.
     pub(crate) fn show(&mut self, ui: &mut Ui, course: &Course) -> Vec<Run> {
         let mut runs = Vec::new();

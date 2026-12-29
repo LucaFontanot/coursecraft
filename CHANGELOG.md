@@ -2,9 +2,12 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.23.0
 
-- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. In SCORM 1.2 and SCORM 2004 a finished course is now always closed with "suspend", where 0.22.0 closed it as ended, so the LMS keeps the place and the answers.
+One course can now hold several languages, and learners choose theirs. Published courses can keep working without a connection, slides can turn into a readable column on phones, and packages published from Rise open as courses you can edit. Motion paths, quizzes, triggers, components, charts and the player all gained a lot too. Most of this release is the work of Luca. Thanks to Luca!
+
+- **Course format version 2:** a course that uses only options CourseCraft 0.22.1 understands keeps saving as format version 1 and still opens there unchanged; a course that uses any new option saves as format version 2 so older builds show an update message instead of a parser error. This build reads both 1 and 2. Exported player presets write version 2, and import reads versions 1 and 2.
+- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. In SCORM 1.2 and SCORM 2004 a finished course is now always closed with "suspend", where earlier versions closed it as ended, so the LMS keeps the place and the answers.
 - **Bend motion paths:** drag the dot on any segment of a motion path to curve it, and the small squares to fine-tune the curve.
 - **Motion path shapes:** Add Motion Path has a menu with Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral, and **Draw Path** to draw your own on the slide.
 - **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
@@ -26,14 +29,41 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Quizzes:** several quizzes in one course, each with its own results slide, passing score, attempts and time limit; points off for a wrong answer, bank questions always or never drawn, answers placed on the slide as objects, and printed results.
 - **Next and resume:** hold Next on a slide until any condition you write is met, and ask learners whether to resume.
 - **Look of objects:** blend modes and backdrop blur, inner shadows and several shadows on one object, line ends, gradient lines, stacked text, text that scrolls, several slide backgrounds and text by list level on masters.
-- **Charts that take their colours from the theme:** the bars, lines and slices of a new chart stand out from the background, differ from each other also for colour-blind learners, and follow a change of theme. A colour you choose stays, and **Auto** beside it in Properties gives it back to the theme. Charts you already have keep their colours. A course that uses these options does not open in CourseCraft 0.22.0.
-- **Chart labels and text:** the slices of a pie or doughnut say their value, their percentage, both or nothing, and all the text of a chart can be bold or italic. Numbers in charts follow the language of the slides, `1.234,5` instead of `1,234.5` where a comma is the decimal sign: on the slide, for screen readers, in the data window and in exported pages. This also changes how charts you already have look in those languages. A course that uses the new label, bold or italic options does not open in CourseCraft 0.22.0.
-- **Bigger charts:** a chart holds up to 100 categories instead of 64. A legend with many names gets smaller text and, at the side, up to three columns before it leaves any out, and a warning says when it has no room. Agents and scripts can paste cells from a spreadsheet into a chart with `chart.paste`, read just as the data window reads them. A course with a chart of more than 64 categories does not open in CourseCraft 0.22.0.
+- **Charts that take their colours from the theme:** the bars, lines and slices of a new chart stand out from the background, differ from each other also for colour-blind learners, and follow a change of theme. A colour you choose stays, and **Auto** beside it in Properties gives it back to the theme. Charts you already have keep their colours. A course that uses automatic chart colours saves as format version 2 and does not open in CourseCraft 0.22.1 or earlier.
+- **Chart labels and text:** the slices of a pie or doughnut say their value, their percentage, both or nothing, and all the text of a chart can be bold or italic. Numbers in charts follow the language of the slides, `1.234,5` instead of `1,234.5` where a comma is the decimal sign: on the slide, for screen readers, in the data window and in exported pages. This also changes how charts you already have look in those languages. A course that uses the new label, bold or italic options saves as format version 2 and does not open in CourseCraft 0.22.1 or earlier.
+- **Bigger charts:** a chart holds up to 100 categories instead of 64. A legend with many names gets smaller text and, at the side, up to three columns before it leaves any out, and a warning says when it has no room. Agents and scripts can paste cells from a spreadsheet into a chart with `chart.paste`, read just as the data window reads them. A course with a chart of more than 64 categories saves as format version 2 and does not open in CourseCraft 0.22.1 or earlier.
 - **Media:** captions in several languages for one clip, background sound that goes down under a voice, playback speed and fades, screenshots, and narration made again when its text has changed.
 - **Hard-to-read colours:** one window lists every text that is hard to read, with the nearest readable shade, and fixes them in one step.
 - **Imports:** a report by area leads to each slide and object that changed. PowerPoint and Storyline projects keep more of their look, variables, triggers and player settings.
 - **Review documents and video:** PDF and Word can list triggers, answers, alternative text and narration; a video can carry its captions as a file or in the picture.
 - **For scripts and agents:** `check-package` says whether a published zip is ready for an LMS, `render.contact_sheet` draws the whole course on one picture, and slides can be rendered at the phone size.
+- **Buttons that unlock:** in a published course, a button that starts disabled and is enabled later can now be used with the keyboard and by screen readers. It stayed plain text for them.
+- **Command line:** `snapshot-editor --language hi` takes a picture of the editor in another interface language. `scripts/readme_media.py` remakes the README pictures and the tour with it.
+
+## 0.22.1
+
+Every question type, checked from end to end: in the editor, in Preview and in the published course. The question text can now be placed freely on all 14 types, Review shows the right answer everywhere, and dozens of smaller faults in answering, retrying and reporting are fixed.
+
+- **Move the question text on every question type:** it can now be selected, moved and resized on Fill In, Word Bank, Matching, Drag and Drop and all the others, as on Multiple Choice. The answers of the types that draw them as one block can be moved and resized too, and **Reset layout** puts everything back. Thanks to nexariusol.
+- **Slide designs on Drag and Drop and Hotspot questions:** the question text takes the title place, a "Drop here" label stays with its target, and the items and targets, or the hotspot picture with its regions, move into the design's content area together. Thanks to nexariusol.
+- **Word Bank:** short words no longer break onto two lines, and sentences in right-to-left languages run from the right.
+- **Survey questions and essays** no longer tell the learner "Correct!": new ones say "Thank you! Your answer has been saved."
+- **Hotspot markers** no longer show through the feedback box.
+- **Submit stays clickable:** answers no longer cover the Submit button in slide designs with a low content area, and a question added to a bank no longer gets a second Submit button.
+- **Readable answers:** what the learner types or picks, text inside the light answer boxes, and Word Bank sentences on dark slides, stay readable whatever the theme.
+- **Changing the question type** clears what the new type cannot use, such as per-answer feedback, a Try Again layer on a survey, or triggers that wait for a deleted answer. Changing to Hotspot adds a placeholder picture instead of failing.
+- **Edit questions with the keyboard:** arrow keys move the picked question text, answers or hotspot region, Escape lets go of it and Delete removes a hotspot region. Double-clicking the question text opens the Question panel instead of editing what lies behind it.
+- **Right controls for each type:** Shuffle and Score in the ribbon offer only what the question type can do.
+- **Try Again, resume and review:** a Fill In linked to a text box can be answered again, an answer is no longer graded against a question that was changed in an update, and Review shows the learner's own pick on every type.
+- **Copies and resizing:** a copied Fill In keeps its own text box, and changing the slide size scales the question's text too.
+- **Find and replace, review documents and spreadsheet import** now include the Word Bank sentence, and an imported Word Bank slide's title no longer gives the answers away.
+- **Keyboard and screen readers:** Freeform options can be reached and picked with the keyboard, the learner's answer is read after a question is locked and in review, and a sequence's rows are read in review.
+- **Review shows the right answer** for Sequence, Word Bank and Drag and Drop too, on a light plate that reads on any slide. Answers can no longer be changed by clicking or typing during review.
+- **The review bar** no longer covers the top of the slide, survey questions are no longer called correct there, and the marks no longer hide an answer.
+- **Typed answers** match however an accent was entered, so `café` is never marked wrong because of the keyboard it was typed on.
+- **Try Again** puts every picked Freeform option back, and a drag item goes back to the state it started in.
+- **LMS reports:** the learner's and the right answer always use the same names, lines of an essay no longer run together, long lists end on a whole item, and a question whose text is a text box on the slide is reported with that text.
+- **Preview:** Escape while dragging an item, or with a Word Bank word picked up, puts it back instead of closing Preview.
 
 ## 0.22.0
 

@@ -7,6 +7,7 @@ use coursecraft_course::{
 };
 use serde_json::{Value as Json, json};
 
+use super::language::{move_texts, shifted};
 use super::{bad, find_object_mut, keep_valid, obj, opt, req, slide_mut, text, validate_color};
 use crate::{EngineError, Result, Session};
 
@@ -64,6 +65,11 @@ fn normalize_row_heights(rows: &mut [TableRow]) {
     for (row, height) in rows.iter_mut().zip(heights) {
         row.height = height;
     }
+}
+
+/// The end of the id of a cell's text, for [`move_texts`].
+fn cell_text_end(slide: &str, object: &str, row: usize, column: usize) -> String {
+    format!("/{slide}/object/{object}/table/{row}/{column}/text")
 }
 
 pub(super) fn table_set_cell(s: &mut Session, p: &Json) -> Result<Json> {
@@ -136,6 +142,7 @@ pub(super) fn table_insert_row(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let index: Option<usize> = opt(C, p, "index")?;
     let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
+    let (width, height) = (columns.len(), rows.len());
     if rows.len() >= coursecraft_course::TABLE_MAX_AXIS {
         return Err(bad(C, "a table may have at most 50 rows"));
     }
@@ -168,6 +175,12 @@ pub(super) fn table_insert_row(s: &mut Session, p: &Json) -> Result<Json> {
         },
     );
     normalize_row_heights(rows);
+    let cells = (0..width).flat_map(|column| {
+        shifted(height, at, true, |row| {
+            cell_text_end(&sid, &oid, row, column)
+        })
+    });
+    move_texts(&mut s.course, &cells.collect::<Vec<_>>());
     keep_valid(s, was_valid)?;
     Ok(json!({ "index": at }))
 }
@@ -178,7 +191,8 @@ pub(super) fn table_delete_row(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let index: usize = req(C, p, "index")?;
-    let TableMut { rows, .. } = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
+    let (width, height) = (columns.len(), rows.len());
     if rows.len() <= 1 {
         return Err(bad(C, "a table needs at least one row"));
     }
@@ -204,6 +218,12 @@ pub(super) fn table_delete_row(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
     normalize_row_heights(rows);
+    let cells = (0..width).flat_map(|column| {
+        shifted(height, index, false, |row| {
+            cell_text_end(&sid, &oid, row, column)
+        })
+    });
+    move_texts(&mut s.course, &cells.collect::<Vec<_>>());
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
@@ -215,6 +235,7 @@ pub(super) fn table_insert_column(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let index: Option<usize> = opt(C, p, "index")?;
     let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
+    let (width, height) = (columns.len(), rows.len());
     if columns.len() >= coursecraft_course::TABLE_MAX_AXIS {
         return Err(bad(C, "a table may have at most 50 columns"));
     }
@@ -243,6 +264,12 @@ pub(super) fn table_insert_column(s: &mut Session, p: &Json) -> Result<Json> {
     widths.insert(at, new_width);
     normalize_table_fractions(&mut widths);
     *columns = widths;
+    let cells = (0..height).flat_map(|row| {
+        shifted(width, at, true, |column| {
+            cell_text_end(&sid, &oid, row, column)
+        })
+    });
+    move_texts(&mut s.course, &cells.collect::<Vec<_>>());
     keep_valid(s, was_valid)?;
     Ok(json!({ "index": at }))
 }
@@ -254,6 +281,7 @@ pub(super) fn table_delete_column(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let index: usize = req(C, p, "index")?;
     let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
+    let (width, height) = (columns.len(), rows.len());
     if columns.len() <= 1 {
         return Err(bad(C, "a table needs at least one column"));
     }
@@ -280,6 +308,12 @@ pub(super) fn table_delete_column(s: &mut Session, p: &Json) -> Result<Json> {
     }
     columns.remove(index);
     normalize_table_fractions(columns);
+    let cells = (0..height).flat_map(|row| {
+        shifted(width, index, false, |column| {
+            cell_text_end(&sid, &oid, row, column)
+        })
+    });
+    move_texts(&mut s.course, &cells.collect::<Vec<_>>());
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }

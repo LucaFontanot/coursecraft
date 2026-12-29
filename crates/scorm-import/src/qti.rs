@@ -676,19 +676,6 @@ fn ordering(
     })
 }
 
-/// Whether the values an item compares stand in the order of their `index`, where they
-/// have one.
-fn in_index_order(item: &El) -> bool {
-    let mut last = 0;
-    item.find_all(Local("varequal"))
-        .filter_map(|value| value.attr("index")?.trim().parse::<u32>().ok())
-        .all(|index| {
-            let follows = index > last;
-            last = index;
-            follows
-        })
-}
-
 fn fill_in(label: &str, answers: Vec<String>) -> Result<Made, String> {
     let mut accepted: Vec<String> = Vec::new();
     for a in answers {
@@ -739,7 +726,7 @@ fn item_12(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
         return;
     };
     let ident = resp.attr("ident").unwrap_or("");
-    let correct = correct_12(item, ident);
+    let (correct, in_order) = correct_12(item, ident);
     let prompt = text_of(
         presentation,
         &[
@@ -770,7 +757,7 @@ fn item_12(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
                 .collect();
             if !cardinality("ordered") {
                 choice_question(&label, &correct, choices, !cardinality("multiple"))
-            } else if in_index_order(item) {
+            } else if in_order {
                 ordering(&label, &correct, choices)
             } else {
                 ordering(&label, &[], choices)
@@ -785,10 +772,11 @@ fn item_12(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
 }
 
 /// The values the item scores for `ident`: `varequal` of a `respcondition` that sets or adds a
-/// positive score, outside any `not`. Nothing is guessed: no such condition, no answer.
-fn correct_12(item: &El, ident: &str) -> Vec<String> {
+/// positive score, outside any `not`, and whether any `index` attributes among them stand in
+/// strictly ascending order. Nothing is guessed: no such condition, no answer.
+fn correct_12(item: &El, ident: &str) -> (Vec<String>, bool) {
     let Some(processing) = item.child(Local("resprocessing")) else {
-        return Vec::new();
+        return (Vec::new(), true);
     };
     let scores = |c: &El| {
         c.children(Local("setvar")).any(|s| {
@@ -799,18 +787,27 @@ fn correct_12(item: &El, ident: &str) -> Vec<String> {
         })
     };
     let mut out = Vec::new();
+    let mut last_index = 0u32;
+    let mut in_order = true;
     for c in processing.children(Local("respcondition")) {
         if !scores(c) {
             continue;
         }
         if let Some(cv) = c.child(Local("conditionvar")) {
-            equals(cv, ident, &mut out, 0);
+            equals(cv, ident, &mut out, &mut last_index, &mut in_order, 0);
         }
     }
-    out
+    (out, in_order)
 }
 
-fn equals(el: &El, ident: &str, out: &mut Vec<String>, depth: usize) {
+fn equals(
+    el: &El,
+    ident: &str,
+    out: &mut Vec<String>,
+    last_index: &mut u32,
+    in_order: &mut bool,
+    depth: usize,
+) {
     if depth > MAX_DEPTH {
         return;
     }
@@ -819,10 +816,17 @@ fn equals(el: &El, ident: &str, out: &mut Vec<String>, depth: usize) {
             "not" => {}
             "varequal" => {
                 if c.attr("respident") == Some(ident) {
+                    if let Some(index) = c.attr("index").and_then(|i| i.trim().parse::<u32>().ok())
+                    {
+                        if index <= *last_index {
+                            *in_order = false;
+                        }
+                        *last_index = index;
+                    }
                     out.push(c.text().trim().to_owned());
                 }
             }
-            _ => equals(c, ident, out, depth + 1),
+            _ => equals(c, ident, out, last_index, in_order, depth + 1),
         }
     }
 }
