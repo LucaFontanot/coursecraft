@@ -386,7 +386,7 @@ JavaScript is not part of `PlayerState` or `suspend_data`. It runs in the publis
 
 The host commits at these moments:
 
-- **Text entry:** Enter on a single-line field, or when focus leaves the field (including multiline), whether by click, `Tab` or a screen-reader focus change. Typing alone does not commit.
+- **Text entry:** Enter on a single-line field, or when focus leaves the field (including multiline), whether by click, `Tab` or a screen-reader focus change. Typing alone does not commit. Text not yet committed is committed before the learner's next act (a click on anything but the field itself, by pointer or keyboard, a drop, or a button of the player), so that act's triggers read the new value and its `variable_changes` triggers have run, also when the act leaves the slide. The answer field of a question (text or number) sends `text_entered` at every change, and that too comes before an act in the same frame.
 - **Slider and dial:** While dragging, send each change in the snapped value. Pressing a dial or the bare slider track sets the value immediately. Pressing the slider handle holds it at the grab point without changing the value. Dragging moves the handle by the pointer delta along the inset track, stopping at either end. Arrow keys move one step (Shift ten); Home and End jump to `min` and `max`. The slider handle and its press area stay within the object's frame. The handle radius is limited to half the shorter side, which is also the track inset. A vertical slider has `min` at the bottom. A dial's angle is measured clockwise from 12 o'clock between `start_angle` and `end_angle`.
 - **Checkbox:** a click, or Space/Enter while focused.
 - **Radio:** a click on an option, or Left/Up and Right/Down while the group is focused.
@@ -416,6 +416,7 @@ The runtime does not trust the host:
 2. Non-finite coordinates emit `warning` and nothing changes. Finite coordinates are clamped so the object's visible scaled box stays inside the slide.
 3. The first id in `targets` whose current visible scaled frame contains the dropped object's centre is the hit. A hidden or absent target is skipped.
 4. On a hit the object's offset is stored in runtime-only `object_positions`; with `snap` it is centred on the target's resting frame after `drag_over` clears, otherwise it stays where released. It emits `Effect::ObjectMoved { object, offset }`, then `Effect::ObjectDropped { object, target }`, then `dropped_on {object, target}` for triggers.
+   The object is drawn just above that target, and takes presses there, for as long as its centre stays over it. Its place among the other objects does not change otherwise. An object of the base slide never rises above a layer.
 5. On a miss, `return_on_miss` leaves the object at the position it had before the drag (which may itself be an earlier drop); otherwise it stays where released. Either way it emits `ObjectMoved` and no `dropped_on`.
 
 `object_positions` resets on slide entry, is restored when a lightbox closes and is never written to `suspend_data`. Composition and hit testing add that offset, on top of motion paths and entrance/exit animation. The inspector's **Draggable** switch edits the spec through `object.set_drag`; the trigger form's `dropped_on` pickers list draggable objects and their targets.
@@ -1298,7 +1299,7 @@ A standalone `hotspot` object (`kind.type == "hotspot"`) takes clicks, hover, an
 **Focus changes.**
 
 - A slide change resets focus to the first item of the new list (including jumping from a lightbox to its own base slide, whereas closing the lightbox restores focus on the base slide).
-- A layer becoming visible moves focus to that layer's first item.
+- A layer becoming visible moves focus to that layer's first item. When it has none yet (its first button appears later on its timeline), the focus moves there as soon as one appears, unless the learner has moved the focus meanwhile, opened the menu drawer or changed slide.
 - A layer hiding moves focus back to the first item of the list.
 - If the focused target otherwise leaves the list, focus moves to the target at the same index, or the last one. An empty list has no focus.
 - After a sequence move focus stays on the same choice and direction, or switches to its other direction when that one can no longer move.

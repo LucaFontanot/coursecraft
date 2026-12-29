@@ -1854,6 +1854,11 @@ impl PlayerFrame {
             self.more_menu.close();
             self.settings_menu.close();
         }
+        // Text not saved yet comes before what the learner did next. While the question about
+        // a restart shows, it waits.
+        if !player.restart_asked() {
+            view.save_text_first(player, &mut self.focus, &mut inputs);
+        }
         FrameOutput {
             inputs,
             slide_rect,

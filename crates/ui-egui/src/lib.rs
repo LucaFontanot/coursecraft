@@ -7024,6 +7024,10 @@ impl coursecraft_render::MediaSource for TimelineMediaSource<'_> {
     fn video_error(&self, object: &str) -> Option<&str> {
         self.playback.video_error_for(object)
     }
+
+    fn clip_length_ms(&self, object: &str) -> Option<u64> {
+        self.playback.clip_length_for(object)
+    }
 }
 
 /// Collect all media `src` paths referenced by objects and states across the

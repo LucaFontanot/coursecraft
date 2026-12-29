@@ -151,6 +151,12 @@ pub trait MediaSource {
     fn media_position_ms(&self, _object: &str) -> Option<u64> {
         None
     }
+    /// How long `object` plays once trimmed and cut, for the control bar drawn on its
+    /// picture while the slide is edited.
+    fn clip_length_ms(&self, _object: &str) -> Option<u64> {
+        None
+    }
+
     /// Total duration in milliseconds for `object`, if known.
     fn media_duration_ms(&self, _object: &str) -> Option<u64> {
         None
