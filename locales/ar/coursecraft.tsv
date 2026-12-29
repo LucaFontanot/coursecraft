@@ -5582,7 +5582,6 @@
 	Use Destination Theme	استخدام سمة الوجهة
 	Use a rectangular cutout around each target object.	استخدام فتحة مستطيلة حول كل عنصر مستهدف.
 	Use a rounded rectangular cutout around each target object.	استخدام فتحة مستطيلة مستديرة الزوايا حول كل عنصر مستهدف.
-	Use a tag such as en, fr or pt-BR.	استخدم رمزاً مثل en أو fr أو pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	استخدم رمزاً مثل fr أو en-GB أو pt-BR.
 	Use a text box for an answer	استخدم مربع نص للإجابة
 	Use an elliptical cutout around each target object.	استخدام فتحة بيضاوية حول كل عنصر مستهدف.
@@ -5613,7 +5612,6 @@
 	Use usual corners	استخدام الزوايا المعتادة
 	Used as your name on replies in the Comments panel.	يُستخدم كاسم لك في الردود داخل لوحة التعليقات.
 	Used by	مستخدم في
-	Used by screen readers. For example en, fr or pt-BR.	تستخدمه قارئات الشاشة. مثلاً en أو fr أو pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	مستخدم في محفّزات أو شروط أو عناصر؛ أزل تلك الاستخدامات لتغيير نوعه
 	Used by {count}	مستخدم في {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	مستخدم {n} مرات في محفّزات أو شروط أو عناصر؛ أزل تلك الاستخدامات أولاً
@@ -6875,4 +6873,4 @@ timeline target	this layer	الخط الزمني لهذه الطبقة
 timeline target	timeline	الخط الزمني
 verb	Format	تنسيق
 verb	Open…	فتح…
-# end-of-catalog 6864
+# end-of-catalog 6862

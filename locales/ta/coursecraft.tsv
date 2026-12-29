@@ -5582,7 +5582,6 @@
 	Use Destination Theme	இங்குள்ள தீம்-ஐப் பயன்படுத்து
 	Use a rectangular cutout around each target object.	ஒவ்வொரு இலக்கு ஆப்ஜெக்ட்டையும் சுற்றிச் செவ்வகத் துளை பயன்படுத்தவும்.
 	Use a rounded rectangular cutout around each target object.	ஒவ்வொரு இலக்கு ஆப்ஜெக்ட்டையும் சுற்றி வட்டமூலைச் செவ்வகத் துளை பயன்படுத்தவும்.
-	Use a tag such as en, fr or pt-BR.	en, fr அல்லது pt-BR போன்ற குறியீட்டைப் பயன்படுத்தவும்.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB அல்லது pt-BR போன்ற குறியீட்டைப் பயன்படுத்தவும்.
 	Use a text box for an answer	பதிலுக்கு ஒரு டெக்ஸ்ட் பாக்ஸைப் பயன்படுத்தவும்
 	Use an elliptical cutout around each target object.	ஒவ்வொரு இலக்கு ஆப்ஜெக்ட்டையும் சுற்றி நீள்வட்டத் துளை பயன்படுத்தவும்.
@@ -5613,7 +5612,6 @@
 	Use usual corners	வழக்கமான மூலைகளைப் பயன்படுத்து
 	Used as your name on replies in the Comments panel.	கருத்துப் பேனலில் பதில்களில் உங்கள் பெயராக வரும்.
 	Used by	பயன்படுத்துவது
-	Used by screen readers. For example en, fr or pt-BR.	ஸ்கிரீன் ரீடர்கள் பயன்படுத்தும். எடுத்துக்காட்டாக en, fr அல்லது pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	ட்ரிகர்கள், நிபந்தனைகள் அல்லது ஆப்ஜெக்ட்கள் பயன்படுத்துகின்றன; வகையை மாற்ற அவற்றை நீக்கவும்
 	Used by {count}	{count} இடங்களில் பயன்பாடு
 	Used {n} times by triggers, conditions or objects; remove those uses first	ட்ரிகர்கள், நிபந்தனைகள் அல்லது ஆப்ஜெக்ட்கள் {n} முறை பயன்படுத்துகின்றன; முதலில் அவற்றை நீக்கவும்
@@ -6875,4 +6873,4 @@ timeline target	this layer	இந்த லேயரின் டைம்லை
 timeline target	timeline	டைம்லைன்
 verb	Format	ஃபார்மேட் செய்
 verb	Open…	திற…
-# end-of-catalog 6864
+# end-of-catalog 6862

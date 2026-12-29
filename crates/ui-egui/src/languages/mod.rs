@@ -29,6 +29,7 @@ pub(crate) use window::language_matches;
 
 use window::{LanguageForm, LanguageRow, language_rows};
 pub(crate) use window::{export_prompt_closed, show_translations_window};
+pub(crate) use window::{language_field, main_language_help, main_language_problem};
 
 const FIELD_HEIGHT: f32 = 44.0;
 
@@ -759,6 +760,8 @@ enum Edit {
     },
     Remove(String),
     ShowOnCanvas(Option<String>),
+    /// Say which language the course is written in.
+    SetMain(String),
 }
 
 impl Edit {
@@ -1030,6 +1033,19 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
             }
         }
         Edit::ShowOnCanvas(tag) => editor.show_canvas_language(tag.as_deref()),
+        Edit::SetMain(language) => {
+            let same = editor.session.course.language.as_deref() == Some(language.as_str());
+            if same
+                || change_language(
+                    editor,
+                    "course.update",
+                    json!({ "language": language }),
+                    None,
+                )
+            {
+                editor.ui.languages.form = None;
+            }
+        }
     }
 }
 

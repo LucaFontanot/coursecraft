@@ -5582,7 +5582,6 @@
 	Use Destination Theme	貼り付け先のテーマを使用
 	Use a rectangular cutout around each target object.	対象オブジェクトの周囲を長方形に切り抜きます。
 	Use a rounded rectangular cutout around each target object.	対象オブジェクトの周囲を角丸長方形に切り抜きます。
-	Use a tag such as en, fr or pt-BR.	en、fr、pt-BR などの言語タグを入力してください。
 	Use a tag such as fr, en-GB or pt-BR.	fr、en-GB、pt-BR などの言語タグを入力してください。
 	Use a text box for an answer	回答にはテキストボックスを使用してください
 	Use an elliptical cutout around each target object.	対象オブジェクトの周囲を楕円形に切り抜きます。
@@ -5613,7 +5612,6 @@
 	Use usual corners	通常の角を使う
 	Used as your name on replies in the Comments panel.	コメントパネルの返信時にあなたの名前として表示されます。
 	Used by	使用箇所
-	Used by screen readers. For example en, fr or pt-BR.	スクリーンリーダーで使用されます。例: ja、en、fr、pt-BR。
 	Used by triggers, conditions or objects; remove those uses to change its type	トリガー、条件、またはオブジェクトで使用されています。型を変更するには先にそれらの参照を削除してください
 	Used by {count}	{count} か所で使用中
 	Used {n} times by triggers, conditions or objects; remove those uses first	トリガー、条件、またはオブジェクトで {n} 回使用されています。先にそれらの参照を削除してください
@@ -6875,4 +6873,4 @@ timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6864
+# end-of-catalog 6862

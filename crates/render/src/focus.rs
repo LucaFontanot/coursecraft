@@ -2129,6 +2129,23 @@ impl FocusManager {
         }
     }
 
+    /// Focus the first item of the layer that opened with nothing to focus, once it is there.
+    fn focus_awaited_layer(
+        &mut self,
+        player: &Player<'_>,
+        layers: &[String],
+        list: &[FocusTarget],
+    ) {
+        if let Some(layer) = self.awaiting_layer.take()
+            && layers.contains(&layer)
+        {
+            match self.first_on(player, &layer, list) {
+                Some(target) if list.contains(&target) => self.focused = Some(target),
+                _ => self.awaiting_layer = Some(layer),
+            }
+        }
+    }
+
     /// Rebuild the list and move focus after a slide, layer or drawer change.
     ///
     /// Returns whether the slide changed this frame.
@@ -2326,14 +2343,7 @@ impl FocusManager {
         if slide_changed || drawer_changed {
             self.awaiting_layer = None;
         }
-        if let Some(layer) = self.awaiting_layer.take()
-            && layers.contains(&layer)
-        {
-            match self.first_on(player, &layer, &new_list) {
-                Some(target) if new_list.contains(&target) => self.focused = Some(target),
-                _ => self.awaiting_layer = Some(layer),
-            }
-        }
+        self.focus_awaited_layer(player, &layers, &new_list);
         if self.focused.is_none() && !new_list.is_empty() {
             self.focused = new_list.first().cloned();
         }

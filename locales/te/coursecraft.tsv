@@ -5582,7 +5582,6 @@
 	Use Destination Theme	ఇక్కడి థీమ్ వాడు
 	Use a rectangular cutout around each target object.	ప్రతి టార్గెట్ ఆబ్జెక్ట్ చుట్టూ రెక్టాంగిల్ కటౌట్ వాడండి.
 	Use a rounded rectangular cutout around each target object.	ప్రతి టార్గెట్ ఆబ్జెక్ట్ చుట్టూ రౌండెడ్ రెక్టాంగిల్ కటౌట్ వాడండి.
-	Use a tag such as en, fr or pt-BR.	en, fr లేదా pt-BR లాంటి ట్యాగ్ వాడండి.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB లేదా pt-BR లాంటి ట్యాగ్ వాడండి.
 	Use a text box for an answer	జవాబు కోసం టెక్స్ట్ బాక్స్ వాడండి
 	Use an elliptical cutout around each target object.	ప్రతి టార్గెట్ ఆబ్జెక్ట్ చుట్టూ ఎలిప్స్ కటౌట్ వాడండి.
@@ -5613,7 +5612,6 @@
 	Use usual corners	మామూలు మూలలు ఉపయోగించు
 	Used as your name on replies in the Comments panel.	కామెంట్‌ల ప్యానెల్‌లో రిప్లైలపై మీ పేరుగా వాడతాం.
 	Used by	వాడుతున్నవి
-	Used by screen readers. For example en, fr or pt-BR.	స్క్రీన్ రీడర్‌లు వాడతాయి. ఉదాహరణకు en, fr లేదా pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	ట్రిగ్గర్‌లు, షరతులు లేదా ఆబ్జెక్ట్‌లు వాడుతున్నాయి; రకం మార్చడానికి ఆ వాడకాలు తీసేయండి
 	Used by {count}	{count} చోట్ల వాడారు
 	Used {n} times by triggers, conditions or objects; remove those uses first	ట్రిగ్గర్‌లు, షరతులు లేదా ఆబ్జెక్ట్‌లు {n} సార్లు వాడాయి; ముందు ఆ వాడకాలు తీసేయండి
@@ -6875,4 +6873,4 @@ timeline target	this layer	ఈ లేయర్ టైమ్‌లైన్
 timeline target	timeline	టైమ్‌లైన్
 verb	Format	ఫార్మాట్ చేయి
 verb	Open…	తెరువు…
-# end-of-catalog 6864
+# end-of-catalog 6862

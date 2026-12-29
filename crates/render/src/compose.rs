@@ -3407,6 +3407,26 @@ fn drawn_state<'a>(player: &'a Player<'_>, object: &'a Object) -> &'a str {
     }
 }
 
+/// A button that is only an outline has a label meant for the slide behind it. When the hover
+/// or the pressed state fills the button, the label must read on that.
+fn read_on_state_fill(
+    style: Option<&mut ResolvedButtonTextStyle>,
+    runs: &mut [ResolvedTextRun],
+    own_fill: Option<egui::Color32>,
+    state_fill: Option<egui::Color32>,
+) {
+    let outlined = own_fill.is_some_and(|own| own.a() == 0);
+    let Some(fill) = state_fill.filter(|fill| outlined && fill.a() >= 128) else {
+        return;
+    };
+    if let Some(style) = style {
+        style.color = crate::paint::readable(style.color, fill, 4.5);
+    }
+    for run in runs {
+        run.color = crate::paint::readable(run.color, fill, 4.5);
+    }
+}
+
 fn compose_object_opts(
     object: &Object,
     current_state: &str,
@@ -3512,18 +3532,8 @@ fn compose_object_opts(
                 opts.visited_links,
             );
             let mut text_style = text_style;
-            // A button that is only an outline has a label meant for the slide behind it. When
-            // the hover or the pressed state fills the button, the label must read on that.
-            let outlined =
-                fill_style.is_none() && parse_color(fill).is_some_and(|own| own.a() == 0);
-            if outlined && state_fill.is_some_and(|fill| fill.a() >= 128) {
-                if let Some(style) = &mut text_style {
-                    style.color = crate::paint::readable(style.color, resolved_fill, 4.5);
-                }
-                for run in &mut runs {
-                    run.color = crate::paint::readable(run.color, resolved_fill, 4.5);
-                }
-            }
+            let own_fill = fill_style.is_none().then(|| parse_color(fill)).flatten();
+            read_on_state_fill(text_style.as_mut(), &mut runs, own_fill, state_fill);
             Visual::Button {
                 label: resolved_label,
                 runs,

@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Użyj motywu docelowego
 	Use a rectangular cutout around each target object.	Użyj prostokątnego wycięcia wokół każdego wskazanego obiektu.
 	Use a rounded rectangular cutout around each target object.	Użyj zaokrąglonego prostokątnego wycięcia wokół każdego wskazanego obiektu.
-	Use a tag such as en, fr or pt-BR.	Użyj kodu języka, np. pl, en lub pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	Użyj kodu języka, np. pl, en-GB lub pt-BR.
 	Use a text box for an answer	Użyj pola tekstowego jako odpowiedzi
 	Use an elliptical cutout around each target object.	Użyj eliptycznego wycięcia wokół każdego wskazanego obiektu.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Użyj zwykłych narożników
 	Used as your name on replies in the Comments panel.	Używane jako Twoje imię przy odpowiedziach w panelu Komentarze.
 	Used by	Używane przez
-	Used by screen readers. For example en, fr or pt-BR.	Używane przez czytniki ekranu. Na przykład pl, en lub pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	Używana przez wyzwalacze, warunki lub obiekty; usuń te użycia, aby zmienić jej typ
 	Used by {count}	Używane przez: {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	Używana {n} razy przez wyzwalacze, warunki lub obiekty; najpierw usuń te użycia
@@ -6875,4 +6873,4 @@ timeline target	this layer	oś czasu tej warstwy
 timeline target	timeline	oś czasu
 verb	Format	Formatuj
 verb	Open…	Otwórz…
-# end-of-catalog 6864
+# end-of-catalog 6862

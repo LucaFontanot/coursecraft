@@ -5582,7 +5582,6 @@
 	Use Destination Theme	ਮੌਜੂਦਾ ਥੀਮ ਵਰਤੋ
 	Use a rectangular cutout around each target object.	ਹਰ ਟਾਰਗੇਟ ਆਬਜੈਕਟ ਦੁਆਲੇ ਆਇਤਾਕਾਰ ਕੱਟਆਊਟ ਵਰਤੋ।
 	Use a rounded rectangular cutout around each target object.	ਹਰ ਟਾਰਗੇਟ ਆਬਜੈਕਟ ਦੁਆਲੇ ਗੋਲ ਕੋਨਿਆਂ ਵਾਲਾ ਆਇਤਾਕਾਰ ਕੱਟਆਊਟ ਵਰਤੋ।
-	Use a tag such as en, fr or pt-BR.	en, fr ਜਾਂ pt-BR ਵਰਗਾ ਟੈਗ ਵਰਤੋ।
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB ਜਾਂ pt-BR ਵਰਗਾ ਟੈਗ ਵਰਤੋ।
 	Use a text box for an answer	ਜਵਾਬ ਲਈ ਟੈਕਸਟ ਬਾਕਸ ਵਰਤੋ
 	Use an elliptical cutout around each target object.	ਹਰ ਟਾਰਗੇਟ ਆਬਜੈਕਟ ਦੁਆਲੇ ਅੰਡਾਕਾਰ ਕੱਟਆਊਟ ਵਰਤੋ।
@@ -5613,7 +5612,6 @@
 	Use usual corners	ਆਮ ਕੋਨੇ ਵਰਤੋ
 	Used as your name on replies in the Comments panel.	ਕਮੈਂਟ ਪੈਨਲ ਵਿੱਚ ਜਵਾਬਾਂ 'ਤੇ ਤੁਹਾਡੇ ਨਾਮ ਵਜੋਂ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।
 	Used by	ਕਿੱਥੇ ਵਰਤਿਆ
-	Used by screen readers. For example en, fr or pt-BR.	ਸਕ੍ਰੀਨ ਰੀਡਰ ਇਸ ਨੂੰ ਵਰਤਦੇ ਹਨ। ਜਿਵੇਂ en, fr ਜਾਂ pt-BR।
 	Used by triggers, conditions or objects; remove those uses to change its type	ਟ੍ਰਿਗਰਾਂ, ਸ਼ਰਤਾਂ ਜਾਂ ਆਬਜੈਕਟਾਂ ਵੱਲੋਂ ਵਰਤਿਆ ਗਿਆ; ਕਿਸਮ ਬਦਲਣ ਲਈ ਪਹਿਲਾਂ ਉਹ ਵਰਤੋਂ ਹਟਾਓ
 	Used by {count}	{count} ਥਾਵਾਂ 'ਤੇ ਵਰਤਿਆ
 	Used {n} times by triggers, conditions or objects; remove those uses first	ਟ੍ਰਿਗਰਾਂ, ਸ਼ਰਤਾਂ ਜਾਂ ਆਬਜੈਕਟਾਂ ਵੱਲੋਂ {n} ਵਾਰ ਵਰਤਿਆ ਗਿਆ; ਪਹਿਲਾਂ ਉਹ ਵਰਤੋਂ ਹਟਾਓ
@@ -6875,4 +6873,4 @@ timeline target	this layer	ਇਸ ਲੇਅਰ ਦੀ ਟਾਈਮਲਾਈਨ
 timeline target	timeline	ਟਾਈਮਲਾਈਨ
 verb	Format	ਫ਼ਾਰਮੈਟ ਕਰੋ
 verb	Open…	ਖੋਲ੍ਹੋ…
-# end-of-catalog 6864
+# end-of-catalog 6862

@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Doelthema gebruiken
 	Use a rectangular cutout around each target object.	Een rechthoekige uitsnede rond elk doelobject gebruiken.
 	Use a rounded rectangular cutout around each target object.	Een afgeronde rechthoekige uitsnede rond elk doelobject gebruiken.
-	Use a tag such as en, fr or pt-BR.	Gebruik een taalcode zoals en, fr of pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	Gebruik een taalcode zoals fr, en-GB of pt-BR.
 	Use a text box for an answer	Gebruik een tekstvak voor een antwoord
 	Use an elliptical cutout around each target object.	Een ellipsvormige uitsnede rond elk doelobject gebruiken.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Gewone hoeken gebruiken
 	Used as your name on replies in the Comments panel.	Wordt gebruikt als je naam bij reacties in het paneel Opmerkingen.
 	Used by	Gebruikt door
-	Used by screen readers. For example en, fr or pt-BR.	Gebruikt door schermlezers. Bijvoorbeeld en, fr of pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	Gebruikt door triggers, voorwaarden of objecten; verwijder die verwijzingen om het type te wijzigen
 	Used by {count}	Gebruikt door {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	{n} keer gebruikt door triggers, voorwaarden of objecten; verwijder die verwijzingen eerst
@@ -6875,4 +6873,4 @@ timeline target	this layer	tijdlijn van deze laag
 timeline target	timeline	tijdlijn
 verb	Format	Opmaak
 verb	Open…	Openen…
-# end-of-catalog 6864
+# end-of-catalog 6862

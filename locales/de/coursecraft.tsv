@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Zieldesign verwenden
 	Use a rectangular cutout around each target object.	Einen rechteckigen Ausschnitt um jedes Zielobjekt verwenden.
 	Use a rounded rectangular cutout around each target object.	Einen abgerundeten rechteckigen Ausschnitt um jedes Zielobjekt verwenden.
-	Use a tag such as en, fr or pt-BR.	Verwenden Sie ein Kürzel wie en, fr oder pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	Verwenden Sie ein Kürzel wie fr, en-GB oder pt-BR.
 	Use a text box for an answer	Nehmen Sie für eine Antwort ein Textfeld
 	Use an elliptical cutout around each target object.	Einen ovalen Ausschnitt um jedes Zielobjekt verwenden.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Übliche Ecken verwenden
 	Used as your name on replies in the Comments panel.	Wird bei Antworten im Bereich „Kommentare“ als Ihr Name verwendet.
 	Used by	Verwendet von
-	Used by screen readers. For example en, fr or pt-BR.	Wird von Screenreadern verwendet. Zum Beispiel en, fr oder pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	Wird von Triggern, Bedingungen oder Objekten verwendet; entfernen Sie diese Verwendungen, um den Typ zu ändern
 	Used by {count}	{count}-mal verwendet
 	Used {n} times by triggers, conditions or objects; remove those uses first	Wird {n}-mal von Triggern, Bedingungen oder Objekten verwendet; entfernen Sie zuerst diese Verwendungen
@@ -6875,4 +6873,4 @@ timeline target	this layer	Zeitleiste dieser Ebene
 timeline target	timeline	Zeitleiste
 verb	Format	Formatieren
 verb	Open…	Öffnen…
-# end-of-catalog 6864
+# end-of-catalog 6862

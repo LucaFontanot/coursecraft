@@ -5582,7 +5582,6 @@
 	Use Destination Theme	موجودہ تھیم استعمال کریں
 	Use a rectangular cutout around each target object.	ہر ٹارگٹ آبجیکٹ کے گرد مستطیل کٹ آؤٹ استعمال کریں۔
 	Use a rounded rectangular cutout around each target object.	ہر ٹارگٹ آبجیکٹ کے گرد گول کونوں والا مستطیل کٹ آؤٹ استعمال کریں۔
-	Use a tag such as en, fr or pt-BR.	کوئی ٹیگ استعمال کریں جیسے en، fr یا pt-BR۔
 	Use a tag such as fr, en-GB or pt-BR.	کوئی ٹیگ استعمال کریں جیسے fr، en-GB یا pt-BR۔
 	Use a text box for an answer	جواب کے لیے ٹیکسٹ باکس استعمال کریں
 	Use an elliptical cutout around each target object.	ہر ٹارگٹ آبجیکٹ کے گرد بیضوی کٹ آؤٹ استعمال کریں۔
@@ -5613,7 +5612,6 @@
 	Use usual corners	عام کونے استعمال کریں
 	Used as your name on replies in the Comments panel.	تبصرے پینل میں آپ کے جوابات پر آپ کے نام کے طور پر استعمال ہوتا ہے۔
 	Used by	استعمال کی جگہ
-	Used by screen readers. For example en, fr or pt-BR.	اسکرین ریڈرز استعمال کرتے ہیں۔ مثلاً en، fr یا pt-BR۔
 	Used by triggers, conditions or objects; remove those uses to change its type	ٹرگرز، شرائط یا آبجیکٹس میں استعمال ہوا ہے؛ اس کی قسم بدلنے کے لیے وہ استعمال ہٹائیں
 	Used by {count}	{count} جگہ استعمال
 	Used {n} times by triggers, conditions or objects; remove those uses first	ٹرگرز، شرائط یا آبجیکٹس میں {n} بار استعمال ہوا ہے؛ پہلے وہ استعمال ہٹائیں
@@ -6875,4 +6873,4 @@ timeline target	this layer	اس لیئر کی ٹائم لائن
 timeline target	timeline	ٹائم لائن
 verb	Format	فارمیٹ کریں
 verb	Open…	کھولیں…
-# end-of-catalog 6864
+# end-of-catalog 6862

@@ -38,7 +38,7 @@ fn main() {
             if line.is_empty() || line.starts_with("//") {
                 continue;
             }
-            for byte in line.bytes().chain([b'\n']) {
+            for byte in line.bytes().chain(*b"\n") {
                 hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
             }
         }

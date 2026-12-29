@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Usar tema de destino
 	Use a rectangular cutout around each target object.	Usar un recorte rectangular alrededor de cada objeto elegido.
 	Use a rounded rectangular cutout around each target object.	Usar un recorte rectangular redondeado alrededor de cada objeto elegido.
-	Use a tag such as en, fr or pt-BR.	Use una etiqueta como en, fr o pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	Use una etiqueta como fr, en-GB o pt-BR.
 	Use a text box for an answer	Use un cuadro de texto para una respuesta
 	Use an elliptical cutout around each target object.	Usar un recorte elíptico alrededor de cada objeto elegido.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Usar las esquinas habituales
 	Used as your name on replies in the Comments panel.	Se usa como su nombre en las respuestas del panel Comentarios.
 	Used by	Usado por
-	Used by screen readers. For example en, fr or pt-BR.	Lo usan los lectores de pantalla. Por ejemplo en, fr o pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	La usan activadores, condiciones u objetos; quite esos usos para cambiar su tipo
 	Used by {count}	Usos: {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	Activadores, condiciones u objetos la usan {n} veces; primero quite esos usos
@@ -6875,4 +6873,4 @@ timeline target	this layer	la línea de tiempo de esta capa
 timeline target	timeline	la línea de tiempo
 verb	Format	Dar formato
 verb	Open…	Abrir…
-# end-of-catalog 6864
+# end-of-catalog 6862

@@ -5582,7 +5582,6 @@
 	Use Destination Theme	대상 테마 사용
 	Use a rectangular cutout around each target object.	각 대상 개체 주위에 사각형 구멍을 사용합니다.
 	Use a rounded rectangular cutout around each target object.	각 대상 개체 주위에 둥근 사각형 구멍을 사용합니다.
-	Use a tag such as en, fr or pt-BR.	en, fr 또는 pt-BR 같은 언어 태그를 사용하세요.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB 또는 pt-BR 같은 언어 태그를 사용하세요.
 	Use a text box for an answer	답안에는 텍스트 상자를 사용하세요
 	Use an elliptical cutout around each target object.	각 대상 개체 주위에 타원형 구멍을 사용합니다.
@@ -5613,7 +5612,6 @@
 	Use usual corners	일반 모서리 사용
 	Used as your name on replies in the Comments panel.	댓글 패널의 답글에 작성자 이름으로 표시됩니다.
 	Used by	사용 위치
-	Used by screen readers. For example en, fr or pt-BR.	스크린 리더에서 사용됩니다. 예: en, fr, pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	트리거, 조건 또는 개체에서 사용 중입니다. 유형을 변경하려면 먼저 해당 사용처를 제거하세요
 	Used by {count}	{count}곳에서 사용 중
 	Used {n} times by triggers, conditions or objects; remove those uses first	트리거, 조건 또는 개체에서 {n}회 사용 중입니다. 먼저 해당 사용처를 제거하세요
@@ -6875,4 +6873,4 @@ timeline target	this layer	이 레이어의 타임라인
 timeline target	timeline	타임라인
 verb	Format	서식
 verb	Open…	열기…
-# end-of-catalog 6864
+# end-of-catalog 6862

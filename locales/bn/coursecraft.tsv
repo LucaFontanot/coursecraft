@@ -5582,7 +5582,6 @@
 	Use Destination Theme	এখানকার থিম ব্যবহার করুন
 	Use a rectangular cutout around each target object.	প্রতিটি টার্গেট অবজেক্টের চারপাশে চারকোণা কাটা অংশ ব্যবহার করুন।
 	Use a rounded rectangular cutout around each target object.	প্রতিটি টার্গেট অবজেক্টের চারপাশে গোল কোণার চারকোণা কাটা অংশ ব্যবহার করুন।
-	Use a tag such as en, fr or pt-BR.	en, fr বা pt-BR-এর মতো একটি ট্যাগ ব্যবহার করুন।
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB বা pt-BR-এর মতো একটি ট্যাগ ব্যবহার করুন।
 	Use a text box for an answer	উত্তরের জন্য টেক্সট বক্স ব্যবহার করুন
 	Use an elliptical cutout around each target object.	প্রতিটি টার্গেট অবজেক্টের চারপাশে ডিম্বাকার কাটা অংশ ব্যবহার করুন।
@@ -5613,7 +5612,6 @@
 	Use usual corners	সাধারণ কোণ ব্যবহার করুন
 	Used as your name on replies in the Comments panel.	মন্তব্য প্যানেলে উত্তরে আপনার নাম হিসেবে ব্যবহার হয়।
 	Used by	যেখানে ব্যবহার হয়
-	Used by screen readers. For example en, fr or pt-BR.	স্ক্রিন রিডার এটি ব্যবহার করে। যেমন en, fr বা pt-BR।
 	Used by triggers, conditions or objects; remove those uses to change its type	ট্রিগার, শর্ত বা অবজেক্টে ব্যবহার হয়েছে; ধরন বদলাতে সেগুলো সরান
 	Used by {count}	{count}টি জায়গায় ব্যবহৃত
 	Used {n} times by triggers, conditions or objects; remove those uses first	ট্রিগার, শর্ত বা অবজেক্টে {n} বার ব্যবহার হয়েছে; আগে সেগুলো সরান
@@ -6875,4 +6873,4 @@ timeline target	this layer	এই লেয়ারের টাইমলাই
 timeline target	timeline	টাইমলাইন
 verb	Format	ফরম্যাট
 verb	Open…	খুলুন…
-# end-of-catalog 6864
+# end-of-catalog 6862

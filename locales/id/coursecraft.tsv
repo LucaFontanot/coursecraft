@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Gunakan Tema Tujuan
 	Use a rectangular cutout around each target object.	Gunakan potongan persegi panjang di sekitar setiap objek target.
 	Use a rounded rectangular cutout around each target object.	Gunakan potongan persegi panjang membulat di sekitar setiap objek target.
-	Use a tag such as en, fr or pt-BR.	Gunakan kode bahasa seperti en, fr, atau pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	Gunakan kode bahasa seperti fr, en-GB, atau pt-BR.
 	Use a text box for an answer	Gunakan kotak teks sebagai jawaban
 	Use an elliptical cutout around each target object.	Gunakan potongan elips di sekitar setiap objek target.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Gunakan sudut biasa
 	Used as your name on replies in the Comments panel.	Digunakan sebagai nama Anda pada balasan di panel Komentar.
 	Used by	Dipakai oleh
-	Used by screen readers. For example en, fr or pt-BR.	Digunakan oleh pembaca layar. Misalnya en, fr, atau pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	Dipakai oleh trigger, kondisi, atau objek; hapus pemakaian tersebut untuk mengubah tipenya
 	Used by {count}	Dipakai oleh {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	Dipakai {n} kali oleh trigger, kondisi, atau objek; hapus pemakaian tersebut terlebih dahulu
@@ -6875,4 +6873,4 @@ timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6864
+# end-of-catalog 6862

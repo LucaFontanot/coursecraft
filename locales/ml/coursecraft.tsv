@@ -5582,7 +5582,6 @@
 	Use Destination Theme	ഡെസ്റ്റിനേഷൻ തീം ഉപയോഗിക്കുക
 	Use a rectangular cutout around each target object.	ഓരോ ടാർഗെറ്റ് ഒബ്ജക്റ്റിനും ചുറ്റും ദീർഘചതുര കട്ടൗട്ട് ഉപയോഗിക്കുക.
 	Use a rounded rectangular cutout around each target object.	ഓരോ ടാർഗെറ്റ് ഒബ്ജക്റ്റിനും ചുറ്റും ഉരുണ്ട മൂലകളുള്ള ദീർഘചതുര കട്ടൗട്ട് ഉപയോഗിക്കുക.
-	Use a tag such as en, fr or pt-BR.	en, fr, pt-BR പോലുള്ള ഒരു ടാഗ് ഉപയോഗിക്കുക.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB അല്ലെങ്കിൽ pt-BR പോലുള്ള ഒരു ടാഗ് ഉപയോഗിക്കുക.
 	Use a text box for an answer	ഉത്തരത്തിന് ഒരു ടെക്‌സ്റ്റ് ബോക്സ് ഉപയോഗിക്കുക
 	Use an elliptical cutout around each target object.	ഓരോ ടാർഗെറ്റ് ഒബ്ജക്റ്റിനും ചുറ്റും ദീർഘവൃത്ത കട്ടൗട്ട് ഉപയോഗിക്കുക.
@@ -5613,7 +5612,6 @@
 	Use usual corners	സാധാരണ കോണുകൾ ഉപയോഗിക്കുക
 	Used as your name on replies in the Comments panel.	കമന്റ് പാനലിലെ മറുപടികളിൽ നിങ്ങളുടെ പേരായി ഉപയോഗിക്കും.
 	Used by	ഉപയോഗിക്കുന്നത്
-	Used by screen readers. For example en, fr or pt-BR.	സ്ക്രീൻ റീഡറുകൾ ഉപയോഗിക്കുന്നത്. ഉദാഹരണത്തിന് en, fr അല്ലെങ്കിൽ pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	ട്രിഗറുകൾ, കണ്ടീഷനുകൾ അല്ലെങ്കിൽ ഒബ്ജക്റ്റുകൾ ഇത് ഉപയോഗിക്കുന്നു; തരം മാറ്റാൻ ആദ്യം അവ നീക്കം ചെയ്യുക
 	Used by {count}	{count} ഇടത്ത് ഉപയോഗിക്കുന്നു
 	Used {n} times by triggers, conditions or objects; remove those uses first	ട്രിഗറുകൾ, കണ്ടീഷനുകൾ അല്ലെങ്കിൽ ഒബ്ജക്റ്റുകൾ ഇത് {n} തവണ ഉപയോഗിക്കുന്നു; ആദ്യം അവ നീക്കം ചെയ്യുക
@@ -6875,4 +6873,4 @@ timeline target	this layer	ഈ ലെയറിന്റെ ടൈംലൈൻ
 timeline target	timeline	ടൈംലൈൻ
 verb	Format	ഫോർമാറ്റ് ചെയ്യുക
 verb	Open…	തുറക്കുക…
-# end-of-catalog 6864
+# end-of-catalog 6862

@@ -40,6 +40,8 @@ pub(super) enum LanguageForm {
         parts: BTreeSet<LanguagePart>,
     },
     Change(String),
+    /// The language the course is written in, as a tag.
+    Main(String),
 }
 
 impl LanguageForm {
@@ -427,6 +429,7 @@ fn languages_body(editor: &mut Editor, ui: &mut Ui, edits: &mut Vec<Edit>) {
                 }
             }
         }
+        Some(LanguageForm::Main(tag)) => main_language_form(course, state, ui, tag, edits),
         None => languages_list(course, state, ui, &rows, edits),
     }
 }
@@ -451,6 +454,14 @@ fn languages_list(
         (None, 0),
         crate::tl!("Main language"),
         |ui| {
+            if ui
+                .button(crate::tl!("Change…"))
+                .on_hover_text(crate::tl!("Say which language the course is written in"))
+                .clicked()
+            {
+                state.form = Some(LanguageForm::Main(course.main_language().to_owned()));
+                state.refused = None;
+            }
             if show_button(ui, shown.is_none(), true) {
                 edits.push(Edit::ShowOnCanvas(None));
             }
@@ -792,6 +803,90 @@ fn add_form(
         None => {}
     }
     state.form = Some(LanguageForm::Add { tag, parts });
+}
+
+/// The language the course is written in: a tag, chosen in the list or typed. It translates
+/// nothing.
+fn main_language_form(
+    course: &Course,
+    state: &mut LanguagesUi,
+    ui: &mut Ui,
+    mut tag: String,
+    edits: &mut Vec<Edit>,
+) {
+    dialog::section(ui, crate::tl!("Main language"));
+    let form = Form::new(ui, &[crate::tl!("Language")]);
+    form.row(ui, crate::tl!("Language"), |ui, _| {
+        language_field(course, ui, &mut state.search, &mut tag);
+    });
+    let wanted = tag.trim().to_owned();
+    let reason = main_language_problem(course, &wanted);
+    match reason {
+        Some(reason) => error_text(ui, reason),
+        None => form.help(ui, main_language_help()),
+    }
+    if let Some((_, reason)) = &state.refused {
+        error_text(ui, reason);
+    }
+    ui.add_space(coursecraft_render::SPACE_MD);
+    let escaped = !egui::Popup::is_any_open(ui.ctx())
+        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let clicked = Actions::new()
+        .cancel(crate::tl!("Cancel"))
+        .primary_enabled(
+            crate::tl!("Change"),
+            reason.is_none(),
+            reason.unwrap_or_default(),
+        )
+        .show(ui);
+    if clicked == Some(Action::Primary) {
+        edits.push(Edit::SetMain(wanted));
+    } else if clicked.is_some() || escaped {
+        state.form = None;
+        state.refused = None;
+        return;
+    }
+    state.form = Some(LanguageForm::Main(tag));
+}
+
+/// What the main language is for, under its field.
+pub(crate) fn main_language_help() -> &'static str {
+    crate::tl!(
+        "The language the course is written in. Changing it translates nothing. Screen readers use it too."
+    )
+}
+
+/// Why this tag cannot be the main language.
+pub(crate) fn main_language_problem(course: &Course, tag: &str) -> Option<&'static str> {
+    if !is_language_tag_valid(tag) {
+        Some(crate::tl!("Use a tag such as fr, en-GB or pt-BR."))
+    } else if course.course_language(tag).is_some() {
+        Some(crate::tl!("The course already has this language"))
+    } else {
+        None
+    }
+}
+
+/// The list of languages, without the ones the course is translated into, and the tag beside
+/// it. Returns the tag's field, and whether a language was chosen in the list.
+pub(crate) fn language_field(
+    course: &Course,
+    ui: &mut Ui,
+    search: &mut String,
+    tag: &mut String,
+) -> (egui::Response, bool) {
+    let before = tag.clone();
+    known_language_list(ui, search, tag, |tag| course.course_language(tag).is_some());
+    let chosen = *tag != before;
+    let field = crate::widgets::text_field(
+        ui,
+        TextEdit::singleline(tag)
+            .id_salt("main_language_tag")
+            .align(egui::Align2::LEFT_CENTER)
+            .desired_width(90.0)
+            .hint_text(TAG_EXAMPLE),
+    );
+    (field, chosen)
 }
 
 /// The name learners see and what is translated. Each change is stored at once.

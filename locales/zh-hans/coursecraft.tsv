@@ -5582,7 +5582,6 @@
 	Use Destination Theme	使用目标主题
 	Use a rectangular cutout around each target object.	在每个目标对象周围使用矩形镂空。
 	Use a rounded rectangular cutout around each target object.	在每个目标对象周围使用圆角矩形镂空。
-	Use a tag such as en, fr or pt-BR.	请使用如 en、fr 或 pt-BR 的语言标签。
 	Use a tag such as fr, en-GB or pt-BR.	请使用如 fr、en-GB 或 pt-BR 的语言标签。
 	Use a text box for an answer	请使用文本框作为选项
 	Use an elliptical cutout around each target object.	在每个目标对象周围使用椭圆镂空。
@@ -5613,7 +5612,6 @@
 	Use usual corners	使用普通圆角
 	Used as your name on replies in the Comments panel.	用于在“批注”面板中回复时显示您的姓名。
 	Used by	使用位置
-	Used by screen readers. For example en, fr or pt-BR.	供屏幕阅读器使用，例如 en、fr 或 pt-BR。
 	Used by triggers, conditions or objects; remove those uses to change its type	正被触发器、条件或对象使用；请先移除这些引用再更改类型
 	Used by {count}	被 {count} 处使用
 	Used {n} times by triggers, conditions or objects; remove those uses first	正被触发器、条件或对象使用 {n} 次；请先移除这些引用
@@ -6875,4 +6873,4 @@ timeline target	this layer	当前图层时间轴
 timeline target	timeline	时间轴
 verb	Format	设置格式
 verb	Open…	打开…
-# end-of-catalog 6864
+# end-of-catalog 6862

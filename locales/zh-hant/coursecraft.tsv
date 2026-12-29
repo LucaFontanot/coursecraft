@@ -5582,7 +5582,6 @@
 	Use Destination Theme	使用目的佈景主題
 	Use a rectangular cutout around each target object.	在每個目標物件周圍使用矩形遮罩開孔。
 	Use a rounded rectangular cutout around each target object.	在每個目標物件周圍使用圓角矩形遮罩開孔。
-	Use a tag such as en, fr or pt-BR.	請使用如 en、fr 或 pt-BR 等語言代碼。
 	Use a tag such as fr, en-GB or pt-BR.	請使用如 fr、en-GB 或 pt-BR 等語言代碼。
 	Use a text box for an answer	使用文字方塊作為答案
 	Use an elliptical cutout around each target object.	在每個目標物件周圍使用橢圓形遮罩開孔。
@@ -5613,7 +5612,6 @@
 	Use usual corners	使用一般圓角
 	Used as your name on replies in the Comments panel.	用於「註解」面板中回覆時顯示的姓名。
 	Used by	使用位置
-	Used by screen readers. For example en, fr or pt-BR.	供螢幕閱讀器使用，例如 en、fr 或 pt-BR。
 	Used by triggers, conditions or objects; remove those uses to change its type	正被觸發動作、條件或物件使用；請先移除這些使用處才能變更類型
 	Used by {count}	共 {count} 處使用
 	Used {n} times by triggers, conditions or objects; remove those uses first	正被觸發動作、條件或物件使用 {n} 次；請先移除這些使用處
@@ -6875,4 +6873,4 @@ timeline target	this layer	此圖層時間軸
 timeline target	timeline	時間軸
 verb	Format	格式
 verb	Open…	開啟…
-# end-of-catalog 6864
+# end-of-catalog 6862

@@ -66,9 +66,17 @@ fn the_status_bar_counts_accessibility_findings() {
         "frame": { "x": 0, "y": 0, "w": 100, "h": 100 } });
     let mut h = TestHarness::new(course(picture));
     h.editor.refresh_validation();
-    let findings = h.editor.ui.audit_findings.len();
-    assert!(findings > 0);
-    assert!(crate::status::things_to_check(&h.editor) >= findings);
+    let findings = &h.editor.ui.audit_findings;
+    let notes = findings.iter().filter(|f| f.severity == "note").count();
+    let wrong = findings.len() - notes;
+    assert!(wrong > 0);
+    let count = crate::status::things_to_check(&h.editor);
+    assert!(count >= wrong);
+    // A note only asks for a look: it adds nothing to the count.
+    let mut note = findings[0].clone();
+    "note".clone_into(&mut note.severity);
+    h.editor.ui.audit_findings.push(note);
+    assert_eq!(crate::status::things_to_check(&h.editor), count);
 }
 
 #[test]

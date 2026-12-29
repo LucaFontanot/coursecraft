@@ -5582,7 +5582,6 @@
 	Use Destination Theme	ಇಲ್ಲಿನ ಥೀಮ್ ಬಳಸಿ
 	Use a rectangular cutout around each target object.	ಪ್ರತಿ ಗುರಿ ಆಬ್ಜೆಕ್ಟ್ ಸುತ್ತ ಆಯತಾಕಾರದ ಕತ್ತರಿಸಿದ ಜಾಗ ಬಳಸಿ.
 	Use a rounded rectangular cutout around each target object.	ಪ್ರತಿ ಗುರಿ ಆಬ್ಜೆಕ್ಟ್ ಸುತ್ತ ದುಂಡು ಮೂಲೆಯ ಆಯತಾಕಾರದ ಕತ್ತರಿಸಿದ ಜಾಗ ಬಳಸಿ.
-	Use a tag such as en, fr or pt-BR.	en, fr ಅಥವಾ pt-BR ನಂಥ ಟ್ಯಾಗ್ ಬಳಸಿ.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB ಅಥವಾ pt-BR ನಂತಹ ಟ್ಯಾಗ್ ಬಳಸಿ.
 	Use a text box for an answer	ಉತ್ತರಕ್ಕೆ ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಬಳಸಿ
 	Use an elliptical cutout around each target object.	ಪ್ರತಿ ಗುರಿ ಆಬ್ಜೆಕ್ಟ್ ಸುತ್ತ ಅಂಡಾಕಾರದ ಕತ್ತರಿಸಿದ ಜಾಗ ಬಳಸಿ.
@@ -5613,7 +5612,6 @@
 	Use usual corners	ಸಾಮಾನ್ಯ ಮೂಲೆಗಳನ್ನು ಬಳಸಿ
 	Used as your name on replies in the Comments panel.	ಕಾಮೆಂಟ್‌ಗಳ ಪ್ಯಾನೆಲ್‌ನ ರಿಪ್ಲೈಗಳಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರಾಗಿ ಬಳಸಲಾಗುತ್ತದೆ.
 	Used by	ಬಳಸುತ್ತಿರುವುದು
-	Used by screen readers. For example en, fr or pt-BR.	ಸ್ಕ್ರೀನ್ ರೀಡರ್‌ಗಳು ಇದನ್ನು ಬಳಸುತ್ತವೆ. ಉದಾಹರಣೆಗೆ en, fr ಅಥವಾ pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	ಟ್ರಿಗರ್‌ಗಳು, ಕಂಡೀಷನ್‌ಗಳು ಅಥವಾ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಲ್ಲಿ ಬಳಕೆಯಾಗಿದೆ; ಇದರ ಪ್ರಕಾರ ಬದಲಿಸಲು ಮೊದಲು ಆ ಬಳಕೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ
 	Used by {count}	{count} ಕಡೆ ಬಳಕೆಯಾಗಿದೆ
 	Used {n} times by triggers, conditions or objects; remove those uses first	ಟ್ರಿಗರ್‌ಗಳು, ಕಂಡೀಷನ್‌ಗಳು ಅಥವಾ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಲ್ಲಿ {n} ಬಾರಿ ಬಳಕೆಯಾಗಿದೆ; ಮೊದಲು ಆ ಬಳಕೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ
@@ -6875,4 +6873,4 @@ timeline target	this layer	ಈ ಲೇಯರ್ ಟೈಮ್‌ಲೈನ್
 timeline target	timeline	ಟೈಮ್‌ಲೈನ್
 verb	Format	ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 verb	Open…	ತೆರೆಯಿರಿ…
-# end-of-catalog 6864
+# end-of-catalog 6862

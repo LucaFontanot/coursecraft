@@ -5582,7 +5582,6 @@
 	Use Destination Theme	टार्गेट थीम वापरा
 	Use a rectangular cutout around each target object.	प्रत्येक टार्गेट ऑब्जेक्टभोवती आयताकृती कटआउट वापरा.
 	Use a rounded rectangular cutout around each target object.	प्रत्येक टार्गेट ऑब्जेक्टभोवती गोलाकार कोपऱ्यांचा आयताकृती कटआउट वापरा.
-	Use a tag such as en, fr or pt-BR.	en, fr किंवा pt-BR सारखा टॅग वापरा.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB किंवा pt-BR सारखा टॅग वापरा.
 	Use a text box for an answer	उत्तरासाठी टेक्स्ट बॉक्स वापरा
 	Use an elliptical cutout around each target object.	प्रत्येक टार्गेट ऑब्जेक्टभोवती लंबवर्तुळाकार कटआउट वापरा.
@@ -5613,7 +5612,6 @@
 	Use usual corners	नेहमीचे कोपरे वापरा
 	Used as your name on replies in the Comments panel.	कमेंट्स पॅनेलमध्ये तुमच्या उत्तरांवर तुमचे नाव म्हणून वापरले जाते.
 	Used by	वापरणारे
-	Used by screen readers. For example en, fr or pt-BR.	स्क्रीन रीडर्सद्वारे वापरले जाते. उदा. en, fr किंवा pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	ट्रिगर्स, अटी किंवा ऑब्जेक्ट्सद्वारे वापरले आहे; त्याचा प्रकार बदलण्यासाठी ते वापर काढा
 	Used by {count}	वापरणारे: {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	ट्रिगर्स, अटी किंवा ऑब्जेक्ट्सद्वारे {n} वेळा वापरले आहे; आधी ते वापर काढा
@@ -6875,4 +6873,4 @@ timeline target	this layer	या लेयरची टाइमलाइन
 timeline target	timeline	टाइमलाइन
 verb	Format	फॉर्मॅट करा
 verb	Open…	उघडा…
-# end-of-catalog 6864
+# end-of-catalog 6862

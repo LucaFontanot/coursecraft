@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Использовать тему конечного файла
 	Use a rectangular cutout around each target object.	Использовать прямоугольный вырез вокруг каждого целевого объекта.
 	Use a rounded rectangular cutout around each target object.	Использовать скруглённый прямоугольный вырез вокруг каждого целевого объекта.
-	Use a tag such as en, fr or pt-BR.	Укажите код языка, например ru, en или pt-BR.
 	Use a tag such as fr, en-GB or pt-BR.	Укажите код языка, например ru, en-GB или pt-BR.
 	Use a text box for an answer	Использовать текстовое поле для ответа
 	Use an elliptical cutout around each target object.	Использовать овальный вырез вокруг каждого целевого объекта.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Обычные углы
 	Used as your name on replies in the Comments panel.	Используется как ваше имя в ответах на панели «Комментарии».
 	Used by	Используется в
-	Used by screen readers. For example en, fr or pt-BR.	Используется скринридерами. Например, ru, en или pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	Используется в триггерах, условиях или объектах; уберите эти упоминания, чтобы сменить тип
 	Used by {count}	Используется: {count}
 	Used {n} times by triggers, conditions or objects; remove those uses first	Используется в триггерах, условиях или объектах ({n}); сначала уберите эти упоминания
@@ -6875,4 +6873,4 @@ timeline target	this layer	шкала времени этого слоя
 timeline target	timeline	шкала времени
 verb	Format	Форматировать
 verb	Open…	Открыть…
-# end-of-catalog 6864
+# end-of-catalog 6862

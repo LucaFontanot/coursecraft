@@ -5582,7 +5582,6 @@
 	Use Destination Theme	Hedef Temayı Kullan
 	Use a rectangular cutout around each target object.	Her hedef nesnenin etrafında dikdörtgen bir kesim kullanın.
 	Use a rounded rectangular cutout around each target object.	Her hedef nesnenin etrafında yuvarlatılmış dikdörtgen bir kesim kullanın.
-	Use a tag such as en, fr or pt-BR.	en, fr veya pt-BR gibi bir etiket kullanın.
 	Use a tag such as fr, en-GB or pt-BR.	fr, en-GB veya pt-BR gibi bir etiket kullanın.
 	Use a text box for an answer	Yanıt için bir metin kutusu kullanın
 	Use an elliptical cutout around each target object.	Her hedef nesnenin etrafında elips bir kesim kullanın.
@@ -5613,7 +5612,6 @@
 	Use usual corners	Olağan köşeleri kullan
 	Used as your name on replies in the Comments panel.	Yorumlar panelindeki yanıtlarınızda adınız olarak kullanılır.
 	Used by	Kullanan
-	Used by screen readers. For example en, fr or pt-BR.	Ekran okuyucular tarafından kullanılır. Örneğin en, fr veya pt-BR.
 	Used by triggers, conditions or objects; remove those uses to change its type	Tetikleyiciler, koşullar veya nesneler tarafından kullanılıyor; türünü değiştirmek için önce bu kullanımları kaldırın
 	Used by {count}	{count} yerde kullanılıyor
 	Used {n} times by triggers, conditions or objects; remove those uses first	Tetikleyiciler, koşullar veya nesneler tarafından {n} kez kullanılıyor; önce bu kullanımları kaldırın
@@ -6875,4 +6873,4 @@ timeline target	this layer	Bu katman
 timeline target	timeline	Zaman çizelgesi
 verb	Format	Biçimlendir
 verb	Open…	Aç…
-# end-of-catalog 6864
+# end-of-catalog 6862
