@@ -2632,7 +2632,7 @@ static REGISTRY: &[Command] = &[
         label: "Set chart data",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "categories": string[], "series": {"name": string, "values": (number|null)[], "color"?: Color|"auto", "point_colors"?: (Color|null)[]}[]}"#,
+        params: r#"{"slide": id, "object": id, "categories": string[], "series": {"name": string, "values": (number|null)[], "color"?: Color|"auto", "point_colors"?: (Color|null)[]}[], "categories_from"?: (usize|null)[], "series_from"?: (usize|null)[]}  (the old index of each new category or series, null for a new one; translations follow it)"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

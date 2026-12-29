@@ -1099,11 +1099,26 @@ impl EditorApp {
         }
 
         let current_time = ctx.input(|i| i.time);
-        // Text the author is still typing is not in the course until the edit ends, but
-        // it must reach the autosave and count as an unsaved change.
-        let pending = self.editor.pending_inline_stamp();
+        // Text the author is still typing is not in the course until the edit ends or the
+        // field is left, but it must reach the autosave and count as an unsaved change.
+        let pending = self.editor.pending_draft_stamp();
         let is_dirty = self.project.is_dirty(&self.editor.session);
         let rev = self.editor.session.revision;
+        // The autosave holds typing that was then given up, and the project file has
+        // everything else: a clean course has nothing to restore.
+        if self.autosave_rx.is_none()
+            && !is_dirty
+            && pending.is_none()
+            && self.autosaver.last_autosaved_pending.is_some()
+            && let Some(auto_path) = autosave::autosave_target_path(
+                self.project.path.as_deref(),
+                self.config_dir.as_deref(),
+            )
+        {
+            // Takes the owner marker of an untitled course with it.
+            autosave::delete_untitled_autosave(&auto_path);
+            self.autosaver.last_autosaved_pending = None;
+        }
         if self.autosave_rx.is_none()
             && self
                 .autosaver

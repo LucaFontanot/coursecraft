@@ -480,3 +480,318 @@ fn a_slice_given_back_to_the_theme_stays_so_after_the_open_data_window_applies()
     h.editor.run("chart.set_data", params);
     assert!(chart(&h).2[0].point_colors.is_empty());
 }
+
+/// A chart with two fully identical categories and series, each with its own
+/// French name, and the data window open on it.
+fn twin_grid() -> TestHarness {
+    let mut h = with_chart();
+    let id = h.editor.selection.object.clone().expect("chart");
+    let series = serde_json::json!({ "name": "n", "values": [1, 1] });
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({ "slide": "s-intro", "object": id,
+            "categories": ["a", "a"], "series": [series.clone(), series] }),
+    );
+    h.editor
+        .run("language.add", serde_json::json!({ "language": "fr" }));
+    for (part, text) in [
+        ("categories/0", "A"),
+        ("categories/1", "B"),
+        ("series/0/name", "one"),
+        ("series/1/name", "two"),
+    ] {
+        h.editor.run(
+            "language.set_text",
+            serde_json::json!({ "language": "fr", "text": text,
+                "id": format!("slide/s-intro/object/{id}/{part}") }),
+        );
+    }
+    assert_eq!(chart_french(&h), ["A", "B", "one", "two"]);
+    crate::chart_data::open(&mut h.editor, "s-intro", &id);
+    frames(&mut h, 2);
+    h
+}
+
+/// The French of the two categories and series, `-` where there is none.
+fn chart_french(h: &TestHarness) -> [String; 4] {
+    let id = h.editor.selection.object.clone().expect("chart");
+    let texts = &h.editor.session.course.languages[0].texts;
+    [
+        "categories/0",
+        "categories/1",
+        "series/0/name",
+        "series/1/name",
+    ]
+    .map(|part| {
+        texts
+            .get(&format!("slide/s-intro/object/{id}/{part}"))
+            .map_or_else(|| "-".to_owned(), |text| text.text.clone())
+    })
+}
+
+fn edit_grid(h: &mut TestHarness, edit: impl FnOnce(&mut crate::chart_data::ChartDataEditor)) {
+    edit(h.editor.ui.chart_data.as_mut().expect("the data window"));
+    frames(h, 2);
+}
+
+fn apply_grid(h: &mut TestHarness) {
+    let apply = h.find_text_last("Apply").expect("Apply");
+    h.click_at(apply);
+    frames(h, 2);
+    assert!(h.editor.ui.chart_data.is_none(), "the window closes");
+}
+
+#[test]
+fn moving_an_identical_row_in_the_data_window_takes_its_translation() {
+    let mut h = twin_grid();
+    let undo = h.editor.session.undo_len();
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.move_category_with_theme(0, 1, &theme));
+    });
+    apply_grid(&mut h);
+    assert_eq!(chart_french(&h), ["B", "A", "one", "two"]);
+    assert_eq!(h.editor.session.undo_len(), undo + 1);
+    h.editor.session.undo().expect("undo");
+    assert_eq!(chart_french(&h), ["A", "B", "one", "two"]);
+}
+
+#[test]
+fn moving_an_identical_series_in_the_data_window_takes_its_translation() {
+    let mut h = twin_grid();
+    edit_grid(&mut h, |grid| assert!(grid.move_series(1, -1)));
+    apply_grid(&mut h);
+    assert_eq!(chart_french(&h), ["A", "B", "two", "one"]);
+}
+
+#[test]
+fn deleting_and_adding_in_the_data_window_keeps_each_translation_with_its_item() {
+    let mut h = twin_grid();
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.delete_category_with_theme(0, &theme));
+        assert!(grid.add_category(&theme));
+        assert!(grid.delete_series(0));
+        assert!(grid.add_series(&theme));
+    });
+    apply_grid(&mut h);
+    assert_eq!(chart_french(&h), ["B", "-", "two", "-"]);
+}
+
+#[test]
+fn a_move_there_and_back_in_the_data_window_is_no_undo_step() {
+    let mut h = twin_grid();
+    let undo = h.editor.session.undo_len();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.move_series(0, 1));
+        assert!(grid.move_series(1, -1));
+    });
+    apply_grid(&mut h);
+    assert_eq!(h.editor.session.undo_len(), undo);
+}
+
+#[test]
+fn a_replaced_grid_is_still_matched_by_its_names_and_numbers() {
+    let mut h = twin_grid();
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.move_category_with_theme(0, 1, &theme));
+        let parsed = parse_spreadsheet_paste_in("\tn\tn\na\t1\t1\na\t1\t1\n", false);
+        assert!(grid.apply_paste(parsed, &theme));
+        assert!(grid.move_category_with_theme(0, 1, &theme));
+    });
+    let params = grid(&h).to_command_params().expect("valid");
+    assert!(params.get("categories_from").is_none(), "{params}");
+    assert!(params.get("series_from").is_none(), "{params}");
+    apply_grid(&mut h);
+    assert_eq!(chart_french(&h), ["A", "B", "one", "two"]);
+}
+
+#[test]
+fn a_block_pasted_over_every_name_drops_where_the_rows_were() {
+    let mut h = twin_grid();
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| grid.paste_block(1, 0, "x\ny", false, &theme));
+    let params = grid(&h).to_command_params().expect("valid");
+    assert!(params.get("categories_from").is_none(), "{params}");
+    assert_eq!(params["series_from"], serde_json::json!([0, 1]));
+    // Numbers alone, or one name, leave every row where it was.
+    let mut h = twin_grid();
+    edit_grid(&mut h, |grid| {
+        grid.paste_block(1, 1, "5\n6", false, &theme);
+        grid.paste_block(2, 0, "z", false, &theme);
+    });
+    let params = grid(&h).to_command_params().expect("valid");
+    assert_eq!(params["categories_from"], serde_json::json!([0, 1]));
+}
+
+#[test]
+fn rows_changed_elsewhere_under_an_edited_grid_still_apply() {
+    let mut h = twin_grid();
+    let id = h.editor.selection.object.clone().expect("chart");
+    edit_grid(&mut h, |grid| {
+        assert!(grid.move_series(0, 1));
+        grid.categories[0] = "typed".to_owned();
+    });
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({ "slide": "s-intro", "object": id,
+            "categories": ["a"], "series": [{ "name": "n", "values": [1] }] }),
+    );
+    frames(&mut h, 2);
+    let params = grid(&h).to_command_params().expect("valid");
+    assert!(params.get("categories_from").is_none(), "{params}");
+    assert!(params.get("series_from").is_none(), "{params}");
+    apply_grid(&mut h);
+}
+
+/// A chart of two series and two categories with colours of their own, and the
+/// data window open on it.
+fn colored_grid() -> TestHarness {
+    let mut h = with_chart();
+    recolor(
+        &mut h,
+        ["#ff0000", "#0000ff"],
+        [["#00ff00", ""], ["", "#ffff00"]],
+    );
+    let id = h.editor.selection.object.clone().expect("chart");
+    crate::chart_data::open(&mut h.editor, "s-intro", &id);
+    frames(&mut h, 2);
+    h
+}
+
+/// Give series `one` and `two` these colours, leaving names and numbers alone.
+/// An empty text is an automatic point colour.
+fn recolor(h: &mut TestHarness, colors: [&str; 2], points: [[&str; 2]; 2]) {
+    let id = h.editor.selection.object.clone().expect("chart");
+    let point = |text: &str| (!text.is_empty()).then(|| text.to_owned());
+    let series: Vec<_> = ["one", "two"]
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            serde_json::json!({ "name": name, "values": [i + 1, i + 3], "color": colors[i],
+                "point_colors": points[i].map(point) })
+        })
+        .collect();
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({ "slide": "s-intro", "object": id,
+            "categories": ["a", "b"], "series": series }),
+    );
+}
+
+/// Each series of the chart: its name, colour and point colours (empty: automatic).
+fn colors(h: &TestHarness) -> Vec<(String, String, Vec<String>)> {
+    let text = |color: &Option<coursecraft_course::Color>| {
+        color.as_ref().map_or_else(String::new, |c| c.0.clone())
+    };
+    chart(h)
+        .2
+        .iter()
+        .map(|s| {
+            (
+                s.name.clone(),
+                text(&s.color),
+                s.point_colors.iter().map(text).collect(),
+            )
+        })
+        .collect()
+}
+
+fn series_colors(name: &str, color: &str, points: &[&str]) -> (String, String, Vec<String>) {
+    let points = points.iter().map(|p| (*p).to_owned()).collect();
+    (name.to_owned(), color.to_owned(), points)
+}
+
+/// A change to the course that leaves the chart alone.
+fn change_something_else(h: &mut TestHarness) {
+    h.editor
+        .run("language.add", serde_json::json!({ "language": "fr" }));
+    frames(h, 2);
+}
+
+fn move_a_row_and_a_series(h: &mut TestHarness) {
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(h, |grid| {
+        assert!(grid.move_category_with_theme(0, 1, &theme));
+        assert!(grid.move_series(1, -1));
+    });
+}
+
+#[test]
+fn moved_items_keep_their_colors_when_the_course_changes_under_the_data_window() {
+    let mut h = colored_grid();
+    move_a_row_and_a_series(&mut h);
+    change_something_else(&mut h);
+    apply_grid(&mut h);
+    assert_eq!(
+        colors(&h),
+        [
+            series_colors("two", "#0000ff", &["#ffff00", ""]),
+            series_colors("one", "#ff0000", &["", "#00ff00"]),
+        ]
+    );
+}
+
+#[test]
+fn a_color_changed_elsewhere_reaches_the_moved_series_and_row() {
+    let mut h = colored_grid();
+    move_a_row_and_a_series(&mut h);
+    recolor(
+        &mut h,
+        ["#111111", "#0000ff"],
+        [["#222222", ""], ["", "#ffff00"]],
+    );
+    frames(&mut h, 2);
+    apply_grid(&mut h);
+    assert_eq!(
+        colors(&h),
+        [
+            series_colors("two", "#0000ff", &["#ffff00", ""]),
+            series_colors("one", "#111111", &["", "#222222"]),
+        ]
+    );
+}
+
+#[test]
+fn an_added_row_and_series_keep_what_the_data_window_gave_them() {
+    let mut h = colored_grid();
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.delete_series(0));
+        assert!(grid.add_series(&theme));
+        assert!(grid.delete_category_with_theme(0, &theme));
+        assert!(grid.add_category(&theme));
+    });
+    change_something_else(&mut h);
+    apply_grid(&mut h);
+    let now = colors(&h);
+    assert_eq!(now[0], series_colors("two", "#0000ff", &["#ffff00", ""]));
+    assert_eq!((now[1].1.as_str(), now[1].2.len()), ("", 0), "{now:?}");
+}
+
+#[test]
+fn a_slice_added_to_a_pie_stays_as_given_when_the_course_changes_under_the_data_window() {
+    let mut h = with_chart();
+    dispatch(
+        &mut h,
+        UiAction::Context(ContextOp::ChartType(ChartKind::Pie)),
+    );
+    let id = h.editor.selection.object.clone().expect("chart");
+    h.editor.run(
+        "chart.set_data",
+        serde_json::json!({ "slide": "s-intro", "object": id, "categories": ["a", "b"],
+            "series": [{ "name": "one", "values": [1, 2], "color": "#ff0000" }] }),
+    );
+    crate::chart_data::open(&mut h.editor, "s-intro", &id);
+    frames(&mut h, 2);
+    let theme = h.editor.session.course.theme.clone();
+    edit_grid(&mut h, |grid| {
+        assert!(grid.add_category(&theme));
+        assert!(grid.move_category_with_theme(2, -1, &theme));
+        assert!(grid.move_category_with_theme(1, -1, &theme));
+    });
+    let given = grid(&h).series[0].point_colors.clone();
+    change_something_else(&mut h);
+    assert_eq!(grid(&h).series[0].point_colors, given);
+}

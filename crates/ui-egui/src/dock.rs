@@ -1066,6 +1066,8 @@ impl DockContent<Panel> for Content<'_> {
             show_collapsed_bottom_bar(self.editor, ui);
         }
         self.rects.push((*panel, ui.available_rect_before_wrap()));
+        // A detached panel is a window of its own, with a focus of its own.
+        self.editor.panel_field_focused |= ui.ctx().egui_wants_keyboard_input();
         // Canvas and Timeline keep left-to-right content geometry.
         if matches!(panel, Panel::Canvas | Panel::Timeline) {
             match panel {

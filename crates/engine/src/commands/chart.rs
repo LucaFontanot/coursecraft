@@ -496,13 +496,53 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "id": id }))
 }
 
+/// For each new category or series, the index it had before; `None` for a new one.
+type Origins = Vec<Option<usize>>;
+
+/// The `key` list of a command, checked against the `old` items it points at and
+/// the `new` ones it describes. Left out, it is `None`.
+fn origins_param(
+    cmd: &'static str,
+    p: &Json,
+    key: &str,
+    old: usize,
+    new: usize,
+) -> Result<Option<Origins>> {
+    let Some(origins) = opt::<Origins>(cmd, p, key)? else {
+        return Ok(None);
+    };
+    if origins.len() != new {
+        return Err(bad(
+            cmd,
+            format!(
+                "`{key}` has {} entries but there are {new} items",
+                origins.len()
+            ),
+        ));
+    }
+    let mut taken = BTreeSet::new();
+    for &index in origins.iter().flatten() {
+        if index >= old {
+            return Err(bad(
+                cmd,
+                format!("`{key}` names item {index} but there were {old} items"),
+            ));
+        }
+        if !taken.insert(index) {
+            return Err(bad(cmd, format!("`{key}` names item {index} twice")));
+        }
+    }
+    Ok(Some(origins))
+}
+
 /// Where the translations of a chart's category and series names go when its
-/// data is replaced: with the same name and numbers, else the same name, else
-/// (a renamed one) the same place.
+/// data is replaced: where `from` says (categories, then series), else with the
+/// same name and numbers, else the same name, else (a renamed one) the same place.
 fn chart_text_moves(
     (slide, object): (&str, &str),
     old: (&[String], &[ChartSeries]),
     new: (&[String], &[ChartSeries]),
+    from: (Option<Origins>, Option<Origins>),
 ) -> Vec<(String, Option<String>)> {
     type Named<'a> = (&'a str, Vec<Option<f64>>);
     fn categories<'a>(names: &'a [String], series: &[ChartSeries]) -> Vec<Named<'a>> {
@@ -522,11 +562,13 @@ fn chart_text_moves(
             .collect()
     }
     let passes: [SameItem<Named<'_>>; 2] = [|a, b| a == b, |a, b| a.0 == b.0];
-    let origins = item_origins(
-        &categories(old.0, old.1),
-        &categories(new.0, new.1),
-        &passes,
-    );
+    let origins = from.0.unwrap_or_else(|| {
+        item_origins(
+            &categories(old.0, old.1),
+            &categories(new.0, new.1),
+            &passes,
+        )
+    });
     let mut moves = reordered(old.0.len(), &origins, |i| {
         format!("/{slide}/object/{object}/categories/{i}")
     });
@@ -540,7 +582,9 @@ fn chart_text_moves(
         });
         *values = moved.collect();
     }
-    let origins = item_origins(&series(old.1), &new_series, &passes);
+    let origins = from
+        .1
+        .unwrap_or_else(|| item_origins(&series(old.1), &new_series, &passes));
     moves.extend(reordered(old.1.len(), &origins, |i| {
         format!("/{slide}/object/{object}/series/{i}/name")
     }));
@@ -564,14 +608,27 @@ pub(super) fn chart_set_data(s: &mut Session, p: &Json) -> Result<Json> {
         Some(chart.series.as_slice()),
         false,
     )?;
-    if *chart.categories == categories && *chart.series == new_series {
-        return Ok(Json::Null);
-    }
+    let from = (
+        origins_param(
+            C,
+            p,
+            "categories_from",
+            chart.categories.len(),
+            categories.len(),
+        )?,
+        origins_param(C, p, "series_from", chart.series.len(), new_series.len())?,
+    );
+    let same_data = *chart.categories == categories && *chart.series == new_series;
     let moves = chart_text_moves(
         (&sid, &oid),
         (chart.categories.as_slice(), chart.series.as_slice()),
         (&categories, &new_series),
+        from,
     );
+    // Equal rows that trade places change no data, but their translations move.
+    if same_data && moves.iter().all(|(from, to)| to.as_ref() == Some(from)) {
+        return Ok(Json::Null);
+    }
     *chart.categories = categories;
     *chart.series = new_series;
     move_texts(&mut s.course, &moves);
@@ -629,6 +686,7 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
         (&sid, &oid),
         (chart.categories.as_slice(), chart.series.as_slice()),
         (&data.categories, &new_series),
+        (None, None),
     );
     *chart.categories = data.categories;
     *chart.series = new_series;

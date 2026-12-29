@@ -513,6 +513,14 @@ pub(crate) struct PendingEdits {
     clear_renaming: bool,
 }
 
+impl PendingEdits {
+    /// The commands a flush would run. A rename that waits for the author's
+    /// confirmation is not one of them.
+    pub(crate) fn into_commands(self) -> Vec<(&'static str, Json)> {
+        self.actions
+    }
+}
+
 /// Flush any buffered States panel edits (fill color, text override, or active rename)
 /// before a selection change, dock switch, or save/close, provided no external
 /// command has already advanced `session.revision`.

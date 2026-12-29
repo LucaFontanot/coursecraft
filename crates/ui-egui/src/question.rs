@@ -819,6 +819,26 @@ pub(crate) fn collect_pending_edits(
     }
 }
 
+impl PendingEdits {
+    /// The commands a flush would run, in its order.
+    pub(crate) fn into_commands(self) -> Vec<(&'static str, serde_json::Value)> {
+        let mut commands = self.translations;
+        if let Some(question) = self.question {
+            commands.push((
+                "question.set",
+                serde_json::json!({ "slide": self.slide_id, "question": question }),
+            ));
+        }
+        commands.extend(self.region_labels.into_iter().map(|(id, label)| {
+            (
+                "question.update_region",
+                serde_json::json!({ "slide": self.slide_id, "id": id, "label": label }),
+            )
+        }));
+        commands
+    }
+}
+
 pub(crate) fn apply_pending_edits(editor: &mut crate::Editor, pending: Option<PendingEdits>) {
     let Some(PendingEdits {
         slide_id,

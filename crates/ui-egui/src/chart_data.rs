@@ -51,6 +51,14 @@ pub struct ParsedGrid {
     pub truncated_cols: bool,
 }
 
+/// The category names, and the series names and numbers, a grid was read from.
+pub type ChartNames = (Vec<String>, Vec<(String, Vec<Option<f64>>)>);
+
+fn chart_names(categories: &[String], series: &[ChartSeries]) -> ChartNames {
+    let series = series.iter().map(|s| (s.name.clone(), s.values.clone()));
+    (categories.to_vec(), series.collect())
+}
+
 /// Open Chart Data Grid modal state stored on [`crate::ui_state::UiState`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChartDataEditor {
@@ -73,6 +81,14 @@ pub struct ChartDataEditor {
     pub suffix: Option<String>,
     pub categories: Vec<String>,
     pub series: Vec<EditableSeries>,
+    /// For each category in the grid, its index in the chart it was read from
+    /// (`None` for an added one), so that its translations go with it. `None`
+    /// altogether when that is no longer known.
+    pub categories_from: Option<Vec<Option<usize>>>,
+    /// The same for the series.
+    pub series_from: Option<Vec<Option<usize>>>,
+    /// The chart data the two lists above point into.
+    pub read_from: ChartNames,
     pub paste_box_open: bool,
     pub paste_text: String,
     pub status_note: Option<String>,
@@ -258,7 +274,7 @@ impl ChartDataEditor {
                     rejected: vec![false; cat_len],
                 }
             })
-            .collect();
+            .collect::<Vec<_>>();
         Some(Self {
             course_epoch: 0,
             last_revision: 0,
@@ -272,6 +288,9 @@ impl ChartDataEditor {
             prefix: prefix.clone(),
             suffix: suffix.clone(),
             categories: categories.iter().take(cat_len).cloned().collect(),
+            categories_from: Some((0..cat_len).map(Some).collect()),
+            series_from: Some((0..editable_series.len()).map(Some).collect()),
+            read_from: chart_names(categories, series),
             series: editable_series,
             paste_box_open: false,
             paste_text: String::new(),
@@ -365,6 +384,7 @@ impl ChartDataEditor {
     fn sync_colors_and_meta(&mut self, kind: &ObjectKind, theme: &Theme) {
         let ObjectKind::Chart {
             chart_kind,
+            categories,
             series,
             number_format,
             prefix,
@@ -374,22 +394,55 @@ impl ChartDataEditor {
         else {
             return;
         };
+        // Rows or series changed elsewhere: the old places mean nothing now.
+        if chart_names(categories, series) != self.read_from {
+            self.categories_from = None;
+            self.series_from = None;
+        }
         self.theme = theme.clone();
         self.chart_kind = *chart_kind;
         self.number_format = *number_format;
         self.prefix = prefix.clone();
         self.suffix = suffix.clone();
+        // Where an item was read from, or its place now when that is unknown. `None`
+        // for one added here, which keeps what the window gave it.
+        let origin = |from: &Option<Vec<Option<usize>>>, i: usize| match from {
+            Some(from) => from.get(i).copied().flatten(),
+            None => Some(i),
+        };
         let cat_len = self.categories.len();
+        // Point colours are filled as far as the places they are taken from go.
+        let read_len = if self.categories_from.is_some() {
+            categories.len().min(CHART_MAX_CATEGORIES)
+        } else {
+            cat_len
+        };
+        // The window writes out a pie's automatic slice colours before they move.
+        let slices_moved = chart_kind.is_pie_like() && !stayed_put(self.categories_from.as_deref());
         for (i, dst) in self.series.iter_mut().enumerate() {
-            if let Some(src) = series.get(i) {
+            if let Some(src) = origin(&self.series_from, i).and_then(|was| series.get(was)) {
                 dst.color = src.color.clone();
                 // Also when the list is empty now, so that no old colour comes back.
-                let mut pts: Vec<Option<Color>> =
-                    src.point_colors.iter().take(cat_len).cloned().collect();
-                if !pts.is_empty() {
-                    fill_point_colors(&mut pts, src.color.as_ref(), cat_len, theme);
+                let mut read: Vec<Option<Color>> =
+                    src.point_colors.iter().take(read_len).cloned().collect();
+                let written_out =
+                    slices_moved && src.color.is_some() && !dst.point_colors.is_empty();
+                if !read.is_empty() || written_out {
+                    fill_point_colors(&mut read, src.color.as_ref(), read_len, theme);
                 }
-                dst.point_colors = pts;
+                dst.point_colors = if read.is_empty() {
+                    read
+                } else {
+                    (0..cat_len)
+                        .map(|row| {
+                            let from = match origin(&self.categories_from, row) {
+                                Some(was) => read.get(was),
+                                None => dst.point_colors.get(row),
+                            };
+                            from.cloned().flatten()
+                        })
+                        .collect()
+                };
             }
         }
     }
@@ -407,6 +460,8 @@ impl ChartDataEditor {
         let old_points: Vec<Vec<Option<Color>>> =
             self.series.iter().map(|s| s.point_colors.clone()).collect();
         self.categories = parsed.categories;
+        self.categories_from = None;
+        self.series_from = None;
         self.series = parsed
             .series_names
             .into_iter()
@@ -454,6 +509,14 @@ impl ChartDataEditor {
         let width = lines.iter().map(Vec::len).max().unwrap_or(0);
         let rows_wanted = row.saturating_add(lines.len()).saturating_sub(1);
         let series_wanted = column.saturating_add(width).saturating_sub(1);
+        // A block over every name of a list can put them in another order, so
+        // where each one was is then told by its name and numbers.
+        if column == 0 && row <= 1 && rows_wanted >= self.categories.len() {
+            self.categories_from = None;
+        }
+        if row == 0 && column <= 1 && series_wanted >= self.series.len() {
+            self.series_from = None;
+        }
         while self.categories.len() < rows_wanted && self.add_category(theme) {}
         while self.series.len() < series_wanted && self.add_series(theme) {}
         self.dirty = true;
@@ -547,6 +610,9 @@ impl ChartDataEditor {
         self.dirty = true;
         let next_idx = self.categories.len();
         self.categories.push(default_category_name(next_idx));
+        if let Some(from) = &mut self.categories_from {
+            from.push(None);
+        }
         for s in &mut self.series {
             s.cells.push(String::new());
             s.rejected.resize(next_idx, false);
@@ -574,6 +640,11 @@ impl ChartDataEditor {
         self.theme = theme.clone();
         self.dirty = true;
         self.categories.remove(idx);
+        if let Some(from) = &mut self.categories_from
+            && idx < from.len()
+        {
+            from.remove(idx);
+        }
         for s in &mut self.series {
             if idx < s.cells.len() {
                 s.cells.remove(idx);
@@ -610,6 +681,12 @@ impl ChartDataEditor {
         self.theme = theme.clone();
         self.dirty = true;
         self.categories.swap(idx, target);
+        if let Some(from) = &mut self.categories_from
+            && idx < from.len()
+            && target < from.len()
+        {
+            from.swap(idx, target);
+        }
         for s in &mut self.series {
             if idx < s.cells.len() && target < s.cells.len() {
                 s.cells.swap(idx, target);
@@ -642,6 +719,9 @@ impl ChartDataEditor {
             cells: vec![String::new(); cat_len],
             rejected: vec![false; cat_len],
         });
+        if let Some(from) = &mut self.series_from {
+            from.push(None);
+        }
         true
     }
 
@@ -652,6 +732,11 @@ impl ChartDataEditor {
         }
         self.dirty = true;
         self.series.remove(idx);
+        if let Some(from) = &mut self.series_from
+            && idx < from.len()
+        {
+            from.remove(idx);
+        }
         true
     }
 
@@ -666,6 +751,12 @@ impl ChartDataEditor {
         }
         self.dirty = true;
         self.series.swap(idx, target);
+        if let Some(from) = &mut self.series_from
+            && idx < from.len()
+            && target < from.len()
+        {
+            from.swap(idx, target);
+        }
         true
     }
 
@@ -694,12 +785,19 @@ impl ChartDataEditor {
             obj.insert("point_colors".to_owned(), json!(pts));
             series_json.push(serde_json::Value::Object(obj));
         }
-        Some(json!({
+        let mut params = json!({
             "slide": self.slide_id,
             "object": self.object_id,
             "categories": self.categories,
             "series": series_json,
-        }))
+        });
+        if let Some(from) = &self.categories_from {
+            params["categories_from"] = json!(from);
+        }
+        if let Some(from) = &self.series_from {
+            params["series_from"] = json!(from);
+        }
+        Some(params)
     }
 }
 
@@ -1524,7 +1622,9 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
             .slide(&state.slide_id)
             .and_then(|s| s.object(&state.object_id))
             .is_some_and(|(obj, _)| chart_data_matches_object(&obj.kind, &params));
-        if unchanged || editor.run("chart.set_data", params).is_some() {
+        let stayed = stayed_put(state.categories_from.as_deref())
+            && stayed_put(state.series_from.as_deref());
+        if (unchanged && stayed) || editor.run("chart.set_data", params).is_some() {
             editor.ui.chart_data = None;
         } else {
             state.status_note = Some(
@@ -1542,6 +1642,11 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
     } else {
         editor.ui.chart_data = None;
     }
+}
+
+/// Whether every item of a grid is still where it was read from, or that is unknown.
+fn stayed_put(from: Option<&[Option<usize>]>) -> bool {
+    from.is_none_or(|from| from.iter().enumerate().all(|(i, was)| *was == Some(i)))
 }
 
 /// The colour of a series as `chart.set_data` takes it.

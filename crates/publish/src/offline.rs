@@ -80,6 +80,11 @@ pub(crate) fn add(
             1,
         )
         .replacen("/*BY_FOLDER*/ true", by_folder, 1)
+        .replacen(
+            "/*IDENTITY*/ \"\"",
+            &text(serde_json::to_string(&course_identity(course)))?,
+            1,
+        )
         .replacen("/*FILES*/ {}", &text(serde_json::to_string(&sizes))?, 1);
     files.push(PackageFile {
         path: WORKER_PATH.to_owned(),
@@ -90,8 +95,24 @@ pub(crate) fn add(
 
 /// Names the course among others on the same site. A duplicated or translated course can keep
 /// every id, so its title and language count too. (A course that gets a new title replaces its
-/// older copy by the folder it is in.)
+/// older copy by the folder it is in; where an LMS serves it from a new folder, see
+/// [`course_identity`].)
 fn course_key(course: &Course) -> String {
+    let mut hash = identity_hash(course);
+    hash.part(course.title.as_bytes());
+    hash.part(course.language.as_deref().unwrap_or_default().as_bytes());
+    hash.hex()
+}
+
+/// Names the course whatever its title: its copies may make room for one another when there is
+/// not enough for this build.
+fn course_identity(course: &Course) -> String {
+    let mut hash = identity_hash(course);
+    hash.part(course.language.as_deref().unwrap_or_default().as_bytes());
+    hash.hex()
+}
+
+fn identity_hash(course: &Course) -> Fnv {
     let first = course
         .scenes
         .iter()
@@ -101,9 +122,7 @@ fn course_key(course: &Course) -> String {
     let mut hash = Fnv::new();
     hash.part(course.id.as_bytes());
     hash.part(first.as_bytes());
-    hash.part(course.title.as_bytes());
-    hash.part(course.language.as_deref().unwrap_or_default().as_bytes());
-    hash.hex()
+    hash
 }
 
 /// A hash of every path and byte of the package: the same files give the same build, and any

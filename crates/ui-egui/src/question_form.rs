@@ -102,6 +102,13 @@ pub(crate) struct PendingFormEdits {
     commands: Vec<(&'static str, Json)>,
 }
 
+impl PendingFormEdits {
+    /// The commands a flush would run, in its order.
+    pub(crate) fn into_commands(self) -> Vec<(&'static str, Json)> {
+        self.commands
+    }
+}
+
 impl QuestionFormState {
     /// The translation the buffer of `object`'s `field` holds.
     fn translation(&self, field: &str, object: &str) -> Option<PropertyTranslation> {

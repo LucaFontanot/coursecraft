@@ -15,6 +15,9 @@
 const COURSE = "coursecraft-offline:" + /*COURSE*/ "" + ":";
 const VERSION = /*VERSION*/ "";
 const BY_FOLDER = /*BY_FOLDER*/ true;
+// Names the course whatever its title, for making room. A Web package's copies
+// name none: they belong to their folder, which `dropOthers` looks after.
+const IDENTITY = /*IDENTITY*/ "";
 const CACHE = COURSE + VERSION;
 // Each file and its size in bytes.
 const FILES = /*FILES*/ {};
@@ -81,6 +84,8 @@ async function keep(cache, file) {
 // In each copy, the folder it was made for: a course that got a new name still
 // replaces its older copy.
 const FOLDER = new URL("/coursecraft-offline//folder", HOME).href;
+// In each LMS copy, its course's IDENTITY.
+const SAME = new URL("/coursecraft-offline//identity", HOME).href;
 // Written only once every listed file has been saved.
 const COMPLETE = new URL("/coursecraft-offline//complete", HOME).href;
 
@@ -95,6 +100,21 @@ async function dropOthers() {
     }
     if (ours) await caches.delete(name);
   }
+}
+
+/** Delete other copies of this course, under any title. Says whether there was one. */
+async function dropSame() {
+  if (BY_FOLDER || !IDENTITY || replaced || stale) return false;
+  let dropped = false;
+  for (const name of await caches.keys()) {
+    if (name === CACHE || !name.startsWith("coursecraft-offline:")) continue;
+    const identity = await (await caches.open(name)).match(SAME);
+    if (identity && (await identity.text()) === IDENTITY) {
+      await caches.delete(name);
+      dropped = true;
+    }
+  }
+  return dropped;
 }
 
 const full = () => Object.assign(new Error("not enough free storage"), { full: true });
@@ -149,10 +169,21 @@ async function putOrDrop(cache, at, response) {
 
 let keeping = null;
 async function keepAll() {
+  try {
+    await keepOnce();
+  } catch (e) {
+    // Only for want of room does an older title's copy go.
+    if (!e.full || !(await dropSame())) throw e;
+    await keepOnce();
+  }
+}
+
+async function keepOnce() {
   if (replaced || stale) throw new Error("replaced by another build");
   await checkRoom();
   const cache = await caches.open(CACHE);
   await putOrDrop(cache, FOLDER, new Response(HOME.href));
+  if (!BY_FOLDER && IDENTITY) await putOrDrop(cache, SAME, new Response(IDENTITY));
   let failed = null;
   for (const file of known) {
     if (replaced || stale) throw new Error("replaced by another build");

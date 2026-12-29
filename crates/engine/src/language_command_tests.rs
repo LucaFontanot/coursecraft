@@ -773,3 +773,150 @@ fn an_out_of_date_translation_follows_its_item_and_stays_out_of_date() {
         ("Second", "Deuxième")
     );
 }
+
+/// A French chart whose two categories and two series are fully identical, so
+/// only the caller can say which is which.
+fn twin_chart() -> Session {
+    let mut s = session();
+    put(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "s1", "id": "ch",
+            "frame": { "x": 0, "y": 100, "w": 400, "h": 300 },
+            "kind": { "type": "chart", "chart_kind": "column", "categories": ["a", "a"],
+                "series": [{ "name": "n", "values": [1, 1] }, { "name": "n", "values": [1, 1] }] }
+        }),
+    );
+    for (id, text) in chart_ids().iter().zip(["A", "B", "one", "two"]) {
+        french(&mut s, id, text);
+    }
+    s
+}
+
+/// The ids of the two categories and then the two series of [`twin_chart`].
+fn chart_ids() -> [String; 4] {
+    [
+        "slide/s1/object/ch/categories/0".to_owned(),
+        "slide/s1/object/ch/categories/1".to_owned(),
+        "slide/s1/object/ch/series/0/name".to_owned(),
+        "slide/s1/object/ch/series/1/name".to_owned(),
+    ]
+}
+
+/// `chart.set_data` with `rows` identical categories and `columns` identical series.
+fn twin_data(rows: usize, columns: usize, from: serde_json::Value) -> serde_json::Value {
+    let series = json!({ "name": "n", "values": vec![1; rows] });
+    let mut params = json!({ "slide": "s1", "object": "ch",
+        "categories": vec!["a"; rows], "series": vec![series; columns] });
+    for (key, value) in from.as_object().unwrap() {
+        params[key] = value.clone();
+    }
+    params
+}
+
+#[test]
+fn identical_chart_rows_and_series_swap_translations_as_one_step() {
+    for (from, expected) in [
+        (
+            json!({ "categories_from": [1, 0] }),
+            ["B", "A", "one", "two"],
+        ),
+        (json!({ "series_from": [1, 0] }), ["A", "B", "two", "one"]),
+        (
+            json!({ "categories_from": [1, 0], "series_from": [1, 0] }),
+            ["B", "A", "two", "one"],
+        ),
+    ] {
+        let mut s = twin_chart();
+        let undo = s.undo_len();
+        put(&mut s, "chart.set_data", twin_data(2, 2, from));
+        assert_eq!(held(&s, &chart_ids()), words(&expected.map(Some)));
+        assert_eq!(s.undo_len(), undo + 1);
+        s.undo().unwrap();
+        assert_eq!(
+            held(&s, &chart_ids()),
+            words(&["A", "B", "one", "two"].map(Some))
+        );
+    }
+}
+
+#[test]
+fn an_identical_chart_row_that_is_deleted_takes_its_own_translation() {
+    let mut s = twin_chart();
+    let from = json!({ "categories_from": [1], "series_from": [1] });
+    put(&mut s, "chart.set_data", twin_data(1, 1, from));
+    assert_eq!(
+        held(&s, &chart_ids()),
+        words(&[Some("B"), None, Some("two"), None])
+    );
+}
+
+#[test]
+fn an_added_chart_row_has_no_translation_and_the_others_move_round_it() {
+    let mut s = twin_chart();
+    let from = json!({ "categories_from": [0, null, 1], "series_from": [null, 0, 1] });
+    put(&mut s, "chart.set_data", twin_data(3, 3, from));
+    let category = |i: usize| format!("slide/s1/object/ch/categories/{i}");
+    let series = |i: usize| format!("slide/s1/object/ch/series/{i}/name");
+    assert_eq!(
+        held(&s, &[category(0), category(1), category(2)]),
+        words(&[Some("A"), None, Some("B")])
+    );
+    assert_eq!(
+        held(&s, &[series(0), series(1), series(2)]),
+        words(&[None, Some("one"), Some("two")])
+    );
+}
+
+#[test]
+fn chart_data_that_stays_put_is_no_undo_step() {
+    for from in [
+        json!({}),
+        json!({ "categories_from": [0, 1], "series_from": [0, 1] }),
+        json!({ "categories_from": null, "series_from": null }),
+    ] {
+        let mut s = twin_chart();
+        let undo = s.undo_len();
+        put(&mut s, "chart.set_data", twin_data(2, 2, from));
+        assert_eq!(s.undo_len(), undo);
+        assert_eq!(
+            held(&s, &chart_ids()),
+            words(&["A", "B", "one", "two"].map(Some))
+        );
+    }
+    // Nothing is translated, so identical rows trading places changes nothing.
+    let mut s = twin_chart();
+    put(&mut s, "language.remove", json!({ "language": "fr" }));
+    let undo = s.undo_len();
+    let from = json!({ "categories_from": [1, 0] });
+    put(&mut s, "chart.set_data", twin_data(2, 2, from));
+    assert_eq!(s.undo_len(), undo);
+}
+
+#[test]
+fn chart_origins_that_cannot_be_right_are_refused() {
+    let mut s = twin_chart();
+    let before = s.course.clone();
+    let undo = s.undo_len();
+    for key in ["categories_from", "series_from"] {
+        for bad in [
+            json!([0]),
+            json!([0, 1, null]),
+            json!([0, 2]),
+            json!([0, 18446744073709551615_u64]),
+            json!([1, 1]),
+            json!([-1, 0]),
+            json!([0.5, 0]),
+            json!(["0", "1"]),
+            json!("1,0"),
+        ] {
+            let mut params = twin_data(2, 2, json!({}));
+            params[key] = bad.clone();
+            let error = s.execute("chart.set_data", &params).expect_err("refused");
+            assert!(error.to_string().contains(key), "{key} {bad}: {error}");
+            assert_eq!(s.course, before, "{key} {bad}");
+            assert_eq!(s.undo_len(), undo, "{key} {bad}");
+        }
+    }
+}

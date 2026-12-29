@@ -93,6 +93,25 @@ fn the_worker_lists_the_packages_own_files_and_their_sizes() {
     assert!(!js.contains("/*COURSE*/"));
     assert!(!js.contains("/*VERSION*/"));
     assert!(!js.contains("/*FILES*/"));
+    assert!(!js.contains("/*IDENTITY*/"));
+}
+
+/// The course's identity without its title, as the worker names it.
+fn identity(course: &Course) -> String {
+    let js = text(&build(course, PackageStandard::Web), WORKER_PATH);
+    let (_, rest) = js.split_once("const IDENTITY = \"").expect("identity");
+    rest.split_once('"').expect("end of identity").0.to_owned()
+}
+
+#[test]
+fn a_new_title_keeps_the_identity_and_a_translation_does_not() {
+    let course = hello(true);
+    let mut renamed = course.clone();
+    renamed.title.push_str(" again");
+    assert_eq!(identity(&course), identity(&renamed));
+    let mut translated = course.clone();
+    translated.language = Some("it".to_owned());
+    assert_ne!(identity(&course), identity(&translated));
 }
 
 #[test]

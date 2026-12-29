@@ -1380,3 +1380,51 @@ fn targets_find_their_course_or_none() {
 fn html_text_is_escaped() {
     assert_eq!(escape("<a b='c\">&"), "&lt;a b=&#39;c&quot;&gt;&amp;");
 }
+
+#[cfg(unix)]
+#[test]
+fn an_older_grade_left_by_a_hard_stop_is_refused_and_given_up() {
+    let platform = start_platform();
+    let dir = temp_course_dir().join("state");
+    let server = start(&platform, StateStore::open(&dir).expect("state"));
+    let session = launch_learner(&server, &platform, "u1");
+    platform.set_offline(true);
+    let first = r#"{"percent":60,"status":"failed"}"#;
+    assert_eq!(post_score(&server, &session, None, first), 204);
+    platform.set_offline(false);
+    set_writable(&dir, false);
+    let better = r#"{"percent":90,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, better), 204);
+
+    // A killed server writes nothing more: a restart reads the file as it is now.
+    let copy = temp_course_dir().join("state");
+    std::fs::create_dir_all(&copy).expect("copy");
+    std::fs::copy(
+        dir.join("waiting-grades.json"),
+        copy.join("waiting-grades.json"),
+    )
+    .expect("copy");
+    set_writable(&dir, true);
+    let left = waiting_file(&copy)["waiting"][0].clone();
+    assert_eq!(left["report"]["percent"], 60);
+    let class = left["class"].as_str().expect("class").to_owned();
+    let course = left["course"].as_str().expect("course").to_owned();
+
+    let again = start(&platform, StateStore::open(&copy).expect("state"));
+    send_due(&again.shared, unix_now() + 3600);
+    assert_eq!(platform.score_conflicts_count(), 1, "the 60 was sent again");
+    let taken: Vec<_> = platform
+        .scores()
+        .iter()
+        .map(|score| score.payload["scoreGiven"].clone())
+        .collect();
+    assert_eq!(taken, [json!(90)]);
+    let file = waiting_file(&copy);
+    assert_eq!(file["waiting"], json!([]), "given up");
+    assert_eq!(file["failed"][0]["report"]["percent"], 60);
+    // Given up, so the class page counts it as missing although the LMS has 90.
+    assert_eq!(
+        again.shared.state.not_in_gradebook(&class, &course),
+        std::collections::BTreeSet::from(["u1".to_owned()])
+    );
+}

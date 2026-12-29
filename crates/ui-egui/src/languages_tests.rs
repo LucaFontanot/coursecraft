@@ -2413,3 +2413,45 @@ fn a_tag_typed_for_a_new_language_stays_while_another_category_is_shown() {
     assert!(h.find_text("de").is_some());
     assert_eq!(h.editor.session.course.languages.len(), 1);
 }
+
+#[test]
+fn m114_autosave_holds_a_translation_typed_on_the_canvas() {
+    let (mut h, words) = harness();
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    crate::canvas::start_inline_edit(&mut h.editor, &words);
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_text("Translation").expect("the empty field");
+    h.click_at(field);
+    h.type_text("Buongiorno");
+    h.idle_frame();
+    let first = h.editor.pending_draft_stamp();
+    assert!(first.is_some());
+    let live = h.editor.session.course.clone();
+    let snapshot = h.editor.course_for_autosave();
+    let italian = snapshot.course_language("it").expect("Italian");
+    assert!(italian.texts.values().any(|t| t.text == "Buongiorno"));
+    assert_eq!(h.editor.session.course, live);
+    assert_eq!(h.editor.pending_draft_stamp(), first, "still to be stored");
+    h.type_text("!");
+    h.idle_frame();
+    assert_ne!(h.editor.pending_draft_stamp(), first);
+}
+
+#[test]
+fn m114_autosave_holds_a_translated_cell_typed_in_properties() {
+    let (mut h, slide) = one_cell_table();
+    let unit = format!("slide/{slide}/object/tb/table/0/0/text");
+    french(&mut h, &unit, "Case");
+    h.editor.show_canvas_language(Some("fr"));
+    type_in_cell(&mut h, "Nouvelle");
+    let live = h.editor.session.course.clone();
+    let snapshot = h.editor.course_for_autosave();
+    let french = snapshot.course_language("fr").expect("French");
+    assert_eq!(
+        french.texts.get(&unit).map(|t| t.text.as_str()),
+        Some("Nouvelle")
+    );
+    assert_eq!(h.editor.session.course, live);
+}
