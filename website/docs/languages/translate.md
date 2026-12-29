@@ -62,7 +62,7 @@ It’s often better to translate where you see how much room there is.
 
 1. At the bottom right of the window, click the globe and choose the language. The slide changes to it.
 2. Double-click a text. A small box shows the main text and the translation.
-3. Click the translation, change it, and click outside the box.
+3. Click the translation, change it, and click outside the box. Always click it before you write: until you do, <kbd>Delete</kbd> removes the whole object from the slide. If that happens, <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.
 
 ![The label Se aprueba con 75% takes two lines. In the box it is changed to Aprobado 75%, which fits on one](images/translate-canvas.mp4)
 
