@@ -42,7 +42,7 @@ An outline is the plan of the course, written with a few signs at the start of t
 |---|---|
 | `#` | A scene, a chapter of the course |
 | `##` | A slide, with its title |
-| `-` | A point on the slide |
+| `-` | A point on the slide. A slide with a question has no other text: points written there are lost, so put them on a slide before it |
 | `>` | A note for the speaker, which learners don’t see on the slide |
 | `?` | A question |
 | `[x]` | A right answer |

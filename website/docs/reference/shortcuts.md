@@ -88,7 +88,7 @@ Click a slide in the list first.
 | Move by ten pixels | <kbd>Shift</kbd>+arrow keys | <kbd>Shift</kbd>+arrow keys |
 | Add to the selection | <kbd>Shift</kbd>+click or <kbd>Ctrl</kbd>+click | <kbd>Shift</kbd>+click or <kbd>⌘</kbd>+click |
 | Drag a copy away | <kbd>Alt</kbd>+drag | <kbd>⌥</kbd>+drag |
-| Move without stopping at the guides | <kbd>Ctrl</kbd>+drag | <kbd>⌘</kbd>+drag |
+| Move without stopping at the guides | Start dragging, then hold <kbd>Ctrl</kbd> | Start dragging, then hold <kbd>⌘</kbd> |
 | Keep the proportions | <kbd>Shift</kbd>+drag a corner | <kbd>Shift</kbd>+drag a corner |
 | Group | <kbd>Ctrl</kbd>+<kbd>G</kbd> | <kbd>⌘</kbd>+<kbd>G</kbd> |
 | Ungroup | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> |
