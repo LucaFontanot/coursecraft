@@ -2164,6 +2164,8 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
             if ui.button(label).clicked() {
                 crate::doc_tabs::open_slide(editor, &stuck.slide_id);
                 crate::doc_tabs::sync(editor);
+                // The window covers the slide to correct.
+                editor.ui.publish.open = false;
             }
         } else {
             ui.label(small(label).color(p.danger));
