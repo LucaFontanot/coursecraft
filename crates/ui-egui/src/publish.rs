@@ -804,6 +804,12 @@ pub fn show_publish_dialog(
     }
 }
 
+/// Whether a problem matters to what is being published: only an LMS waits for a result.
+fn concerns_destination(editor: &Editor, issue: &crate::ui_state::ValidationIssueSummary) -> bool {
+    editor.ui.publish.destination == PublishDestination::Lms
+        || issue.message != coursecraft_course::NO_RESULT_WARNING
+}
+
 fn validate_publish_scope(editor: &mut Editor) {
     match &editor.ui.publish.scope {
         PublishScope::EntireCourse => {}
@@ -1064,7 +1070,13 @@ fn show_preflight_checks(
     available: bool,
 ) {
     let p = palette(ui.ctx());
-    let warnings = editor.ui.validation_warnings;
+    let elsewhere = editor
+        .ui
+        .validation_issues
+        .iter()
+        .filter(|issue| issue.severity == "warning" && !concerns_destination(editor, issue))
+        .count();
+    let warnings = editor.ui.validation_warnings.saturating_sub(elsewhere);
     if validation_errors > 0 {
         ui.add_space(SPACE_SM);
         ui.label(
@@ -1154,7 +1166,7 @@ fn show_preflight_notes(editor: &mut Editor, ui: &mut egui::Ui) {
         .ui
         .validation_issues
         .iter()
-        .filter(|issue| issue.severity == "warning")
+        .filter(|issue| issue.severity == "warning" && concerns_destination(editor, issue))
         .collect();
     if untrusted_web.is_empty()
         && shared_pdfs.is_empty()
@@ -2110,19 +2122,6 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
     ui.add_space(SPACE_SM);
     let summary_color = if report.passed { p.text } else { p.danger };
     ui.label(small(report.plain_summary()).color(summary_color));
-
-    let peak = report.peak_suspend_bytes.to_string();
-    let limit = report.suspend_limit.to_string();
-    let suspend_line = crate::i18n::translate_with(
-        "Peak resume data: {peak} / {limit} chars",
-        &[("peak", &peak), ("limit", &limit)],
-    );
-    let suspend_color = if report.suspend_overflow {
-        p.danger
-    } else {
-        p.text_secondary
-    };
-    ui.label(small(suspend_line).color(suspend_color));
 
     for v in report.lms_violations.iter().take(5) {
         let line = crate::i18n::translate_with(

@@ -276,6 +276,7 @@ pub mod timeline;
 pub mod timeline_bars;
 pub mod timeline_menu;
 pub mod timeline_playback;
+pub mod timeline_scale;
 pub mod timeline_timing;
 pub mod timeline_transcript;
 pub mod toolbar;
@@ -920,6 +921,7 @@ pub use timeline_playback::{
     TimelineMedia, TimelinePlayback, TimelineTrack, TrackSpec, timeline_track_specs,
     timing_includes,
 };
+pub use timeline_scale::TimelineScale;
 pub use toolbar::{TOOLBAR_HEIGHT, show_toolbar};
 pub use translate_ai::{TranslateRow, TranslateState, show_translate_window};
 pub use translation::show_translation_windows;
@@ -6223,6 +6225,8 @@ impl Editor {
             &MemoryMediaSource::from_store(&self.media),
         );
         coursecraft_render::set_text_language(ui.ctx(), self.session.course.slides_language());
+        // Before Space plays the timeline and any other key acts.
+        canvas::type_into_selection(self, ui);
         self.update_timeline_playback(ui);
 
         let mut requests = Vec::new();
@@ -7568,6 +7572,8 @@ fn log_failed_for_test(id: &str, params: &Json, msg: &str) {
 mod m112_s4_tests;
 #[cfg(test)]
 mod m115_canvas_tests;
+#[cfg(test)]
+mod m115_content_tests;
 #[cfg(test)]
 mod ui_polish_map_tests;
 #[cfg(test)]
