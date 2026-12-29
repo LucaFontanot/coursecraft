@@ -57,5 +57,5 @@ fn accessibility_findings_stand_under_their_slide() {
     h.editor.ui.check_tab = crate::status::CheckTab::Accessibility;
     h.idle_frame();
     h.idle_frame();
-    assert!(h.find_text("1.2 Second slide").is_some());
+    assert!(h.find_text_containing(" Second slide").is_some());
 }

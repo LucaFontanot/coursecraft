@@ -171,8 +171,8 @@ fn an_answer_can_stop_sharing_its_feedback_text() {
 #[test]
 fn a_trigger_link_selects_its_row() {
     let click = |to: &str| {
-        json!({ "event": {"on": "click", "object": "box"},
-                "actions": [{"do": "goto_slide", "slide": to}] })
+        json!({ "when": {"event": "click", "object": "box"},
+                "action": {"action": "jump_to_slide", "target": {"id": to}} })
     };
     let mut h = harness(
         json!([{

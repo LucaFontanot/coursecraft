@@ -460,7 +460,8 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
     toolbar(editor, ui);
     let order = ensure_view(&mut editor.ui.media_library);
 
-    let status_height = 20.0;
+    // The line under the list is one control high: more would make the window grow every frame.
+    let status_height = ui.spacing().interact_size.y;
     let room = ui.available_rect_before_wrap();
     let beside = room.width() >= BESIDE_MIN_WIDTH;
     let least = if beside { 150.0 } else { 300.0 };
@@ -495,14 +496,16 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
         &[("size", &format_size_usize(editor.media.total_bytes()))],
     );
     let files = crate::i18n::trn_count(editor.media.len(), "{n} file", "{n} files");
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = SPACE_XL;
         for text in [
             files,
             total,
             tl!("File operations are not undoable.").to_owned(),
         ] {
-            ui.label(RichText::new(text).size(SIZE_SMALL).color(p.text_tertiary));
+            ui.add(
+                Label::new(RichText::new(text).size(SIZE_SMALL).color(p.text_tertiary)).truncate(),
+            );
         }
     });
     action
@@ -903,7 +906,11 @@ fn keys(
     {
         choose(editor, &item.src);
         editor.ui.media_library.scroll_to_selected = true;
-        ui.memory_mut(|m| m.request_focus(item_id(index)));
+        ui.memory_mut(|m| {
+            m.request_focus(item_id(index));
+            // The arrow is used up: egui must not move the focus once more with it.
+            m.move_focus(egui::FocusDirection::None);
+        });
         return None;
     }
     let item = current

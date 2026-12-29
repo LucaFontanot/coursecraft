@@ -178,7 +178,7 @@ fn an_object_dropped_on_its_target_is_drawn_just_above_it() {
 #[test]
 fn a_layer_whose_button_appears_late_gets_the_focus_then() {
     let mut late = button("late", 400.0, 300.0);
-    late["start_ms"] = json!(700);
+    late["timing"] = json!({ "start_ms": 700 });
     let course = course(
         json!([{
             "id": "s1",

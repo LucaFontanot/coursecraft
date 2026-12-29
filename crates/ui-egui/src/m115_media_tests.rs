@@ -41,8 +41,9 @@ fn library(count: usize) -> TestHarness {
     media.push(("sound.wav".to_owned(), Arc::from([0u8; 4])));
     h.editor.media.set_all(media);
     h.editor.ui.show_media_library = true;
-    h.idle_frame();
-    h.idle_frame();
+    for _ in 0..30 {
+        h.idle_frame();
+    }
     h
 }
 
@@ -85,6 +86,7 @@ fn the_library_is_used_from_the_keyboard() {
     let mut h = library(40);
     let selected = |h: &TestHarness| h.editor.ui.media_library.selected.clone();
     h.press(Key::ArrowDown, Modifiers::NONE);
+    h.idle_frame();
     assert_eq!(selected(&h).as_deref(), Some("photo_000.png"));
     h.press(Key::ArrowRight, Modifiers::NONE);
     assert_eq!(selected(&h).as_deref(), Some("photo_001.png"));

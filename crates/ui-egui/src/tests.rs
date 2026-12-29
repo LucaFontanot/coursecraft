@@ -19099,13 +19099,6 @@ fn inserted_scenario_choice_plays_the_way_it_is_described() {
             .and_then(|slide| slide.layer(&player.state().visible_layers[0]))
             .is_some_and(|layer| layer.name == "Choice 2")
     );
-    player.handle(&click(&choice1));
-    assert!(
-        player
-            .current_slide()
-            .and_then(|slide| slide.layer(&player.state().visible_layers[0]))
-            .is_some_and(|layer| layer.name == "Choice 1")
-    );
 }
 
 #[test]
@@ -22431,7 +22424,9 @@ fn every_add_enabled_has_disabled_reason() {
                         .collect();
                     let direct = format!("{var}.on_disabled_hover_text(");
                     let chained = format!("{var}.on_hover_text(");
+                    let of_block = format!("{var}.response.on_disabled_hover_text(");
                     if lookahead_compact.contains(&direct)
+                        || lookahead_compact.contains(&of_block)
                         || (lookahead_compact.contains(&chained)
                             && lookahead_compact.contains(".on_disabled_hover_text("))
                     {

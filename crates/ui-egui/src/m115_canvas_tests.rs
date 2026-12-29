@@ -292,10 +292,10 @@ fn typing_goes_into_a_shape_just_drawn() {
 fn a_double_click_on_a_curve_adds_the_point_between_its_neighbours() {
     let mut h = harness(json!([{
         "id": "p", "name": "Curve",
-        "kind": {"type": "path", "path": {
+        "kind": {"type": "path", "outline": {"color": "#000000", "width": 2.0},
             "points": [{"x": 0, "y": 0}, {"x": 0.3, "y": 1}, {"x": 0.7, "y": 0}, {"x": 1, "y": 1}],
             "style": "curved"
-        }},
+        },
         "frame": {"x": 200, "y": 200, "w": 600, "h": 200}
     }]));
     crate::canvas::start_path_edit(&mut h.editor, "p");
@@ -303,7 +303,7 @@ fn a_double_click_on_a_curve_adds_the_point_between_its_neighbours() {
     let middle = at(&h, 500.0, 300.0);
     h.double_click_at(middle);
     h.idle_frame();
-    let ObjectKind::Path { path } = &object(&h, "p").kind else {
+    let ObjectKind::Path { path, .. } = &object(&h, "p").kind else {
         panic!("a path");
     };
     assert_eq!(path.points.len(), 5);

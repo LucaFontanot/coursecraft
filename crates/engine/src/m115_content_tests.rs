@@ -200,8 +200,8 @@ fn with_interaction(kind: &str) -> Session {
     let mut s = Session::blank("Interactions");
     run(
         &mut s,
-        "object.add_text",
-        json!({ "slide": "slide1", "text": "Our title",
+        "object.add",
+        json!({ "slide": "slide1", "kind": { "type": "text", "text": "Our title" },
             "frame": { "x": 80, "y": 40, "w": 1000, "h": 70 } }),
     );
     run(
@@ -283,8 +283,8 @@ fn a_style_takes_the_size_and_weight_of_the_selected_text() {
     let frame = json!({ "x": 80, "y": 40, "w": 1000, "h": 70 });
     let id = run(
         &mut s,
-        "object.add_text",
-        json!({ "slide": "slide1", "text": "Large", "frame": frame }),
+        "object.add",
+        json!({ "slide": "slide1", "kind": { "type": "text", "text": "Large" }, "frame": frame }),
     )["id"]
         .as_str()
         .unwrap()

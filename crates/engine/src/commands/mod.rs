@@ -2673,7 +2673,7 @@ static REGISTRY: &[Command] = &[
     },
     Command {
         id: "chart.set_series_color",
-        label: "Set chart series color",
+        label: "Set chart series colour",
         menu: "",
         shortcut: None,
         params: r#"{"slide": id, "object": id, "series": usize, "color": Color|"auto"|null, "point"?: usize}"#,
