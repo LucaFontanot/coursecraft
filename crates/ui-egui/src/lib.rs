@@ -211,6 +211,7 @@ mod m96_regroup_ui_tests;
 mod m96_states_ui_tests;
 pub mod media_library;
 mod media_store;
+mod media_thumbs;
 pub use media_store::MediaStore;
 pub use theme_packs::{
     LoadedPack, PackTarget, ThemePackEntry, load_pack, pack_error_words, pack_file_name,
@@ -1041,6 +1042,8 @@ pub struct Editor {
     pub timeline_playback: timeline_playback::TimelinePlayback,
     /// Video Tools / Audio Tools › Play.
     pub clip_play: clip_play::ClipPlay,
+    /// Small pictures and the player of the Media Library.
+    pub media_library: media_library::MediaLibraryRuntime,
     /// Playback revision the timeline last saw. A change stops Play.
     pub timeline_last_revision: u64,
     /// Monotonic timeline clock in milliseconds, from frame deltas.
@@ -1172,6 +1175,9 @@ pub fn destructive_action_button(ui: &mut Ui, text: &str) -> egui::Response {
 /// Shared tooltip for object-level controls locked during Edit-State Mode.
 pub const STATE_LOCK_TOOLTIP: &str = "Shared across all states — exit state editing to change";
 
+/// Source pixels of pictures decoded in one frame before the others wait for the next.
+const PICTURE_PIXELS_PER_FRAME: u64 = 12_000_000;
+
 impl Editor {
     /// Create a new editor for the given course.
     #[must_use]
@@ -1239,6 +1245,7 @@ impl Editor {
             panel_draft_seen: std::cell::Cell::new(false),
             timeline_playback: timeline_playback::TimelinePlayback::create_default(),
             clip_play: clip_play::ClipPlay::default(),
+            media_library: media_library::MediaLibraryRuntime::default(),
             timeline_last_revision: initial_playback_revision,
             timeline_mono_ms: 0,
             spell: None,
@@ -1754,6 +1761,7 @@ impl Editor {
         self.preview = None;
 
         self.stop_clip_play();
+        self.media_library = media_library::MediaLibraryRuntime::default();
         self.timeline_playback.reset();
         self.timeline_last_revision = self.session.playback_revision;
         self.timeline_mono_ms = 0;
@@ -6202,6 +6210,11 @@ impl Editor {
         let _ = coursecraft_render::install_ui_locale_font(ui.ctx(), active_code);
         Self::sync_ui_vertical_metrics(ui.ctx(), active_code);
         self.media_cache.begin_frame();
+        // A slide full of large photos appears a picture at a time, and the window answers
+        // meanwhile. A still picture of the editor shows them all.
+        self.media_cache.set_decode_budget(
+            (!self.media_library.thumbs.is_blocking()).then_some(PICTURE_PIXELS_PER_FRAME),
+        );
         self.poll_audio_analysis(ui.ctx());
         self.sync_perf_profile(Some(ui.ctx()));
         self.check_memory_pressure();
@@ -7578,6 +7591,8 @@ mod m112_s4_tests;
 mod m115_canvas_tests;
 #[cfg(test)]
 mod m115_content_tests;
+#[cfg(test)]
+mod m115_media_tests;
 #[cfg(test)]
 mod ui_polish_map_tests;
 #[cfg(test)]

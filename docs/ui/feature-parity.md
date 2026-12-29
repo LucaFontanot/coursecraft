@@ -169,7 +169,7 @@ Counted from the tables below; recount when a row changes.
 | Video play options, controls, volume | `object.set_media`, Video Tools › Volume & Video Controls split buttons, Properties › Object › Video, Properties › Object: per-video control bar (`None`, `On hover`, `Always`) with play/pause, seek bar (with elapsed/total time), mute, accessible focus/DOM mirror, and `CHROME_STRINGS` labels; fades, loop and playback speed (`rate`) behind More… | ✅ | M92, M62 |
 | Video cue points and in-video questions | `video.*` | ✅ | — |
 | Web object | `object.add`, `object.set_web_source`, `object.set_web_trusted` (HTML files, folders, embed code, local PDF); YouTube and Vimeo embeds send a referrer so they play over http(s), and a course opened from disk shows a thumbnail card with a Watch link (`docs/spec/triggers.md` › Video embeds) | ✅ | M87 |
-| Media library (list, replace, save to disk, unused) | `media_library.rs` | ✅ | — |
+| Media library (grid or list, search, kinds, order, preview and play, replace, save to disk, unused) | `media_library.rs` | ✅ | — |
 | Lottie animation | `object.set_lottie` | ✅ (CourseCraft extra) | — |
 | Audio / video editor | Audio Editor (`audio_editor.rs`) and desktop Video Editor (`video_editor.rs`, disabled on web) | ✅ | M40 |
 | Closed captions (add, import WebVTT or SRT, export, delete) | `object.set_captions`, `captions_editor.rs` | ✅ | M40 |
